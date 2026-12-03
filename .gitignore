@@ -3,3 +3,6 @@
 !/project/.godot/extension_list.cfg
 # Junctions to the submodules' addons, created by tools/link_addons.py
 /project/addons/
+
+# Personal launchers (local paths)
+/replay_a400.bat
