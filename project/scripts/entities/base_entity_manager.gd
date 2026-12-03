@@ -1,0 +1,268 @@
+class_name BaseEntityManager
+extends Node3D
+## Places every RPR BaseEntity published on a Sen bus on the georeferenced globe.
+##
+## Works at the BaseEntity level of the RPR hierarchy: anything the generated
+## SenFomTypeRegistry wraps as a SenRprBaseV20.BaseEntity (aircraft, ground vehicles, surface
+## vessels, humans, expendables...) gets a SenEntity node, positioned from BaseEntity.spatial.
+## Subclasses only change how an entity looks: the most specific class of the entity's lineage
+## found in `class_scenes` (or `class_cube_sizes` / `class_colors` for the default cube) wins,
+## so "rpr.Platform" covers aircraft and ground vehicles unless they have their own entry.
+##
+## Positions are kept as ECEF doubles and turned into engine coordinates every frame after the
+## floating origin has moved (process priority 60, after GeoViews), with dead reckoning from
+## the spatial velocity between updates.
+##
+## Signals let other scripts react per class (e.g. a ground-vehicle effect, an aircraft HUD).
+
+signal entity_added(entity: SenEntity)
+signal entity_removed(entity: SenEntity)
+
+const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
+
+## Sen bus to read entities from.
+@export var bus := "ig.result"
+@export var georeference: CesiumGeoreference
+## Only entities whose lineage contains one of these classes (empty = every BaseEntity).
+@export var include_classes := PackedStringArray()
+
+@export_group("Visuals")
+## Scene instanced as the visual of an entity, by qualified class (e.g. "rpr.Aircraft").
+## Its local frame is the body frame in Godot axes: -Z forward, +X right, +Y up.
+@export var class_scenes: Dictionary[String, PackedScene] = {}
+## Edge of the default cube, metres, by class; `default_cube_size` otherwise.
+@export var class_cube_sizes: Dictionary[String, float] = {
+	"rpr.Aircraft": 40.0,
+	"rpr.GroundVehicle": 10.0,
+	"rpr.SurfaceVessel": 30.0,
+	"rpr.Human": 2.0,
+	"rpr.Expendables": 2.0,
+}
+@export var class_colors: Dictionary[String, Color] = {
+	"rpr.Aircraft": Color(1.0, 0.35, 0.1),
+	"rpr.GroundVehicle": Color(0.2, 0.8, 0.2),
+	"rpr.SurfaceVessel": Color(0.2, 0.5, 1.0),
+	"rpr.Human": Color(1.0, 0.9, 0.2),
+	"rpr.Expendables": Color(0.85, 0.85, 0.85),
+}
+@export var default_cube_size := 8.0
+@export var default_color := Color(0.7, 0.4, 0.9)
+## Show a label (marking or name) above each entity, readable from far away.
+@export var show_labels := true
+## Classes whose entities get no label (e.g. dozens of chaff objects).
+@export var unlabelled_classes := PackedStringArray(["rpr.Expendables"])
+
+@export_group("Motion")
+## Seconds of dead reckoning past the last update (0 = none).
+@export var max_extrapolation := 1.0
+
+@export_group("Camera")
+## Camera moved next to an entity when `focus_key` is pressed (cycles through them).
+@export var focus_camera: GeoCamera
+@export var focus_key := KEY_F
+## Classes the focus key cycles through (empty = all).
+@export var focus_classes := PackedStringArray(["rpr.Platform"])
+@export var verbose := true
+
+var _subscription: SenSubscription
+var _entities := {} # SenObject id -> SenEntity
+var _focus_index := -1
+var _materials := {} # Color -> StandardMaterial3D
+
+
+func _init() -> void:
+	process_priority = 60
+
+
+func _ready() -> void:
+	if georeference == null:
+		var found := get_tree().root.find_children("*", "CesiumGeoreference", true, false)
+		if not found.is_empty():
+			georeference = found[0]
+	var sen := get_node_or_null(^"/root/Sen") as SenClient
+	if sen == null:
+		push_error("BaseEntityManager: no Sen autoload (enable the Godot Sen plugin)")
+		return
+	_subscription = sen.open("SELECT * FROM %s" % bus)
+	_subscription.object_added.connect(_on_object_added)
+	_subscription.object_removed.connect(_on_object_removed)
+	_subscription.error.connect(func(message): push_error("BaseEntityManager: %s" % message))
+	for obj in _subscription.get_objects():
+		_on_object_added(obj)
+
+
+func _exit_tree() -> void:
+	if _subscription != null and _subscription.is_open():
+		_subscription.close()
+
+
+## Every entity shown, optionally only those of (or derived from) `qualified_class`.
+func get_entities(qualified_class := "") -> Array[SenEntity]:
+	var result: Array[SenEntity] = []
+	for id in _entities:
+		var entity: SenEntity = _entities[id]
+		if qualified_class.is_empty() or entity.is_sen_class(qualified_class):
+			result.append(entity)
+	return result
+
+
+## Moves `focus_camera` 400 m behind (south of) the entity, 150 m above it, looking at it.
+func focus(entity: SenEntity) -> void:
+	if focus_camera == null or entity == null or not entity.has_spatial:
+		return
+	var lla := entity.get_lla()
+	focus_camera.set_lla(lla[0] - 400.0 / 111000.0, lla[1], lla[2] + 150.0)
+	focus_camera.set_view(0.0, -20.0)
+
+
+func _on_object_added(obj: SenObject) -> void:
+	if _entities.has(obj.id):
+		return
+	var proxy = REGISTRY.wrap(obj)
+	if not proxy is SenRprBaseV20.BaseEntity:
+		return
+	var lineage := PackedStringArray(obj.get_class_lineage())
+	if not include_classes.is_empty() and not _lineage_matches(lineage, include_classes):
+		return
+	var entity := SenEntity.new()
+	entity.sen_object = obj
+	entity.proxy = proxy
+	entity.lineage = lineage
+	entity.display_name = _display_name(obj)
+	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
+	entity.visual = _create_visual(lineage)
+	entity.add_child(entity.visual)
+	if show_labels and not _lineage_matches(lineage, unlabelled_classes):
+		entity.label = _create_label(entity.display_name, _cube_size(lineage))
+		entity.add_child(entity.label)
+	entity.visible = false
+	add_child(entity)
+	_entities[obj.id] = entity
+	entity.set_spatial(obj.get_property("spatial"))
+	# BaseEntity.spatial_changed: the same signal for every class of the hierarchy
+	proxy.spatial_changed.connect(entity.set_spatial)
+	if verbose:
+		print("[BaseEntityManager] + %s (%s, id %d)" % [entity.display_name, entity.get_sen_class(), obj.id])
+	entity_added.emit(entity)
+
+
+func _on_object_removed(obj: SenObject) -> void:
+	var entity: SenEntity = _entities.get(obj.id)
+	if entity == null:
+		return
+	_entities.erase(obj.id)
+	if verbose:
+		print("[BaseEntityManager] - %s (%s, id %d)" % [entity.display_name, entity.get_sen_class(), obj.id])
+	entity_removed.emit(entity)
+	entity.queue_free()
+
+
+func _process(_delta: float) -> void:
+	if georeference == null:
+		return
+	var ecef_to_engine := georeference.get_tx_ecef_to_engine().basis
+	var ox := georeference.get_ecef_x()
+	var oy := georeference.get_ecef_y()
+	var oz := georeference.get_ecef_z()
+	var now := Time.get_ticks_msec()
+	for id in _entities:
+		var entity: SenEntity = _entities[id]
+		if not entity.has_spatial:
+			continue
+		var dt := minf((now - entity.received_ms) / 1000.0, max_extrapolation)
+		# Offset from the origin in double precision, then into the engine frame
+		var offset := Vector3(entity.ecef[0] + entity.velocity.x * dt - ox,
+				entity.ecef[1] + entity.velocity.y * dt - oy,
+				entity.ecef[2] + entity.velocity.z * dt - oz)
+		var body := entity.body_axes_ecef()
+		var forward := (ecef_to_engine * body[0]).normalized()
+		var right := (ecef_to_engine * body[1]).normalized()
+		var down := (ecef_to_engine * body[2]).normalized()
+		entity.global_transform = Transform3D(Basis(right, -down, -forward), ecef_to_engine * offset)
+		entity.visible = true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if focus_camera == null or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode != focus_key:
+		return
+	var candidates: Array[SenEntity] = []
+	for entity in get_entities():
+		if entity.has_spatial and (focus_classes.is_empty() or _lineage_matches(entity.lineage, focus_classes)):
+			candidates.append(entity)
+	if candidates.is_empty():
+		return
+	_focus_index = (_focus_index + 1) % candidates.size()
+	focus(candidates[_focus_index])
+
+
+## The visual for a lineage: the most specific class with a scene, else a cube.
+func _create_visual(lineage: PackedStringArray) -> Node3D:
+	for qualified_class in lineage:
+		if class_scenes.has(qualified_class) and class_scenes[qualified_class] != null:
+			return class_scenes[qualified_class].instantiate()
+	var cube := MeshInstance3D.new()
+	cube.name = "Cube"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE * _cube_size(lineage)
+	mesh.material = _material(_lineage_value(lineage, class_colors, default_color))
+	cube.mesh = mesh
+	return cube
+
+
+func _cube_size(lineage: PackedStringArray) -> float:
+	return _lineage_value(lineage, class_cube_sizes, default_cube_size)
+
+
+func _create_label(text: String, size: float) -> Label3D:
+	var label := Label3D.new()
+	label.name = "Label"
+	label.text = text
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.fixed_size = true
+	label.no_depth_test = true
+	label.pixel_size = 0.0015
+	label.font_size = 24
+	label.outline_size = 8
+	label.position = Vector3(0.0, size, 0.0)
+	return label
+
+
+func _material(color: Color) -> StandardMaterial3D:
+	if not _materials.has(color):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.emission_enabled = true
+		material.emission = color * 0.4
+		_materials[color] = material
+	return _materials[color]
+
+
+## The value of the most specific class of `lineage` present in `table`.
+static func _lineage_value(lineage: PackedStringArray, table: Dictionary, fallback):
+	for qualified_class in lineage:
+		if table.has(qualified_class):
+			return table[qualified_class]
+	return fallback
+
+
+static func _lineage_matches(lineage: PackedStringArray, classes: PackedStringArray) -> bool:
+	for qualified_class in classes:
+		if qualified_class in lineage:
+			return true
+	return false
+
+
+## The RPR marking (PhysicalEntity.marking, ASCII bytes) as text, or the object name.
+static func _display_name(obj: SenObject) -> String:
+	var marking = obj.get_property("marking")
+	if marking is Dictionary and marking.get("markingData") is Array:
+		var bytes := PackedByteArray()
+		for b in marking["markingData"]:
+			if int(b) > 0:
+				bytes.append(int(b))
+		var text := bytes.get_string_from_ascii().strip_edges()
+		if not text.is_empty():
+			return text
+	return obj.name

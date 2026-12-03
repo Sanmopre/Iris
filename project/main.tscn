@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://addons/cesium_godot/clouds/volumetric_clouds.gd" id="5_doq1f"]
 [ext_resource type="Script" path="res://addons/cesium_godot/scripts/camera_controllers/geo_camera.gd" id="6_ourjv"]
 [ext_resource type="Material" path="res://addons/cesium_godot/water/realistic_water_material.tres" id="7_water"]
-[ext_resource type="Script" path="res://scripts/sen_aircraft_visualizer.gd" id="8_sen"]
+[ext_resource type="Script" path="res://scripts/entities/base_entity_manager.gd" id="8_sen"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -80,7 +80,7 @@ latitude = 40.71
 longitude = -3.86
 height = 1800.0
 
-[node name="SenAircraft" type="Node3D" parent="." node_paths=PackedStringArray("georeference", "focus_camera")]
+[node name="BaseEntityManager" type="Node3D" parent="." node_paths=PackedStringArray("georeference", "focus_camera")]
 script = ExtResource("8_sen")
 georeference = NodePath("../CesiumGeoreference")
 focus_camera = NodePath("../GeoCamera")
