@@ -1,3 +1,80 @@
 [gd_scene format=3]
 
-[node name="Main" type="Node3D"]
+[ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/celestial_clock.gd" id="1_5vhl0"]
+[ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/celestial_lights.gd" id="2_mhw11"]
+[ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/atmosphere.gd" id="3_v6pvk"]
+[ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/atmosphere_parameters.gd" id="4_hhtvk"]
+[ext_resource type="Script" path="res://addons/cesium_godot/clouds/volumetric_clouds.gd" id="5_doq1f"]
+[ext_resource type="Script" path="res://addons/cesium_godot/scripts/camera_controllers/geo_camera.gd" id="6_ourjv"]
+[ext_resource type="Material" path="res://addons/cesium_godot/water/realistic_water_material.tres" id="7_water"]
+
+[sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
+
+[sub_resource type="Sky" id="Sky_b5iqx"]
+sky_material = SubResource("PhysicalSkyMaterial_0vrdt")
+
+[sub_resource type="Environment" id="Environment_6h02u"]
+background_mode = 2
+sky = SubResource("Sky_b5iqx")
+ambient_light_source = 3
+ambient_light_energy = 0.6
+tonemap_mode = 4
+
+[sub_resource type="Resource" id="Resource_okvta"]
+script = ExtResource("4_hhtvk")
+
+[node name="Main" type="Node3D" unique_id=1636357374]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1637688059]
+environment = SubResource("Environment_6h02u")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1786362343]
+
+[node name="Moon" type="DirectionalLight3D" parent="." unique_id=979990728]
+light_color = Color(0.75, 0.82, 1, 1)
+sky_mode = 1
+
+[node name="CelestialClock" type="Node" parent="." unique_id=602054403]
+script = ExtResource("1_5vhl0")
+read_command_line = true
+
+[node name="CesiumGeoreference" type="CesiumGeoreference" parent="." unique_id=276620821]
+latitude = 40.71
+longitude = -3.86
+
+[node name="LocalTileset" type="Cesium3DTileset" parent="CesiumGeoreference" unique_id=1395783027]
+generate_missing_normals_smooth = true
+create_physics_meshes = false
+ignore_khr_materials_unlit = true
+water_material = ExtResource("7_water")
+url = "C:/Repos/spain_tileset_generator/tiles/manzanares/tileset.json"
+
+[node name="CelestialLights" type="Node" parent="." unique_id=560078949 node_paths=PackedStringArray("clock", "georeference", "sun_light", "moon_light", "atmosphere")]
+script = ExtResource("2_mhw11")
+clock = NodePath("../CelestialClock")
+georeference = NodePath("../CesiumGeoreference")
+sun_light = NodePath("../Sun")
+moon_light = NodePath("../Moon")
+atmosphere = NodePath("../Atmosphere")
+
+[node name="Atmosphere" type="Node" parent="." unique_id=678393709 node_paths=PackedStringArray("celestial_lights", "world_environment")]
+script = ExtResource("3_v6pvk")
+parameters = SubResource("Resource_okvta")
+celestial_lights = NodePath("../CelestialLights")
+world_environment = NodePath("../WorldEnvironment")
+
+[node name="VolumetricClouds" type="Node" parent="." unique_id=797014415 node_paths=PackedStringArray("atmosphere", "georeference", "clock")]
+script = ExtResource("5_doq1f")
+atmosphere = NodePath("../Atmosphere")
+georeference = NodePath("../CesiumGeoreference")
+clock = NodePath("../CelestialClock")
+
+[node name="GeoCamera" type="Camera3D" parent="." unique_id=42233770 node_paths=PackedStringArray("georeference", "tilesets")]
+near = 1.0
+far = 3000000.0
+script = ExtResource("6_ourjv")
+georeference = NodePath("../CesiumGeoreference")
+tilesets = [NodePath("../CesiumGeoreference/LocalTileset")]
+latitude = 40.71
+longitude = -3.86
+height = 1800.0
