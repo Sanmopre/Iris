@@ -10,8 +10,9 @@ extends Node3D
 ## so "rpr.Platform" covers aircraft and ground vehicles unless they have their own entry.
 ##
 ## Positions are kept as ECEF doubles and turned into engine coordinates every frame after the
-## floating origin has moved (process priority 60, after GeoViews), with dead reckoning from
-## the spatial velocity between updates.
+## floating origin has moved (process priority 60, after GeoViews). Between updates each entity
+## is dead-reckoned with the algorithm its RPR spatial names (static, FPW, RVW, FVB...) and
+## smoothed, with SenDeadReckoner (a GDScript port of Sen's sen::util::DeadReckoner).
 ##
 ## Signals let other scripts react per class (e.g. a ground-vehicle effect, an aircraft HUD).
 
@@ -52,9 +53,18 @@ const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
 ## Classes whose entities get no label (e.g. dozens of chaff objects).
 @export var unlabelled_classes := PackedStringArray(["rpr.Expendables"])
 
-@export_group("Motion")
-## Seconds of dead reckoning past the last update (0 = none).
-@export var max_extrapolation := 1.0
+@export_group("Dead reckoning")
+## Smooth position and orientation between updates (Sen DrConfig.smoothing).
+@export var smoothing := true
+## Seconds for the smoothed position to converge on the updates (Sen default 0.5).
+@export var position_convergence_time := 0.5
+@export var position_damping := 1.0
+## Seconds for the smoothed orientation to converge (Sen default 0.05).
+@export var orientation_convergence_time := 0.05
+@export var orientation_damping := 20.0
+## No smoothing past these gaps: the entity jumps (Sen defaults 1 s, 100 km).
+@export var max_delta_time := 1.0
+@export var max_distance := 100000.0
 
 @export_group("Camera")
 ## Camera moved next to an entity when `focus_key` is pressed (cycles through them).
@@ -129,6 +139,7 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.proxy = proxy
 	entity.lineage = lineage
 	entity.display_name = _display_name(obj)
+	_configure(entity.reckoner)
 	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
 	entity.visual = _create_visual(lineage)
 	entity.add_child(entity.visual)
@@ -164,16 +175,14 @@ func _process(_delta: float) -> void:
 	var ox := georeference.get_ecef_x()
 	var oy := georeference.get_ecef_y()
 	var oz := georeference.get_ecef_z()
-	var now := Time.get_ticks_msec()
+	var now := Time.get_ticks_usec() * 1e-6
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
 		if not entity.has_spatial:
 			continue
-		var dt := minf((now - entity.received_ms) / 1000.0, max_extrapolation)
+		entity.advance(now)
 		# Offset from the origin in double precision, then into the engine frame
-		var offset := Vector3(entity.ecef[0] + entity.velocity.x * dt - ox,
-				entity.ecef[1] + entity.velocity.y * dt - oy,
-				entity.ecef[2] + entity.velocity.z * dt - oz)
+		var offset := Vector3(entity.ecef[0] - ox, entity.ecef[1] - oy, entity.ecef[2] - oz)
 		var body := entity.body_axes_ecef()
 		var forward := (ecef_to_engine * body[0]).normalized()
 		var right := (ecef_to_engine * body[1]).normalized()
@@ -195,6 +204,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	_focus_index = (_focus_index + 1) % candidates.size()
 	focus(candidates[_focus_index])
+
+
+func _configure(reckoner: SenDeadReckoner) -> void:
+	reckoner.smoothing = smoothing
+	reckoner.position_convergence_time = position_convergence_time
+	reckoner.position_damping = position_damping
+	reckoner.orientation_convergence_time = orientation_convergence_time
+	reckoner.orientation_damping = orientation_damping
+	reckoner.max_delta_time = max_delta_time
+	reckoner.max_distance = max_distance
 
 
 ## The visual for a lineage: the most specific class with a scene, else a cube.

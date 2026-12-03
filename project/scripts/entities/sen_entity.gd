@@ -2,7 +2,8 @@ class_name SenEntity
 extends Node3D
 ## One RPR BaseEntity from Sen, placed on the globe by BaseEntityManager.
 ##
-## Holds the BaseEntity layer of the object (spatial: ECEF position, velocity, orientation),
+## Holds the BaseEntity layer of the object (spatial, dead-reckoned and smoothed by a
+## SenDeadReckoner),
 ## its class lineage, and its visual (a child: a scene chosen by class, or a cube) plus a
 ## label. The manager sets global_transform every frame; the visual's local frame is the
 ## entity body frame in Godot axes: -Z forward, +X right, +Y up.
@@ -17,11 +18,13 @@ var display_name := ""
 var visual: Node3D
 var label: Label3D
 
-## BaseEntity.spatial, updated by the manager.
+## Dead reckoning and smoothing of BaseEntity.spatial (port of Sen's sen::util::DeadReckoner).
+var reckoner := SenDeadReckoner.new()
+
+## The situation shown this frame (set by the manager from the reckoner): ECEF position
+## (doubles) and RPR orientation (psi, theta, phi relative to ECEF).
 var ecef := PackedFloat64Array([0.0, 0.0, 0.0])
-var velocity := Vector3.ZERO # ECEF m/s
-var orientation := Vector3.ZERO # RPR psi, theta, phi (radians)
-var received_ms := 0
+var orientation := Vector3.ZERO
 var has_spatial := false
 
 
@@ -40,25 +43,19 @@ func get_lla() -> PackedFloat64Array:
 	return GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 
 
-## Stores an RPR spatial variant (any of the Spatial*Struct alternatives).
+## Feeds a new RPR spatial variant (any Spatial*Struct alternative) to the dead reckoner.
 func set_spatial(spatial) -> void:
-	if not spatial is Dictionary or not spatial.get("value") is Dictionary:
-		return
-	var value: Dictionary = spatial["value"]
-	var location = value.get("worldLocation")
-	if not location is Dictionary:
-		return
-	ecef = PackedFloat64Array([location.get("x", 0.0), location.get("y", 0.0), location.get("z", 0.0)])
-	var v = value.get("velocityVector")
-	if v is Dictionary and not value.get("isFrozen", false):
-		velocity = Vector3(v.get("xVelocity", 0.0), v.get("yVelocity", 0.0), v.get("zVelocity", 0.0))
-	else:
-		velocity = Vector3.ZERO # static, frozen, or a model without velocity
-	var o = value.get("orientation")
-	if o is Dictionary:
-		orientation = Vector3(o.get("psi", 0.0), o.get("theta", 0.0), o.get("phi", 0.0))
-	received_ms = Time.get_ticks_msec()
-	has_spatial = true
+	reckoner.update_spatial(spatial, Time.get_ticks_usec() * 1e-6)
+	has_spatial = reckoner.has_spatial()
+
+
+## Takes the dead-reckoned, smoothed situation at `time` (seconds) as the shown one.
+func advance(time: float) -> void:
+	var s := reckoner.situation(time)
+	ecef[0] = s.x
+	ecef[1] = s.y
+	ecef[2] = s.z
+	orientation = s.orientation
 
 
 ## Body axes (forward, right, down) in ECEF from the RPR / DIS Euler angles: the ECEF axes
