@@ -1,0 +1,5 @@
+# Godot cache, except the extension list (a fresh clone then loads both extensions on first open)
+/project/.godot/*
+!/project/.godot/extension_list.cfg
+# Junctions to the submodules' addons, created by tools/link_addons.py
+/project/addons/

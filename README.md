@@ -1,0 +1,22 @@
+# Iris
+
+Godot 4.7.2 project (`project/`) with two addons, both from submodules:
+
+| Addon | Submodule | What it gives |
+|---|---|---|
+| `cesium_godot` | [Godot-Digital-Twin](https://github.com/Sanmopre/Godot-Digital-Twin) | Georeferenced 3D Tiles, atmosphere, clouds, multi-view cameras |
+| `godot_sen` | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) | Sen bus bridge: the `Sen` autoload and the Sen editor tab |
+
+## Setup
+
+```bash
+git clone --recurse-submodules https://github.com/Sanmopre/Iris.git
+cd Iris
+python tools/link_addons.py   # links both addons into project/addons/
+```
+
+The addons' binaries are not in git. Build them in each submodule (see their READMEs), or for
+`godot_sen` unzip the release's `bin/` into `sen-gdscript/project/addons/godot_sen/bin/`. The
+binaries must match the submodule commits.
+
+Then open `project/project.godot` with Godot 4.7.2.
