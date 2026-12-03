@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://addons/cesium_godot/scripts/camera_controllers/geo_camera.gd" id="6_ourjv"]
 [ext_resource type="Material" path="res://addons/cesium_godot/water/realistic_water_material.tres" id="7_water"]
 [ext_resource type="Script" uid="uid://2iwaxmcghcok" path="res://scripts/entities/base_entity_manager.gd" id="8_sen"]
+[ext_resource type="Script" path="res://scripts/ui/weather_panel.gd" id="9_weather"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -40,15 +41,19 @@ script = ExtResource("1_5vhl0")
 read_command_line = true
 
 [node name="CesiumGeoreference" type="CesiumGeoreference" parent="." unique_id=276620821]
-latitude = 37.252
-longitude = -6.934
+ecefX = 5047715.552567226
+ecefY = -613880.1583986337
+ecefZ = 3841055.8121901313
+latitude = 37.252000000000734
+longitude = -6.934000000000001
+transform = Transform3D(0.12072593, 0.99268585, 0, 0.7901583, -0.09609545, 0.60532266, 0.6008953, -0.07307815, -0.79598016, 0, 0, 0)
 
 [node name="LocalTileset" type="Cesium3DTileset" parent="CesiumGeoreference" unique_id=1395783027]
 generate_missing_normals_smooth = true
 create_physics_meshes = false
 ignore_khr_materials_unlit = true
 water_material = ExtResource("7_water")
-url = "C:/Repos/spain_tileset_generator/tiles/huelva50/tileset.json"
+url = "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
 
 [node name="CelestialLights" type="Node" parent="." unique_id=560078949 node_paths=PackedStringArray("clock", "georeference", "sun_light", "moon_light", "atmosphere")]
 script = ExtResource("2_mhw11")
@@ -86,3 +91,7 @@ pitch = -20.0
 script = ExtResource("8_sen")
 georeference = NodePath("../CesiumGeoreference")
 focus_camera = NodePath("../GeoCamera")
+
+[node name="WeatherPanel" type="CanvasLayer" parent="." node_paths=PackedStringArray("atmosphere")]
+script = ExtResource("9_weather")
+atmosphere = NodePath("../Atmosphere")
