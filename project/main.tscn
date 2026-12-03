@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://pryh4axrnba"]
 
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/celestial_clock.gd" id="1_5vhl0"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/celestial_lights.gd" id="2_mhw11"]
@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://addons/cesium_godot/clouds/volumetric_clouds.gd" id="5_doq1f"]
 [ext_resource type="Script" path="res://addons/cesium_godot/scripts/camera_controllers/geo_camera.gd" id="6_ourjv"]
 [ext_resource type="Material" path="res://addons/cesium_godot/water/realistic_water_material.tres" id="7_water"]
-[ext_resource type="Script" path="res://scripts/entities/base_entity_manager.gd" id="8_sen"]
+[ext_resource type="Script" uid="uid://2iwaxmcghcok" path="res://scripts/entities/base_entity_manager.gd" id="8_sen"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -40,15 +40,15 @@ script = ExtResource("1_5vhl0")
 read_command_line = true
 
 [node name="CesiumGeoreference" type="CesiumGeoreference" parent="." unique_id=276620821]
-latitude = 40.71
-longitude = -3.86
+latitude = 37.252
+longitude = -6.934
 
 [node name="LocalTileset" type="Cesium3DTileset" parent="CesiumGeoreference" unique_id=1395783027]
 generate_missing_normals_smooth = true
 create_physics_meshes = false
 ignore_khr_materials_unlit = true
 water_material = ExtResource("7_water")
-url = "C:/Repos/spain_tileset_generator/tiles/manzanares/tileset.json"
+url = "C:/Repos/spain_tileset_generator/tiles/huelva50/tileset.json"
 
 [node name="CelestialLights" type="Node" parent="." unique_id=560078949 node_paths=PackedStringArray("clock", "georeference", "sun_light", "moon_light", "atmosphere")]
 script = ExtResource("2_mhw11")
@@ -76,11 +76,13 @@ far = 3000000.0
 script = ExtResource("6_ourjv")
 georeference = NodePath("../CesiumGeoreference")
 tilesets = [NodePath("../CesiumGeoreference/LocalTileset")]
-latitude = 40.71
-longitude = -3.86
-height = 1800.0
+latitude = 37.252
+longitude = -6.934
+height = 380.0
+heading = 310.0
+pitch = -20.0
 
-[node name="BaseEntityManager" type="Node3D" parent="." node_paths=PackedStringArray("georeference", "focus_camera")]
+[node name="BaseEntityManager" type="Node3D" parent="." unique_id=646195811 node_paths=PackedStringArray("georeference", "focus_camera")]
 script = ExtResource("8_sen")
 georeference = NodePath("../CesiumGeoreference")
 focus_camera = NodePath("../GeoCamera")
