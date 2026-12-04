@@ -231,7 +231,8 @@ func _is_water_material(mat: Material) -> bool:
 	for tileset in tilesets:
 		if tileset and tileset.water_material == mat:
 			return true
-	return mat.has_meta(&"hat_hot_water")  # tests and hand-made water meshes
+	# "water": set by materials that are water (e.g. the addon's Ocean); "hat_hot_water": tests and hand-made meshes
+	return mat.has_meta(&"water") or mat.has_meta(&"hat_hot_water")
 
 
 ## The mesh surface that holds triangle `face` of Mesh.get_faces() (what the tile trimesh is built from).
