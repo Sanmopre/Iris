@@ -6,3 +6,6 @@
 
 # Personal launchers (local paths)
 /replay_a400.bat
+
+# Sen type sources bundled by the generator (kept local: not for the public repo)
+/project/sen_types/ig/sen_sources/
