@@ -77,7 +77,8 @@ transform = Transform3D(0.12072593, 0.99268585, 0, 0.7901583, -0.09609545, 0.605
 [node name="LocalTileset" type="Cesium3DTileset" parent="CesiumGeoreference" unique_id=1395783027]
 maximum_cached_megabytes = 2048
 generate_missing_normals_smooth = true
-create_physics_meshes = true
+create_physics_meshes = false
+build_ray_data = true
 ignore_khr_materials_unlit = true
 water_material = ExtResource("7_water")
 url = "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
