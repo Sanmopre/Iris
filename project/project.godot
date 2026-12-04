@@ -13,10 +13,10 @@ config_version=5
 config/name="Iris"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
-config/icon="res://icon.svg"
 boot_splash/bg_color=Color(0.043137256, 0.0627451, 0.1254902, 1)
 boot_splash/stretch_mode=0
 boot_splash/image="res://assets/boot_splash.png"
+config/icon="res://icon.svg"
 
 [autoload]
 
@@ -31,3 +31,18 @@ enabled=PackedStringArray("res://addons/godot_sen/plugin.cfg")
 codegen/fom_dirs=PackedStringArray("C:/Users/molin/OneDrive/Desktop/types/fom/base", "C:/Users/molin/OneDrive/Desktop/types/fom/rpr", "C:/Users/molin/OneDrive/Desktop/types/fom/netn", "C:/Users/molin/OneDrive/Desktop/types/fom/link16")
 codegen/fom_mappings=PackedStringArray("C:/Users/molin/OneDrive/Desktop/types/fom/mapping/mapping.xml", "C:/Users/molin/OneDrive/Desktop/types/fom/mapping/weather.xml")
 codegen/output_dir="res://sen_types/fom"
+
+[rendering]
+
+scaling_3d/mode=2
+scaling_3d/fsr_sharpness=0.15
+anti_aliasing/quality/use_debanding=true
+textures/default_filters/anisotropic_filtering_level=4
+lights_and_shadows/directional_shadow/size=8192
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
+lights_and_shadows/directional_shadow/16_bits=false
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=4
+environment/ssao/quality=3
+environment/ssao/half_size=false
+environment/ssil/quality=3
+environment/ssil/half_size=false
