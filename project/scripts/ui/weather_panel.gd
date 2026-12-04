@@ -1,9 +1,11 @@
 class_name WeatherPanel
 extends CanvasLayer
 ## Small test panel for the Atmosphere's Weather settings: precipitation type, intensity and
-## wind. Toggle it with `toggle_key` (F3 by default). Changes apply immediately.
+## wind, and the sea state (the Ocean's `sea_wind`). Toggle it with `toggle_key` (F3 by default). Changes apply immediately.
 
 @export var atmosphere: Atmosphere
+## Optional: the sea state slider drives its `sea_wind`.
+@export var ocean: Ocean
 @export var toggle_key := KEY_F3
 @export var start_visible := true
 
@@ -12,6 +14,7 @@ var _intensity: HSlider
 var _wind_speed: HSlider
 var _wind_direction: HSlider
 var _particles: HSlider
+var _sea: HSlider
 var _values := {} # HSlider -> Label showing its value
 var _panel: PanelContainer
 var _loading := false
@@ -22,6 +25,10 @@ func _ready() -> void:
 		atmosphere = get_tree().get_first_node_in_group(&"atmosphere") as Atmosphere
 	_build()
 	_panel.visible = start_visible
+	if ocean != null:
+		_loading = true
+		_sea.value = ocean.sea_wind
+		_loading = false
 	if atmosphere != null:
 		_loading = true
 		_type.select(atmosphere.precipitation)
@@ -73,6 +80,8 @@ func _build() -> void:
 	_wind_speed = _slider(box, "Wind (m/s)", 0.0, 40.0, 0.5)
 	_wind_direction = _slider(box, "Wind from (deg)", 0.0, 360.0, 5.0)
 	_particles = _slider(box, "Particles", 0.1, 2.0, 0.05)
+	_sea = _slider(box, "Sea (wind m/s)", 0.0, 30.0, 0.5)
+	_sea.tooltip_text = "Wind that raised the sea: 5 slight, 10 moderate, 15 rough, 20+ very rough"
 
 
 func _row(text: String, control: Control) -> HBoxContainer:
@@ -106,6 +115,8 @@ func _slider(box: VBoxContainer, text: String, min_value: float, max_value: floa
 
 func _apply() -> void:
 	_refresh_labels()
+	if ocean != null and _sea != null and not _loading:
+		ocean.sea_wind = _sea.value
 	if atmosphere == null or _loading:
 		return
 	atmosphere.precipitation = _type.selected as Precipitation.Type

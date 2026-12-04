@@ -1,0 +1,78 @@
+extends SceneTree
+## Windowed test of the sea (needs a real viewport for the tiles and the GPU wave generator):
+##   godot --path project -s res://tests/test_ocean.gd --resolution 1280x720 [-- out.png]
+## Loads main.tscn at the Punta Umbria beach (Huelva), waits for the tiles, then checks that the sea tiles carry the
+## ocean material and no other tile does, that the waves are generated, that the shore field gives 0 m on the beach and
+## hundreds of metres offshore (the coastline found by terrain probes), and that HAT/HOT sees the sea as water. Optionally saves a screenshot.
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, what: String) -> void:
+	print("  ", "ok  " if ok else "FAIL", " ", what)
+	if not ok:
+		_failures += 1
+
+
+func run() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	var cam = main.get_node("GeoCamera")
+	cam.latitude = 37.1745
+	cam.longitude = -6.962
+	cam.height = 62.0  # ellipsoidal: ~10 m above the sea (geoid ~51 m)
+	cam.heading = 200.0
+	cam.pitch = -18.0
+	main.get_node("WeatherPanel").start_visible = false
+	root.add_child(main)
+	var ts: Cesium3DTileset = main.get_node("CesiumGeoreference/LocalTileset")
+	var start := Time.get_ticks_msec()
+	var quiet := 0
+	while quiet <= 60 and Time.get_ticks_msec() - start < 120000:
+		await process_frame
+		var st: Dictionary = ts.get_frame_stats()
+		quiet = quiet + 1 if int(st.get("load_queue", 0)) == 0 and int(st.get("tiles_created", 0)) == 0 else 0
+	var t_coast := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t_coast < 5000:  # coastline probes run within a per-frame budget
+		await process_frame
+	for i in 30:
+		await process_frame
+
+	var ocean: Ocean = main.get_node("Ocean")
+	print("== ocean")
+	var sea := ocean.get_sea_tiles()
+	check(sea.size() > 0, "sea tiles found (%d)" % sea.size())
+	check(sea.all(func(t): return t.material_override == ocean.material), "sea tiles use the ocean material")
+	var leaked := 0
+	for tile in ts.get_children():
+		if tile is MeshInstance3D and not Ocean.is_sea_tile(tile) and tile.material_override == ocean.material:
+			leaked += 1
+	check(leaked == 0, "no other tile (rivers, lakes, land) has the ocean material")
+	check(ocean.generator != null and ocean.cascades.size() == 4, "wave generator running with 4 cascades")
+	check(ocean.material.get_shader_parameter(&"num_cascades") == 4, "material has the cascades")
+
+	print("== shore field")
+	check(ocean.shore != null and ocean.shore.is_ready(), "shore field built")
+	var beach := GeoViewCamera.lla_to_ecef(37.1745, -6.962, 60.0)
+	var offshore := GeoViewCamera.lla_to_ecef(37.160, -6.955, 60.0)
+	var d_beach := ocean.shore.distance_at_ecef(beach)
+	var d_off := ocean.shore.distance_at_ecef(offshore)
+	check(ocean.shore.coast_segment_count() > 0, "coastline found (%d segments, %d edges waiting for terrain)" % [ocean.shore.coast_segment_count(), ocean.shore.pending_edge_count()])
+	check(d_beach >= 0.0 and d_beach < 80.0, "beach is next to the coastline (%.1f m)" % d_beach)
+	check(d_off > 300.0, "offshore point is far from the coast (%.1f m)" % d_off)
+
+	print("== HAT/HOT")
+	var hh = main.get_node("HatHotService")
+	var r = hh.query_geodetic(37.160, -6.955, 300.0)
+	check(r.valid and r.material == HatHotService.MaterialCode.water, "query over the sea gives water (material %s)" % r.material)
+	check(r.valid and absf(r.hot - 51.5) < 3.0, "sea surface at ~51.5 m ellipsoidal")
+
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		root.get_texture().get_image().save_png(args[0])
+		print("saved ", args[0])
+	print("== done, failures: ", _failures)
+	quit(1 if _failures > 0 else 0)
