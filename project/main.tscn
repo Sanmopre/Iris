@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://2iwaxmcghcok" path="res://scripts/entities/base_entity_manager.gd" id="8_sen"]
 [ext_resource type="Script" path="res://scripts/ui/weather_panel.gd" id="9_weather"]
 [ext_resource type="Script" path="res://scripts/requests/hat_hot_service.gd" id="10_hathot"]
+[ext_resource type="Script" path="res://scripts/ui/loading_screen.gd" id="11_loading"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -102,3 +103,7 @@ script = ExtResource("10_hathot")
 georeference = NodePath("../CesiumGeoreference")
 tilesets = [NodePath("../CesiumGeoreference/LocalTileset")]
 entity_manager = NodePath("../BaseEntityManager")
+
+[node name="LoadingScreen" type="CanvasLayer" parent="." node_paths=PackedStringArray("tileset")]
+script = ExtResource("11_loading")
+tileset = NodePath("../CesiumGeoreference/LocalTileset")
