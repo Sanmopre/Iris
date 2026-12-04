@@ -24,6 +24,18 @@ sky = SubResource("Sky_b5iqx")
 ambient_light_source = 3
 ambient_light_energy = 0.6
 tonemap_mode = 4
+ssao_enabled = true
+ssao_radius = 2.0
+ssao_intensity = 1.5
+ssao_detail = 0.7
+ssil_enabled = true
+ssil_radius = 6.0
+ssil_intensity = 0.7
+glow_enabled = true
+glow_normalized = true
+glow_intensity = 0.4
+glow_bloom = 0.03
+glow_hdr_threshold = 1.2
 
 [sub_resource type="Resource" id="Resource_okvta"]
 script = ExtResource("4_hhtvk")
@@ -34,6 +46,17 @@ script = ExtResource("4_hhtvk")
 environment = SubResource("Environment_6h02u")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1786362343]
+shadow_enabled = true
+shadow_bias = 0.05
+shadow_normal_bias = 1.5
+shadow_blur = 1.2
+directional_shadow_split_1 = 0.04
+directional_shadow_split_2 = 0.12
+directional_shadow_split_3 = 0.35
+directional_shadow_blend_splits = true
+directional_shadow_fade_start = 0.85
+directional_shadow_max_distance = 6000.0
+directional_shadow_pancake_size = 100.0
 
 [node name="Moon" type="DirectionalLight3D" parent="." unique_id=979990728]
 light_color = Color(0.75, 0.82, 1, 1)
@@ -52,6 +75,7 @@ longitude = -6.934000000000001
 transform = Transform3D(0.12072593, 0.99268585, 0, 0.7901583, -0.09609545, 0.60532266, 0.6008953, -0.07307815, -0.79598016, 0, 0, 0)
 
 [node name="LocalTileset" type="Cesium3DTileset" parent="CesiumGeoreference" unique_id=1395783027]
+maximum_cached_megabytes = 2048
 generate_missing_normals_smooth = true
 create_physics_meshes = true
 ignore_khr_materials_unlit = true
@@ -77,6 +101,10 @@ script = ExtResource("5_doq1f")
 atmosphere = NodePath("../Atmosphere")
 georeference = NodePath("../CesiumGeoreference")
 clock = NodePath("../CelestialClock")
+resolution_divider = 1
+cloud_floor = 2500.0
+cloud_ceiling = 7500.0
+coverage = 0.7
 
 [node name="GeoCamera" type="Camera3D" parent="." unique_id=42233770 node_paths=PackedStringArray("georeference", "tilesets")]
 near = 1.0
@@ -111,6 +139,7 @@ script = ExtResource("12_ocean")
 tileset = NodePath("../CesiumGeoreference/LocalTileset")
 georeference = NodePath("../CesiumGeoreference")
 atmosphere = NodePath("../Atmosphere")
+map_size = 512
 
 [node name="LoadingScreen" type="CanvasLayer" parent="." node_paths=PackedStringArray("tileset")]
 script = ExtResource("11_loading")
