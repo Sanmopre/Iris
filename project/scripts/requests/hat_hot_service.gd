@@ -5,9 +5,10 @@ extends Node
 ## here: a later RequestManager implementation only has to turn the Sen request into one of these calls and
 ## HatHotResult.to_response_body() into the HatHotResponseBody it returns.
 ##
-## How: a physics ray along the local vertical (the WGS84 ellipsoid normal) at the query's latitude / longitude,
-## from `ray_top` down to `ray_bottom` (ellipsoid heights), against the tile colliders (Cesium3DTileset with
-## create_physics_meshes on). The first terrain hit gives:
+## How: a ray along the local vertical (the WGS84 ellipsoid normal) at the query's latitude / longitude, from
+## `ray_top` down to `ray_bottom` (ellipsoid heights), against the tiles shown now: Cesium3DTileset.raycast for
+## tilesets with build_ray_data (built on the load workers, no main-thread cost), else the tile colliders
+## (create_physics_meshes). The first terrain hit gives:
 ##   hot      = ellipsoid height of the hit point
 ##   hat      = query height - hot (the query point may be below the terrain: negative)
 ##   normal   = hit normal as azimuth (deg, clockwise from north, 0..360) / elevation (deg above the horizon)
@@ -50,8 +51,8 @@ func _ready() -> void:
 	for tileset in tilesets:
 		if tileset == null:
 			continue
-		if not tileset.create_physics_meshes:
-			push_warning("HatHotService: tileset %s has create_physics_meshes off: its terrain cannot be queried" % tileset.name)
+		if not tileset.create_physics_meshes and not tileset.build_ray_data:
+			push_warning("HatHotService: tileset %s has neither build_ray_data nor create_physics_meshes: its terrain cannot be queried" % tileset.name)
 		for shape in tileset.find_children("*", "CollisionShape3D", true, false):
 			_make_rays_hit(shape)
 
@@ -182,7 +183,22 @@ func _query(lat: float, lon: float, alt: float, type: int) -> HatHotResult:
 
 
 ## First terrain hit between two engine points: {position, normal, node, surface, collider} or {}.
+## Tilesets with build_ray_data are queried directly (no physics); other terrain through physics colliders.
 func _raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:
+	var best := {}
+	for tileset in tilesets:
+		if tileset and tileset.build_ray_data:
+			var h: Dictionary = tileset.raycast(from, to)
+			if not h.is_empty():
+				best = {"position": h.position, "normal": h.normal, "node": h.node, "surface": h.surface, "collider": null}
+				to = h.position  # anything else must be nearer
+	var phys := _raycast_colliders(from, to)
+	return phys if not phys.is_empty() else best
+
+
+func _raycast_colliders(from: Vector3, to: Vector3) -> Dictionary:
+	if from.is_equal_approx(to):
+		return {}
 	var space := georeference.get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(from, to, collision_mask)
 	query.hit_back_faces = true

@@ -2,7 +2,7 @@ extends SceneTree
 ## Performance benchmark (windowed, vsync off):
 ##   godot --path project -s res://tests/bench.gd --resolution 1920x1080 -- [scenarios] [options] [shots=<dir>]
 ## scenarios (comma separated, default all): start, town, coast, fly, spin
-## options (comma separated, for A/B tests): noshadow, nossao, nossil, noglow, noclouds, noocean, nofsr, nophysics, sse=<n>, treerange=<m>
+## options (comma separated, for A/B tests): noshadow, nossao, nossil, noglow, noclouds, noocean, nofsr, nophysics, notreeshadow, shadowfilter=<0-5>, shadowdist=<m>, worst, url=<tileset.json>, utc=<ISO time, default 2026-12-04T14:00:00Z>, sse=<n>, treerange=<m>
 ##
 ## Each still scenario waits until the tiles have loaded, then records 300 frames. The fly and spin scenarios record the
 ## frames while the camera moves (tile loading included), so their p99 / max show the hitches.
@@ -82,9 +82,26 @@ func run() -> void:
 		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	if _opt(opts, "nophysics") != "":
 		ts.create_physics_meshes = false
+	# The sun follows the clock: a fixed time, so runs at different hours compare (shadows change with the sun)
+	var clock = main.get_node("CelestialClock")
+	clock.start_utc = _opt(opts, "utc", "2026-12-04T14:00:00Z")
+	clock.paused = true
+	var url := _opt(opts, "url")
+	if url != "":
+		ts.url = url
 	var sse := _opt(opts, "sse")
 	if sse != "":
 		ts.maximum_screen_space_error = float(sse)
+	if _opt(opts, "notreeshadow") != "":
+		node_added.connect(func(n: Node) -> void:
+			if n is MultiMeshInstance3D:
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	var sf := _opt(opts, "shadowfilter")
+	if sf != "":
+		RenderingServer.directional_soft_shadow_filter_set_quality(int(sf))
+	var sd := _opt(opts, "shadowdist")
+	if sd != "":
+		main.get_node("Sun").directional_shadow_max_distance = float(sd)
 	var tr := _opt(opts, "treerange")
 	if tr != "":
 		node_added.connect(func(n: Node) -> void:
@@ -148,6 +165,7 @@ func _record(s: Dictionary) -> Dictionary:
 	var frames := PackedFloat32Array()
 	var sums := {"gpu": 0.0, "rcpu": 0.0, "proc": 0.0, "draws": 0.0, "shadow_draws": 0.0, "objs": 0.0, "prims": 0.0, "view": 0.0, "load": 0.0, "nodes": 0.0, "tiles": 0.0}
 	var count := 0
+	var detail: Array[PackedFloat32Array] = []  # per frame, for the worst-frame report
 	var start := Time.get_ticks_usec()
 	var last := start
 	var m_per_deg_lat := 111132.0
@@ -186,7 +204,14 @@ func _record(s: Dictionary) -> Dictionary:
 		sums.load += float(st.get("load_ms", 0.0))
 		sums.nodes += float(st.get("nodes_ms", 0.0))
 		sums.tiles += float(st.get("tiles_rendered", 0))
-	var r := {"frames": frames}
+		if count > 1:
+			detail.append(PackedFloat32Array([dt * 1000.0, _t_scripts, float(st.get("load_ms", 0.0)),
+					float(st.get("create_mesh_ms", 0.0)), float(st.get("create_multimesh_ms", 0.0)),
+					float(st.get("create_collision_ms", 0.0)), float(st.get("create_max_tile_ms", 0.0)),
+					float(st.get("tiles_created", 0)), float(st.get("nodes_ms", 0.0)), float(st.get("view_ms", 0.0)),
+					RenderingServer.viewport_get_measured_render_time_gpu(vp_rid),
+					RenderingServer.viewport_get_measured_render_time_cpu(vp_rid) + RenderingServer.get_frame_setup_time_cpu()]))
+	var r := {"frames": frames, "detail": detail}
 	for k in sums:
 		r[k] = sums[k] / maxf(count, 1)
 	return r
@@ -204,3 +229,17 @@ func _report(name: String, r: Dictionary) -> void:
 	print("BENCH %-8s | %4.1f %4.1f %4.1f %4.1f %5.1f    | %4.0f | %4.1f %4.1f %4.1f    | %5.0f (%5.0f) %5.2f | %4.2f %4.2f %4.2f    | %5.0f  (load %.0f s)" % [
 		name, avg, pct.call(0.5), pct.call(0.95), pct.call(0.99), sorted[sorted.size() - 1], 1000.0 / avg,
 		r.gpu, r.rcpu, r.proc, r.draws, r.shadow_draws, r.prims / 1e6, r.view, r.load, r.nodes, r.tiles, r.load_s])
+	if _opt(OS.get_cmdline_user_args()[1].split(",") if OS.get_cmdline_user_args().size() > 1 else PackedStringArray(), "worst") != "":
+		_report_worst(r.detail)
+
+
+## The slowest frames, with where their time went. Note: tile work shows in the frame it ran in, and the frame time
+## is measured at the following process_frame, so a spike may show one row later.
+func _report_worst(detail: Array) -> void:
+	var order := range(detail.size())
+	order.sort_custom(func(a, b): return detail[a][0] > detail[b][0])
+	print("BENCH   worst: frame  scr  load (mesh  mm   col  maxtile  n)  nodes view | gpu  rcpu")
+	for i in order.slice(0, 8):
+		var d: PackedFloat32Array = detail[i]
+		print("BENCH   %4d  %6.1f %5.1f %5.1f (%5.1f %5.1f %5.1f %6.1f %3d) %5.1f %4.1f | %4.1f %5.1f" % [
+				i, d[0], d[1], d[2], d[3], d[4], d[5], d[6], int(d[7]), d[8], d[9], d[10], d[11]])
