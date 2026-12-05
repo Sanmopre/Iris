@@ -94,6 +94,10 @@ func update_spatial(spatial, time: float) -> void:
 	var location = value.get("worldLocation")
 	if not location is Dictionary:
 		return
+	# A default-constructed spatial (the Earth's centre) is not a position: objects published
+	# before their first real update carry it
+	if float(location.get("x", 0.0)) == 0.0 and float(location.get("y", 0.0)) == 0.0 			and float(location.get("z", 0.0)) == 0.0:
+		return
 	_algorithm = clampi(int(spatial.get("key", 0)), 0, Algorithm.FVB) as Algorithm
 	var s := Situation.new()
 	s.time = time

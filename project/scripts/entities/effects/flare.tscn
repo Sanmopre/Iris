@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/effects/flare_effect.gd" id="1_flare"]
+
+[node name="Flare" type="Node3D"]
+script = ExtResource("1_flare")

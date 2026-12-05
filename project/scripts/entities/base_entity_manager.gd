@@ -30,7 +30,11 @@ const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
 @export_group("Visuals")
 ## Scene instanced as the visual of an entity, by qualified class (e.g. "rpr.Aircraft").
 ## Its local frame is the body frame in Godot axes: -Z forward, +X right, +Y up.
-@export var class_scenes: Dictionary[String, PackedScene] = {}
+## A visual with a `release(keeper: Node)` method outlives its entity: it is moved under this
+## node when the entity is removed and frees itself (e.g. a flare's smoke trail fading).
+@export var class_scenes: Dictionary[String, PackedScene] = {
+	"rpr.Expendables": preload("res://scripts/entities/effects/flare.tscn"),
+}
 ## Edge of the default cube, metres, by class; `default_cube_size` otherwise.
 @export var class_cube_sizes: Dictionary[String, float] = {
 	"rpr.Aircraft": 40.0,
@@ -165,6 +169,8 @@ func _on_object_removed(obj: SenObject) -> void:
 	if verbose:
 		print("[BaseEntityManager] - %s (%s, id %d)" % [entity.display_name, entity.get_sen_class(), obj.id])
 	entity_removed.emit(entity)
+	if is_instance_valid(entity.visual) and entity.visual.has_method(&"release"):
+		entity.visual.release(self)
 	entity.queue_free()
 
 
