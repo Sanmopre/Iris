@@ -9,8 +9,10 @@ extends Node3D
 ## found in `class_scenes` (or `class_cube_sizes` / `class_colors` for the default cube) wins,
 ## so "rpr.Platform" covers aircraft and ground vehicles unless they have their own entry.
 ##
-## Positions are kept as ECEF doubles and turned into engine coordinates every frame after the
-## floating origin has moved (process priority 60, after GeoViews). Between updates each entity
+## Positions are kept as ECEF doubles and turned into engine coordinates every frame once the
+## floating origin has moved and before the cameras are placed (GeoViews calls place_on_origin(),
+## so a GeoViewCamera attached to an entity sees this frame's position, not last frame's: no lag
+## and no jitter in its view; without GeoViews, at process priority 60). Between updates each entity
 ## is dead-reckoned with the algorithm its RPR spatial names (static, FPW, RVW, FVB...) and
 ## smoothed, with SenDeadReckoner (a GDScript port of Sen's sen::util::DeadReckoner).
 ##
@@ -66,6 +68,10 @@ const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
 ## Seconds for the smoothed orientation to converge (Sen default 0.05).
 @export var orientation_convergence_time := 0.05
 @export var orientation_damping := 20.0
+## The same when the updates carry no angular velocity (static, FPW, FVW spatials): their
+## orientation only changes at each update, so it is spread over about the update interval.
+@export var unrated_orientation_convergence_time := 0.5
+@export var unrated_orientation_damping := 2.0
 ## No smoothing past these gaps: the entity jumps (Sen defaults 1 s, 100 km).
 @export var max_delta_time := 1.0
 @export var max_distance := 100000.0
@@ -82,6 +88,7 @@ var _subscription: SenSubscription
 var _entities := {} # SenObject id -> SenEntity
 var _focus_index := -1
 var _materials := {} # Color -> StandardMaterial3D
+var _placed_frame := -1
 
 
 func _init() -> void:
@@ -89,6 +96,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_to_group(GeoViews.PLACERS)
 	if georeference == null:
 		var found := get_tree().root.find_children("*", "CesiumGeoreference", true, false)
 		if not found.is_empty():
@@ -175,8 +183,17 @@ func _on_object_removed(obj: SenObject) -> void:
 
 
 func _process(_delta: float) -> void:
+	# Normally done by GeoViews, after the origin moved and before the cameras
+	if _placed_frame != Engine.get_process_frames():
+		place_on_origin()
+
+
+## Places every entity for this frame: dead-reckoned position and orientation, relative to the
+## floating origin as it is now. Called by GeoViews (group GeoViews.PLACERS).
+func place_on_origin() -> void:
 	if georeference == null:
 		return
+	_placed_frame = Engine.get_process_frames()
 	var ecef_to_engine := georeference.get_tx_ecef_to_engine().basis
 	var ox := georeference.get_ecef_x()
 	var oy := georeference.get_ecef_y()
@@ -218,6 +235,8 @@ func _configure(reckoner: SenDeadReckoner) -> void:
 	reckoner.position_damping = position_damping
 	reckoner.orientation_convergence_time = orientation_convergence_time
 	reckoner.orientation_damping = orientation_damping
+	reckoner.unrated_orientation_convergence_time = unrated_orientation_convergence_time
+	reckoner.unrated_orientation_damping = unrated_orientation_damping
 	reckoner.max_delta_time = max_delta_time
 	reckoner.max_distance = max_distance
 
