@@ -8,7 +8,8 @@ extends SceneTree
 ## 1. RequestManager: finds Iris' "request_manager" on ig.control through a Sen query, as a host would, and
 ##    calls requestHatHot (geodetic and entity, every request type), requestPersistentHatHot (the response
 ##    objects appear on a bus and update), deleteRequest, and a line-of-sight method (not implemented: fails).
-## 2. Views: publishes the views of tests/ig/host_views.yaml on ig.env (chase, orbit, free, NVG sensor view)
+## 2. Views: publishes the views of tests/ig/host_views.yaml on ig.env (chase, orbit, free, NVG sensor view,
+##    switched to IR by the host for a while)
 ##    and checks what Iris makes of them: camera placement in the entity frame, orbit radius and focus, roll
 ##    lock, geodetic placement, field of view letterbox, pixel replication, mirror, sensor image, the main
 ##    window and the floating origin following it, no jitter of the followed aircraft, a host change of a
@@ -346,6 +347,26 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 			count += 1
 	sum = sum / maxf(count, 1)
 	check(sum.g > sum.r * 1.5 and sum.g > sum.b * 1.5 and sum.g > 0.05, "cockpit_f18_3 NVG image is green (mean %s)" % sum)
+
+	print("== infrared sensor view")
+	host["cockpit_f18_3"].sen_local.set_property(&"sensorType", 2) # ir
+	await create_timer(0.5).timeout
+	var infrared := Infrared.find(self)
+	check(infrared != null and infrared.is_thermal(nvg.camera), "cockpit_f18_3 sensorType ir: a thermal camera")
+	await frames(10)
+	screen = root.get_texture().get_image()
+	sum = Color(0, 0, 0)
+	for y in range(rect.position.y, rect.end.y, 4):
+		for x in range(rect.position.x, rect.end.x, 4):
+			sum += screen.get_pixel(x, y)
+	sum = sum / maxf(count, 1)
+	check(absf(sum.g - sum.r) < 0.02 and absf(sum.g - sum.b) < 0.02 and sum.g > 0.03,
+			"cockpit_f18_3 IR image is grey (mean %s)" % sum)
+	if shots != "":
+		_shot(shots, "ig_views_ir.png")
+	host["cockpit_f18_3"].sen_local.set_property(&"sensorType", 1) # back to nvg
+	await create_timer(0.5).timeout
+	check(not infrared.is_thermal(nvg.camera), "back to nvg: a visible camera again")
 
 	print("== host changes")
 	host["chase_f18_1"].viewType = {"key": 1, "value": {"entity": "F-18_1", "situation": {"key": 1, "value": {

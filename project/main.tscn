@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://addons/cesium_godot/water/ocean/ocean.gd" id="12_ocean"]
 [ext_resource type="Script" path="res://scripts/requests/ig_request_manager.gd" id="13_igreq"]
 [ext_resource type="Script" path="res://scripts/ig/ig_view_manager.gd" id="14_igviews"]
+[ext_resource type="Script" path="res://scripts/sensors/infrared.gd" id="15_infrared"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -81,6 +82,7 @@ maximum_cached_megabytes = 2048
 generate_missing_normals_smooth = true
 create_physics_meshes = false
 build_ray_data = true
+light_emission_scale = 0.2
 ignore_khr_materials_unlit = true
 water_material = ExtResource("7_water")
 url = "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
@@ -143,6 +145,13 @@ hat_hot_service = NodePath("../HatHotService")
 
 [node name="IgViewManager" type="CanvasLayer" parent="." node_paths=PackedStringArray("entity_manager", "geo_camera")]
 script = ExtResource("14_igviews")
+entity_manager = NodePath("../BaseEntityManager")
+geo_camera = NodePath("../GeoCamera")
+
+[node name="Infrared" type="Node" parent="." node_paths=PackedStringArray("sun_light", "world_environment", "entity_manager", "geo_camera")]
+script = ExtResource("15_infrared")
+sun_light = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
 entity_manager = NodePath("../BaseEntityManager")
 geo_camera = NodePath("../GeoCamera")
 

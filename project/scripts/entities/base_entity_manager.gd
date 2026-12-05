@@ -298,6 +298,7 @@ func _create_label(text: String, size: float) -> Label3D:
 	label.font_size = 24
 	label.outline_size = 8
 	label.position = Vector3(0.0, size, 0.0)
+	label.layers = Infrared.ANNOTATION_LAYER # not drawn by thermal cameras
 	return label
 
 

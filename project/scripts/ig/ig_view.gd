@@ -24,8 +24,9 @@ extends Control
 ##   pixelReplicationMode none, 1x2, 2x1, 2x2 (horizontal x vertical): rendered at 1/n and enlarged.
 ##   mirror               horizontal / vertical flips of the image.
 ##   reorder              bringToTop: drawn above the other insets (IgViewManager).
-##   SensorView           sensorType eo / nvg / ir / sar / blank and params gain / bright, as an image
-##                        effect on the visible scene (sensor_view.gdshader): no sensor simulation yet.
+##   SensorView           sensorType ir: a thermal camera (Infrared / ThermalEffect: a fake but plausible
+##                        thermal image), params gain / bright its gain and level. eo / nvg / sar / blank:
+##                        image effects on the visible scene (sensor_view.gdshader).
 ##
 ## While the entity of an attached or orbit view is missing, the view shows why and does not render.
 
@@ -35,6 +36,7 @@ const SENSOR_SHADER := preload("res://scripts/ig/sensor_view.gdshader")
 ## SensorType (eo, nvg, ir, sar, blank) -> shader mode
 const SENSOR_MODES := [0, 1, 2, 3, 4]
 const SENSOR_LABELS := ["EO", "NVG", "IR", "SAR", "blank"]
+const SENSOR_IR := 2
 
 ## The host's View object.
 var sen_object: SenObject
@@ -74,6 +76,7 @@ var _background: ColorRect
 var _label: Label
 var _material: ShaderMaterial
 var _frame: ReferenceRect
+var _thermal: ThermalEffect
 
 
 func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
@@ -248,7 +251,16 @@ func _configure_camera() -> void:
 		camera.frustum_mode = GeoViewCamera.FrustumMode.SYMMETRIC
 		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 		camera.fov = manager.default_vertical_fov
-	if sensor_type >= 0:
+	_update_thermal()
+	if sensor_type >= 0 and _thermal != null:
+		# IR: the thermal camera makes the image (gain and level are applied there)
+		_thermal.gain = 1.6 * (sensor_gain if sensor_gain > 0.0 else 1.0)
+		_thermal.level = sensor_bright
+		_material.set_shader_parameter(&"mode", 0)
+		_material.set_shader_parameter(&"gain", 1.0)
+		_material.set_shader_parameter(&"level", 0.0)
+		_material.set_shader_parameter(&"noise", 0.0)
+	elif sensor_type >= 0:
 		_material.set_shader_parameter(&"mode", SENSOR_MODES[sensor_type])
 		_material.set_shader_parameter(&"gain", maxf(sensor_gain, 0.0) if sensor_gain != 0.0 else 1.0)
 		_material.set_shader_parameter(&"level", sensor_bright)
@@ -258,6 +270,18 @@ func _configure_camera() -> void:
 		_material.set_shader_parameter(&"gain", 1.0)
 		_material.set_shader_parameter(&"level", 0.0)
 	_update_label()
+
+
+## SensorView ir: a thermal camera (Infrared), else visible.
+func _update_thermal() -> void:
+	var infrared := Infrared.find(manager.get_tree())
+	var wants := sensor_type == SENSOR_IR and infrared != null
+	if wants and _thermal == null:
+		_thermal = infrared.make_thermal(camera)
+	elif not wants and _thermal != null:
+		if infrared != null:
+			infrared.restore(camera)
+		_thermal = null
 
 
 ## Edge angles in GeoViewCamera's convention (left, right, bottom, top: degrees from the axis to each edge,
