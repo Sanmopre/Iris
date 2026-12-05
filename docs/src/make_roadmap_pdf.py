@@ -161,9 +161,9 @@ def architecture_diagram():
     _arrow(d, bx + bw / 2, 262, bx + bw / 2, 246, None)
 
     _box(d, bx, 186, bw, 58, "Iris application layer  (project/scripts)",
-         ["BaseEntityManager: ig.result → one SenEntity per RPR BaseEntity",
-          "SenDeadReckoner (RPR DR + smoothing) · WeatherPanel (F3, test)",
-          "To come: IG control, views, models, effects, queries"],
+         ["BaseEntityManager: ig.result → SenEntity per RPR BaseEntity, DR, flares",
+          "IgViewManager (host Views, ig.env) · IgRequestManager (HAT/HOT, ig.control)",
+          "Infrared (thermal cameras, heat signatures) · WeatherPanel (F3)"],
          fill=green, stroke=DONE)
     _arrow(d, bx + bw / 2, 186, bx + bw / 2, 172, None)
 
@@ -178,7 +178,7 @@ def architecture_diagram():
         ("Cameras", ["GeoCamera (fly),", "GeoViewCamera,", "off-axis channels"]),
         ("Atmosphere", ["Hillaire sky, haze,", "auto exposure"]),
         ("Sun, moon, stars", ["CelestialClock and", "CelestialLights"]),
-        ("Weather", ["Volumetric clouds,", "rain / hail / snow"]),
+        ("Weather and sea", ["Volumetric clouds, rain,", "hail, snow; FFT ocean"]),
     ]
     for i, (t, lines) in enumerate(cells):
         cx = bx + 6 + (i % 3) * (cw + 6)
@@ -192,7 +192,7 @@ def architecture_diagram():
          fill=sand, stroke=PARTIAL)
     _arrow(d, 75, 120, 75, 72, None)
     _box(d, 0, 22, 150, 50, "tiles/world/tileset.json",
-         ["Offline, on disk. Huelva 50 km,", "low-res backgrounds, Madrid"], fill=colors.white, stroke=MUTED)
+         ["Offline, on disk. Huelva 50 km,", "Madrid + Barajas, backgrounds"], fill=colors.white, stroke=MUTED)
     _arrow(d, 150, 47, bx, 47, "loaded", label_dx=-10, label_dy=4)
     return d
 
@@ -232,6 +232,10 @@ PHASES = [
 ]
 
 
+# done fraction per phase (by the end of the first iteration, December 2026)
+PROGRESS = [0.45, 0.35, 0.5, 0.25, 0.1, 0.35, 0.1, 0.35]
+
+
 def gantt():
     W = WIDTH
     row = 17
@@ -251,6 +255,9 @@ def gantt():
         d.add(String(0, y + 4, name, fontName="Sans", fontSize=8, fillColor=INK))
         d.add(Rect(label_w + start * scale, y + 1, length * scale, row - 6, rx=2, ry=2,
                    fillColor=colour, strokeColor=None))
+        if PROGRESS[i] > 0:
+            d.add(Rect(label_w + start * scale, y + 1, length * scale * PROGRESS[i], row - 6, rx=2, ry=2,
+                       fillColor=DONE, strokeColor=None))
     return d
 
 
@@ -371,14 +378,17 @@ def build():
                    "call_method (async SenCall), set_property, class lineage"],
                   ["Code generator", "STL or HLA FOM (+ Sen mapping XML) → one typed GDScript per package, "
                    "with structs, enums, variants and proxies with typed signals. Editor dock and headless tool"],
-                  ["Generated in Iris", "<i>project/sen_types/fom</i>: HLA, RPR 2.0 (base, physical, warfare, "
-                   "aggregate, communication, SE, …), NETN (METOC, ORG, ETR, …), Link 16, and the registry "
-                   "<i>SenFomTypeRegistry</i>"],
+                  ["Generated in Iris", "<i>project/sen_types/fom</i>: HLA, RPR 2.0, NETN (METOC, ORG, ETR, …), "
+                   "Link 16 and <i>SenFomTypeRegistry</i>; <i>project/sen_types/ig</i>: ig_interface (View, "
+                   "RequestManager, terrain and line-of-sight requests, celestial sphere)"],
               ], [0.27, 0.73]),
               Spacer(1, 4),
-              p("<b>Limits that matter for an IG:</b> Iris can only <i>consume</i>. It cannot publish "
-                "objects of its own (IG status, query responders, start-of-frame), and the producer's commit "
-                "time is not exposed, so dead reckoning starts from the reception time. Windows x64 only, and "
+              p("<b>Publishing:</b> GDScript can implement and publish Sen objects (generated <i>&lt;Class&gt;Base</i> "
+                "classes: properties, methods returning a value or <i>fail()</i>, statics; filled from YAML). "
+                "Iris uses it for the RequestManager and the HAT/HOT responses. "
+                "<b>Remaining limits:</b> the producer's commit "
+                "time is not exposed, so dead reckoning starts from the reception time; <i>load_yaml</i> rejects "
+                "variants written by type name (worked around with <i>read_yaml</i> + <i>set_property</i>). Windows x64 only, and "
                 "the MSVC toolset must match Sen's."),
 
               p("2.2 Godot-Digital-Twin — visual database and environment", "h2"),
@@ -404,6 +414,10 @@ def build():
                    "noise, temporal accumulation per viewport"],
                   ["Precipitation", "Rain, hail and snow particles around every camera, intensity and wind; "
                    "visual only"],
+                  ["Ocean", "FFT waves and shore waves on the sea tiles"],
+                  ["Lights and queries", "Light materials (KHR_materials_emissive_strength) with a runtime "
+                   "light_emission_scale and minimum-size sprites; raycast against ray data built on the load "
+                   "workers (no physics)"],
               ], [0.30, 0.70]),
 
               p("2.3 spain_tileset_generator — the database pipeline", "h2"),
@@ -413,8 +427,9 @@ def build():
                 "layer (terrain with baked PNOA and land-cover class map; textured buildings with pitched "
                 "roofs; instanced trees with billboards; water; draped roads with markings and bridges; "
                 "street furniture) and a root tileset. Heights are ellipsoidal (EGM08-REDNAP geoid applied). "
-                "Generated so far: Manzanares el Real (5 km), Huelva (10 km and 50 km), low-resolution "
-                "backgrounds of Huelva and Madrid (100 km), joined by a <i>world</i> root tileset, which is "
+                "Airports get graded pavement, ICAO markings, lights and signs (Barajas). "
+                "Generated so far: Manzanares el Real (5 km), Huelva (10 km and 50 km), Madrid with Barajas, "
+                "low-resolution backgrounds of Huelva and Madrid (100 km), joined by a <i>world</i> root tileset, which is "
                 "what Iris loads. The output passes 3d-tiles-validator with no errors.")]
 
     # --- 3 architecture
@@ -455,8 +470,17 @@ def build():
                 "a label from the RPR marking. Each <i>spatial</i> update feeds a <i>SenDeadReckoner</i>, a "
                 "GDScript port of <i>sen::util::DeadReckoner</i> (static, FPW, RPW, RVW, FVW, FPB, RPB, RVB, "
                 "FVB, with Sen's smoothing); each frame the entity is extrapolated and placed. "
-                "<i>replay_a400.bat</i> replays an A400M recording (aircraft and chaff) to exercise it; "
-                "<i>tests/test_dead_reckoner.gd</i> covers the algorithms."),
+                "Expendables are drawn as burning decoy flares. GeoViews place the entities after the origin "
+                "moves and before the cameras, so cameras attached to entities do not jitter. "
+                "<i>replay_a400.bat</i> replays a recording (A400M with flares, the F-18 formation over Madrid); "
+                "<i>tests/test_dead_reckoner.gd</i>, <i>test_formation.gd</i> and <i>test_flares.gd</i> cover it."),
+              p("3.5 Views and sensors", "h2"),
+              p("<i>IgViewManager</i> opens <i>ig.env</i> and makes one <i>IgView</i> per host View: a "
+                "SubViewport with a GeoViewCamera attached to an entity (viewpoint or situation offsets), "
+                "orbiting it, or free at a geodetic position; field of view, clip planes, pixel replication and "
+                "mirroring from the host. The first view fills the window, the others are insets; F2 returns to "
+                "the free-fly GeoCamera. A <i>SensorView</i> with <i>sensorType ir</i> becomes a thermal camera "
+                "(<i>Infrared</i> + <i>ThermalEffect</i>, a compositor effect); NVG is an image effect."),
               PageBreak()]
 
     # --- 4 gap analysis
@@ -466,15 +490,14 @@ def build():
                 "building blocks exist but the IG function does not."),
               table([
                   ["Function", "Status", "Today", "Still to do"],
-                  ["IG control and mode", "Missing", "Starts on Play; scene fixed in main.tscn",
+                  ["IG control and mode", "Missing", "Starts on Play; boot splash and loading screen",
                    "Operate / standby / reset / shutdown; database load and switch; IG status and heartbeat; "
                    "configuration file; command-line start without the editor"],
                   ["Frame timing", "Missing", "Free-running, vsync", "Fixed rate (60 Hz), start-of-frame "
                    "notice, latency measurement, host time-stamped updates (commit time)"],
-                  ["Eyepoint / ownship", "Partial", "GeoCamera fly mode; F key jumps to entities",
-                   "Eyepoint attached to a Sen entity (ownship) with offset; view definitions from the host; "
-                   "smooth host-driven camera; head tracking hook"],
-                  ["Views and channels", "Partial", "GeoViewCamera, off-axis frustums, anchoring",
+                  ["Eyepoint / ownship", "Done", "Host Views attach to entities (viewpoint / situation), orbit, "
+                   "free; no jitter", "Head tracking hook; named viewpoints from the models"],
+                  ["Views and channels", "Partial", "Host views with fov, clip, replication, mirror, insets",
                    "Channel configuration per machine; several IG machines in sync; edge blending, geometric "
                    "warping, distortion correction"],
                   ["Entity models", "Partial", "Cubes coloured by class; class → scene table",
@@ -485,31 +508,30 @@ def build():
                    "and attached parts, markings/decals, visibility, entity lights"],
                   ["Dead reckoning", "Done", "All RPR algorithms + smoothing",
                    "Use the producer's commit time; move to C++ if entity counts grow into the thousands"],
-                  ["Weapons and effects", "Missing", "Chaff shown as cubes",
+                  ["Weapons and effects", "Partial", "Burning decoy flares",
                    "WeaponFire / MunitionDetonation effects, explosions, craters, smoke and fire, dust, "
-                   "muzzle flash, tracers, flares, contrails, rotor wash, ship wakes"],
+                   "muzzle flash, tracers, contrails, rotor wash, ship wakes"],
                   ["Time of day and sky", "Partial", "Full sky for any date/time; time from command line",
                    "Date/time and time scale from Sen"],
                   ["Weather", "Partial", "Clouds, precipitation, wind; F3 test panel",
                    "NETN-METOC mapping (already generated); visibility / fog; several cloud layers; "
                    "lightning; wet / snowy surfaces; local weather volumes"],
-                  ["Maritime", "Missing", "Flat water material on lakes, rivers and sea",
-                   "Sea state from METOC (waves, swell, direction), buoyant entities, wakes, shoreline foam"],
-                  ["Terrain queries", "Missing", "ray_to_surface; optional physics meshes",
-                   "HAT/HOT with material and normal, LOS segment / ray, collision detection, answered on "
-                   "Sen; guaranteed resolution even where the view LOD is coarse"],
-                  ["Database lighting", "Missing", "",
-                   "Night lighting: street lamps (OSM already has them), lit windows, airport and runway "
-                   "lights, light points, culture lights in the distance"],
-                  ["Sensors", "Missing", "",
-                   "NVG (gain, noise, halo), IR / FLIR from material classes (white/black hot, gain/level), "
-                   "EO zoom; per-channel sensor mode"],
+                  ["Maritime", "Partial", "FFT ocean and shore waves on the sea tiles",
+                   "Sea state from METOC, buoyant entities, wakes"],
+                  ["Terrain queries", "Partial", "HAT/HOT on Sen (one-shot and persistent) with normal and water "
+                   "material", "LOS segment / vector, collision detection, land-cover material; guaranteed "
+                   "resolution where the view LOD is coarse"],
+                  ["Database lighting", "Partial", "Airport and runway lights with sprites, runtime scale",
+                   "Street lamps, lit windows, culture lights in the distance"],
+                  ["Sensors", "Partial", "NVG image effect; fake IR (material from hue, solar loading, heat "
+                   "signatures, white/black hot); sensor mode per View", "NVG halos and light points, IR "
+                   "from land-cover classes and real models, EO zoom"],
                   ["Symbology / overlays", "Missing", "Labels above entities",
                    "Optional 2D / 3D symbology layer per view (crosshair, HUD repeater), on/off from Sen"],
-                  ["Database content", "Partial", "Huelva 50 km + backgrounds, Madrid, Manzanares",
-                   "Airports and runways, more areas, KTX2 / meshopt, implicit tiling, Catastro buildings, "
+                  ["Database content", "Partial", "Huelva 50 km + backgrounds, Madrid + Barajas, Manzanares",
+                   "More airports and areas, KTX2 / meshopt, implicit tiling, Catastro buildings, "
                    "tree species, material classification for sensors"],
-                  ["Operations", "Partial", "README setup, link_addons.py, profiling scripts",
+                  ["Operations", "Partial", "README setup, windowed tests, benchmark (performance.md)",
                    "Exported build, installer, logs to file, health monitoring, regression tests, "
                    "documentation of the Sen interface"],
               ], [0.17, 0.09, 0.27, 0.47], status_col=1),
@@ -517,6 +539,11 @@ def build():
 
     # --- 5 IG interface on Sen
     story += [p("5. The IG interface on Sen", "h1"),
+              p("<b>Update:</b> Iris now implements the shared <b>ig_interface</b> STL package (the same one as "
+                "the Unreal IG): <i>View</i> / <i>SensorView</i> on <i>ig.env</i> (host to Iris), entities on "
+                "<i>ig.result</i>, and the <i>RequestManager</i> named <i>request_manager</i>, published by Iris "
+                "on <i>ig.control</i>, with HAT/HOT done and line of sight still to do. The proposal below "
+                "(first edition) remains the plan for what ig_interface does not cover yet: IG control and status."),
               p("Without CIGI, the IG contract must be written down as Sen types. The proposal is to "
                 "<b>reuse the simulation FOMs for the world</b> (RPR for entities, weapon fire and "
                 "detonations; NETN-METOC for weather) and add <b>one small Iris package, written in STL</b>, "
@@ -577,12 +604,13 @@ def build():
                 "entirely over Sen (a recording or a test host), and with an automated test. Durations are "
                 "indicative, for one full-time developer, and overlap where the work is independent."),
               gantt(),
-              p("Figure 2. Indicative schedule (weeks). The database track runs alongside the runtime work.",
+              p("Figure 2. Indicative schedule (weeks); green: the part done so far, roughly. The database track "
+                "runs alongside the runtime work.",
                 "caption")]
 
     phases = [
         ("Phase 0 — Foundations: IG control over Sen", "≈ 6 weeks", [
-            "<b>sen-gdscript: publish objects from GDScript</b> (local objects with properties, events and "
+            "<font color='#2e7d4f'>[done]</font> <b>sen-gdscript: publish objects from GDScript</b> (local objects with properties, events and "
             "methods implemented by a GDScript callable). Live test against a Sen consumer.",
             "<b>sen-gdscript: expose the commit time</b> of updates, so dead reckoning starts from the "
             "producer's time (Sen's <i>useCommitTimeAsOrigin</i>).",
@@ -598,7 +626,7 @@ def build():
             "(headless where possible).",
         ], "A test host switches Iris to operate, sets the time and reads IgStatus."),
         ("Phase 1 — Core IG: eyepoints, models, environment", "≈ 12 weeks", [
-            "<b>Host-driven eyepoint</b>: View objects attach the main camera to an entity (ownship) with "
+            "<font color='#2e7d4f'>[done]</font> <b>Host-driven eyepoint</b>: View objects attach the main camera to an entity (ownship) with "
             "an offset and relative angles, using the dead-reckoned entity so the view is smooth; geodetic "
             "views for the instructor. GeoCamera fly mode stays as a debug mode.",
             "<b>Model library</b>: a data file mapping RPR EntityType (kind / domain / country / category / "
@@ -617,7 +645,7 @@ def build():
         ], "The A400 recording flown from the cockpit view with a real model, the weather set from a METOC "
            "object, at a steady 60 Hz."),
         ("Phase 2 — Terrain queries", "≈ 6 weeks", [
-            "<b>HAT / HOT</b> by lat/lon: height, surface normal and material (land-cover class from the "
+            "<font color='#2e7d4f'>[done]</font> <b>HAT / HOT</b> by lat/lon: height, surface normal and material (land-cover class from the "
             "terrain metadata) answered through TerrainQuery.",
             "<b>Line of sight</b> (segment and ray), including buildings and optionally vegetation.",
             "<b>Resolution guarantee</b>: queries must not depend on what the view happens to have loaded. "
@@ -632,10 +660,10 @@ def build():
             "<b>Entity effects</b>: smoke and fire from appearance, engine exhaust, afterburner, contrails "
             "by altitude and temperature, rotor down-wash dust, ship wakes, chaff and flares.",
             "<b>Entity lights</b>: navigation, strobe, landing and search lights.",
-            "<b>Database night lighting</b>: street lamps (already in the furniture layer from OSM), lit "
+            "<font color='#b7791f'>[partial]</font> <b>Database night lighting</b>: street lamps (already in the furniture layer from OSM), lit "
             "windows, distant culture lights as light points; airport and runway lighting once airports exist.",
             "<b>Surface weather</b>: wet surfaces and puddles under rain, snow cover.",
-            "<b>Sea state</b> from METOC WaterSurface: wave height and direction, shoreline foam.",
+            "<font color='#b7791f'>[partial]</font> <b>Sea state</b> from METOC WaterSurface: wave height and direction, shoreline foam.",
         ], "A night sortie over Huelva with lit streets, a detonation and a ship wake."),
         ("Phase 4 — Multi-channel and display system", "≈ 10 weeks", [
             "<b>Distributed IG</b>: one Iris per projector or monitor on separate machines, each a Sen "
@@ -648,9 +676,9 @@ def build():
             "precipitation density).",
         ], "Three channels on three PCs, seamless across the seams in a moving view."),
         ("Phase 5 — Sensors", "≈ 10 weeks", [
-            "<b>NVG</b>: intensified green image from the visible scene and light points, gain, noise, "
+            "<font color='#b7791f'>[partial]</font> <b>NVG</b>: intensified green image from the visible scene and light points, gain, noise, "
             "halos and blooming.",
-            "<b>IR / FLIR</b>: temperature per material class (land-cover classes, building and road "
+            "<font color='#b7791f'>[partial]</font> <b>IR / FLIR</b>: temperature per material class (land-cover classes, building and road "
             "materials, water), per entity (engine and exhaust hot spots), and by time of day; white-hot / "
             "black-hot, gain and level, sensor noise.",
             "<b>EO</b>: narrow field of view zoom with the tile LOD following the zoom.",
@@ -665,7 +693,7 @@ def build():
             "(the STL package plus conventions), licences and data attributions (ODbL, CC BY).",
         ], "A release that a site can install and integrate against the interface document alone."),
         ("Database track — in parallel", "throughout", [
-            "<b>Airports</b>: runways, taxiways, markings and lights from OSM aeroway data, then Huelva and "
+            "<font color='#2e7d4f'>[done]</font> <b>Airports</b>: runways, taxiways, markings and lights from OSM aeroway data, then Huelva and "
             "the airfields the training needs.",
             "<b>Scale</b>: the generator's open milestone M7 (implicit tiling, KTX2 textures, meshopt, "
             "resumable tiler) to reach province scale; a coarse global background beyond Spain.",
@@ -686,7 +714,10 @@ def build():
               table([
                   ["Risk / decision", "Why it matters", "Mitigation"],
                   ["Publishing from sen-gdscript", "Every IG answer (status, HOT, LOS) depends on it",
-                   "Do it first (Phase 0); fallback is host-owned objects written with set_property"],
+                   "Solved: GDScript publishes typed objects (used by the RequestManager)"],
+                  ["Fake infrared", "Temperatures are guessed from the visible image, not radiometric",
+                   "Good enough for look and training cues; move to land-cover classes and per-model "
+                   "signatures when fidelity is needed"],
                   ["GDScript cost per entity", "Dead reckoning and placement run per entity per frame",
                    "Measure with large recordings; move SenDeadReckoner and the placement loop to C++ "
                    "(in sen-gdscript or a small Iris extension) if needed"],
@@ -709,11 +740,19 @@ def build():
               table([
                   ["Path", "Contents"],
                   ["Iris/project/main.tscn", "Main scene: environment, sun, moon, clock, georeference + world "
-                   "tileset, atmosphere, clouds, GeoCamera, BaseEntityManager, WeatherPanel"],
-                  ["Iris/project/scripts/entities", "base_entity_manager.gd, sen_entity.gd, sen_dead_reckoner.gd"],
-                  ["Iris/project/scripts/ui", "weather_panel.gd (F3 test panel)"],
-                  ["Iris/project/sen_types/fom", "GDScript generated from the HLA FOMs (RPR, NETN, Link 16)"],
-                  ["Iris/project/tests", "test_dead_reckoner.gd, profile_triangles.gd, profile_water.gd"],
+                   "tileset, atmosphere, clouds, ocean, GeoCamera, BaseEntityManager, IgViewManager, "
+                   "IgRequestManager, Infrared, WeatherPanel"],
+                  ["Iris/project/scripts/entities", "base_entity_manager.gd, sen_entity.gd, sen_dead_reckoner.gd, "
+                   "effects/ (flares)"],
+                  ["Iris/project/scripts/ig", "ig_view_manager.gd, ig_view.gd, sensor_view.gdshader (host views)"],
+                  ["Iris/project/scripts/requests", "ig_request_manager.gd, hat_hot_service.gd, hat_hot_result.gd"],
+                  ["Iris/project/scripts/sensors", "infrared.gd, thermal_effect.gd (fake IR)"],
+                  ["Iris/project/scripts/ui", "weather_panel.gd (F3), entity_views.gd, loading_screen.gd"],
+                  ["Iris/project/scenarios", "formation_madrid.tscn (three F-18s with chase views)"],
+                  ["Iris/project/sen_types", "fom/ (HLA FOMs: RPR, NETN, Link 16), ig/ (ig_interface)"],
+                  ["Iris/project/tests", "test_ig_interface, test_infrared, test_formation, test_hat_hot, "
+                   "test_flares, test_ocean, test_airport_lights, test_dead_reckoner, bench (performance.md)"],
+                  ["Iris/docs", "This document, its generator (src/) and images"],
                   ["Iris/tools/link_addons.py", "Links both addons into project/addons"],
                   ["Iris/Godot-Digital-Twin", "Submodule: cesium_godot C++ (cesium_godot/), addon "
                    "(godot_digital_twin/addons/cesium_godot), test_project"],
