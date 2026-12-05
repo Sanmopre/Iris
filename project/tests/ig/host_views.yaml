@@ -1,0 +1,59 @@
+# Views a host publishes for the three F-18s over Madrid (sen-recordings/simple_planes), in the format of a Sen
+# kernel config (Sen's YAML loader reads it). tests/test_ig_interface.gd publishes them on ig.env, as the host
+# would, and Iris (IgViewManager) renders them. Positions in the entity frame: x forward, y right, z up (metres);
+# angles in degrees (yaw right, pitch up, roll right side down).
+objects:
+  # Chase camera, behind and above F-18 1, with a host field of view (the main window, first by name)
+  - name: chase_f18_1
+    class: ig_interface.View
+    bus: ig.env
+    fov: {left: -32, right: 32, bottom: -18, top: 18}
+    viewType:
+      type: AttachedCamera
+      value:
+        entity: F-18_1
+        situation:
+          type: Situation
+          value:
+            position: {x: -60, y: 0, z: 8}
+            orientation: {yaw: 0, pitch: -5, roll: 0}
+
+  # Night vision from the cockpit viewpoint of F-18 3
+  - name: cockpit_f18_3
+    class: ig_interface.SensorView
+    bus: ig.env
+    sensorType: nvg
+    params: {gain: 1.3, bright: 0.02}
+    viewType:
+      type: AttachedCamera
+      value:
+        entity: F-18_3
+        situation:
+          type: ViewPoint
+          value: cockpit
+
+  # Fixed camera over Madrid looking down, mirrored, at half resolution (2x2 pixel replication)
+  - name: free_madrid
+    class: ig_interface.View
+    bus: ig.env
+    pixelReplicationMode: replication2x2
+    mirror: horizontal
+    viewType:
+      type: FreeCamera
+      value:
+        position: {lat: 40.4165, lon: -3.7026, alt: 3000}
+        orientation: {yaw: 0, pitch: -63.5, roll: 0}
+
+  # Orbit around F-18 2, from behind-left and above, kept level (roll locked)
+  - name: orbit_f18_2
+    class: ig_interface.View
+    bus: ig.env
+    viewType:
+      type: OrbitCamera
+      value:
+        entity: F-18_2
+        position: {azimuth: -140, elevation: 12, radius: 120}
+        pointToFocus: {x: 0, y: 0, z: 0}
+        lockRoll: true
+        lockPitch: false
+        lockYaw: false

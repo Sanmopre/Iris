@@ -31,6 +31,7 @@ enabled=PackedStringArray("res://addons/godot_sen/plugin.cfg")
 codegen/fom_dirs=PackedStringArray("C:/Users/molin/OneDrive/Desktop/types/fom/base", "C:/Users/molin/OneDrive/Desktop/types/fom/rpr", "C:/Users/molin/OneDrive/Desktop/types/fom/netn", "C:/Users/molin/OneDrive/Desktop/types/fom/link16")
 codegen/fom_mappings=PackedStringArray("C:/Users/molin/OneDrive/Desktop/types/fom/mapping/mapping.xml", "C:/Users/molin/OneDrive/Desktop/types/fom/mapping/weather.xml")
 codegen/output_dir="res://sen_types/fom"
+publish/extra_type_dirs=PackedStringArray("res://sen_types/ig")
 
 [rendering]
 
