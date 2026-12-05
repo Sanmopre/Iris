@@ -20,3 +20,13 @@ The addons' binaries are not in git. Build them in each submodule (see their REA
 binaries must match the submodule commits.
 
 Then open `project/project.godot` with Godot 4.7.2.
+
+## What is in it
+
+- IG over Sen (`ig_interface`): host views (`View`, `SensorView` on `ig.env`) and a `RequestManager` on
+  `ig.control` answering HAT/HOT. Entities are RPR `BaseEntity` objects on `ig.result`.
+- Sensors: NVG image effect and a fake infrared (`SensorView` with `sensorType: ir`, or F6 for the free camera).
+- Tests in `project/tests` (e.g. `test_ig_interface.gd`, `test_infrared.gd`, `test_formation.gd`); performance in
+  `performance.md`.
+
+Architecture and roadmap: `docs/Iris_IG_Architecture_and_Roadmap.pdf` (built by `docs/src/make_roadmap_pdf.py`).
