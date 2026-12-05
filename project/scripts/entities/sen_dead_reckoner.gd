@@ -38,6 +38,14 @@ var position_damping := 1.0
 var orientation_convergence_time := 0.05
 var orientation_damping := 20.0
 
+# --- Iris extension
+## Convergence time and damping of the smoothed orientation when the updates carry no angular
+## velocity (static, FPW, FVW spatials): the orientation then only changes at each update, and
+## Sen's 0.05 s would snap a camera attached to the entity at every update (a 2 Hz turn: ~1.5 deg
+## twice a second). About the update interval spreads each change until the next one.
+var unrated_orientation_convergence_time := 0.5
+var unrated_orientation_damping := 2.0
+
 
 ## sen::util::Situation. Location in ECEF (doubles), orientation = Euler angles (psi, theta,
 ## phi) of the body axes (x forward, y right, z down) relative to ECEF. Velocity and
@@ -72,6 +80,8 @@ class Situation:
 
 var _algorithm := Algorithm.STATIC
 var _last := Situation.new() # the last spatial, at the time it was received
+var _last_spatial = null # the last spatial value, to drop repeats
+var _has_rates := false # the last spatial carries an angular velocity
 var _smooth := Situation.new()
 var _has_spatial := false
 var _cached: Situation
@@ -90,6 +100,12 @@ func get_algorithm() -> Algorithm:
 func update_spatial(spatial, time: float) -> void:
 	if not spatial is Dictionary or not spatial.get("value") is Dictionary:
 		return
+	# A repeat of the last update brings no news: taking it as the state at `time` would pull a
+	# moving entity back to where it was (publishers re-send unchanged values, e.g. on other
+	# changes of the object)
+	if spatial == _last_spatial:
+		return
+	_last_spatial = spatial
 	var value: Dictionary = spatial["value"]
 	var location = value.get("worldLocation")
 	if not location is Dictionary:
@@ -115,6 +131,7 @@ func update_spatial(spatial, time: float) -> void:
 	if a is Dictionary:
 		s.acceleration = Vector3(a.get("xAcceleration", 0.0), a.get("yAcceleration", 0.0), a.get("zAcceleration", 0.0))
 	var w = value.get("angularVelocity")
+	_has_rates = w is Dictionary
 	if w is Dictionary:
 		s.angular_velocity = Vector3(w.get("xAngularVelocity", 0.0), w.get("yAngularVelocity", 0.0), w.get("zAngularVelocity", 0.0))
 	_last = s
@@ -329,9 +346,10 @@ func _smooth_towards(update: Situation) -> void:
 		var delta_theta := from_smoothed * (axis * angle)
 		var omega0 := s.angular_velocity
 		var omega1 := update.angular_velocity + update.angular_acceleration * time_from_update
-		var to := orientation_convergence_time
+		var to := orientation_convergence_time if _has_rates else unrated_orientation_convergence_time
+		var damping := orientation_damping if _has_rates else unrated_orientation_damping
 		s.angular_acceleration = (delta_theta + (omega1 - omega0) * to) * 2.0 / (to * to) \
-				+ (omega1 - omega0) * orientation_damping
+				+ (omega1 - omega0) * damping
 
 		s.time += step
 		delta -= step

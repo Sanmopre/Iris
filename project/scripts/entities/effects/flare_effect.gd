@@ -79,7 +79,7 @@ var _phase := Vector3.ZERO
 
 
 func _init() -> void:
-	process_priority = 61 # after BaseEntityManager (60) has placed the entity
+	process_priority = 61 # after BaseEntityManager has placed the entity (GeoViews, 50, or itself at 60)
 
 
 func _ready() -> void:
