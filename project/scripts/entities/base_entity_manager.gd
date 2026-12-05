@@ -128,6 +128,34 @@ func get_entities(qualified_class := "") -> Array[SenEntity]:
 	return result
 
 
+## The entity whose Sen object name (or marking) is `entity_name`, or null.
+func find_entity(entity_name: String) -> SenEntity:
+	if entity_name.is_empty():
+		return null
+	var by_marking: SenEntity = null
+	for id in _entities:
+		var entity: SenEntity = _entities[id]
+		if entity.is_queued_for_deletion():
+			continue
+		if entity.sen_object.get_name() == entity_name or entity.sen_object.get_local_name() == entity_name:
+			return entity
+		if by_marking == null and entity.display_name == entity_name:
+			by_marking = entity
+	return by_marking
+
+
+## Size of the entity's default visual (cube edge, metres): a scale for cameras around it.
+func get_entity_size(entity: SenEntity) -> float:
+	return _cube_size(entity.lineage)
+
+
+## Places the entities now unless that was done this frame: for nodes placed relative to entities
+## from GeoViews' placement step (the PLACERS group), whatever their order in it.
+func ensure_placed() -> void:
+	if _placed_frame != Engine.get_process_frames():
+		place_on_origin()
+
+
 ## Moves `focus_camera` 400 m behind (south of) the entity, 150 m above it, looking at it.
 func focus(entity: SenEntity) -> void:
 	if focus_camera == null or entity == null or not entity.has_spatial:

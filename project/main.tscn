@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://scripts/requests/hat_hot_service.gd" id="10_hathot"]
 [ext_resource type="Script" path="res://scripts/ui/loading_screen.gd" id="11_loading"]
 [ext_resource type="Script" path="res://addons/cesium_godot/water/ocean/ocean.gd" id="12_ocean"]
+[ext_resource type="Script" path="res://scripts/requests/ig_request_manager.gd" id="13_igreq"]
+[ext_resource type="Script" path="res://scripts/ig/ig_view_manager.gd" id="14_igviews"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -134,6 +136,15 @@ script = ExtResource("10_hathot")
 georeference = NodePath("../CesiumGeoreference")
 tilesets = [NodePath("../CesiumGeoreference/LocalTileset")]
 entity_manager = NodePath("../BaseEntityManager")
+
+[node name="IgRequestManager" type="Node" parent="." node_paths=PackedStringArray("hat_hot_service")]
+script = ExtResource("13_igreq")
+hat_hot_service = NodePath("../HatHotService")
+
+[node name="IgViewManager" type="CanvasLayer" parent="." node_paths=PackedStringArray("entity_manager", "geo_camera")]
+script = ExtResource("14_igviews")
+entity_manager = NodePath("../BaseEntityManager")
+geo_camera = NodePath("../GeoCamera")
 
 [node name="Ocean" type="Node" parent="." node_paths=PackedStringArray("tileset", "georeference", "atmosphere")]
 script = ExtResource("12_ocean")

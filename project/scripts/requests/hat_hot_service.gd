@@ -110,9 +110,13 @@ func query_entity_points(entity_name: String, points: Array, type: int = Request
 
 
 ## Answers an ig_interface.HatHotRequest variant as a dictionary ({"type": "GeodeticHatHotRequest" or
-## "EntityHatHotRequest" (qualified or not), "value": {...}}), the shape the Sen layer receives.
+## "EntityHatHotRequest" (qualified or not), "value": {...}}), the shape the Sen layer receives. The variant
+## "key", when present, decides (0 = geodetic, 1 = entity, as SenTerrainRequests.HatHotRequest.make()).
 func query_request(request: Dictionary) -> HatHotResult:
-	var kind := str(request.get("type", "")).get_slice(".", str(request.get("type", "")).get_slice_count(".") - 1)
+	var type_name := str(request.get("type", ""))
+	if request.has("key"):
+		type_name = str(SenTerrainRequests.HatHotRequest.KEYS.get(int(request["key"]), type_name))
+	var kind := type_name.get_slice(".", type_name.get_slice_count(".") - 1)
 	var v: Dictionary = request.get("value", {})
 	var type: int = int(v.get("type", RequestType.extended))
 	match kind:
