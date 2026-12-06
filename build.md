@@ -26,8 +26,9 @@ for every pushed tag (any name, e.g. `0.0.1`).
    `tools/ci/build_cesium.sh` adds `-Wno-use-after-free` on Linux.
 2. `libGodotDigitalTwin.linux.*.so` linked but did not load (`undefined symbol ... StringHelpers::splitOnCharacter`):
    static library order. Fixed in Godot-Digital-Twin `9e2a3d2`. The smoke test catches this kind of failure.
-3. On the Windows runner cesium-native's vcpkg (ezvcpkg) lives at `D:\.ezvcpkg` (root of the workspace drive), not
-   `C:\.ezvcpkg`. The workflow caches `D:\.ezvcpkg`, and the trim step fails if the folder is missing.
+3. cesium-native's vcpkg (ezvcpkg) lives in `~/.ezvcpkg` on both runners (CesiumBuildUtils first looks at
+   `<drive>:\.ezvcpkg`, which does not exist there). The workflow caches `~/.ezvcpkg`, and the trim step fails if the
+   folder is missing, so a wrong path cannot save a cache without vcpkg.
 4. `std::bad_cast` when the Sen kernel starts on Linux: `libgodot_sen.so` was built with `-fvisibility=hidden`, which
    gave Sen's classes private `type_info` copies. Fixed in sen-gdscript `9879c1f`. The smoke test now also fails on
    `could not start the Sen kernel`.
