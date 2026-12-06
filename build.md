@@ -14,9 +14,9 @@ for every pushed tag (any name, e.g. `0.0.1`).
   Release exists, that last step is still to do: `git push origin ci/build:main && git tag 0.0.1 && git push origin 0.0.1`.
 * Submodule commits the build needs (all pushed to their `master`):
   * `sen-gdscript` `9879c1f`: CMake for Windows and Linux, `build.sh`, Linux entries in `godot_sen.gdextension`, README, default symbol visibility on Linux.
-  * `Godot-Digital-Twin` `9e2a3d2` (on top of `629a331`): Linux links the cesium static libraries as a group with
-    `--no-undefined`. The local `Godot-Digital-Twin` checkout is still on the unpushed branch `geo-camera-zoom`
-    (`978b952`); when that is pushed, it has to be rebased on `9e2a3d2` (or merged) before Iris pins it.
+  * `Godot-Digital-Twin` `f60fbc4` (on top of `629a331`): Linux links the cesium static libraries as a group with
+    `--no-undefined` and `--exclude-libs,ALL`. The local `Godot-Digital-Twin` checkout is still on the unpushed branch `geo-camera-zoom`
+    (`978b952`); when that is pushed, it has to be rebased on `f60fbc4` (or merged) before Iris pins it.
 * Verified: Windows export, smoke test and package (CI and a local export); Linux `godot_sen` build and Sen loading
   (`libgodot_sen.so` + Sen libraries load in the exported game).
 
@@ -29,9 +29,12 @@ for every pushed tag (any name, e.g. `0.0.1`).
 3. cesium-native's vcpkg (ezvcpkg) lives in `~/.ezvcpkg` on both runners (CesiumBuildUtils first looks at
    `<drive>:\.ezvcpkg`, which does not exist there). The workflow caches `~/.ezvcpkg`, and the trim step fails if the
    folder is missing, so a wrong path cannot save a cache without vcpkg.
-4. `std::bad_cast` when the Sen kernel starts on Linux: `libgodot_sen.so` was built with `-fvisibility=hidden`, which
-   gave Sen's classes private `type_info` copies. Fixed in sen-gdscript `9879c1f`. The smoke test now also fails on
-   `could not start the Sen kernel`.
+4. `std::bad_cast` when the Sen kernel starts on Linux, but only with cesium_godot loaded too (a gdb run of the export
+   without it started fine). `libGodotDigitalTwin.so` exported the symbols of everything it links statically
+   (libstdc++ from godot-cpp's `use_static_cpp`, spdlog, fmt, tinyxml2, ...), and the Sen libraries bound to some of
+   them. Fixed in Godot-Digital-Twin `f60fbc4` with `-Wl,--exclude-libs,ALL`. sen-gdscript also dropped
+   `-fvisibility=hidden` (`9879c1f`). The smoke test now fails on `could not start the Sen kernel`. To debug a crash
+   like this again, run the export under `gdb -batch` with `catch throw` and `bt` (see the history of branch `ci/debug`).
 5. A push to a branch cancels that branch's running build (`concurrency`). Do not push while a cold cesium-native build
    (30–60 min) is running unless you mean to restart it.
 
