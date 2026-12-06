@@ -1,7 +1,7 @@
 """Links the addons of the submodules into the Iris Godot project.
 
-    project/addons/cesium_godot -> Godot-Digital-Twin/godot_digital_twin/addons/cesium_godot
-    project/addons/godot_sen    -> sen-gdscript/project/addons/godot_sen
+    project/addons/cesium_godot -> submodules/godot_twin/godot_digital_twin/addons/cesium_godot
+    project/addons/godot_sen    -> submodules/sen_gdscript/project/addons/godot_sen
 
 Junctions on Windows, symlinks elsewhere, so the project always uses the addons (and the
 binaries built into them) at the commits the submodules are pinned to. Run once after
@@ -20,8 +20,8 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 ADDONS = {
-    "cesium_godot": os.path.join(ROOT, "Godot-Digital-Twin", "godot_digital_twin", "addons", "cesium_godot"),
-    "godot_sen": os.path.join(ROOT, "sen-gdscript", "project", "addons", "godot_sen"),
+    "cesium_godot": os.path.join(ROOT, "submodules", "godot_twin", "godot_digital_twin", "addons", "cesium_godot"),
+    "godot_sen": os.path.join(ROOT, "submodules", "sen_gdscript", "project", "addons", "godot_sen"),
 }
 
 

@@ -62,7 +62,7 @@ The new `regroup` command, and the layers' own builds, place them under a balanc
 
 A material can carry `extras.cast_shadows`. Water defaults to no shadows. The extension sets the tile's `cast_shadows` from it. Road tiles without bridges cast none, since they lie on the terrain.
 
-### Extension (Godot-Digital-Twin)
+### Extension (godot_twin)
 
 - **Tile updates:** only tiles new to the render list go through `render_tile_as_node`, not every rendered tile every frame. The node-update time fell from 2.5 to 0.15 ms.
 - **Collision faces:** the triangles for a tile's collision shape are built on the load worker. The main thread no longer reads the mesh back from the RenderingServer (`Mesh::get_faces`).

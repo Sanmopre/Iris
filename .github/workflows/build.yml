@@ -54,8 +54,8 @@ jobs:
       - name: Submodule commits
         id: shas
         run: |
-          echo "gdt=$(git rev-parse HEAD:Godot-Digital-Twin)" >> "$GITHUB_OUTPUT"
-          echo "sgd=$(git rev-parse HEAD:sen-gdscript)" >> "$GITHUB_OUTPUT"
+          echo "gdt=$(git rev-parse HEAD:submodules/godot_twin)" >> "$GITHUB_OUTPUT"
+          echo "sgd=$(git rev-parse HEAD:submodules/sen_gdscript)" >> "$GITHUB_OUTPUT"
 
       - name: Linux packages (GCC 12, the compiler of the Sen release)
         if: runner.os == 'Linux'
@@ -82,7 +82,7 @@ jobs:
         id: cesium
         uses: actions/cache/restore@v4
         with:
-          path: Godot-Digital-Twin/godot_digital_twin/addons/cesium_godot/lib
+          path: submodules/godot_twin/godot_digital_twin/addons/cesium_godot/lib
           key: cesium-lib-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
       - name: Restore cesium-native and vcpkg
         if: steps.cesium.outputs.cache-hit != 'true'
@@ -90,7 +90,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: |
-            Godot-Digital-Twin/cesium_godot/native
+            submodules/godot_twin/cesium_godot/native
             ~/.ezvcpkg
           key: cesium-native-${{ runner.os }}-v0.52.1-${{ steps.shas.outputs.gdt }}
           restore-keys: cesium-native-${{ runner.os }}-v0.52.1-
@@ -100,7 +100,7 @@ jobs:
       - name: Trim the cesium-native cache
         if: steps.cesium.outputs.cache-hit != 'true'
         run: |
-          find Godot-Digital-Twin/cesium_godot/native -type f \( -name '*.o' -o -name '*.obj' -o -name '*.pdb' -o -name '*.tlog' -o -name '*.ilk' \) -delete || true
+          find submodules/godot_twin/cesium_godot/native -type f \( -name '*.o' -o -name '*.obj' -o -name '*.pdb' -o -name '*.tlog' -o -name '*.ilk' \) -delete || true
           EZ="$HOME/.ezvcpkg"  # cesium-native's ezvcpkg, on both runners
           if command -v cygpath > /dev/null; then EZ="$(cygpath -u "$EZ")"; fi
           ls -d "$EZ"/*/installed || { echo "::error::no vcpkg at $EZ: the cache path is wrong"; exit 1; }
@@ -110,14 +110,14 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: |
-            Godot-Digital-Twin/cesium_godot/native
+            submodules/godot_twin/cesium_godot/native
             ~/.ezvcpkg
           key: cesium-native-${{ runner.os }}-v0.52.1-${{ steps.shas.outputs.gdt }}
       - name: Save cesium_godot
         if: steps.cesium.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: Godot-Digital-Twin/godot_digital_twin/addons/cesium_godot/lib
+          path: submodules/godot_twin/godot_digital_twin/addons/cesium_godot/lib
           key: cesium-lib-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
 
       # ---------------------------------------------------------------- godot_sen
@@ -125,20 +125,20 @@ jobs:
         id: godotsen
         uses: actions/cache/restore@v4
         with:
-          path: sen-gdscript/project/addons/godot_sen/bin
+          path: submodules/sen_gdscript/project/addons/godot_sen/bin
           key: godotsen-${{ runner.os }}-${{ steps.shas.outputs.sgd }}-${{ env.SEN_VERSION }}
       - name: Build godot_sen (Windows, MSVC 14.44)
         if: steps.godotsen.outputs.cache-hit != 'true' && runner.os == 'Windows'
         shell: cmd
-        run: call sen-gdscript\build.bat
+        run: call submodules\sen_gdscript\build.bat
       - name: Build godot_sen (Linux, GCC 12)
         if: steps.godotsen.outputs.cache-hit != 'true' && runner.os == 'Linux'
-        run: sen-gdscript/build.sh
+        run: submodules/sen_gdscript/build.sh
       - name: Save godot_sen
         if: steps.godotsen.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: sen-gdscript/project/addons/godot_sen/bin
+          path: submodules/sen_gdscript/project/addons/godot_sen/bin
           key: godotsen-${{ runner.os }}-${{ steps.shas.outputs.sgd }}-${{ env.SEN_VERSION }}
 
       # ---------------------------------------------------------------- Godot export

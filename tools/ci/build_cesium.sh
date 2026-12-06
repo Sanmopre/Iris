@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds the cesium_godot GDExtension (submodule Godot-Digital-Twin) for this OS, debug and release
-# templates, into Godot-Digital-Twin/godot_digital_twin/addons/cesium_godot/lib.
+# Builds the cesium_godot GDExtension (submodule submodules/godot_twin) for this OS, debug and release
+# templates, into submodules/godot_twin/godot_digital_twin/addons/cesium_godot/lib.
 # The first run builds cesium-native and its vcpkg dependencies (long); later runs reuse them.
 set -euo pipefail
-cd "$(dirname "$0")/../../Godot-Digital-Twin"
+cd "$(dirname "$0")/../../submodules/godot_twin"
 JOBS="$(nproc 2>/dev/null || echo 4)"
 python -m venv .venv
 if [ -d .venv/Scripts ]; then BIN=.venv/Scripts; else BIN=.venv/bin; fi

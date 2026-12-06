@@ -5,41 +5,63 @@ the implementation settled. Target: Godot 4.7.2, Sen 0.7.2 (from [airbus/sen](ht
 Windows x64 and Ubuntu x86_64. One build for each OS on every push, uploaded as workflow artifacts, and a GitHub Release
 for every pushed tag (any name, e.g. `0.0.1`).
 
-## Current state (2026-12-06), to pick this up later
+## Current state, to pick this up later
 
-**Where things are**
+**Where things are (end of 2026-12-06)**
 
-* Branch `ci/build` (Iris) holds the whole setup in one commit on top of `237de56`. Once both CI jobs pass it is
-  fast-forwarded into `main` and tagged `0.0.1`, which runs the `release` job. If `main` has no `0.0.1` tag and no
-  Release exists, that last step is still to do: `git push origin ci/build:main && git tag 0.0.1 && git push origin 0.0.1`.
-* Submodule commits the build needs (all pushed to their `master`):
-  * `sen-gdscript` `9879c1f`: CMake for Windows and Linux, `build.sh`, Linux entries in `godot_sen.gdextension`, README, default symbol visibility on Linux.
-  * `Godot-Digital-Twin` `f60fbc4` (on top of `629a331`): Linux links the cesium static libraries as a group with
-    `--no-undefined` and `--exclude-libs,ALL`. The local `Godot-Digital-Twin` checkout is still on the unpushed branch `geo-camera-zoom`
-    (`978b952`); when that is pushed, it has to be rebased on `f60fbc4` (or merged) before Iris pins it.
-* Verified: Windows export, smoke test and package (CI and a local export); Linux `godot_sen` build and Sen loading
-  (`libgodot_sen.so` + Sen libraries load in the exported game).
+* **Release `0.0.1`**: tag `0.0.1` = `main` = `356dda5` (old layout, submodules at the repo root). The tag run
+  (Actions run `47696787667`) passed on Windows. On Linux it failed once on a network error (vcpkg could not download
+  `ktx`: `curl: (92) HTTP/2 stream ... CANCEL`), and that job was re-run (attempt 2). Check
+  <https://github.com/Sanmopre/Iris/releases/tag/0.0.1>: it should list `Iris-0.0.1-windows-x64.zip` and
+  `Iris-0.0.1-linux-x64.tar.gz`. If the release is missing, run `gh run rerun 47696787667 -R Sanmopre/Iris --failed`.
+  If that is not possible, delete and push the tag again: `git push origin :0.0.1 && git push origin 0.0.1`.
+* **Restructure (done locally, NOT pushed yet)**: branch `submodules-folder`, one commit on top of `356dda5`:
+  * `Godot-Digital-Twin` -> `submodules/godot_twin`. The GitHub repo is already renamed to
+    [Sanmopre/godot_twin](https://github.com/Sanmopre/godot_twin); GitHub redirects the old URL.
+  * `sen-gdscript` -> `submodules/sen_gdscript`. The repo keeps its name, Sanmopre/sen-gdscript.
+  * `.gitmodules`, the workflow, `tools/ci/*`, `tools/link_addons.py`, README and performance.md use the new paths.
+    `.git/modules/godot_twin` and `.git/modules/sen_gdscript` were moved by hand, and the `project/addons` junctions
+    were re-created (`python tools/link_addons.py`).
+  * To finish: `git push origin submodules-folder:main`. Its first `main` run is cold, about 60 min, because the cache
+    paths changed (cache versions depend on the paths). Then run `git switch main && git pull` locally.
+  * Sections 1–8 below still describe the old paths (they are the original plan).
+* **Submodule commits pinned by Iris** (all pushed to their `master`):
+  * sen-gdscript `9879c1f`: CMake for Windows and Linux, `build.sh`, Linux entries in `godot_sen.gdextension`,
+    README, default symbol visibility on Linux.
+  * godot_twin `f60fbc4` (on top of `629a331`): Linux links the cesium static libraries as a group, with
+    `--no-undefined` and `--exclude-libs,ALL`.
+  * Your local `submodules/godot_twin` checkout is on the unpushed branch `geo-camera-zoom` (`978b952`, plus modified
+    `.import` files). Before Iris pins it, rebase it on `f60fbc4` (or merge `origin/master`). Otherwise the Linux link
+    fixes are lost.
+* **Your uncommitted Iris work is untouched**: debug panel replacing the weather panel (the deletion of
+  `weather_panel.gd` is still staged), `main.tscn`, `project.godot` and test changes, `project/assets/models/`,
+  `sen_upgrade.md`, `task.txt`. None of it is in `0.0.1`. Commit it when it is ready. It goes on top of the restructure.
+* **Clean-up left**: remote branch `ci/debug` (temporary gdb debug workflow) and `ci/build` (merged into `main`) can be
+  deleted: `git push origin --delete ci/debug ci/build`. Two git worktrees in the Claude scratchpad
+  (`git worktree list`, then `git worktree prune` once they are gone).
+* **Verified**: both CI jobs build, export, start the exported game headless (smoke test: GDExtensions load and the
+  Sen kernel starts) and package. Windows was also exported and run locally.
 
 **What the CI runs taught (already fixed)**
 
 1. cesium-native with GCC 12 fails on a false `-Werror=use-after-free` (`ReferenceCounted.h`):
    `tools/ci/build_cesium.sh` adds `-Wno-use-after-free` on Linux.
 2. `libGodotDigitalTwin.linux.*.so` linked but did not load (`undefined symbol ... StringHelpers::splitOnCharacter`):
-   static library order. Fixed in Godot-Digital-Twin `9e2a3d2`. The smoke test catches this kind of failure.
+   static library order. Fixed in godot_twin `9e2a3d2`. The smoke test catches this kind of failure.
 3. cesium-native's vcpkg (ezvcpkg) lives in `~/.ezvcpkg` on both runners (CesiumBuildUtils first looks at
    `<drive>:\.ezvcpkg`, which does not exist there). The workflow caches `~/.ezvcpkg`, and the trim step fails if the
    folder is missing, so a wrong path cannot save a cache without vcpkg.
 4. `std::bad_cast` when the Sen kernel starts on Linux, but only with cesium_godot loaded too (a gdb run of the export
    without it started fine). `libGodotDigitalTwin.so` exported the symbols of everything it links statically
    (libstdc++ from godot-cpp's `use_static_cpp`, spdlog, fmt, tinyxml2, ...), and the Sen libraries bound to some of
-   them. Fixed in Godot-Digital-Twin `f60fbc4` with `-Wl,--exclude-libs,ALL`. sen-gdscript also dropped
+   them. Fixed in godot_twin `f60fbc4` with `-Wl,--exclude-libs,ALL`. sen-gdscript also dropped
    `-fvisibility=hidden` (`9879c1f`). The smoke test now fails on `could not start the Sen kernel`. To debug a crash
    like this again, run the export under `gdb -batch` with `catch throw` and `bt` (see the history of branch `ci/debug`).
 5. A push to a branch cancels that branch's running build (`concurrency`). Do not push while a cold cesium-native build
    (30–60 min) is running unless you mean to restart it.
 
 **Build times**: cold (no cache) about 35 min on Windows and about 60 min on Linux, mostly cesium-native and vcpkg.
-With the `cesium-native-*` cache and an unchanged Godot-Digital-Twin commit, the export path takes about 10–15 min.
+With the `cesium-native-*` cache and an unchanged godot_twin commit, the export path takes about 10–15 min.
 Caches: `gh cache list -R Sanmopre/Iris`. Delete a bad one with `gh cache delete <key>`.
 
 **Known limitations of CI builds**
@@ -85,7 +107,7 @@ An Iris export is the Godot project plus the native parts it loads at runtime:
 | Part | Comes from | How it is built today | Windows | Linux |
 |---|---|---|---|---|
 | Godot project (`project/`) | this repo | – | `Iris.exe` + `Iris.pck` | `Iris.x86_64` + `Iris.pck` |
-| `cesium_godot` GDExtension | submodule `Godot-Digital-Twin` | SCons + vcpkg (cesium-native), `build.bat` | `GodotDigitalTwin.windows.template_*.x86_64.dll` | `libGodotDigitalTwin.linux.template_*.x86_64.so` (the `.gdextension` already lists it) |
+| `cesium_godot` GDExtension | submodule `godot_twin` | SCons + vcpkg (cesium-native), `build.bat` | `GodotDigitalTwin.windows.template_*.x86_64.dll` | `libGodotDigitalTwin.linux.template_*.x86_64.so` (the `.gdextension` already lists it) |
 | `godot_sen` GDExtension | submodule `sen-gdscript` | CMake, Windows only (`build.bat`, MSVC 14.44) | `godot_sen.dll` | **not yet built**: `libgodot_sen.so` |
 | Sen runtime (`core`, `kernel`, `util`, `spdlog`, `ether`) | airbus/sen release | copied by hand from a local release folder (`SEN_RELEASE_DIR`) | `*.dll` | `*.so` |
 | Godot export templates 4.7.2 | godotengine | installed in the editor | `windows_*_x86_64.exe` | `linux_*.x86_64` |
@@ -162,7 +184,7 @@ prefix and uploads it as an artifact for the rest of the pipeline. It is not par
    CI calls `build.bat` / `build.sh` rather than repeating the commands. Developers build locally the same way.
 5. `tools/package.sh`: also produce `sen-gdscript-<version>-linux-x64.tar.gz` (optional, for users of the addon on its own).
 
-### 3.2 Godot-Digital-Twin (submodule)
+### 3.2 godot_twin (submodule)
 
 Already supports Linux (README, `.gdextension`). Two things are needed for CI:
 
@@ -254,13 +276,13 @@ only `docs/**` or `*.md` skip the build (`paths-ignore`).
 
 | Cache | Key | Saves |
 |---|---|---|
-| vcpkg binary cache (cesium-native deps) | `vcpkg-${{ runner.os }}-${{ hashFiles('Godot-Digital-Twin/**/vcpkg.json') }}-<Godot-Digital-Twin submodule SHA>` | the dependency builds: the longest step (tens of minutes on the first run) |
-| built `cesium_godot` libraries | `cesium-${{ runner.os }}-<Godot-Digital-Twin SHA>` | skips SCons entirely when the submodule did not move |
+| vcpkg binary cache (cesium-native deps) | `vcpkg-${{ runner.os }}-${{ hashFiles('godot_twin/**/vcpkg.json') }}-<godot_twin submodule SHA>` | the dependency builds: the longest step (tens of minutes on the first run) |
+| built `cesium_godot` libraries | `cesium-${{ runner.os }}-<godot_twin SHA>` | skips SCons entirely when the submodule did not move |
 | built `godot_sen` + Sen libraries | `godotsen-${{ runner.os }}-<sen-gdscript SHA>-<SEN_VERSION>` | the same for the Sen addon |
 | Sen release archive | `sen-${{ runner.os }}-<SEN_VERSION>` | the download |
 | Godot editor + templates | `godot-4.7.2-${{ runner.os }}` | about 1 GB of downloads |
 
-Read the submodule SHAs with `git rev-parse HEAD:Godot-Digital-Twin` in a first step and write them to `$GITHUB_OUTPUT`.
+Read the submodule SHAs with `git rev-parse HEAD:godot_twin` in a first step and write them to `$GITHUB_OUTPUT`.
 Most Iris commits only change GDScript, scenes or assets. With these keys, those builds restore both extensions and
 only run the Godot export: a few minutes per OS.
 
@@ -307,7 +329,7 @@ jobs:
 
       - id: shas
         run: |
-          echo "gdt=$(git rev-parse HEAD:Godot-Digital-Twin)" >> "$GITHUB_OUTPUT"
+          echo "gdt=$(git rev-parse HEAD:godot_twin)" >> "$GITHUB_OUTPUT"
           echo "sgd=$(git rev-parse HEAD:sen-gdscript)"       >> "$GITHUB_OUTPUT"
 
       - if: runner.os == 'Linux'
@@ -331,13 +353,13 @@ jobs:
       - uses: actions/cache@v4
         id: cesium
         with:
-          path: Godot-Digital-Twin/godot_digital_twin/addons/cesium_godot/lib
+          path: godot_twin/godot_digital_twin/addons/cesium_godot/lib
           key: cesium-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
       - if: steps.cesium.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with: { path: vcpkg-cache, key: "vcpkg-${{ runner.os }}-${{ steps.shas.outputs.gdt }}", restore-keys: "vcpkg-${{ runner.os }}-" }
       - if: steps.cesium.outputs.cache-hit != 'true'
-        run: ./Godot-Digital-Twin/build.sh   # build.bat on Windows (via matrix), template_release + template_debug
+        run: ./godot_twin/build.sh   # build.bat on Windows (via matrix), template_release + template_debug
         env: { VCPKG_DEFAULT_BINARY_CACHE: "${{ github.workspace }}/vcpkg-cache" }
 
       # --- godot_sen ---
@@ -382,7 +404,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
 ```
 
-Helper scripts it expects, all new: `tools/ci/install_godot.sh`, `tools/ci/smoke_test.sh`, `Godot-Digital-Twin/build.sh`,
+Helper scripts it expects, all new: `tools/ci/install_godot.sh`, `tools/ci/smoke_test.sh`, `godot_twin/build.sh`,
 `sen-gdscript/build.sh`, and `--copy` in `tools/link_addons.py`. The tar archive keeps the executable bit on
 `Iris.x86_64`. A zip made on Windows would lose it.
 
@@ -404,7 +426,7 @@ Helper scripts it expects, all new: `tools/ci/install_godot.sh`, `tools/ci/smoke
 ## 8. Risks and open questions
 
 * **Linux Sen library names and RUNPATH**: unknown until the tarball is inspected (3.1.1, 3.1.2).
-* **The submodules are separate repos** (`Sanmopre/Godot-Digital-Twin`, `Sanmopre/sen-gdscript`). If either becomes
+* **The submodules are separate repos** (`Sanmopre/godot_twin`, `Sanmopre/sen-gdscript`). If either becomes
   private, the checkout needs a token with read access (`token:` on `actions/checkout`, from a PAT or deploy key
   secret).
 * **First cesium-native build time** on hosted runners (2 cores on Linux, 4 on Windows): possibly over an hour without

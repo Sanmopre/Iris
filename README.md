@@ -4,8 +4,8 @@ Godot 4.7.2 project (`project/`) with two addons, both from submodules:
 
 | Addon | Submodule | What it gives |
 |---|---|---|
-| `cesium_godot` | [Godot-Digital-Twin](https://github.com/Sanmopre/Godot-Digital-Twin) | Georeferenced 3D Tiles, atmosphere, clouds, multi-view cameras |
-| `godot_sen` | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) | Sen bus bridge: the `Sen` autoload and the Sen editor tab |
+| `cesium_godot` | [godot_twin](https://github.com/Sanmopre/godot_twin) (`submodules/godot_twin`) | Georeferenced 3D Tiles, atmosphere, clouds, multi-view cameras |
+| `godot_sen` | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) (`submodules/sen_gdscript`) | Sen bus bridge: the `Sen` autoload and the Sen editor tab |
 
 ## Setup
 
@@ -16,7 +16,7 @@ python tools/link_addons.py   # links both addons into project/addons/
 ```
 
 The addons' binaries are not in git. Build them in each submodule (see their READMEs), or for
-`godot_sen` unzip the release's `bin/` into `sen-gdscript/project/addons/godot_sen/bin/`. The
+`godot_sen` unzip the release's `bin/` into `submodules/sen_gdscript/project/addons/godot_sen/bin/`. The
 binaries must match the submodule commits.
 
 Then open `project/project.godot` with Godot 4.7.2.

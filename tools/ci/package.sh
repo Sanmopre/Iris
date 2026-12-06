@@ -17,9 +17,9 @@ url="/path/to/tileset.json"
 CFG
 cp "${SEN_RELEASE_DIR}/LICENSE.txt" "$STAGE/licenses/sen.LICENSE.txt"
 [ -d "${SEN_RELEASE_DIR}/foss_licenses/C++ (Conan)" ] && cp -r "${SEN_RELEASE_DIR}/foss_licenses/C++ (Conan)" "$STAGE/licenses/sen-third-party"
-cp "$ROOT/sen-gdscript/LICENSE" "$STAGE/licenses/sen-gdscript.LICENSE.txt"
-cp "$ROOT/sen-gdscript/extern/godot-cpp/LICENSE.md" "$STAGE/licenses/godot-cpp.LICENSE.md"
-cp "$ROOT/Godot-Digital-Twin/LICENSE.txt" "$STAGE/licenses/godot-digital-twin.LICENSE.txt"
+cp "$ROOT/submodules/sen_gdscript/LICENSE" "$STAGE/licenses/sen-gdscript.LICENSE.txt"
+cp "$ROOT/submodules/sen_gdscript/extern/godot-cpp/LICENSE.md" "$STAGE/licenses/godot-cpp.LICENSE.md"
+cp "$ROOT/submodules/godot_twin/LICENSE.txt" "$STAGE/licenses/godot_twin.LICENSE.txt"
 mkdir -p "$ROOT/dist"
 cd "$ROOT/build/package"
 if [ "$PLATFORM" = windows ]; then

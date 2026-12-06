@@ -1,6 +1,6 @@
-[submodule "Godot-Digital-Twin"]
-	path = Godot-Digital-Twin
-	url = https://github.com/Sanmopre/Godot-Digital-Twin.git
-[submodule "sen-gdscript"]
-	path = sen-gdscript
+[submodule "godot_twin"]
+	path = submodules/godot_twin
+	url = https://github.com/Sanmopre/godot_twin.git
+[submodule "sen_gdscript"]
+	path = submodules/sen_gdscript
 	url = https://github.com/Sanmopre/sen-gdscript.git
