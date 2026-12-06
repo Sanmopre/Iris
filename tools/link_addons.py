@@ -8,8 +8,13 @@ binaries built into them) at the commits the submodules are pinned to. Run once 
 cloning (git clone --recurse-submodules), from any folder:
 
     python tools/link_addons.py
+
+With --copy the addons are copied instead (CI exports: a plain folder, no links):
+
+    python tools/link_addons.py --copy
 """
 import os
+import shutil
 import subprocess
 import sys
 
@@ -21,6 +26,7 @@ ADDONS = {
 
 
 def main() -> int:
+    copy = "--copy" in sys.argv[1:]
     addons_dir = os.path.join(ROOT, "project", "addons")
     os.makedirs(addons_dir, exist_ok=True)
     failed = False
@@ -32,6 +38,10 @@ def main() -> int:
             continue
         if os.path.lexists(link):
             print(f"Already there: {link}")
+            continue
+        if copy:
+            shutil.copytree(target, link, symlinks=False)
+            print(f"Copied {target} -> {link}")
             continue
         if os.name == "nt":
             subprocess.run(["cmd", "/c", "mklink", "/J", link, target], check=True, stdout=subprocess.DEVNULL)

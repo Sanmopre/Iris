@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Sen="*res://addons/godot_sen/sen_autoload.gd"
+IrisConfig="*res://scripts/iris_config.gd"
 
 [editor_plugins]
 

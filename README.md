@@ -21,6 +21,14 @@ binaries must match the submodule commits.
 
 Then open `project/project.godot` with Godot 4.7.2.
 
+## Builds
+
+GitHub Actions (`.github/workflows/build.yml`) builds Windows x64 and Linux x86_64 exports on every push and publishes
+a Release for every tag. Sen comes from the [airbus/sen](https://github.com/airbus/sen) releases. See `build.md`.
+
+Run a build against your tileset with `Iris -- --tileset=/path/to/tileset.json`, the `IRIS_TILESET` environment
+variable, or an `iris.cfg` next to the executable (`iris.cfg.example` in the archive).
+
 ## What is in it
 
 - IG over Sen (`ig_interface`): host views (`View`, `SensorView` on `ig.env`) and a `RequestManager` on

@@ -1,0 +1,198 @@
+# Builds Iris for Windows x64 and Linux x86_64 on every push (artifacts), and publishes a GitHub Release
+# for every tag. See build.md.
+name: build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["*"]
+    paths-ignore: ["docs/**", "**/*.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  GODOT_VERSION: "4.7.2"
+  SEN_VERSION: "0.7.2"
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  build:
+    name: build (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            platform: windows
+            preset: Windows Desktop
+            exe: Iris.exe
+            sen_asset: sen-0.7.2-amd64-windows-msvc-19.44.35230.0-release.zip
+            ezvcpkg: C:\.ezvcpkg
+          - os: ubuntu-22.04
+            platform: linux
+            preset: Linux
+            exe: Iris.x86_64
+            sen_asset: sen-0.7.2-x86_64-linux-gnu-12.3.0-release.tar.gz
+            ezvcpkg: ~/.ezvcpkg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 330
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Submodule commits
+        id: shas
+        run: |
+          echo "gdt=$(git rev-parse HEAD:Godot-Digital-Twin)" >> "$GITHUB_OUTPUT"
+          echo "sgd=$(git rev-parse HEAD:sen-gdscript)" >> "$GITHUB_OUTPUT"
+
+      - name: Linux packages (GCC 12, the compiler of the Sen release)
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update
+          sudo apt-get install -y gcc-12 g++-12 ninja-build pkg-config nasm autoconf automake autoconf-archive \
+            libtool curl zip unzip tar libx11-dev libxext-dev libxrandr-dev libxi-dev libgl-dev
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-12 120 --slave /usr/bin/g++ g++ /usr/bin/g++-12
+          sudo update-alternatives --install /usr/bin/cc cc /usr/bin/gcc-12 120
+          sudo update-alternatives --install /usr/bin/c++ c++ /usr/bin/g++-12 120
+          gcc --version
+
+      # ---------------------------------------------------------------- Sen release
+      - uses: actions/cache@v4
+        with:
+          path: sen-release
+          key: sen-${{ runner.os }}-${{ env.SEN_VERSION }}
+      - name: Sen ${{ env.SEN_VERSION }}
+        run: tools/ci/fetch_sen.sh "$SEN_VERSION" "${{ matrix.sen_asset }}" sen-release
+
+      # ---------------------------------------------------------------- cesium_godot
+      - name: Restore cesium_godot
+        id: cesium
+        uses: actions/cache/restore@v4
+        with:
+          path: Godot-Digital-Twin/godot_digital_twin/addons/cesium_godot/lib
+          key: cesium-lib-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
+      - name: Restore cesium-native and vcpkg
+        if: steps.cesium.outputs.cache-hit != 'true'
+        id: native
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            Godot-Digital-Twin/cesium_godot/native
+            ${{ matrix.ezvcpkg }}
+          key: cesium-native-${{ runner.os }}-v0.52.1-${{ steps.shas.outputs.gdt }}
+          restore-keys: cesium-native-${{ runner.os }}-v0.52.1-
+      - name: Build cesium_godot
+        if: steps.cesium.outputs.cache-hit != 'true'
+        run: tools/ci/build_cesium.sh
+      - name: Trim the cesium-native cache
+        if: steps.cesium.outputs.cache-hit != 'true'
+        run: |
+          find Godot-Digital-Twin/cesium_godot/native -type f \( -name '*.o' -o -name '*.obj' -o -name '*.pdb' -o -name '*.tlog' -o -name '*.ilk' \) -delete || true
+          EZ="${{ matrix.ezvcpkg }}"; EZ="${EZ/#\~/$HOME}"
+          rm -rf "$EZ"/*/buildtrees "$EZ"/*/downloads || true
+      - name: Save cesium-native and vcpkg
+        if: steps.cesium.outputs.cache-hit != 'true' && steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            Godot-Digital-Twin/cesium_godot/native
+            ${{ matrix.ezvcpkg }}
+          key: cesium-native-${{ runner.os }}-v0.52.1-${{ steps.shas.outputs.gdt }}
+      - name: Save cesium_godot
+        if: steps.cesium.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Godot-Digital-Twin/godot_digital_twin/addons/cesium_godot/lib
+          key: cesium-lib-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
+
+      # ---------------------------------------------------------------- godot_sen
+      - name: Restore godot_sen
+        id: godotsen
+        uses: actions/cache/restore@v4
+        with:
+          path: sen-gdscript/project/addons/godot_sen/bin
+          key: godotsen-${{ runner.os }}-${{ steps.shas.outputs.sgd }}-${{ env.SEN_VERSION }}
+      - name: Build godot_sen (Windows, MSVC 14.44)
+        if: steps.godotsen.outputs.cache-hit != 'true' && runner.os == 'Windows'
+        shell: cmd
+        run: call sen-gdscript\build.bat
+      - name: Build godot_sen (Linux, GCC 12)
+        if: steps.godotsen.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        run: sen-gdscript/build.sh
+      - name: Save godot_sen
+        if: steps.godotsen.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: sen-gdscript/project/addons/godot_sen/bin
+          key: godotsen-${{ runner.os }}-${{ steps.shas.outputs.sgd }}-${{ env.SEN_VERSION }}
+
+      # ---------------------------------------------------------------- Godot export
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ runner.os }}
+      - name: Godot ${{ env.GODOT_VERSION }} and export templates
+        run: tools/ci/install_godot.sh "$GODOT_VERSION" "$RUNNER_TEMP/godot"
+
+      - name: Export
+        run: |
+          python tools/link_addons.py --copy
+          ls -la project/addons/*/bin project/addons/cesium_godot/lib
+          mkdir -p "build/${{ matrix.platform }}"
+          # The first import also registers the extensions' classes; a second one settles scenes that use them.
+          "$GODOT" --headless --path project --import || true
+          "$GODOT" --headless --path project --import || true
+          "$GODOT" --headless --path project --export-release "${{ matrix.preset }}" "../build/${{ matrix.platform }}/${{ matrix.exe }}"
+          test -f "build/${{ matrix.platform }}/${{ matrix.exe }}"
+
+      - name: Smoke test
+        run: tools/ci/smoke_test.sh "build/${{ matrix.platform }}"
+
+      - name: Package
+        id: package
+        run: tools/ci/package.sh "build/${{ matrix.platform }}" "${{ matrix.platform }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Iris-${{ matrix.platform }}-x64
+          path: dist/*
+          retention-days: 14
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: GitHub Release
+        run: |
+          ls -la dist
+          gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --title "Iris $GITHUB_REF_NAME" \
+            --generate-notes --notes "Windows x64 and Linux x86_64 builds of Iris $GITHUB_REF_NAME.
+
+          Unpack and run \`Iris.exe\` (Windows) or \`Iris.x86_64\` (Linux). Point Iris at a tileset with
+          \`-- --tileset=/path/to/tileset.json\`, the \`IRIS_TILESET\` environment variable, or \`iris.cfg\`
+          next to the executable (see \`iris.cfg.example\`).
+
+          Windows needs the Microsoft Visual C++ 2015-2022 x64 runtime. Linux needs glibc 2.35+ (Ubuntu 22.04+)
+          and a Vulkan driver."

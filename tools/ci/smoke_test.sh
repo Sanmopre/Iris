@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Starts an exported Iris for a few seconds without a window and fails if a GDExtension did not load.
+# Usage: smoke_test.sh <export-dir> [extra Iris arguments]
+set -uo pipefail
+DIR="$1"; shift
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) EXE="$DIR/Iris.console.exe" ;;
+  *) EXE="$DIR/Iris.x86_64" ;;
+esac
+ls -la "$DIR"
+LOG="$(mktemp)"
+timeout 120 "$EXE" --headless --quit-after 300 "$@" > "$LOG" 2>&1
+CODE=$?
+cat "$LOG"
+echo "exit code: $CODE"
+if grep -Eiq "Can't open dynamic library|GDExtension dynamic library not found|Failed to load GDExtension|Error loading extension|initialization function .* not found|Error opening file" "$LOG"; then
+  echo "::error::a GDExtension did not load"
+  exit 1
+fi
+if ! grep -q "Godot Engine v" "$LOG"; then
+  echo "::error::Iris did not start"
+  exit 1
+fi
+if [ "$CODE" = 124 ]; then
+  echo "::warning::Iris did not quit within 120 s (killed); libraries loaded fine"
+fi
+exit 0

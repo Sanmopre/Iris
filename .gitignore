@@ -9,3 +9,7 @@
 
 # Sen type sources bundled by the generator (kept local: not for the public repo)
 /project/sen_types/ig/sen_sources/
+
+# Build outputs (exports, CI packages)
+/build/
+/dist/
