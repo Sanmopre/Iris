@@ -32,7 +32,7 @@ jobs:
             preset: Windows Desktop
             exe: Iris.exe
             sen_asset: sen-0.7.2-amd64-windows-msvc-19.44.35230.0-release.zip
-            ezvcpkg: C:\.ezvcpkg
+            ezvcpkg: D:\.ezvcpkg  # cesium-native puts it at the root of the workspace drive
           - os: ubuntu-22.04
             platform: linux
             preset: Linux
@@ -103,7 +103,9 @@ jobs:
         if: steps.cesium.outputs.cache-hit != 'true'
         run: |
           find Godot-Digital-Twin/cesium_godot/native -type f \( -name '*.o' -o -name '*.obj' -o -name '*.pdb' -o -name '*.tlog' -o -name '*.ilk' \) -delete || true
-          EZ="${{ matrix.ezvcpkg }}"; EZ="${EZ/#\~/$HOME}"
+          EZ='${{ matrix.ezvcpkg }}'; EZ="${EZ/#\~/$HOME}"
+          if command -v cygpath > /dev/null; then EZ="$(cygpath -u "$EZ")"; fi
+          ls -d "$EZ"/*/installed || { echo "::error::no vcpkg at $EZ: the cache path is wrong"; exit 1; }
           rm -rf "$EZ"/*/buildtrees "$EZ"/*/downloads || true
       - name: Save cesium-native and vcpkg
         if: steps.cesium.outputs.cache-hit != 'true' && steps.native.outputs.cache-hit != 'true'
