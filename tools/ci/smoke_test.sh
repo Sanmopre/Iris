@@ -13,7 +13,7 @@ timeout 120 "$EXE" --headless --quit-after 300 "$@" > "$LOG" 2>&1
 CODE=$?
 cat "$LOG"
 echo "exit code: $CODE"
-if grep -Eiq "Can't open dynamic library|GDExtension dynamic library not found|Failed to load GDExtension|Error loading extension|initialization function .* not found|Error opening file" "$LOG"; then
+if grep -Eiq "Can't open dynamic library|GDExtension dynamic library not found|Failed to load GDExtension|Error loading extension|initialization function .* not found|Error opening file|could not start the Sen kernel" "$LOG"; then
   echo "::error::a GDExtension did not load"
   exit 1
 fi

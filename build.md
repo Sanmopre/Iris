@@ -13,7 +13,7 @@ for every pushed tag (any name, e.g. `0.0.1`).
   fast-forwarded into `main` and tagged `0.0.1`, which runs the `release` job. If `main` has no `0.0.1` tag and no
   Release exists, that last step is still to do: `git push origin ci/build:main && git tag 0.0.1 && git push origin 0.0.1`.
 * Submodule commits the build needs (all pushed to their `master`):
-  * `sen-gdscript` `b094f1a`: CMake for Windows and Linux, `build.sh`, Linux entries in `godot_sen.gdextension`, README.
+  * `sen-gdscript` `9879c1f`: CMake for Windows and Linux, `build.sh`, Linux entries in `godot_sen.gdextension`, README, default symbol visibility on Linux.
   * `Godot-Digital-Twin` `9e2a3d2` (on top of `629a331`): Linux links the cesium static libraries as a group with
     `--no-undefined`. The local `Godot-Digital-Twin` checkout is still on the unpushed branch `geo-camera-zoom`
     (`978b952`); when that is pushed, it has to be rebased on `9e2a3d2` (or merged) before Iris pins it.
@@ -28,7 +28,10 @@ for every pushed tag (any name, e.g. `0.0.1`).
    static library order. Fixed in Godot-Digital-Twin `9e2a3d2`. The smoke test catches this kind of failure.
 3. On the Windows runner cesium-native's vcpkg (ezvcpkg) lives at `D:\.ezvcpkg` (root of the workspace drive), not
    `C:\.ezvcpkg`. The workflow caches `D:\.ezvcpkg`, and the trim step fails if the folder is missing.
-4. A push to a branch cancels that branch's running build (`concurrency`). Do not push while a cold cesium-native build
+4. `std::bad_cast` when the Sen kernel starts on Linux: `libgodot_sen.so` was built with `-fvisibility=hidden`, which
+   gave Sen's classes private `type_info` copies. Fixed in sen-gdscript `9879c1f`. The smoke test now also fails on
+   `could not start the Sen kernel`.
+5. A push to a branch cancels that branch's running build (`concurrency`). Do not push while a cold cesium-native build
    (30–60 min) is running unless you mean to restart it.
 
 **Build times**: cold (no cache) about 35 min on Windows and about 60 min on Linux, mostly cesium-native and vcpkg.
