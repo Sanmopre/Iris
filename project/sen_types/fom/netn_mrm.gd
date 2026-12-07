@@ -468,6 +468,205 @@ class NETNAggregate extends SenRprAggregateV20.AggregateEntity:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.NETNAggregate` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNAggregateBase extends SenRprAggregateV20.AggregateEntityBase:
+	func get_sen_class() -> String:
+		return "netn.NETNAggregate"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data. The unique identifier can serve dual purposes. It is a unique identification of the NETN_Aggregate object instance but can also be a reference to a NETN-ORG unit element with the same unique identifier.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this aggregate unit currently is being simulated or not. E.g. units mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before setting the status to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to disaggregated representations of subsets of the aggregate unit when registered in the federation. Each element should refer to an existing NETN_Aggregate object in the federation. If not published, disaggregation is not supported.
+	var subunitList:
+		get:
+			return _get_prop(&"subunitList")
+		set(value):
+			_set_prop(&"subunitList", value)
+
+	## Optional. Reference to parent aggregate entity. If not published, aggregation is not supported. The default value is 0000000000000000 (no parent unit).
+	var parentUnit:
+		get:
+			return _get_prop(&"parentUnit")
+		set(value):
+			_set_prop(&"parentUnit", value)
+
+	## Optional. Reference to other aggregate or physical entities divided from the aggregate unit to represent specific subsets of holdings. If not published, a division is not supported.
+	var dividedUnitList:
+		get:
+			return _get_prop(&"dividedUnitList")
+		set(value):
+			_set_prop(&"dividedUnitList", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance, the source of a NETN-MRM division. If not published, merging is not supported. The default value is 0000000000000000 representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Optional. Reference to units or platforms embarked on and transported by this unit. If not published, transport of embedded units not supported.
+	var embeddedUnitList:
+		get:
+			return _get_prop(&"embeddedUnitList")
+		set(value):
+			_set_prop(&"embeddedUnitList", value)
+
+	## Optional. A reference to an entity representing the aggregate unit's superior or headquarters from which orders are given and to which reports are sent. The highest level unit or headquarters will publish 0000000000000000 as its HigherHeadquarters value. The referenced entity may or may not be registered in the federation as a NETN_Aggregate and/or NETN-ORG unit. If not published, the aggregate does not have a superior unit or headquarter. The default value is 0000000000000000 (no higher headquarters).
+	var higherHeadquarters:
+		get:
+			return _get_prop(&"higherHeadquarters")
+		set(value):
+			_set_prop(&"higherHeadquarters", value)
+
+	## Optional. The percentage of aggregate personnel travelling on or in their organic transport. Default 100% - all personnel mounted.
+	var mounted:
+		get:
+			return _get_prop(&"mounted")
+		set(value):
+			_set_prop(&"mounted", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	## Required. A callsign used to address the unit. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The size of the unit (level of command).
+	var echelon:
+		get:
+			return _get_prop(&"echelon")
+		set(value):
+			_set_prop(&"echelon", value)
+
+	## Optional. This attribute provides data on all entities comprising the aggregate. Entities include equipment, e.g. platforms, weapons, sensors and lifeforms such as personnel. Each entity contains key status attributes and subunit allocation information. If not provided the status and allocation of entities is not modelled on an entity level.
+	var entityList:
+		get:
+			return SenStruct._opt(_get_prop(&"entityList"), func(o0): return SenStruct._as_array(o0).map(func(e1): return SenNetnMrm.EntityStruct.from_dict(SenStruct._as_dict(e1))))
+		set(value):
+			_set_prop(&"entityList", value)
+
+	## Optional. The type and quantities of supplies available (on hand) to the unit. If not provided, the amount of available supplies is undefined.
+	var suppliesStatus:
+		get:
+			return SenStruct._opt(_get_prop(&"suppliesStatus"), func(o0): return SenStruct._as_array(o0).map(func(e1): return SenNetnBase.NETNSupplyStruct.from_dict(SenStruct._as_dict(e1))))
+		set(value):
+			_set_prop(&"suppliesStatus", value)
+
+	## Optional. This summarizes the health status of the equipment comprising the aggregate. If not provided, the status of equipment is undefined.
+	var equipmentStatus:
+		get:
+			return SenStruct._opt(_get_prop(&"equipmentStatus"), func(o0): return SenStruct._as_array(o0).map(func(e1): return SenNetnMrm.ResourceStatusNumberStruct.from_dict(SenStruct._as_dict(e1))))
+		set(value):
+			_set_prop(&"equipmentStatus", value)
+
+	## Optional. This summarizes the health status of personnel comprising the aggregate. If not provided, the status of personnel is undefined.
+	var personnelStatus:
+		get:
+			return SenStruct._opt(_get_prop(&"personnelStatus"), func(o0): return SenStruct._as_array(o0).map(func(e1): return SenNetnMrm.ResourceStatusNumberStruct.from_dict(SenStruct._as_dict(e1))))
+		set(value):
+			_set_prop(&"personnelStatus", value)
+
+	## Describes the unit's susceptibility to electro-optical detection.
+	var visualSignature: SenNetnMrm.VisualSignatureStruct:
+		get:
+			return SenNetnMrm.VisualSignatureStruct.from_dict(SenStruct._as_dict(_get_prop(&"visualSignature")))
+		set(value):
+			_set_prop(&"visualSignature", value)
+
+	## Describes the unit's susceptibility to human intelligence (HUMINT), i.e. information collected and provided by human sources.
+	var hUMINTSignature: SenNetnMrm.HUMINTSignatureStruct:
+		get:
+			return SenNetnMrm.HUMINTSignatureStruct.from_dict(SenStruct._as_dict(_get_prop(&"hUMINTSignature")))
+		set(value):
+			_set_prop(&"hUMINTSignature", value)
+
+	## Describes the aggregate's susceptibility to electronic detection both as a summary value and by identifying aggregate sensors together with their operational status.
+	var electronicSignature: SenNetnMrm.ElectronicSignatureStruct:
+		get:
+			return SenNetnMrm.ElectronicSignatureStruct.from_dict(SenStruct._as_dict(_get_prop(&"electronicSignature")))
+		set(value):
+			_set_prop(&"electronicSignature", value)
+
+	## Optional. A summary value (in per cent) of unit effectiveness based on the level of training, leadership, morale, personnel and equipment operational status, etc. The default value is 100%.
+	var combatValue:
+		get:
+			return _get_prop(&"combatValue")
+		set(value):
+			_set_prop(&"combatValue", value)
+
+	## Optional. Describes the unit's protection from the effects of weapons fire. Default is 0% - Fully affected by weapon fire.
+	var coverStatus:
+		get:
+			return _get_prop(&"coverStatus")
+		set(value):
+			_set_prop(&"coverStatus", value)
+
+	## The status of an aggregate with respect to its control or influence over its own activities.
+	var captureStatus: SenNetnMrm.CaptureStatusEnum8:
+		get:
+			return _get_prop(&"captureStatus")
+		set(value):
+			_set_prop(&"captureStatus", value)
+
+	## The operational task the aggregate has been ordered to perform.
+	var mission: SenNetnMrm.MissionStruct:
+		get:
+			return SenNetnMrm.MissionStruct.from_dict(SenStruct._as_dict(_get_prop(&"mission")))
+		set(value):
+			_set_prop(&"mission", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. Default is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. Describes current Weapon Control Order Free, Tight, or Hold. Default is 0 - Other.
+	var weaponsControlOrder:
+		get:
+			return _get_prop(&"weaponsControlOrder")
+		set(value):
+			_set_prop(&"weaponsControlOrder", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Base class for all MRM interactions.
 class MRMInteraction extends SenStruct:
 	const SEN_TYPE := "netn.MRMInteraction"

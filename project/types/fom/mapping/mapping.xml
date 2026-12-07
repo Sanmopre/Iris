@@ -1,0 +1,52 @@
+<senMapping>
+
+    <class name="MunitionEventSource">
+        <event hlaInteraction="MunitionDetonation"/>
+        <event hlaInteraction="WeaponFire"/>
+    </class>
+
+    <class name="CollisionEventSource">
+        <event hlaInteraction="Collision"/>
+        <event hlaInteraction="CollisionElastic"/>
+    </class>
+
+    <class name="RadioEventSource">
+        <event hlaInteraction="RadioSignal.EncodedAudioRadioSignal"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal"/>
+        <event hlaInteraction="RadioSignal.DatabaseIndexRadioSignal"/>
+        <event hlaInteraction="RadioSignal.ApplicationSpecificRadioSignal"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSMessageRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.RTTABRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.RTTReplyRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceCVSDRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceLPC10RadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceLPC12RadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSLETRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.VMFRadioSignal" pack="true"/>
+    </class>
+
+    <class name="BaseEntity.PhysicalEntity">
+        <event hlaInteraction="Collision"/>
+        <event hlaInteraction="CollisionElastic"/>
+        <event hlaInteraction="WeaponFire"/>
+    </class>
+
+    <class name="EmbeddedSystem.RadioTransmitter">
+        <event hlaInteraction="RadioSignal.EncodedAudioRadioSignal"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal"/>
+        <event hlaInteraction="RadioSignal.DatabaseIndexRadioSignal"/>
+        <event hlaInteraction="RadioSignal.ApplicationSpecificRadioSignal"/>
+    </class>
+
+    <class name="EmbeddedSystem.RadioTransmitter.Link16RadioTransmitter">
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSMessageRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.RTTABRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.RTTReplyRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceCVSDRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceLPC10RadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceLPC12RadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSLETRadioSignal" pack="true"/>
+        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.VMFRadioSignal" pack="true"/>
+    </class>
+
+</senMapping>

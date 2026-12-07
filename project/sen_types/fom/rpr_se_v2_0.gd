@@ -1029,6 +1029,23 @@ class EnvironmentalEntity extends SenRprBaseV20.BaseEntity:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.EnvironmentalEntity` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class EnvironmentalEntityBase extends SenRprBaseV20.BaseEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.EnvironmentalEntity"
+
+	## Specifies the density of an environmental entity
+	var opacityCode: SenRprEnumerationsV20.OpacityCodeEnum32:
+		get:
+			return _get_prop(&"opacityCode")
+		set(value):
+			_set_prop(&"opacityCode", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A base class of environment point, linear, or areal object classes.
 ## Proxy for Sen class `rpr.EnvironmentObject`.
 ## Usage: var p := EnvironmentObject.new(sen_object)
@@ -1072,6 +1089,44 @@ class EnvironmentObject extends SenHla.ObjectRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.EnvironmentObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class EnvironmentObjectBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "rpr.EnvironmentObject"
+
+	## Identifies this EnvironmentObject instance (point, linear or areal)
+	var objectIdentifier: SenRprBaseV20.EntityIdentifierStruct:
+		get:
+			return SenRprBaseV20.EntityIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"objectIdentifier")))
+		set(value):
+			_set_prop(&"objectIdentifier", value)
+
+	## Identifies the Synthetic Environment object instance to which this EnvironmentObject instance is associated
+	var referencedObjectIdentifier: String:
+		get:
+			return _get_prop(&"referencedObjectIdentifier")
+		set(value):
+			_set_prop(&"referencedObjectIdentifier", value)
+
+	## Identifies the force that created or modified this EnvironmentObject instance
+	var forceIdentifier: SenRprEnumerationsV20.ForceIdentifierEnum8:
+		get:
+			return _get_prop(&"forceIdentifier")
+		set(value):
+			_set_prop(&"forceIdentifier", value)
+
+	## Identifies the type of this EnvironmentObject instance
+	var objectType: SenRprSeV20.EnvironmentObjectTypeStruct:
+		get:
+			return SenRprSeV20.EnvironmentObjectTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"objectType")))
+		set(value):
+			_set_prop(&"objectType", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## A synthetic environment object that is geometrically anchored to the terrain with a set of three or more points, which comes to a closure.
 ## Proxy for Sen class `rpr.ArealObject`.
@@ -1138,6 +1193,65 @@ class ArealObject extends SenRprSeV20.EnvironmentObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.ArealObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ArealObjectBase extends SenRprSeV20.EnvironmentObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.ArealObject"
+
+	## Specifies the physical location (a collection of points) of the object
+	var pointsData: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"pointsData")).map(func(e0): return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"pointsData", value)
+
+	## Specifies the percent completion of the object
+	var percentComplete: int:
+		get:
+			return _get_prop(&"percentComplete")
+		set(value):
+			_set_prop(&"percentComplete", value)
+
+	## Specifies the damaged appearance of the object
+	var damagedAppearance: SenRprEnumerationsV20.DamageStatusEnum32:
+		get:
+			return _get_prop(&"damagedAppearance")
+		set(value):
+			_set_prop(&"damagedAppearance", value)
+
+	## Specifies whether or not the object was created before the start of the exercise
+	var objectPreDistributed: bool:
+		get:
+			return _get_prop(&"objectPreDistributed")
+		set(value):
+			_set_prop(&"objectPreDistributed", value)
+
+	## Specifies whether or not the object has been deactivated (it has ceased to exist in the synthetic environment)
+	var deactivated: bool:
+		get:
+			return _get_prop(&"deactivated")
+		set(value):
+			_set_prop(&"deactivated", value)
+
+	## Specifies whether or not the object is smoking (creating a smoke plume)
+	var smoking: bool:
+		get:
+			return _get_prop(&"smoking")
+		set(value):
+			_set_prop(&"smoking", value)
+
+	## Specifies whether or not the object is aflame
+	var flaming: bool:
+		get:
+			return _get_prop(&"flaming")
+		set(value):
+			_set_prop(&"flaming", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Areal objects other than Minefield objects.
 ## Proxy for Sen class `rpr.OtherArealObject`.
 ## Usage: var p := OtherArealObject.new(sen_object)
@@ -1154,6 +1268,16 @@ class OtherArealObject extends SenRprSeV20.ArealObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.OtherArealObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class OtherArealObjectBase extends SenRprSeV20.ArealObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.OtherArealObject"
+
+	func _sen_bind() -> void:
+		super()
+
 ## A synthetic environment object that has size and an orientation and is geometrically anchored to the terrain with one point.
 ## Proxy for Sen class `rpr.LinearObject`.
 ## Usage: var p := LinearObject.new(sen_object)
@@ -1169,6 +1293,16 @@ class LinearObject extends SenRprSeV20.EnvironmentObject:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.LinearObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class LinearObjectBase extends SenRprSeV20.EnvironmentObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.LinearObject"
+
+	func _sen_bind() -> void:
+		super()
 
 ## A linear object that can be breached.
 ## Proxy for Sen class `rpr.BreachableLinearObject`.
@@ -1193,6 +1327,23 @@ class BreachableLinearObject extends SenRprSeV20.LinearObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.BreachableLinearObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class BreachableLinearObjectBase extends SenRprSeV20.LinearObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.BreachableLinearObject"
+
+	## Specifies a breachable linear object
+	var segmentRecords: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"segmentRecords")).map(func(e0): return SenRprSeV20.BreachableSegmentStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"segmentRecords", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A breach linear object.
 ## Proxy for Sen class `rpr.BreachObject`.
 ## Usage: var p := BreachObject.new(sen_object)
@@ -1215,6 +1366,23 @@ class BreachObject extends SenRprSeV20.LinearObject:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.BreachObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class BreachObjectBase extends SenRprSeV20.LinearObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.BreachObject"
+
+	## Specifies a breach linear object
+	var segmentRecords: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"segmentRecords")).map(func(e0): return SenRprSeV20.BreachStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"segmentRecords", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## An exhaust smoke linear object.
 ## Proxy for Sen class `rpr.ExhaustSmokeObject`.
@@ -1239,6 +1407,23 @@ class ExhaustSmokeObject extends SenRprSeV20.LinearObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.ExhaustSmokeObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ExhaustSmokeObjectBase extends SenRprSeV20.LinearObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.ExhaustSmokeObject"
+
+	## Specifies an exhaust smoke linear object
+	var segmentRecords: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"segmentRecords")).map(func(e0): return SenRprSeV20.ExhaustSmokeStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"segmentRecords", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Linear objects other than BreachableLinear, Breach, ExhaustSmoke, or MinefieldLaneMarker objects.
 ## Proxy for Sen class `rpr.OtherLinearObject`.
 ## Usage: var p := OtherLinearObject.new(sen_object)
@@ -1254,6 +1439,16 @@ class OtherLinearObject extends SenRprSeV20.LinearObject:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.OtherLinearObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class OtherLinearObjectBase extends SenRprSeV20.LinearObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.OtherLinearObject"
+
+	func _sen_bind() -> void:
+		super()
 
 ## A synthetic environment object that is geometrically anchored to the terrain with a single point.
 ## Proxy for Sen class `rpr.PointObject`.
@@ -1327,6 +1522,72 @@ class PointObject extends SenRprSeV20.EnvironmentObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.PointObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class PointObjectBase extends SenRprSeV20.EnvironmentObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.PointObject"
+
+	## Specifies the location of the object based on x, y and z coordinates
+	var location: SenRprBaseV20.WorldLocationStruct:
+		get:
+			return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(_get_prop(&"location")))
+		set(value):
+			_set_prop(&"location", value)
+
+	## Specifies the angles of rotation around the coordinate axis between the object's attitude and the reference coordinate system axes ; these are calculated as the Tait-Bryan Euler angles, specifying the successive rotations needed to transform from the world coordinate system to the object coordinate system
+	var orientation: SenRprBaseV20.OrientationStruct:
+		get:
+			return SenRprBaseV20.OrientationStruct.from_dict(SenStruct._as_dict(_get_prop(&"orientation")))
+		set(value):
+			_set_prop(&"orientation", value)
+
+	## Specifies the percent completion of the object
+	var percentComplete: int:
+		get:
+			return _get_prop(&"percentComplete")
+		set(value):
+			_set_prop(&"percentComplete", value)
+
+	## Specifies the damaged appearance of the object instance
+	var damagedAppearance: SenRprEnumerationsV20.DamageStatusEnum32:
+		get:
+			return _get_prop(&"damagedAppearance")
+		set(value):
+			_set_prop(&"damagedAppearance", value)
+
+	## Specifies whether or not the object was created before the start of the exercise
+	var objectPreDistributed: bool:
+		get:
+			return _get_prop(&"objectPreDistributed")
+		set(value):
+			_set_prop(&"objectPreDistributed", value)
+
+	## Specifies whether or not the object has been deactivated (it has ceased to exist in the synthetic environment)
+	var deactivated: bool:
+		get:
+			return _get_prop(&"deactivated")
+		set(value):
+			_set_prop(&"deactivated", value)
+
+	## Specifies whether or not the object is smoking (creating a smoke plume)
+	var smoking: bool:
+		get:
+			return _get_prop(&"smoking")
+		set(value):
+			_set_prop(&"smoking", value)
+
+	## Specifies whether or not the object is aflame
+	var flaming: bool:
+		get:
+			return _get_prop(&"flaming")
+		set(value):
+			_set_prop(&"flaming", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A point object that can be breached.
 ## Proxy for Sen class `rpr.BreachablePointObject`.
 ## Usage: var p := BreachablePointObject.new(sen_object)
@@ -1349,6 +1610,23 @@ class BreachablePointObject extends SenRprSeV20.PointObject:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.BreachablePointObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class BreachablePointObjectBase extends SenRprSeV20.PointObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.BreachablePointObject"
+
+	## Specifies the breached appearance of the object
+	var breachedStatus: SenRprEnumerationsV20.BreachedStatusEnum8:
+		get:
+			return _get_prop(&"breachedStatus")
+		set(value):
+			_set_prop(&"breachedStatus", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## A burst point object.
 ## Proxy for Sen class `rpr.BurstPointObject`.
@@ -1401,6 +1679,51 @@ class BurstPointObject extends SenRprSeV20.PointObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.BurstPointObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class BurstPointObjectBase extends SenRprSeV20.PointObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.BurstPointObject"
+
+	## Specifies the opacity of the smoke
+	var percentOpacity: int:
+		get:
+			return _get_prop(&"percentOpacity")
+		set(value):
+			_set_prop(&"percentOpacity", value)
+
+	## Specifies the radius of the cylinder approximating an individual smoke burst ; for multiple bursts, the center bottom of each cylinder is calculated based on the model used to represent the multiple bursts
+	var cylinderSize: int:
+		get:
+			return _get_prop(&"cylinderSize")
+		set(value):
+			_set_prop(&"cylinderSize", value)
+
+	## Specifies the height of the cylinder approximating an individual smoke burst ; for multiple bursts, the center bottom of each cylinder is calculated based on the model used to represent the multiple bursts
+	var cylinderHeight: int:
+		get:
+			return _get_prop(&"cylinderHeight")
+		set(value):
+			_set_prop(&"cylinderHeight", value)
+
+	## Specifies the number of bursts in the instance of tactical smoke
+	var numberOfBursts: int:
+		get:
+			return _get_prop(&"numberOfBursts")
+		set(value):
+			_set_prop(&"numberOfBursts", value)
+
+	## Specifies the chemical content of the smoke
+	var chemicalContent: SenRprEnumerationsV20.ChemicalContentEnum32:
+		get:
+			return _get_prop(&"chemicalContent")
+		set(value):
+			_set_prop(&"chemicalContent", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A pit, depression, or cavity formed in the surface of the earth by an explosion. The depression's shape can range from saucer to conical, depending largely of the depth of burst.
 ## Proxy for Sen class `rpr.CraterObject`.
 ## Usage: var p := CraterObject.new(sen_object)
@@ -1424,6 +1747,23 @@ class CraterObject extends SenRprSeV20.PointObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.CraterObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CraterObjectBase extends SenRprSeV20.PointObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.CraterObject"
+
+	## Specifies the diameter of the crater, where the center of the crater is at the point object location
+	var craterSize: int:
+		get:
+			return _get_prop(&"craterSize")
+		set(value):
+			_set_prop(&"craterSize", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Point objects other than Breachable, Burst, Crater, RibbonBridge, or Structure objects.
 ## Proxy for Sen class `rpr.OtherPointObject`.
 ## Usage: var p := OtherPointObject.new(sen_object)
@@ -1439,6 +1779,16 @@ class OtherPointObject extends SenRprSeV20.PointObject:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.OtherPointObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class OtherPointObjectBase extends SenRprSeV20.PointObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.OtherPointObject"
+
+	func _sen_bind() -> void:
+		super()
 
 ## A ribbon bridge object.
 ## Proxy for Sen class `rpr.RibbonBridgeObject`.
@@ -1463,6 +1813,23 @@ class RibbonBridgeObject extends SenRprSeV20.PointObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.RibbonBridgeObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class RibbonBridgeObjectBase extends SenRprSeV20.PointObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.RibbonBridgeObject"
+
+	## Specifies the number of segments composing the ribbon bridge
+	var numberOfSegments: int:
+		get:
+			return _get_prop(&"numberOfSegments")
+		set(value):
+			_set_prop(&"numberOfSegments", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A building structure, building rubble, stationary bridge, AVLB object.
 ## Proxy for Sen class `rpr.StructureObject`.
 ## Usage: var p := StructureObject.new(sen_object)
@@ -1478,6 +1845,16 @@ class StructureObject extends SenRprSeV20.PointObject:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.StructureObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class StructureObjectBase extends SenRprSeV20.PointObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.StructureObject"
+
+	func _sen_bind() -> void:
+		super()
 
 ## An object class used to communicate information about environmental processes and effects.
 ## Proxy for Sen class `rpr.EnvironmentProcess`.
@@ -1536,6 +1913,58 @@ class EnvironmentProcess extends SenHla.ObjectRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.EnvironmentProcess` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class EnvironmentProcessBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "rpr.EnvironmentProcess"
+
+	## Identifies which process issued the environmental process update
+	var processIdentifier: SenRprBaseV20.EntityIdentifierStruct:
+		get:
+			return SenRprBaseV20.EntityIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"processIdentifier")))
+		set(value):
+			_set_prop(&"processIdentifier", value)
+
+	## Identifies the environmental process type
+	var type: SenRprSeV20.EnvironmentTypeStruct:
+		get:
+			return SenRprSeV20.EnvironmentTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"type")))
+		set(value):
+			_set_prop(&"type", value)
+
+	## Identifies the model used for generating this environmental process update ; defined in 1278.1a as being exercise specific
+	var modelType: SenRprEnumerationsV20.EnvironmentModelTypeEnum8:
+		get:
+			return _get_prop(&"modelType")
+		set(value):
+			_set_prop(&"modelType", value)
+
+	## Specifies the status of the environmental process (active or inactive)
+	var environmentProcessActive: bool:
+		get:
+			return _get_prop(&"environmentProcessActive")
+		set(value):
+			_set_prop(&"environmentProcessActive", value)
+
+	## Optional, used to support update sequencing ; if not used, set to EP_NO_SEQUENCE ; when used, set to zero for each exercise and incremented by one for each update sent
+	var sequenceNumber:
+		get:
+			return _get_prop(&"sequenceNumber")
+		set(value):
+			_set_prop(&"sequenceNumber", value)
+
+	## Specifies environment records
+	var environmentRecData: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"environmentRecData")).map(func(e0): return SenRprSeV20.EnvironmentRecStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"environmentRecData", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## An object class used to depict global, spatially varying environmental effects.
 ## Proxy for Sen class `rpr.GriddedData`.
@@ -1629,6 +2058,93 @@ class GriddedData extends SenHla.ObjectRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.GriddedData` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class GriddedDataBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "rpr.GriddedData"
+
+	## Identifies the environmental simulation application
+	var gridIdentifier: SenRprBaseV20.EntityIdentifierStruct:
+		get:
+			return SenRprBaseV20.EntityIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"gridIdentifier")))
+		set(value):
+			_set_prop(&"gridIdentifier", value)
+
+	## Specifies the coordinate system used to locate the data grid
+	var coordinateSystem: SenRprEnumerationsV20.EnvironmentDataCoordinateSystemEnum16:
+		get:
+			return _get_prop(&"coordinateSystem")
+		set(value):
+			_set_prop(&"coordinateSystem", value)
+
+	## Specifies the number of grid axes used to define the data grid (e.g. three grid axes for an x, y, z coordinate system)
+	var numberOfGridAxes: int:
+		get:
+			return _get_prop(&"numberOfGridAxes")
+		set(value):
+			_set_prop(&"numberOfGridAxes", value)
+
+	## Specifies whether the grid axes remain constant for the life of the data grid
+	var constantGrid: SenRprEnumerationsV20.EnvironmentGridTypeEnum8:
+		get:
+			return _get_prop(&"constantGrid")
+		set(value):
+			_set_prop(&"constantGrid", value)
+
+	## Identifies the type of environmental entity being described
+	var environmentType: SenRprSeV20.EnvironmentTypeStruct:
+		get:
+			return SenRprSeV20.EnvironmentTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"environmentType")))
+		set(value):
+			_set_prop(&"environmentType", value)
+
+	## Specifies the orientation of the data grid, with Euler angles
+	var orientation: SenRprBaseV20.OrientationStruct:
+		get:
+			return SenRprBaseV20.OrientationStruct.from_dict(SenStruct._as_dict(_get_prop(&"orientation")))
+		set(value):
+			_set_prop(&"orientation", value)
+
+	## Specifies the valid time of the environmental data sample
+	var sampleTime: int:
+		get:
+			return _get_prop(&"sampleTime")
+		set(value):
+			_set_prop(&"sampleTime", value)
+
+	## Specifies the number of data values that make up this grid
+	var totalValues: int:
+		get:
+			return _get_prop(&"totalValues")
+		set(value):
+			_set_prop(&"totalValues", value)
+
+	## Specifies the number of data values at each grid point ; VectorDimension shall be one for scalar data, and shall be greater than one when multiple enumerated environmental data values are sent for each grid point (e.g. u, v, w wind components have VectorDimension = 3)
+	var vectorDimension: int:
+		get:
+			return _get_prop(&"vectorDimension")
+		set(value):
+			_set_prop(&"vectorDimension", value)
+
+	## Specifies information on grid axes
+	var gridAxisInfo: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"gridAxisInfo")).map(func(e0): return SenRprSeV20.GridAxisStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"gridAxisInfo", value)
+
+	## Specifies information on grid data representations
+	var gridDataInfo: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"gridDataInfo")).map(func(e0): return SenRprSeV20.GridDataStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"gridDataInfo", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## A base interaction for modifying instances of point, linear and areal environment object classes.
 class EnvironmentObjectTransaction extends SenStruct:

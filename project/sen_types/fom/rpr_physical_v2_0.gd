@@ -295,6 +295,206 @@ class PhysicalEntity extends SenRprBaseV20.BaseEntity:
 			&"weaponFire": weaponFire.emit(SenRprBaseV20.EventIdentifierStruct.from_dict(SenStruct._as_dict(args[0])), args[1], args[2], SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(args[3])), args[4], args[5], SenRprBaseV20.VelocityVectorStruct.from_dict(SenStruct._as_dict(args[6])), args[7], SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(args[8])), args[9], args[10], args[11], args[12])
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.PhysicalEntity` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class PhysicalEntityBase extends SenRprBaseV20.BaseEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.PhysicalEntity"
+
+	## Index used to obtain the acoustics (sound through air) signature state of the entity.
+	var acousticSignatureIndex: int:
+		get:
+			return _get_prop(&"acousticSignatureIndex")
+		set(value):
+			_set_prop(&"acousticSignatureIndex", value)
+
+	## The category of entity to be used when viewed by entities on the 'opposite' side.
+	var alternateEntityType: SenRprBaseV20.EntityTypeStruct:
+		get:
+			return SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"alternateEntityType")))
+		set(value):
+			_set_prop(&"alternateEntityType", value)
+
+	## Identification of the visible parts, and their states, of the entity which are capable of independent motion.
+	var articulatedParametersArray: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"articulatedParametersArray")).map(func(e0): return SenRprBaseV20.ArticulatedParameterStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"articulatedParametersArray", value)
+
+	## The type of camouflage in use (if any).
+	var camouflageType: SenRprEnumerationsV20.CamouflageEnum32:
+		get:
+			return _get_prop(&"camouflageType")
+		set(value):
+			_set_prop(&"camouflageType", value)
+
+	## The state of damage of the entity.
+	var damageState: SenRprEnumerationsV20.DamageStatusEnum32:
+		get:
+			return _get_prop(&"damageState")
+		set(value):
+			_set_prop(&"damageState", value)
+
+	## Whether the entity's engine is generating smoke or not.
+	var engineSmokeOn: bool:
+		get:
+			return _get_prop(&"engineSmokeOn")
+		set(value):
+			_set_prop(&"engineSmokeOn", value)
+
+	## Whether the entity's main weapon system has been disabled or not.
+	var firePowerDisabled: bool:
+		get:
+			return _get_prop(&"firePowerDisabled")
+		set(value):
+			_set_prop(&"firePowerDisabled", value)
+
+	## Whether the entity is on fire (with visible flames) or not.
+	var flamesPresent: bool:
+		get:
+			return _get_prop(&"flamesPresent")
+		set(value):
+			_set_prop(&"flamesPresent", value)
+
+	## The identification of the force that the entity belongs to.
+	var forceIdentifier: SenRprEnumerationsV20.ForceIdentifierEnum8:
+		get:
+			return _get_prop(&"forceIdentifier")
+		set(value):
+			_set_prop(&"forceIdentifier", value)
+
+	## Whether the entity has the capability to supply other entities with ammunition.
+	var hasAmmunitionSupplyCap: bool:
+		get:
+			return _get_prop(&"hasAmmunitionSupplyCap")
+		set(value):
+			_set_prop(&"hasAmmunitionSupplyCap", value)
+
+	## Whether the entity has the capability to supply other entities with fuel or not.
+	var hasFuelSupplyCap: bool:
+		get:
+			return _get_prop(&"hasFuelSupplyCap")
+		set(value):
+			_set_prop(&"hasFuelSupplyCap", value)
+
+	## Whether the entity has the capability to recover other entities or not.
+	var hasRecoveryCap: bool:
+		get:
+			return _get_prop(&"hasRecoveryCap")
+		set(value):
+			_set_prop(&"hasRecoveryCap", value)
+
+	## Whether the entity has the capability to repair other entities or not.
+	var hasRepairCap: bool:
+		get:
+			return _get_prop(&"hasRepairCap")
+		set(value):
+			_set_prop(&"hasRepairCap", value)
+
+	## Whether the entity is immobilized or not.
+	var immobilized: bool:
+		get:
+			return _get_prop(&"immobilized")
+		set(value):
+			_set_prop(&"immobilized", value)
+
+	## Index used to obtain the infra-red signature state of the entity.
+	var infraredSignatureIndex: int:
+		get:
+			return _get_prop(&"infraredSignatureIndex")
+		set(value):
+			_set_prop(&"infraredSignatureIndex", value)
+
+	## Whether the entity is concealed or not.
+	var isConcealed: bool:
+		get:
+			return _get_prop(&"isConcealed")
+		set(value):
+			_set_prop(&"isConcealed", value)
+
+	## The entity's own measurement of speed (e.g. air speed for aircraft).
+	var liveEntityMeasuredSpeed: int:
+		get:
+			return _get_prop(&"liveEntityMeasuredSpeed")
+		set(value):
+			_set_prop(&"liveEntityMeasuredSpeed", value)
+
+	## A unique marking or combination of characters used to distinguish the entity from other entities.
+	var marking: SenRprPhysicalV20.MarkingStruct:
+		get:
+			return SenRprPhysicalV20.MarkingStruct.from_dict(SenStruct._as_dict(_get_prop(&"marking")))
+		set(value):
+			_set_prop(&"marking", value)
+
+	## Whether the entity's power plant is on or not.
+	var powerPlantOn: bool:
+		get:
+			return _get_prop(&"powerPlantOn")
+		set(value):
+			_set_prop(&"powerPlantOn", value)
+
+	## The basic operating data of the propulsion systems aboard the entity.
+	var propulsionSystemsData: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"propulsionSystemsData")).map(func(e0): return SenRprPhysicalV20.PropulsionSystemDataStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"propulsionSystemsData", value)
+
+	## Index used to obtain the radar cross section signature state of the entity.
+	var radarCrossSectionSignatureIndex: int:
+		get:
+			return _get_prop(&"radarCrossSectionSignatureIndex")
+		set(value):
+			_set_prop(&"radarCrossSectionSignatureIndex", value)
+
+	## Whether the entity is generating smoke or not (intentional or unintentional).
+	var smokePlumePresent: bool:
+		get:
+			return _get_prop(&"smokePlumePresent")
+		set(value):
+			_set_prop(&"smokePlumePresent", value)
+
+	## Whether the entity has deployed tent or not.
+	var tentDeployed: bool:
+		get:
+			return _get_prop(&"tentDeployed")
+		set(value):
+			_set_prop(&"tentDeployed", value)
+
+	## The type and size of any trail that the entity is making.
+	var trailingEffectsCode: SenRprEnumerationsV20.TrailingEffectsCodeEnum32:
+		get:
+			return _get_prop(&"trailingEffectsCode")
+		set(value):
+			_set_prop(&"trailingEffectsCode", value)
+
+	## The basic operational data for the vectoring nozzle systems aboard the entity.
+	var vectoringNozzleSystemData: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"vectoringNozzleSystemData")).map(func(e0): return SenRprPhysicalV20.VectoringNozzleSystemDataStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"vectoringNozzleSystemData", value)
+
+	## The act or instance of coming together with solid impact.
+	## Emits `collision`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_collision(collidingObjectIdentifier: String, issuingObjectMass: float, issuingObjectVelocityVector: SenRprBaseV20.VelocityVectorStruct, collisionType: SenRprEnumerationsV20.CollisionTypeEnum8, collisionLocation: SenRprBaseV20.RelativePositionStruct, eventIdentifier: SenRprBaseV20.EventIdentifierStruct, issuingObjectIdentifier: String, now := false) -> void:
+		_emit(&"collision", [collidingObjectIdentifier, issuingObjectMass, issuingObjectVelocityVector, collisionType, collisionLocation, eventIdentifier, issuingObjectIdentifier], now)
+
+	## The act or instance of coming together with solid impact in an elastic manner. An elastic collision allows a higher fidelity collision to be modeled, taking into account linear and rotational momentum transfer, variable elasticity, and momentum transfer that is dependent on surface orientation.
+	## Emits `collisionElastic`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_collisionElastic(collidingObjectIdentifier: String, issuingObjectMass: float, issuingObjectVelocityVector: SenRprBaseV20.VelocityVectorStruct, collisionType: SenRprEnumerationsV20.CollisionTypeEnum8, collisionLocation: SenRprBaseV20.RelativePositionStruct, eventIdentifier: SenRprBaseV20.EventIdentifierStruct, issuingObjectIdentifier: String, coefficientOfRestitution: float, intermediateResultXX: float, intermediateResultXY: float, intermediateResultXZ: float, intermediateResultYY: float, intermediateResultYZ: float, intermediateResultZZ: float, unitSurfaceNormal: SenRprPhysicalV20.EntityCoordinateVectorStruct, now := false) -> void:
+		_emit(&"collisionElastic", [collidingObjectIdentifier, issuingObjectMass, issuingObjectVelocityVector, collisionType, collisionLocation, eventIdentifier, issuingObjectIdentifier, coefficientOfRestitution, intermediateResultXX, intermediateResultXY, intermediateResultXZ, intermediateResultYY, intermediateResultYZ, intermediateResultZZ, unitSurfaceNormal], now)
+
+	## Communicates information associated with the firing or launch of a munition.
+	## Emits `weaponFire`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_weaponFire(eventIdentifier: SenRprBaseV20.EventIdentifierStruct, fireControlSolutionRange: float, fireMissionIndex: int, firingLocation: SenRprBaseV20.WorldLocationStruct, firingObjectIdentifier: String, fuseType: SenRprEnumerationsV20.FuseTypeEnum16, initialVelocityVector: SenRprBaseV20.VelocityVectorStruct, munitionObjectIdentifier: String, munitionType: SenRprBaseV20.EntityTypeStruct, quantityFired: int, rateOfFire: int, targetObjectIdentifier: String, warheadType: SenRprEnumerationsV20.WarheadTypeEnum16, now := false) -> void:
+		_emit(&"weaponFire", [eventIdentifier, fireControlSolutionRange, fireMissionIndex, firingLocation, firingObjectIdentifier, fuseType, initialVelocityVector, munitionObjectIdentifier, munitionType, quantityFired, rateOfFire, targetObjectIdentifier, warheadType], now)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A physical object under the control of armed forces upon which sensor, communication, or weapon systems may be mounted.
 ## Proxy for Sen class `rpr.Platform`.
 ## Usage: var p := Platform.new(sen_object)
@@ -423,6 +623,128 @@ class Platform extends SenRprPhysicalV20.PhysicalEntity:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.Platform` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class PlatformBase extends SenRprPhysicalV20.PhysicalEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.Platform"
+
+	## Whether the entity's afterburner is on or not.
+	var afterburnerOn: bool:
+		get:
+			return _get_prop(&"afterburnerOn")
+		set(value):
+			_set_prop(&"afterburnerOn", value)
+
+	## Whether the entity's anti-collision lights are on or not.
+	var antiCollisionLightsOn: bool:
+		get:
+			return _get_prop(&"antiCollisionLightsOn")
+		set(value):
+			_set_prop(&"antiCollisionLightsOn", value)
+
+	## Whether the entity's black out brake lights are on or not.
+	var blackOutBrakeLightsOn: bool:
+		get:
+			return _get_prop(&"blackOutBrakeLightsOn")
+		set(value):
+			_set_prop(&"blackOutBrakeLightsOn", value)
+
+	## Whether the entity's black out lights are on or not.
+	var blackOutLightsOn: bool:
+		get:
+			return _get_prop(&"blackOutLightsOn")
+		set(value):
+			_set_prop(&"blackOutLightsOn", value)
+
+	## Whether the entity's brake lights are on or not.
+	var brakeLightsOn: bool:
+		get:
+			return _get_prop(&"brakeLightsOn")
+		set(value):
+			_set_prop(&"brakeLightsOn", value)
+
+	## Whether the entity's formation lights are on or not.
+	var formationLightsOn: bool:
+		get:
+			return _get_prop(&"formationLightsOn")
+		set(value):
+			_set_prop(&"formationLightsOn", value)
+
+	## The state of the entity's (main) hatch.
+	var hatchState: SenRprEnumerationsV20.HatchStateEnum32:
+		get:
+			return _get_prop(&"hatchState")
+		set(value):
+			_set_prop(&"hatchState", value)
+
+	## Whether the entity's headlights are on or not.
+	var headLightsOn: bool:
+		get:
+			return _get_prop(&"headLightsOn")
+		set(value):
+			_set_prop(&"headLightsOn", value)
+
+	## Whether the entity's internal lights are on or not.
+	var interiorLightsOn: bool:
+		get:
+			return _get_prop(&"interiorLightsOn")
+		set(value):
+			_set_prop(&"interiorLightsOn", value)
+
+	## Whether the entity's landing lights are on or not.
+	var landingLightsOn: bool:
+		get:
+			return _get_prop(&"landingLightsOn")
+		set(value):
+			_set_prop(&"landingLightsOn", value)
+
+	## Whether the entity's weapon launcher is in the raised position.
+	var launcherRaised: bool:
+		get:
+			return _get_prop(&"launcherRaised")
+		set(value):
+			_set_prop(&"launcherRaised", value)
+
+	## Whether the entity's navigation lights are on or not.
+	var navigationLightsOn: bool:
+		get:
+			return _get_prop(&"navigationLightsOn")
+		set(value):
+			_set_prop(&"navigationLightsOn", value)
+
+	## Whether the entity has deployed a ramp or not.
+	var rampDeployed: bool:
+		get:
+			return _get_prop(&"rampDeployed")
+		set(value):
+			_set_prop(&"rampDeployed", value)
+
+	## Whether the entity's running lights are on or not.
+	var runningLightsOn: bool:
+		get:
+			return _get_prop(&"runningLightsOn")
+		set(value):
+			_set_prop(&"runningLightsOn", value)
+
+	## Whether the entity's spotlights are on or not.
+	var spotLightsOn: bool:
+		get:
+			return _get_prop(&"spotLightsOn")
+		set(value):
+			_set_prop(&"spotLightsOn", value)
+
+	## Whether the entity's tail lights are on or not.
+	var tailLightsOn: bool:
+		get:
+			return _get_prop(&"tailLightsOn")
+		set(value):
+			_set_prop(&"tailLightsOn", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A platform entity that operates mainly in the air, such as aircraft, balloons, etc. This includes the entities when they are on the ground.
 ## Proxy for Sen class `rpr.Aircraft`.
 ## Usage: var p := Aircraft.new(sen_object)
@@ -438,6 +760,16 @@ class Aircraft extends SenRprPhysicalV20.Platform:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.Aircraft` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class AircraftBase extends SenRprPhysicalV20.PlatformBase:
+	func get_sen_class() -> String:
+		return "rpr.Aircraft"
+
+	func _sen_bind() -> void:
+		super()
 
 ## A platform entity that can operate both on the land and the sea.
 ## Proxy for Sen class `rpr.AmphibiousVehicle`.
@@ -455,6 +787,16 @@ class AmphibiousVehicle extends SenRprPhysicalV20.Platform:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.AmphibiousVehicle` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class AmphibiousVehicleBase extends SenRprPhysicalV20.PlatformBase:
+	func get_sen_class() -> String:
+		return "rpr.AmphibiousVehicle"
+
+	func _sen_bind() -> void:
+		super()
+
 ## A platform entity that operates wholly on the surface of the earth.
 ## Proxy for Sen class `rpr.GroundVehicle`.
 ## Usage: var p := GroundVehicle.new(sen_object)
@@ -470,6 +812,16 @@ class GroundVehicle extends SenRprPhysicalV20.Platform:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.GroundVehicle` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class GroundVehicleBase extends SenRprPhysicalV20.PlatformBase:
+	func get_sen_class() -> String:
+		return "rpr.GroundVehicle"
+
+	func _sen_bind() -> void:
+		super()
 
 ## A platform entity that operates in more than one domain (excluding those combinations explicitly defined as subclasses of the superclass of this class).
 ## Proxy for Sen class `rpr.MultiDomainPlatform`.
@@ -487,6 +839,16 @@ class MultiDomainPlatform extends SenRprPhysicalV20.Platform:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.MultiDomainPlatform` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class MultiDomainPlatformBase extends SenRprPhysicalV20.PlatformBase:
+	func get_sen_class() -> String:
+		return "rpr.MultiDomainPlatform"
+
+	func _sen_bind() -> void:
+		super()
+
 ## A platform entity that operates mainly in space.
 ## Proxy for Sen class `rpr.Spacecraft`.
 ## Usage: var p := Spacecraft.new(sen_object)
@@ -502,6 +864,16 @@ class Spacecraft extends SenRprPhysicalV20.Platform:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.Spacecraft` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SpacecraftBase extends SenRprPhysicalV20.PlatformBase:
+	func get_sen_class() -> String:
+		return "rpr.Spacecraft"
+
+	func _sen_bind() -> void:
+		super()
 
 ## A platform entity that operates either on the surface of the sea, or beneath it.
 ## Proxy for Sen class `rpr.SubmersibleVessel`.
@@ -519,6 +891,16 @@ class SubmersibleVessel extends SenRprPhysicalV20.Platform:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.SubmersibleVessel` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SubmersibleVesselBase extends SenRprPhysicalV20.PlatformBase:
+	func get_sen_class() -> String:
+		return "rpr.SubmersibleVessel"
+
+	func _sen_bind() -> void:
+		super()
+
 ## A platform entity that operates wholly on the surface of the sea.
 ## Proxy for Sen class `rpr.SurfaceVessel`.
 ## Usage: var p := SurfaceVessel.new(sen_object)
@@ -534,6 +916,16 @@ class SurfaceVessel extends SenRprPhysicalV20.Platform:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.SurfaceVessel` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SurfaceVesselBase extends SenRprPhysicalV20.PlatformBase:
+	func get_sen_class() -> String:
+		return "rpr.SurfaceVessel"
+
+	func _sen_bind() -> void:
+		super()
 
 ## A living military platform (human or not).
 ## Proxy for Sen class `rpr.Lifeform`.
@@ -586,6 +978,51 @@ class Lifeform extends SenRprPhysicalV20.PhysicalEntity:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.Lifeform` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class LifeformBase extends SenRprPhysicalV20.PhysicalEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.Lifeform"
+
+	## Whether the lifeform's flash lights are on or not.
+	var flashLightsOn: bool:
+		get:
+			return _get_prop(&"flashLightsOn")
+		set(value):
+			_set_prop(&"flashLightsOn", value)
+
+	## The stance of the lifeform.
+	var stanceCode: SenRprEnumerationsV20.StanceCodeEnum32:
+		get:
+			return _get_prop(&"stanceCode")
+		set(value):
+			_set_prop(&"stanceCode", value)
+
+	## The state of the soldier's primary weapon system.
+	var primaryWeaponState: SenRprEnumerationsV20.WeaponStateEnum32:
+		get:
+			return _get_prop(&"primaryWeaponState")
+		set(value):
+			_set_prop(&"primaryWeaponState", value)
+
+	## The state of the soldier's secondary weapon system.
+	var secondaryWeaponState: SenRprEnumerationsV20.WeaponStateEnum32:
+		get:
+			return _get_prop(&"secondaryWeaponState")
+		set(value):
+			_set_prop(&"secondaryWeaponState", value)
+
+	## The compliance of the lifeform.
+	var complianceState: SenRprEnumerationsV20.ComplianceStateEnum32:
+		get:
+			return _get_prop(&"complianceState")
+		set(value):
+			_set_prop(&"complianceState", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A human lifeform.
 ## Proxy for Sen class `rpr.Human`.
 ## Usage: var p := Human.new(sen_object)
@@ -602,6 +1039,16 @@ class Human extends SenRprPhysicalV20.Lifeform:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.Human` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class HumanBase extends SenRprPhysicalV20.LifeformBase:
+	func get_sen_class() -> String:
+		return "rpr.Human"
+
+	func _sen_bind() -> void:
+		super()
+
 ## An animal or other non-human lifeform.
 ## Proxy for Sen class `rpr.NonHuman`.
 ## Usage: var p := NonHuman.new(sen_object)
@@ -617,6 +1064,16 @@ class NonHuman extends SenRprPhysicalV20.Lifeform:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.NonHuman` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NonHumanBase extends SenRprPhysicalV20.LifeformBase:
+	func get_sen_class() -> String:
+		return "rpr.NonHuman"
+
+	func _sen_bind() -> void:
+		super()
 
 ## Engineering and natural effects such as craters, bridges, vehicle tracks, etc.
 ## Proxy for Sen class `rpr.CulturalFeature`.
@@ -655,6 +1112,37 @@ class CulturalFeature extends SenRprPhysicalV20.PhysicalEntity:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.CulturalFeature` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CulturalFeatureBase extends SenRprPhysicalV20.PhysicalEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.CulturalFeature"
+
+	## Whether the cultural feature's external lights are on or not.
+	var externalLightsOn: bool:
+		get:
+			return _get_prop(&"externalLightsOn")
+		set(value):
+			_set_prop(&"externalLightsOn", value)
+
+	## Whether the cultural feature's internal heat source is on or not.
+	var internalHeatSourceOn: bool:
+		get:
+			return _get_prop(&"internalHeatSourceOn")
+		set(value):
+			_set_prop(&"internalHeatSourceOn", value)
+
+	## Whether the cultural feature's internal lights are on or not.
+	var internalLightsOn: bool:
+		get:
+			return _get_prop(&"internalLightsOn")
+		set(value):
+			_set_prop(&"internalLightsOn", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A complete device charged with explosives, propellants, pyrotechnics, initiating composition, or nuclear, biological or chemical material for use in military operations, including demolitions.
 ## Proxy for Sen class `rpr.Munition`.
 ## Usage: var p := Munition.new(sen_object)
@@ -678,6 +1166,23 @@ class Munition extends SenRprPhysicalV20.PhysicalEntity:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.Munition` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class MunitionBase extends SenRprPhysicalV20.PhysicalEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.Munition"
+
+	## Whether the flash of the munition being launched is present or not.
+	var launcherFlashPresent: bool:
+		get:
+			return _get_prop(&"launcherFlashPresent")
+		set(value):
+			_set_prop(&"launcherFlashPresent", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Countermeasures devices that are dispensed from another entity. The devices may be active emitters or passive reflectors of energy.
 ## Proxy for Sen class `rpr.Expendables`.
 ## Usage: var p := Expendables.new(sen_object)
@@ -694,6 +1199,16 @@ class Expendables extends SenRprPhysicalV20.PhysicalEntity:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.Expendables` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ExpendablesBase extends SenRprPhysicalV20.PhysicalEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.Expendables"
+
+	func _sen_bind() -> void:
+		super()
+
 ## Electronic devices for the communication of both audio and data, operated by entities belonging to armed forces.
 ## Proxy for Sen class `rpr.Radio`.
 ## Usage: var p := Radio.new(sen_object)
@@ -709,6 +1224,16 @@ class Radio extends SenRprPhysicalV20.PhysicalEntity:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.Radio` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class RadioBase extends SenRprPhysicalV20.PhysicalEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.Radio"
+
+	func _sen_bind() -> void:
+		super()
 
 ## Sensors and emitters, such as stand-alone radars, jammers, and detection systems, that are not part of another platform or system described by another Physical Entity, and are operated by armed forces.
 ## Proxy for Sen class `rpr.Sensor`.
@@ -761,6 +1286,51 @@ class Sensor extends SenRprPhysicalV20.PhysicalEntity:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.Sensor` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SensorBase extends SenRprPhysicalV20.PhysicalEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.Sensor"
+
+	## Whether the sensor/emitter's antenna is raised or not.
+	var antennaRaised: bool:
+		get:
+			return _get_prop(&"antennaRaised")
+		set(value):
+			_set_prop(&"antennaRaised", value)
+
+	## Whether the sensor/emitter's blackout lights are on or not.
+	var blackoutLightsOn: bool:
+		get:
+			return _get_prop(&"blackoutLightsOn")
+		set(value):
+			_set_prop(&"blackoutLightsOn", value)
+
+	## Whether the sensor/emitter's lights are on or not.
+	var lightsOn: bool:
+		get:
+			return _get_prop(&"lightsOn")
+		set(value):
+			_set_prop(&"lightsOn", value)
+
+	## Whether the sensor/emitter's interior lights are on or not.
+	var interiorLightsOn: bool:
+		get:
+			return _get_prop(&"interiorLightsOn")
+		set(value):
+			_set_prop(&"interiorLightsOn", value)
+
+	## Whether the sensor/emitter has sustained damage that will prevent it carrying out its mission or not (e.g. damaged antenna).
+	var missionKill: bool:
+		get:
+			return _get_prop(&"missionKill")
+		set(value):
+			_set_prop(&"missionKill", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Supplies other than munitions, such as fuel, food and personnel.
 ## Proxy for Sen class `rpr.Supplies`.
 ## Usage: var p := Supplies.new(sen_object)
@@ -776,6 +1346,16 @@ class Supplies extends SenRprPhysicalV20.PhysicalEntity:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.Supplies` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SuppliesBase extends SenRprPhysicalV20.PhysicalEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.Supplies"
+
+	func _sen_bind() -> void:
+		super()
 
 ## The act or instance of coming together with solid impact.
 class Collision extends SenStruct:

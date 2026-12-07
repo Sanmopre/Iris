@@ -129,6 +129,79 @@ class Designator extends SenRprBaseV20.EmbeddedSystem:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.Designator` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class DesignatorBase extends SenRprBaseV20.EmbeddedSystemBase:
+	func get_sen_class() -> String:
+		return "rpr.Designator"
+
+	## The code name of the designator system.
+	var codeName: SenRprEnumerationsV20.DesignatorCodeNameEnum16:
+		get:
+			return _get_prop(&"codeName")
+		set(value):
+			_set_prop(&"codeName", value)
+
+	## The object instance ID of the entity that is currently being designated (if any).
+	var designatedObjectIdentifier: String:
+		get:
+			return _get_prop(&"designatedObjectIdentifier")
+		set(value):
+			_set_prop(&"designatedObjectIdentifier", value)
+
+	## The designator code being used by the designating entity.
+	var designatorCode: SenRprEnumerationsV20.DesignatorCodeEnum16:
+		get:
+			return _get_prop(&"designatorCode")
+		set(value):
+			_set_prop(&"designatorCode", value)
+
+	## The wavelength of the designator system.
+	var designatorEmissionWavelength: float:
+		get:
+			return _get_prop(&"designatorEmissionWavelength")
+		set(value):
+			_set_prop(&"designatorEmissionWavelength", value)
+
+	## The output power of the designator system.
+	var designatorOutputPower: float:
+		get:
+			return _get_prop(&"designatorOutputPower")
+		set(value):
+			_set_prop(&"designatorOutputPower", value)
+
+	## The location, in the world coordinate system, of the designator spot.
+	var designatorSpotLocation: SenRprBaseV20.WorldLocationStruct:
+		get:
+			return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(_get_prop(&"designatorSpotLocation")))
+		set(value):
+			_set_prop(&"designatorSpotLocation", value)
+
+	## Dead reckoning algorithm used by the issuing object.
+	var deadReckoningAlgorithm: SenRprEnumerationsV20.DeadReckoningAlgorithmEnum8:
+		get:
+			return _get_prop(&"deadReckoningAlgorithm")
+		set(value):
+			_set_prop(&"deadReckoningAlgorithm", value)
+
+	## The location of the designator spot, relative to the object being designated (if any).
+	var relativeSpotLocation: SenRprBaseV20.RelativePositionStruct:
+		get:
+			return SenRprBaseV20.RelativePositionStruct.from_dict(SenStruct._as_dict(_get_prop(&"relativeSpotLocation")))
+		set(value):
+			_set_prop(&"relativeSpotLocation", value)
+
+	## The rate of change in linear velocity of the designator spot over time.
+	var spotLinearAccelerationVector: SenRprBaseV20.AccelerationVectorStruct:
+		get:
+			return SenRprBaseV20.AccelerationVectorStruct.from_dict(SenStruct._as_dict(_get_prop(&"spotLinearAccelerationVector")))
+		set(value):
+			_set_prop(&"spotLinearAccelerationVector", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A device that radiates an electromagnetic signal, such as a radar or jammer.
 ## Proxy for Sen class `rpr.EmitterSystem`.
 ## Usage: var p := EmitterSystem.new(sen_object)
@@ -172,6 +245,44 @@ class EmitterSystem extends SenRprBaseV20.EmbeddedSystem:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.EmitterSystem` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class EmitterSystemBase extends SenRprBaseV20.EmbeddedSystemBase:
+	func get_sen_class() -> String:
+		return "rpr.EmitterSystem"
+
+	## The function of the emitter system.
+	var emitterFunctionCode: SenRprEnumerationsV20.EmitterFunctionEnum8:
+		get:
+			return _get_prop(&"emitterFunctionCode")
+		set(value):
+			_set_prop(&"emitterFunctionCode", value)
+
+	## The type of the emitter system.
+	var emitterType: SenRprEnumerationsV20.EmitterTypeEnum16:
+		get:
+			return _get_prop(&"emitterType")
+		set(value):
+			_set_prop(&"emitterType", value)
+
+	## A unique number, which uniquely identifies the emitter system from other on the same host entity.
+	var emitterIndex: int:
+		get:
+			return _get_prop(&"emitterIndex")
+		set(value):
+			_set_prop(&"emitterIndex", value)
+
+	## The EventIdentifier is used by the generating federate to associate related events. The event number shall start at one at the beginning of the exercise, and be incremented by one for each event.
+	var eventIdentifier: SenRprBaseV20.EventIdentifierStruct:
+		get:
+			return SenRprBaseV20.EventIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"eventIdentifier")))
+		set(value):
+			_set_prop(&"eventIdentifier", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Interrogator Friend or Foe (IFF) system, Air Traffic Control Beacon and Transponder system, collision avoidance and navigational aids systems.
 ## Proxy for Sen class `rpr.IFF`.
@@ -293,6 +404,121 @@ class IFF extends SenRprBaseV20.EmbeddedSystem:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.IFF` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class IFFBase extends SenRprBaseV20.EmbeddedSystemBase:
+	func get_sen_class() -> String:
+		return "rpr.IFF"
+
+	## The azimuth center of the IFF beam's scan volume relative to the IFF system.
+	var beamAzimuthCenter: float:
+		get:
+			return _get_prop(&"beamAzimuthCenter")
+		set(value):
+			_set_prop(&"beamAzimuthCenter", value)
+
+	## The azimuth half-angle of the IFF beam's scan volume relative to the IFF system.
+	var beamAzimuthSweep: float:
+		get:
+			return _get_prop(&"beamAzimuthSweep")
+		set(value):
+			_set_prop(&"beamAzimuthSweep", value)
+
+	## The elevation center of the IFF beam's scan volume relative to the IFF system.
+	var beamElevationCenter: float:
+		get:
+			return _get_prop(&"beamElevationCenter")
+		set(value):
+			_set_prop(&"beamElevationCenter", value)
+
+	## The elevation half-angle of the IFF beam's scan volume relative to the IFF system.
+	var beamElevationSweep: float:
+		get:
+			return _get_prop(&"beamElevationSweep")
+		set(value):
+			_set_prop(&"beamElevationSweep", value)
+
+	## The percentage of time a scan is through its pattern from its origin.
+	var beamSweepSync: float:
+		get:
+			return _get_prop(&"beamSweepSync")
+		set(value):
+			_set_prop(&"beamSweepSync", value)
+
+	## Used to associate related events.
+	var eventIdentifier: SenRprBaseV20.EventIdentifierStruct:
+		get:
+			return SenRprBaseV20.EventIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"eventIdentifier")))
+		set(value):
+			_set_prop(&"eventIdentifier", value)
+
+	## The fundamental energy radiation characteristics of the IFF/ATC/NAVAIDS system.
+	var fundamentalParameterData: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"fundamentalParameterData")).map(func(e0): return SenRprDerV20.FundamentalParameterDataStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"fundamentalParameterData", value)
+
+	## Specifies if level 2 data is available for this IFF system. If level 2 data is available then the BeamAzimuthCenter, BeamAzimuthSweep, BeamElevationCenter, BeamElevationSweep, BeamSweepSync, FundamentalParameterData, SecondaryOperationalDataParameter1, and SecondaryOperationalDataParameter2 attributes shall be generated.
+	var layer2DataAvailable: bool:
+		get:
+			return _get_prop(&"layer2DataAvailable")
+		set(value):
+			_set_prop(&"layer2DataAvailable", value)
+
+	## Additional characteristics of the IFF/ATC/NAVAIDS emitting system.
+	var secondaryOperationalDataParameter1: SenRprEnumerationsV20.IffOperationalParameter1Enum8:
+		get:
+			return _get_prop(&"secondaryOperationalDataParameter1")
+		set(value):
+			_set_prop(&"secondaryOperationalDataParameter1", value)
+
+	## Additional characteristics of the IFF/ATC/NAVAIDS emitting system.
+	var secondaryOperationalDataParameter2: SenRprEnumerationsV20.IffOperationalParameter2Enum8:
+		get:
+			return _get_prop(&"secondaryOperationalDataParameter2")
+		set(value):
+			_set_prop(&"secondaryOperationalDataParameter2", value)
+
+	## Mode of operation.
+	var systemMode: SenRprEnumerationsV20.IffSystemModeEnum8:
+		get:
+			return _get_prop(&"systemMode")
+		set(value):
+			_set_prop(&"systemMode", value)
+
+	## Particular named type of the IFF system in use.
+	var systemName: SenRprEnumerationsV20.IffSystemNameEnum16:
+		get:
+			return _get_prop(&"systemName")
+		set(value):
+			_set_prop(&"systemName", value)
+
+	## General type of IFF system in use.
+	var systemType: SenRprEnumerationsV20.IffSystemTypeEnum16:
+		get:
+			return _get_prop(&"systemType")
+		set(value):
+			_set_prop(&"systemType", value)
+
+	## Whether or not the system is on.
+	var systemIsOn: bool:
+		get:
+			return _get_prop(&"systemIsOn")
+		set(value):
+			_set_prop(&"systemIsOn", value)
+
+	## Whether or not the system is operational.
+	var systemIsOperational: bool:
+		get:
+			return _get_prop(&"systemIsOperational")
+		set(value):
+			_set_prop(&"systemIsOperational", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## NATO Identification Friend or Foe (IFF) system that uses electromagnetic transmissions to which friendly forces' equipment automatically responds.
 ## Proxy for Sen class `rpr.NatoIFF`.
@@ -506,6 +732,212 @@ class NatoIFF extends SenRprDerV20.IFF:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.NatoIFF` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NatoIFFBase extends SenRprDerV20.IFFBase:
+	func get_sen_class() -> String:
+		return "rpr.NatoIFF"
+
+	## IFF Alternate Mode 4.
+	var alternateMode4: SenRprEnumerationsV20.IffAlternateMode4Enum8:
+		get:
+			return _get_prop(&"alternateMode4")
+		set(value):
+			_set_prop(&"alternateMode4", value)
+
+	## Specifies whether or not Mode 1 is enabled.
+	var mode1Enabled: bool:
+		get:
+			return _get_prop(&"mode1Enabled")
+		set(value):
+			_set_prop(&"mode1Enabled", value)
+
+	## Specifies whether or not Mode 1 is damaged.
+	var mode1IsDamaged: bool:
+		get:
+			return _get_prop(&"mode1IsDamaged")
+		set(value):
+			_set_prop(&"mode1IsDamaged", value)
+
+	## Specifies whether or not Mode 1 is malfunctioning.
+	var mode1IsMalfunctioning: bool:
+		get:
+			return _get_prop(&"mode1IsMalfunctioning")
+		set(value):
+			_set_prop(&"mode1IsMalfunctioning", value)
+
+	## Specifies whether or not Mode 1 is on.
+	var mode1IsOn: bool:
+		get:
+			return _get_prop(&"mode1IsOn")
+		set(value):
+			_set_prop(&"mode1IsOn", value)
+
+	## Specifies whether or not Mode 2 is enabled.
+	var mode2Enabled: bool:
+		get:
+			return _get_prop(&"mode2Enabled")
+		set(value):
+			_set_prop(&"mode2Enabled", value)
+
+	## Specifies whether or not Mode 2 is damaged.
+	var mode2IsDamaged: bool:
+		get:
+			return _get_prop(&"mode2IsDamaged")
+		set(value):
+			_set_prop(&"mode2IsDamaged", value)
+
+	## Specifies whether or not Mode 2 is malfunctioning.
+	var mode2IsMalfunctioning: bool:
+		get:
+			return _get_prop(&"mode2IsMalfunctioning")
+		set(value):
+			_set_prop(&"mode2IsMalfunctioning", value)
+
+	## Specifies whether or not Mode 2 is on.
+	var mode2IsOn: bool:
+		get:
+			return _get_prop(&"mode2IsOn")
+		set(value):
+			_set_prop(&"mode2IsOn", value)
+
+	## Specifies whether or not Mode 3 is enabled.
+	var mode3AEnabled: bool:
+		get:
+			return _get_prop(&"mode3AEnabled")
+		set(value):
+			_set_prop(&"mode3AEnabled", value)
+
+	## Specifies whether or not Mode 3 is damaged.
+	var mode3AIsDamaged: bool:
+		get:
+			return _get_prop(&"mode3AIsDamaged")
+		set(value):
+			_set_prop(&"mode3AIsDamaged", value)
+
+	## Specifies whether or not Mode 3 is malfunctioning.
+	var mode3AIsMalfunctioning: bool:
+		get:
+			return _get_prop(&"mode3AIsMalfunctioning")
+		set(value):
+			_set_prop(&"mode3AIsMalfunctioning", value)
+
+	## Specifies whether or not Mode 3 is on.
+	var mode3AIsOn: bool:
+		get:
+			return _get_prop(&"mode3AIsOn")
+		set(value):
+			_set_prop(&"mode3AIsOn", value)
+
+	## Specifies whether or not Mode 4 is enabled.
+	var mode4Enabled: bool:
+		get:
+			return _get_prop(&"mode4Enabled")
+		set(value):
+			_set_prop(&"mode4Enabled", value)
+
+	## Specifies whether or not Mode 4 is damaged.
+	var mode4IsDamaged: bool:
+		get:
+			return _get_prop(&"mode4IsDamaged")
+		set(value):
+			_set_prop(&"mode4IsDamaged", value)
+
+	## Specifies whether or not Mode 4 is malfunctioning.
+	var mode4IsMalfunctioning: bool:
+		get:
+			return _get_prop(&"mode4IsMalfunctioning")
+		set(value):
+			_set_prop(&"mode4IsMalfunctioning", value)
+
+	## Specifies whether or not Mode 4 is on.
+	var mode4IsOn: bool:
+		get:
+			return _get_prop(&"mode4IsOn")
+		set(value):
+			_set_prop(&"mode4IsOn", value)
+
+	## Mode 4 Pseudo-Crypto value (0-4094).
+	var mode4PseudoCrypto: int:
+		get:
+			return _get_prop(&"mode4PseudoCrypto")
+		set(value):
+			_set_prop(&"mode4PseudoCrypto", value)
+
+	## Specifies whether or not Mode 4 pseudo-crypto value is available.
+	var mode4PseudoCryptoAvailable: bool:
+		get:
+			return _get_prop(&"mode4PseudoCryptoAvailable")
+		set(value):
+			_set_prop(&"mode4PseudoCryptoAvailable", value)
+
+	## Specifies whether or not Parameter 5 - Mode C is enabled.
+	var mode5CEnabled: bool:
+		get:
+			return _get_prop(&"mode5CEnabled")
+		set(value):
+			_set_prop(&"mode5CEnabled", value)
+
+	## Specifies whether or not Parameter 5 - Mode C is damaged.
+	var mode5CIsDamaged: bool:
+		get:
+			return _get_prop(&"mode5CIsDamaged")
+		set(value):
+			_set_prop(&"mode5CIsDamaged", value)
+
+	## Specifies whether or not Parameter 5 - Mode C is malfunctioning.
+	var mode5CIsMalfunctioning: bool:
+		get:
+			return _get_prop(&"mode5CIsMalfunctioning")
+		set(value):
+			_set_prop(&"mode5CIsMalfunctioning", value)
+
+	## Specifies whether or not Parameter 5 - Mode C is on.
+	var mode5CIsOn: bool:
+		get:
+			return _get_prop(&"mode5CIsOn")
+		set(value):
+			_set_prop(&"mode5CIsOn", value)
+
+	## Specifies whether or not Parameter 6 - Mode S is enabled.
+	var modeSEnabled: bool:
+		get:
+			return _get_prop(&"modeSEnabled")
+		set(value):
+			_set_prop(&"modeSEnabled", value)
+
+	## Specifies whether or not Parameter 6 - Mode S is damaged.
+	var modeSIsDamaged: bool:
+		get:
+			return _get_prop(&"modeSIsDamaged")
+		set(value):
+			_set_prop(&"modeSIsDamaged", value)
+
+	## Specifies whether or not Parameter 6 - Mode S is malfunctioning.
+	var modeSIsMalfunctioning: bool:
+		get:
+			return _get_prop(&"modeSIsMalfunctioning")
+		set(value):
+			_set_prop(&"modeSIsMalfunctioning", value)
+
+	## Specifies whether or not Parameter 6 - Mode S is on.
+	var modeSIsOn: bool:
+		get:
+			return _get_prop(&"modeSIsOn")
+		set(value):
+			_set_prop(&"modeSIsOn", value)
+
+	## Specifies which Traffic Alert/Collision Avoidance System is used. FALSE means TCAS I, TRUE means TCAS II.
+	var modeSIsTcasI: bool:
+		get:
+			return _get_prop(&"modeSIsTcasI")
+		set(value):
+			_set_prop(&"modeSIsTcasI", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## The part of an IFF system that first transmits electromagnetic signals.
 ## Proxy for Sen class `rpr.NatoIFFInterrogator`.
 ## Usage: var p := NatoIFFInterrogator.new(sen_object)
@@ -521,6 +953,16 @@ class NatoIFFInterrogator extends SenRprDerV20.NatoIFF:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.NatoIFFInterrogator` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NatoIFFInterrogatorBase extends SenRprDerV20.NatoIFFBase:
+	func get_sen_class() -> String:
+		return "rpr.NatoIFFInterrogator"
+
+	func _sen_bind() -> void:
+		super()
 
 ## The part of a specific IFF system that responds (for example by emitting pulses) to the electromagnetic signals.
 ## Proxy for Sen class `rpr.NatoIFFTransponder`.
@@ -593,6 +1035,72 @@ class NatoIFFTransponder extends SenRprDerV20.NatoIFF:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.NatoIFFTransponder` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NatoIFFTransponderBase extends SenRprDerV20.NatoIFFBase:
+	func get_sen_class() -> String:
+		return "rpr.NatoIFFTransponder"
+
+	## Specifies whether or not emergency is on.
+	var emergencyOn: bool:
+		get:
+			return _get_prop(&"emergencyOn")
+		set(value):
+			_set_prop(&"emergencyOn", value)
+
+	## Specifies whether or not the squawk ident/flash is on.
+	var identSquawkFlashOn: bool:
+		get:
+			return _get_prop(&"identSquawkFlashOn")
+		set(value):
+			_set_prop(&"identSquawkFlashOn", value)
+
+	## Mode 1 code, two octal values.
+	var mode1Code: int:
+		get:
+			return _get_prop(&"mode1Code")
+		set(value):
+			_set_prop(&"mode1Code", value)
+
+	## Mode 2 code, four octal values.
+	var mode2Code: int:
+		get:
+			return _get_prop(&"mode2Code")
+		set(value):
+			_set_prop(&"mode2Code", value)
+
+	## Mode 3 code, four octal values.
+	var mode3ACode: int:
+		get:
+			return _get_prop(&"mode3ACode")
+		set(value):
+			_set_prop(&"mode3ACode", value)
+
+	## Parameter 5 - Mode C altitude.
+	var mode5CAltitude: int:
+		get:
+			return _get_prop(&"mode5CAltitude")
+		set(value):
+			_set_prop(&"mode5CAltitude", value)
+
+	## Specifies whether or not Parameter 5 - Mode C altitude is available.
+	var mode5CAltitudeAvailable: bool:
+		get:
+			return _get_prop(&"mode5CAltitudeAvailable")
+		set(value):
+			_set_prop(&"mode5CAltitudeAvailable", value)
+
+	## Specifies whether or not STI is on.
+	var stiOn: bool:
+		get:
+			return _get_prop(&"stiOn")
+		set(value):
+			_set_prop(&"stiOn", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Soviet type IFF system
 ## Proxy for Sen class `rpr.SovietIFF`.
@@ -778,6 +1286,184 @@ class SovietIFF extends SenRprDerV20.IFF:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.SovietIFF` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SovietIFFBase extends SenRprDerV20.IFFBase:
+	func get_sen_class() -> String:
+		return "rpr.SovietIFF"
+
+	## Specifies whether or not Parameter 1 is enabled.
+	var parameter1Enabled: bool:
+		get:
+			return _get_prop(&"parameter1Enabled")
+		set(value):
+			_set_prop(&"parameter1Enabled", value)
+
+	## Specifies whether or not Parameter 1 is damaged.
+	var parameter1IsDamaged: bool:
+		get:
+			return _get_prop(&"parameter1IsDamaged")
+		set(value):
+			_set_prop(&"parameter1IsDamaged", value)
+
+	## Specifies whether or not Parameter 1 is malfunctioning.
+	var parameter1IsMalfunctioning: bool:
+		get:
+			return _get_prop(&"parameter1IsMalfunctioning")
+		set(value):
+			_set_prop(&"parameter1IsMalfunctioning", value)
+
+	## Specifies whether or not Parameter 1 is on.
+	var parameter1IsOn: bool:
+		get:
+			return _get_prop(&"parameter1IsOn")
+		set(value):
+			_set_prop(&"parameter1IsOn", value)
+
+	## Specifies whether or not Parameter 2 is enabled.
+	var parameter2Enabled: bool:
+		get:
+			return _get_prop(&"parameter2Enabled")
+		set(value):
+			_set_prop(&"parameter2Enabled", value)
+
+	## Specifies whether or not Parameter 2 is damaged.
+	var parameter2IsDamaged: bool:
+		get:
+			return _get_prop(&"parameter2IsDamaged")
+		set(value):
+			_set_prop(&"parameter2IsDamaged", value)
+
+	## Specifies whether or not Parameter 2 is malfunctioning.
+	var parameter2IsMalfunctioning: bool:
+		get:
+			return _get_prop(&"parameter2IsMalfunctioning")
+		set(value):
+			_set_prop(&"parameter2IsMalfunctioning", value)
+
+	## Specifies whether or not Parameter 2 is on.
+	var parameter2IsOn: bool:
+		get:
+			return _get_prop(&"parameter2IsOn")
+		set(value):
+			_set_prop(&"parameter2IsOn", value)
+
+	## Specifies whether or not Parameter 3 is enabled.
+	var parameter3Enabled: bool:
+		get:
+			return _get_prop(&"parameter3Enabled")
+		set(value):
+			_set_prop(&"parameter3Enabled", value)
+
+	## Specifies whether or not Parameter 3 is damaged.
+	var parameter3IsDamaged: bool:
+		get:
+			return _get_prop(&"parameter3IsDamaged")
+		set(value):
+			_set_prop(&"parameter3IsDamaged", value)
+
+	## Specifies whether or not Parameter 3 is malfunctioning.
+	var parameter3IsMalfunctioning: bool:
+		get:
+			return _get_prop(&"parameter3IsMalfunctioning")
+		set(value):
+			_set_prop(&"parameter3IsMalfunctioning", value)
+
+	## Specifies whether or not Parameter 3 is on.
+	var parameter3IsOn: bool:
+		get:
+			return _get_prop(&"parameter3IsOn")
+		set(value):
+			_set_prop(&"parameter3IsOn", value)
+
+	## Specifies whether or not Parameter 4 is enabled.
+	var parameter4Enabled: bool:
+		get:
+			return _get_prop(&"parameter4Enabled")
+		set(value):
+			_set_prop(&"parameter4Enabled", value)
+
+	## Specifies whether or not Parameter 4 is damaged.
+	var parameter4IsDamaged: bool:
+		get:
+			return _get_prop(&"parameter4IsDamaged")
+		set(value):
+			_set_prop(&"parameter4IsDamaged", value)
+
+	## Specifies whether or not Parameter 4 is malfunctioning.
+	var parameter4IsMalfunctioning: bool:
+		get:
+			return _get_prop(&"parameter4IsMalfunctioning")
+		set(value):
+			_set_prop(&"parameter4IsMalfunctioning", value)
+
+	## Specifies whether or not Parameter 4 is on.
+	var parameter4IsOn: bool:
+		get:
+			return _get_prop(&"parameter4IsOn")
+		set(value):
+			_set_prop(&"parameter4IsOn", value)
+
+	## Specifies whether or not Parameter 5 is enabled.
+	var parameter5Enabled: bool:
+		get:
+			return _get_prop(&"parameter5Enabled")
+		set(value):
+			_set_prop(&"parameter5Enabled", value)
+
+	## Specifies whether or not Parameter 5 is damaged.
+	var parameter5IsDamaged: bool:
+		get:
+			return _get_prop(&"parameter5IsDamaged")
+		set(value):
+			_set_prop(&"parameter5IsDamaged", value)
+
+	## Specifies whether or not Parameter 5 is malfunctioning.
+	var parameter5IsMalfunctioning: bool:
+		get:
+			return _get_prop(&"parameter5IsMalfunctioning")
+		set(value):
+			_set_prop(&"parameter5IsMalfunctioning", value)
+
+	## Specifies whether or not Parameter 5 is on.
+	var parameter5IsOn: bool:
+		get:
+			return _get_prop(&"parameter5IsOn")
+		set(value):
+			_set_prop(&"parameter5IsOn", value)
+
+	## Specifies whether or not Parameter 6 is enabled.
+	var parameter6Enabled: bool:
+		get:
+			return _get_prop(&"parameter6Enabled")
+		set(value):
+			_set_prop(&"parameter6Enabled", value)
+
+	## Specifies whether or not Parameter 6 is damaged.
+	var parameter6IsDamaged: bool:
+		get:
+			return _get_prop(&"parameter6IsDamaged")
+		set(value):
+			_set_prop(&"parameter6IsDamaged", value)
+
+	## Specifies whether or not Parameter 6 is malfunctioning.
+	var parameter6IsMalfunctioning: bool:
+		get:
+			return _get_prop(&"parameter6IsMalfunctioning")
+		set(value):
+			_set_prop(&"parameter6IsMalfunctioning", value)
+
+	## Specifies whether or not Parameter 6 is on.
+	var parameter6IsOn: bool:
+		get:
+			return _get_prop(&"parameter6IsOn")
+		set(value):
+			_set_prop(&"parameter6IsOn", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Soviet IFF Interrogator
 ## Proxy for Sen class `rpr.SovietIFFInterrogator`.
 ## Usage: var p := SovietIFFInterrogator.new(sen_object)
@@ -794,6 +1480,16 @@ class SovietIFFInterrogator extends SenRprDerV20.SovietIFF:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.SovietIFFInterrogator` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SovietIFFInterrogatorBase extends SenRprDerV20.SovietIFFBase:
+	func get_sen_class() -> String:
+		return "rpr.SovietIFFInterrogator"
+
+	func _sen_bind() -> void:
+		super()
+
 ## Soviet IFF Transponder
 ## Proxy for Sen class `rpr.SovietIFFTransponder`.
 ## Usage: var p := SovietIFFTransponder.new(sen_object)
@@ -809,6 +1505,16 @@ class SovietIFFTransponder extends SenRprDerV20.SovietIFF:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.SovietIFFTransponder` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SovietIFFTransponderBase extends SenRprDerV20.SovietIFFBase:
+	func get_sen_class() -> String:
+		return "rpr.SovietIFFTransponder"
+
+	func _sen_bind() -> void:
+		super()
 
 ## RRB IFF transponder system
 ## Proxy for Sen class `rpr.RRB`.
@@ -867,6 +1573,58 @@ class RRB extends SenRprDerV20.IFF:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.RRB` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class RRBBase extends SenRprDerV20.IFFBase:
+	func get_sen_class() -> String:
+		return "rpr.RRB"
+
+	## RRB Code (range 0-16)
+	var code: int:
+		get:
+			return _get_prop(&"code")
+		set(value):
+			_set_prop(&"code", value)
+
+	## Specifies whether or not power reduction is on.
+	var powerReduction: bool:
+		get:
+			return _get_prop(&"powerReduction")
+		set(value):
+			_set_prop(&"powerReduction", value)
+
+	## Specifies whether or not the system is damaged.
+	var isDamaged: bool:
+		get:
+			return _get_prop(&"isDamaged")
+		set(value):
+			_set_prop(&"isDamaged", value)
+
+	## Specifies whether or not the system is malfunctioning.
+	var isMalfunctioning: bool:
+		get:
+			return _get_prop(&"isMalfunctioning")
+		set(value):
+			_set_prop(&"isMalfunctioning", value)
+
+	## Specifies whether or not the system is on.
+	var isOn: bool:
+		get:
+			return _get_prop(&"isOn")
+		set(value):
+			_set_prop(&"isOn", value)
+
+	## Specifies whether or not the radar enhancement is on.
+	var radarEnhancement: bool:
+		get:
+			return _get_prop(&"radarEnhancement")
+		set(value):
+			_set_prop(&"radarEnhancement", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## A sector of concentrated energy from a device that radiates an electromagnetic signal. See also IEEE 1278.1-1995 Section 5.4.7.1.
 ## Proxy for Sen class `rpr.EmitterBeam`.
@@ -989,6 +1747,121 @@ class EmitterBeam extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.EmitterBeam` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class EmitterBeamBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "rpr.EmitterBeam"
+
+	## The azimuth center of the emitter beam's scan volume relative to the emitter system.
+	var beamAzimuthCenter: float:
+		get:
+			return _get_prop(&"beamAzimuthCenter")
+		set(value):
+			_set_prop(&"beamAzimuthCenter", value)
+
+	## The azimuth half-angle of the emitter beam's scan volume relative to the emitter system.
+	var beamAzimuthSweep: float:
+		get:
+			return _get_prop(&"beamAzimuthSweep")
+		set(value):
+			_set_prop(&"beamAzimuthSweep", value)
+
+	## The elevation center of the emitter beam's scan volume relative to the emitter system.
+	var beamElevationCenter: float:
+		get:
+			return _get_prop(&"beamElevationCenter")
+		set(value):
+			_set_prop(&"beamElevationCenter", value)
+
+	## The elevation half-angle of the emitter beam's scan volume relative to the emitter system.
+	var beamElevationSweep: float:
+		get:
+			return _get_prop(&"beamElevationSweep")
+		set(value):
+			_set_prop(&"beamElevationSweep", value)
+
+	## The function of the emitter beam.
+	var beamFunctionCode: SenRprEnumerationsV20.BeamFunctionCodeEnum8:
+		get:
+			return _get_prop(&"beamFunctionCode")
+		set(value):
+			_set_prop(&"beamFunctionCode", value)
+
+	## The identification of the emitter beam (must be unique on the emitter system).
+	var beamIdentifier: int:
+		get:
+			return _get_prop(&"beamIdentifier")
+		set(value):
+			_set_prop(&"beamIdentifier", value)
+
+	## The index, into the federation specific emissions database, of the current operating mode of the emitter beam.
+	var beamParameterIndex: int:
+		get:
+			return _get_prop(&"beamParameterIndex")
+		set(value):
+			_set_prop(&"beamParameterIndex", value)
+
+	## The effective radiated power of the emitter beam.
+	var effectiveRadiatedPower: float:
+		get:
+			return _get_prop(&"effectiveRadiatedPower")
+		set(value):
+			_set_prop(&"effectiveRadiatedPower", value)
+
+	## The center frequency of the emitter beam.
+	var emissionFrequency: float:
+		get:
+			return _get_prop(&"emissionFrequency")
+		set(value):
+			_set_prop(&"emissionFrequency", value)
+
+	## The identification of the emitter system that is generating this emitter beam.
+	var emitterSystemIdentifier: String:
+		get:
+			return _get_prop(&"emitterSystemIdentifier")
+		set(value):
+			_set_prop(&"emitterSystemIdentifier", value)
+
+	## The EventIdentifier is used by the generating federate to associate related events. The event number shall start at one at the beginning of the exercise, and be incremented by one for each event.
+	var eventIdentifier: SenRprBaseV20.EventIdentifierStruct:
+		get:
+			return SenRprBaseV20.EventIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"eventIdentifier")))
+		set(value):
+			_set_prop(&"eventIdentifier", value)
+
+	## The bandwidth of the frequencies covered by the emitter beam.
+	var frequencyRange: float:
+		get:
+			return _get_prop(&"frequencyRange")
+		set(value):
+			_set_prop(&"frequencyRange", value)
+
+	## The Pulse Repetition Frequency of the emitter beam.
+	var pulseRepetitionFrequency: float:
+		get:
+			return _get_prop(&"pulseRepetitionFrequency")
+		set(value):
+			_set_prop(&"pulseRepetitionFrequency", value)
+
+	## The pulse width of the emitter beam.
+	var pulseWidth: float:
+		get:
+			return _get_prop(&"pulseWidth")
+		set(value):
+			_set_prop(&"pulseWidth", value)
+
+	## The percentage of time a scan is through its pattern from its origin.
+	var sweepSynch: float:
+		get:
+			return _get_prop(&"sweepSynch")
+		set(value):
+			_set_prop(&"sweepSynch", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A sector of concentrated energy from a device that radiates an electromagnetic signal.
 ## Proxy for Sen class `rpr.RadarBeam`.
 ## Usage: var p := RadarBeam.new(sen_object)
@@ -1018,6 +1891,30 @@ class RadarBeam extends SenRprDerV20.EmitterBeam:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.RadarBeam` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class RadarBeamBase extends SenRprDerV20.EmitterBeamBase:
+	func get_sen_class() -> String:
+		return "rpr.RadarBeam"
+
+	## When TRUE the receiving simulation can assume that all targets that are in the scan pattern of the radar beam are being tracked
+	var highDensityTrack: bool:
+		get:
+			return _get_prop(&"highDensityTrack")
+		set(value):
+			_set_prop(&"highDensityTrack", value)
+
+	## Identification of the entities being tracked.
+	var trackObjectIdentifiers: Array:
+		get:
+			return _get_prop(&"trackObjectIdentifiers")
+		set(value):
+			_set_prop(&"trackObjectIdentifiers", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## An emitter beam that is designed to jam or otherwise interfere or confuse another emitter system
 ## Proxy for Sen class `rpr.JammerBeam`.
@@ -1055,4 +1952,35 @@ class JammerBeam extends SenRprDerV20.EmitterBeam:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.JammerBeam` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class JammerBeamBase extends SenRprDerV20.EmitterBeamBase:
+	func get_sen_class() -> String:
+		return "rpr.JammerBeam"
+
+	## The jamming mode technique or series of techniques being applied.
+	var jammingModeSequence: int:
+		get:
+			return _get_prop(&"jammingModeSequence")
+		set(value):
+			_set_prop(&"jammingModeSequence", value)
+
+	## Identification of the emitter beams being jammed.
+	var jammedObjectIdentifiers: Array:
+		get:
+			return _get_prop(&"jammedObjectIdentifiers")
+		set(value):
+			_set_prop(&"jammedObjectIdentifiers", value)
+
+	## When TRUE the receiving simulation can assume that all emitter beams that are in the scan pattern of the jammer beam are being jammed
+	var highDensityJam: bool:
+		get:
+			return _get_prop(&"highDensityJam")
+		set(value):
+			_set_prop(&"highDensityJam", value)
+
+	func _sen_bind() -> void:
+		super()
 

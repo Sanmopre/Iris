@@ -1,0 +1,5 @@
+This folder contains a copy of NETN by NATO (https://github.com/AMSP-04/NETN-FOM)
+
+Tag: master (https://github.com/AMSP-04/NETN-FOM/tree/master/modules)
+
+We use these files to ensure enhanced interoperablity with other simulators.

@@ -1,0 +1,11 @@
+package ig_interface;
+
+// Express the state of the celestial sphere
+class CelestialSphere
+{
+  // Current simulation time UTC
+  var currentTime : TimeStamp;
+
+  // Set if the simulation time is running on the IG side
+  var frozen : bool;
+}

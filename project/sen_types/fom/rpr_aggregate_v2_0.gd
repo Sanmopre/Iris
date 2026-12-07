@@ -178,3 +178,97 @@ class AggregateEntity extends SenRprBaseV20.BaseEntity:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.AggregateEntity` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class AggregateEntityBase extends SenRprBaseV20.BaseEntityBase:
+	func get_sen_class() -> String:
+		return "rpr.AggregateEntity"
+
+	## A unique marking or combination of characters used to distinguish the aggregate from other aggregates.
+	var aggregateMarking: SenRprAggregateV20.AggregateMarkingStruct:
+		get:
+			return SenRprAggregateV20.AggregateMarkingStruct.from_dict(SenStruct._as_dict(_get_prop(&"aggregateMarking")))
+		set(value):
+			_set_prop(&"aggregateMarking", value)
+
+	## An indicator of the extent of association of objects form an operating group.
+	var aggregateState: SenRprEnumerationsV20.AggregateStateEnum8:
+		get:
+			return _get_prop(&"aggregateState")
+		set(value):
+			_set_prop(&"aggregateState", value)
+
+	## The size of the area covered by the units in the aggregate.
+	var dimensions: SenRprBaseV20.DimensionStruct:
+		get:
+			return SenRprBaseV20.DimensionStruct.from_dict(SenStruct._as_dict(_get_prop(&"dimensions")))
+		set(value):
+			_set_prop(&"dimensions", value)
+
+	## The identification of entities that are contained within the aggregate.
+	var entityIdentifiers: Array:
+		get:
+			return _get_prop(&"entityIdentifiers")
+		set(value):
+			_set_prop(&"entityIdentifiers", value)
+
+	## The identification of the force that the aggregate belongs to.
+	var forceIdentifier: SenRprEnumerationsV20.ForceIdentifierEnum8:
+		get:
+			return _get_prop(&"forceIdentifier")
+		set(value):
+			_set_prop(&"forceIdentifier", value)
+
+	## The category of positional arrangement of the entities within the aggregate.
+	var formation: SenRprEnumerationsV20.FormationEnum32:
+		get:
+			return _get_prop(&"formation")
+		set(value):
+			_set_prop(&"formation", value)
+
+	## The number of elements in the SilentEntities list.
+	var numberOfSilentEntities: int:
+		get:
+			return _get_prop(&"numberOfSilentEntities")
+		set(value):
+			_set_prop(&"numberOfSilentEntities", value)
+
+	## The number of records in the VariableDatums structure.
+	var numberOfVariableDatums: int:
+		get:
+			return _get_prop(&"numberOfVariableDatums")
+		set(value):
+			_set_prop(&"numberOfVariableDatums", value)
+
+	## The numbers and types, of silent aggregates contained in the aggregate. Silent aggregates are sub-aggregates that are in the aggregate, but that are not separately represented in the virtual world.
+	var silentAggregates: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"silentAggregates")).map(func(e0): return SenRprAggregateV20.SilentAggregateStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"silentAggregates", value)
+
+	## The numbers and types, of silent entities in the aggregate. Silent entities are entities that are in the aggregate, but that are not separately represented in the virtual world.
+	var silentEntities: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"silentEntities")).map(func(e0): return SenRprAggregateV20.SilentEntityStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"silentEntities", value)
+
+	## The identifications of aggregates represented in the virtual world that are contained in the aggregate.
+	var subAggregateIdentifiers: Array:
+		get:
+			return _get_prop(&"subAggregateIdentifiers")
+		set(value):
+			_set_prop(&"subAggregateIdentifiers", value)
+
+	## Extra data that describes the aggregate.
+	var variableDatums: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"variableDatums")).map(func(e0): return SenRprBaseV20.VariableDatumStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"variableDatums", value)
+
+	func _sen_bind() -> void:
+		super()
+

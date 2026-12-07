@@ -162,6 +162,37 @@ class AisEquipmentItem extends SenNetnOrg.EquipmentItem:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.AisEquipmentItem` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class AisEquipmentItemBase extends SenNetnOrg.EquipmentItemBase:
+	func get_sen_class() -> String:
+		return "netn.AisEquipmentItem"
+
+	## Optional. The MMSI number (Maritime Mobile Service Identity) of the AIS station.  If the value is not provided then the subscribing federate that is responsible for the modelling of the AIS station shall generate a value. Note that the value of each individual AIS station must be  unique across all AIS stations in the simulation. Recycling MMSI numbers is not adviced since some systems may retain dead tracks for some time.
+	var mmsi:
+		get:
+			return _get_prop(&"mmsi")
+		set(value):
+			_set_prop(&"mmsi", value)
+
+	## Optional. The initial status of the AIS Transmitter(s) of the AIS station. If the value is not provided then the value shall assumed to be ON.
+	var transmitterStatus:
+		get:
+			return _get_prop(&"transmitterStatus")
+		set(value):
+			_set_prop(&"transmitterStatus", value)
+
+	## Optional. The type of transmitter. If the value is not provided then the subscribing federate that is responsible for the modelling of the AIS station shall determine the type of transmitter.
+	var radioSystemType:
+		get:
+			return SenStruct._opt(_get_prop(&"radioSystemType"), func(o0): return SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"radioSystemType", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## This class defines additional attributes for vessel equipment.
 ## Proxy for Sen class `netn.Vessel`.
 ## Usage: var p := Vessel.new(sen_object)
@@ -185,6 +216,23 @@ class Vessel extends SenNetnAis.AisEquipmentItem:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.Vessel` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class VesselBase extends SenNetnAis.AisEquipmentItemBase:
+	func get_sen_class() -> String:
+		return "netn.Vessel"
+
+	## Optional. The International Maritime Organization (IMO) number to identify the vessel. If the value is not provided then the subscribing federate that is responsible for the modelling of the vessel shall generate a value.
+	var imo:
+		get:
+			return _get_prop(&"imo")
+		set(value):
+			_set_prop(&"imo", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## This class defines additional attributes for SAR aircraft equipment.
 ## Proxy for Sen class `netn.SARaircraft`.
 ## Usage: var p := SARaircraft.new(sen_object)
@@ -200,6 +248,16 @@ class SARaircraft extends SenNetnAis.AisEquipmentItem:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.SARaircraft` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SARaircraftBase extends SenNetnAis.AisEquipmentItemBase:
+	func get_sen_class() -> String:
+		return "netn.SARaircraft"
+
+	func _sen_bind() -> void:
+		super()
 
 ## This class defines additional attributes for basestation equipment.
 ## Proxy for Sen class `netn.Basestation`.
@@ -217,6 +275,16 @@ class Basestation extends SenNetnAis.AisEquipmentItem:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.Basestation` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class BasestationBase extends SenNetnAis.AisEquipmentItemBase:
+	func get_sen_class() -> String:
+		return "netn.Basestation"
+
+	func _sen_bind() -> void:
+		super()
+
 ## This class defines additional attributes for aid to navigation (ATON) equipment.
 ## Proxy for Sen class `netn.AidToNavigation`.
 ## Usage: var p := AidToNavigation.new(sen_object)
@@ -232,6 +300,16 @@ class AidToNavigation extends SenNetnAis.AisEquipmentItem:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.AidToNavigation` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class AidToNavigationBase extends SenNetnAis.AisEquipmentItemBase:
+	func get_sen_class() -> String:
+		return "netn.AidToNavigation"
+
+	func _sen_bind() -> void:
+		super()
 
 ## This is the root interaction class for all AIS messages. The interaction class contains a reference to the embedded system that represents the AIS transmitter. The embedded system should be modelled as a RadioTransmitter, an RPR-FOM object class that is subclassed from Embedded System.
 class AISRadioSignal extends SenStruct:

@@ -361,6 +361,30 @@ class METOCRoot extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.METOCRoot` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class METOCRootBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "netn.METOCRoot"
+
+	## Required. Unique identifier for the Environment Condition object or METOC Service.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Optional. Name of the Environment Condition or METOC Service.
+	var nameNonSen:
+		get:
+			return _get_prop(&"nameNonSen")
+		set(value):
+			_set_prop(&"nameNonSen", value)
+
+	func _sen_bind() -> void:
+		super()
+
 # optional MaybeGeoReferenceVariant -> netn.GeoReferenceVariant
 
 ## Root class for all types of EnvironmentCondition objects.    The region where the EnvironmentCondition applies is defined by the GeoReference attribute, as follows.    If GeoReference is provided as a geographical area, and the sub class in question has surface semantics (water/land), the EnvironmentCondition applies only within that area of the surface.    If GeoReference is provided as a geographical area, and the sub class in question defines a Layer attribute, the EnvironmentCondition applies only within the volume bounded both by the Layer and by the body described by projecting each point of the area along a line through the center of the earth. (This means, e.g., that any volumes described by two adjacent geodetic quadrangles will never overlap, and if they belong to the same layer, will also be adjacent.)    If GeoReference is provided as a RPREntityReference, NETNEntityReference or GMLFeatureReference identifying a feature (as opposed to a geometry object), the EnvironmentCondition is considered to apply only to the immediate vicinity of the referenced entity/feature: any Layer attribute specified by a sub class is ignored in this case.    If not provided, the EnvironmentCondition is considered global, only restricted by the semantics of its particular sub class.
@@ -392,6 +416,30 @@ class EnvironmentCondition extends SenNetnMetoc.METOCRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.EnvironmentCondition` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class EnvironmentConditionBase extends SenNetnMetoc.METOCRootBase:
+	func get_sen_class() -> String:
+		return "netn.EnvironmentCondition"
+
+	## Required. Identifies the METOC Service which produced the EnvironmentCondition object.
+	var serviceId: Array:
+		get:
+			return _get_prop(&"serviceId")
+		set(value):
+			_set_prop(&"serviceId", value)
+
+	## Optional. A geographical location, region, feature or simulated object.
+	var geoReference:
+		get:
+			return _get_prop(&"geoReference")
+		set(value):
+			_set_prop(&"geoReference", value)
+
+	func _sen_bind() -> void:
+		super()
 
 # optional MaybeWindStruct -> netn.WindStruct
 
@@ -506,6 +554,121 @@ class Weather extends SenNetnMetoc.EnvironmentCondition:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.Weather` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class WeatherBase extends SenNetnMetoc.EnvironmentConditionBase:
+	func get_sen_class() -> String:
+		return "netn.Weather"
+
+	## Optional. Temperature in the region/location specified by the EnvironmentCondition.  If EnvironmentConditions with overlapping regions/locations exist the average temperature should be used.
+	var temperature:
+		get:
+			return _get_prop(&"temperature")
+		set(value):
+			_set_prop(&"temperature", value)
+
+	## Validates a write to `temperature` from outside: return true to accept, false or a message to refuse.
+	func _accept_temperature(value) -> Variant:
+		return true
+
+	func _sen_check_temperature(value: Variant) -> Variant:
+		return _accept_temperature(value)
+
+	## Optional. Wind speed and direction in the region/location specified by the EnvironmentCondition.  If EnvironmentConditions with overlapping regions/locations exist the average wind speed and direction should be used.
+	var wind:
+		get:
+			return SenStruct._opt(_get_prop(&"wind"), func(o0): return SenNetnMetoc.WindStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"wind", value)
+
+	## Validates a write to `wind` from outside: return true to accept, false or a message to refuse.
+	func _accept_wind(value) -> Variant:
+		return true
+
+	func _sen_check_wind(value: Variant) -> Variant:
+		return _accept_wind(SenStruct._opt(value, func(o0): return SenNetnMetoc.WindStruct.from_dict(SenStruct._as_dict(o0))))
+
+	## Optional. Current precipitation type and intensity in the region/location specified by the Environment Condition. Default is No Precipitation.  If EnvironmentConditions with overlapping regions/locations exist the average intensity should be used.  Conflicting precipitation types are resolved according to the following precedence: Snow, Hail, Rain, No Precipitation.  E.g. If there is one overlapping Environment Condition with Snow the result is always Snow.
+	var precipitation:
+		get:
+			return SenStruct._opt(_get_prop(&"precipitation"), func(o0): return SenNetnMetoc.PrecipitationStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"precipitation", value)
+
+	## Validates a write to `precipitation` from outside: return true to accept, false or a message to refuse.
+	func _accept_precipitation(value) -> Variant:
+		return true
+
+	func _sen_check_precipitation(value: Variant) -> Variant:
+		return _accept_precipitation(SenStruct._opt(value, func(o0): return SenNetnMetoc.PrecipitationStruct.from_dict(SenStruct._as_dict(o0))))
+
+	## Optional. Current Haze type and density in the region/location specified by the Environment Condition. Default is No Haze.  If EnvironmentConditions with overlapping regions/locations exist having the same Haze type the average density should be used.
+	var haze:
+		get:
+			return SenStruct._opt(_get_prop(&"haze"), func(o0): return SenNetnMetoc.HazeStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"haze", value)
+
+	## Validates a write to `haze` from outside: return true to accept, false or a message to refuse.
+	func _accept_haze(value) -> Variant:
+		return true
+
+	func _sen_check_haze(value: Variant) -> Variant:
+		return _accept_haze(SenStruct._opt(value, func(o0): return SenNetnMetoc.HazeStruct.from_dict(SenStruct._as_dict(o0))))
+
+	## Optional. Humidity in percent in the region/location specified by the Environment Condition. Default is 75% (Normal value)  If EnvironmentConditions with overlapping regions/locations exist the average humidity should be used.
+	var humidity:
+		get:
+			return _get_prop(&"humidity")
+		set(value):
+			_set_prop(&"humidity", value)
+
+	## Validates a write to `humidity` from outside: return true to accept, false or a message to refuse.
+	func _accept_humidity(value) -> Variant:
+		return true
+
+	func _sen_check_humidity(value: Variant) -> Variant:
+		return _accept_humidity(value)
+
+	## Optional. Barometric pressure measured in millibar or hectopascal (1 mbar = 1hPa) in the region/location specified by the Environment Condition.  If EnvironmentConditions with overlapping regions/locations exist the average barometric pressure should be used.
+	var barometricPressure:
+		get:
+			return _get_prop(&"barometricPressure")
+		set(value):
+			_set_prop(&"barometricPressure", value)
+
+	## Validates a write to `barometricPressure` from outside: return true to accept, false or a message to refuse.
+	func _accept_barometricPressure(value) -> Variant:
+		return true
+
+	func _sen_check_barometricPressure(value: Variant) -> Variant:
+		return _accept_barometricPressure(value)
+
+	## Optional. The distance at which an object or light can be clearly discerned by the human eye in the region/location specified by the Environment Condition.  If EnvironmentConditions with overlapping regions/locations exist the minimum distance should be used.
+	var visibilityRange:
+		get:
+			return _get_prop(&"visibilityRange")
+		set(value):
+			_set_prop(&"visibilityRange", value)
+
+	## Validates a write to `visibilityRange` from outside: return true to accept, false or a message to refuse.
+	func _accept_visibilityRange(value) -> Variant:
+		return true
+
+	func _sen_check_visibilityRange(value: Variant) -> Variant:
+		return _accept_visibilityRange(value)
+
+	func _sen_bind() -> void:
+		super()
+		sen_local.set_validator(&"temperature", _sen_check_temperature)
+		sen_local.set_validator(&"wind", _sen_check_wind)
+		sen_local.set_validator(&"precipitation", _sen_check_precipitation)
+		sen_local.set_validator(&"haze", _sen_check_haze)
+		sen_local.set_validator(&"humidity", _sen_check_humidity)
+		sen_local.set_validator(&"barometricPressure", _sen_check_barometricPressure)
+		sen_local.set_validator(&"visibilityRange", _sen_check_visibilityRange)
+
 # optional MaybeSnowStruct -> netn.SnowStruct
 
 # optional MaybeSurfaceMoistureEnum16 -> netn.SurfaceMoistureEnum16
@@ -548,6 +711,37 @@ class LandSurface extends SenNetnMetoc.Weather:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.LandSurface` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class LandSurfaceBase extends SenNetnMetoc.WeatherBase:
+	func get_sen_class() -> String:
+		return "netn.LandSurface"
+
+	## Optional. Current snow depth and density in the region/location specified by the EnvironmentCondition. Default is no snow.  If EnvironmentConditions with overlapping regions/locations exist the average snow depth and density should be used.
+	var snow:
+		get:
+			return SenStruct._opt(_get_prop(&"snow"), func(o0): return SenNetnMetoc.SnowStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"snow", value)
+
+	## Optional. Surface moisture in the region/location specified by the EnvironmentCondition. Default is 0 (Dry).  If EnvironmentConditions with overlapping regions/locations exist, moisture is calculated as the highest enumerated value making the resulting value the one with most moisture.
+	var moisture:
+		get:
+			return _get_prop(&"moisture")
+		set(value):
+			_set_prop(&"moisture", value)
+
+	## Optional. Surface ice condition in the region/location specified by the EnvironmentCondition. Default is no ice.  If EnvironmentConditions with overlapping regions/locations exist, surface ice condition is calculated as the highest enumerated value making the resulting value the one with the most severe ice condition.
+	var iceCondition:
+		get:
+			return _get_prop(&"iceCondition")
+		set(value):
+			_set_prop(&"iceCondition", value)
+
+	func _sen_bind() -> void:
+		super()
 
 # optional MaybeSeaStateEnum16 -> netn.SeaStateEnum16
 
@@ -622,6 +816,65 @@ class WaterSurface extends SenNetnMetoc.Weather:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.WaterSurface` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class WaterSurfaceBase extends SenNetnMetoc.WeatherBase:
+	func get_sen_class() -> String:
+		return "netn.WaterSurface"
+
+	## Optional. State of sea surface. Default is Calm_glassy. If EnvironmentConditions with overlapping regions/locations exist, the sea state in the overlapping region is determined by the latest updated value.
+	var seaState:
+		get:
+			return _get_prop(&"seaState")
+		set(value):
+			_set_prop(&"seaState", value)
+
+	## Optional. Salinity of sea water on the practical salinity scale 1978 (PSS-78). Default value is 35 (equivalent to 35 parts per thousand). If EnvironmentConditions with overlapping regions/locations exist the average salinity should be used.
+	var salinity:
+		get:
+			return _get_prop(&"salinity")
+		set(value):
+			_set_prop(&"salinity", value)
+
+	## Optional. The height of the current tide relative to MSL. Default is 0. If EnvironmentConditions with overlapping regions/locations exist, the value for the overlapping region is the average Tide value.
+	var tide:
+		get:
+			return _get_prop(&"tide")
+		set(value):
+			_set_prop(&"tide", value)
+
+	## Optional. Ice condition on surface. Default is no ice. If EnvironmentConditions with overlapping regions/locations exist, the ice condition in the overlapping region is determined by the latest updated value.
+	var ice:
+		get:
+			return SenStruct._opt(_get_prop(&"ice"), func(o0): return SenNetnMetoc.IceStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"ice", value)
+
+	## Optional. Current on water surface. Default is no current. Ignored if surface has 100% Ice coverage. If EnvironmentConditions with overlapping regions/locations exist, the current in the overlapping region is the average current direction and speed.
+	var current:
+		get:
+			return SenStruct._opt(_get_prop(&"current"), func(o0): return SenNetnMetoc.CurrentStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"current", value)
+
+	## Optional. Waves on the water surface. Default is no waves. Ignored if surface has 100% Ice coverage. If EnvironmentConditions with overlapping regions/locations exist, the wave condition in the overlapping region is determined by the latest updated value.
+	var wave:
+		get:
+			return SenStruct._opt(_get_prop(&"wave"), func(o0): return SenNetnMetoc.WaveStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"wave", value)
+
+	## Optional. Swell of the body of water. Default is no Swell. Ignored if surface has 100% Ice coverage. If EnvironmentConditions with overlapping regions/locations exist, the swell condition in the overlapping region is determined by the latest updated value.
+	var swell:
+		get:
+			return SenStruct._opt(_get_prop(&"swell"), func(o0): return SenNetnMetoc.WaveStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"swell", value)
+
+	func _sen_bind() -> void:
+		super()
+
 # optional MaybeLayerStruct -> netn.LayerStruct
 
 # optional MaybeCloudStruct -> netn.CloudStruct
@@ -667,6 +920,46 @@ class TroposphereLayer extends SenNetnMetoc.Weather:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.TroposphereLayer` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class TroposphereLayerBase extends SenNetnMetoc.WeatherBase:
+	func get_sen_class() -> String:
+		return "netn.TroposphereLayer"
+
+	## Optional. Volume of atmosphere extending from a base altitude upwards (see LayerStruct). Any portion of the Layer extending below sea level is ignored. If Layer is not provided, it is considered to extend from the surface of the earth upward indefinitely.
+	var layer:
+		get:
+			return SenStruct._opt(_get_prop(&"layer"), func(o0): return SenNetnMetoc.LayerStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"layer", value)
+
+	## Validates a write to `layer` from outside: return true to accept, false or a message to refuse.
+	func _accept_layer(value) -> Variant:
+		return true
+
+	func _sen_check_layer(value: Variant) -> Variant:
+		return _accept_layer(SenStruct._opt(value, func(o0): return SenNetnMetoc.LayerStruct.from_dict(SenStruct._as_dict(o0))))
+
+	## Optional. Data about Clouds in the Atmospheric layer. Default is no clouds. If EnvironmentConditions with overlapping regions/locations exist, the cloud condition in the overlapping region is determined by the latest updated value.
+	var cloud:
+		get:
+			return SenStruct._opt(_get_prop(&"cloud"), func(o0): return SenNetnMetoc.CloudStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"cloud", value)
+
+	## Validates a write to `cloud` from outside: return true to accept, false or a message to refuse.
+	func _accept_cloud(value) -> Variant:
+		return true
+
+	func _sen_check_cloud(value: Variant) -> Variant:
+		return _accept_cloud(SenStruct._opt(value, func(o0): return SenNetnMetoc.CloudStruct.from_dict(SenStruct._as_dict(o0))))
+
+	func _sen_bind() -> void:
+		super()
+		sen_local.set_validator(&"layer", _sen_check_layer)
+		sen_local.set_validator(&"cloud", _sen_check_cloud)
 
 # optional MaybeSedimentTypeEnum32 -> netn.SedimentTypeEnum32
 
@@ -721,6 +1014,51 @@ class SubsurfaceLayer extends SenNetnMetoc.EnvironmentCondition:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.SubsurfaceLayer` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SubsurfaceLayerBase extends SenNetnMetoc.EnvironmentConditionBase:
+	func get_sen_class() -> String:
+		return "netn.SubsurfaceLayer"
+
+	## Optional. Temperature in the region/location specified by the EnvironmentCondition.  If EnvironmentConditions with overlapping regions/locations exist the average temperature should be used.
+	var temperature:
+		get:
+			return _get_prop(&"temperature")
+		set(value):
+			_set_prop(&"temperature", value)
+
+	## Optional. A body of water extending from a (negative) base altitude upwards (see LayerStruct). Any portion of the Layer extending above sea level is ignored. If Layer is not provided, it is considered to extend from the sea floor to the surface of the water.
+	var layer:
+		get:
+			return SenStruct._opt(_get_prop(&"layer"), func(o0): return SenNetnMetoc.LayerStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"layer", value)
+
+	## Optional. Describes current in the water layer. Default is no current. If EnvironmentConditions with overlapping regions/locations exist the average current direction and speed should be used.
+	var current:
+		get:
+			return SenStruct._opt(_get_prop(&"current"), func(o0): return SenNetnMetoc.CurrentStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"current", value)
+
+	## Optional. Salinity of sea water on the practical salinity scale 1978 (PSS-78). Default value is 35 (equivalent to 35 parts per thousand). If EnvironmentConditions with overlapping regions/locations exist the average salinity should be used.
+	var salinity:
+		get:
+			return _get_prop(&"salinity")
+		set(value):
+			_set_prop(&"salinity", value)
+
+	## Optional. Type of sediment on the sea floor. Default is NoSediment. If EnvironmentConditions with overlapping regions/locations exist, the sediment type in the overlapping region is determined by the latest updated value.
+	var bottomType:
+		get:
+			return _get_prop(&"bottomType")
+		set(value):
+			_set_prop(&"bottomType", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## All systems providing EnvironmentCondition information as either object instances or as responses to service requests must register a Service object instance.
 ## Proxy for Sen class `netn.Service`.
 ## Usage: var p := Service.new(sen_object)
@@ -743,6 +1081,23 @@ class Service extends SenNetnMetoc.METOCRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.Service` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ServiceBase extends SenNetnMetoc.METOCRootBase:
+	func get_sen_class() -> String:
+		return "netn.Service"
+
+	## Required. Type of METOC model provided by the Service. Specifies whether the Service delivers Simulated, Real (Historical), Live (Current) or Standard model data.
+	var modelType: SenNetnMetoc.WeatherModelTypeEnum32:
+		get:
+			return _get_prop(&"modelType")
+		set(value):
+			_set_prop(&"modelType", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Root class for requesting environment data from a METOC Service.
 class METOCInteraction extends SenStruct:

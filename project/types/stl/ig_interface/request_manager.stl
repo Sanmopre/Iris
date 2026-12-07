@@ -1,0 +1,38 @@
+import "ig_interface/terrain_requests.stl"
+import "ig_interface/line_of_sight_requests.stl"
+import "ig_interface/basic_types.stl"
+
+package ig_interface;
+
+// Contains information on the name of an object and its bus
+struct PublishInformation
+{
+  name : string,  // Sen object name
+  bus  : string   // Sen publish bus
+}
+
+// Handles requests towards the IG
+class RequestManager
+{
+  // Requests a one-off hat/hot request for an entity or geodetic position
+  fn requestHatHot(request: HatHotRequest) -> HatHotResponseBody;
+
+  // Requests a persistent hat/hot request for an entity or geodetic position.
+  // The response will be published as an object using the publish information
+  fn requestPersistentHatHot(request: HatHotRequest, publishInformation: PublishInformation, updatePeriod : RequestUpdatePeriod);
+
+  // Deletes an existing persistent request given the publish information used to create the request
+  fn deleteRequest(information: PublishInformation);
+
+  // Requests a one-off line of sight segment request for an entity or geodetic position
+  fn requestSegmentLineOfSight(source: RequestPosition, destination: RequestPosition, materialMask: MaterialMask, responseCoordinateSystem: CoordinateSystemType) -> LineOfSightResponseList;
+
+  // Requests a one-off line of sight vector request for an entity or geodetic position
+  fn requestVectorLineOfSight(source: RequestPosition, azimuth: AzimuthDeg, elevation: ElevationDeg, minRange: Metersf64, maxRange: Metersf64, materialMask: MaterialMask, responseCoordinateSystem: CoordinateSystemType) -> LineOfSightResponseList;
+
+  // List of buses where the LineOfSight objects will be published
+  var lineOfSightBuses : StringList [static];
+
+  // Bus where the LineOfSightResponse objects will be published
+  var lineOfSightResponsesBus : string [static];
+}

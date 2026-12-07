@@ -382,6 +382,23 @@ class COMRoot extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.COMRoot` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class COMRootBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "netn.COMRoot"
+
+	## Required. Unique identifer for all NETN-COM object classes.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	func _sen_bind() -> void:
+		super()
+
 # optional MaybeCommunicationNetworkTypeEnum -> netn.CommunicationNetworkTypeEnum
 
 # optional MaybeCommunicationServiceTypeEnum -> netn.CommunicationServiceTypeEnum
@@ -422,6 +439,37 @@ class CommunicationNetwork extends SenNetnCom.COMRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.CommunicationNetwork` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CommunicationNetworkBase extends SenNetnCom.COMRootBase:
+	func get_sen_class() -> String:
+		return "netn.CommunicationNetwork"
+
+	## Required. Unique communication network name. Unique in the context of communication networks.
+	var uniqueName: Array:
+		get:
+			return _get_prop(&"uniqueName")
+		set(value):
+			_set_prop(&"uniqueName", value)
+
+	## Optional. The communication network type of use.
+	var networkType:
+		get:
+			return _get_prop(&"networkType")
+		set(value):
+			_set_prop(&"networkType", value)
+
+	## Optional. The type of service used on the communication network.
+	var serviceType:
+		get:
+			return _get_prop(&"serviceType")
+		set(value):
+			_set_prop(&"serviceType", value)
+
+	func _sen_bind() -> void:
+		super()
 
 # optional MaybeIncomingConnectionArray -> netn.IncomingConnectionArray
 
@@ -476,6 +524,51 @@ class CommunicationNode extends SenNetnCom.COMRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.CommunicationNode` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CommunicationNodeBase extends SenNetnCom.COMRootBase:
+	func get_sen_class() -> String:
+		return "netn.CommunicationNode"
+
+	## Required. Reference by UUID to an object instance of one of the following classes:    * NETN-MRM Aggregate Entity  * NETN-Physical extensions of RPR Physical Entities.    If the referenced entity exists in the federation, the location of the node is derived from the location of the entity.  If the referenced entity does not exist in the federation, the location of the node is defined by the Location attribute.
+	var entityId: Array:
+		get:
+			return _get_prop(&"entityId")
+		set(value):
+			_set_prop(&"entityId", value)
+
+	## Optional. Specifies the location of the CommunicationNode in case the entity referenced by EntityId is not registered in the federation. If the entity referenced by EntityId exists in the federation, the location of the communication node is derived from that entity and the value of the Location attribute shall be ignored.
+	var location:
+		get:
+			return SenStruct._opt(_get_prop(&"location"), func(o0): return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"location", value)
+
+	## Required. Possible (requested) connections for the communication node.
+	var requestedConnections: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"requestedConnections")).map(func(e0): return SenNetnCom.RequestedConnection.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"requestedConnections", value)
+
+	## Required. Available network devices defining the association of a communication network (connection layer) with a physical network (link layer). Each network device can be associated with several communication networks but only to one physical network. Each network device also describes the transmitter and receiver capabilities.
+	var networkDevices: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"networkDevices")).map(func(e0): return SenNetnCom.NetworkDeviceStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"networkDevices", value)
+
+	## Optional. Description of all incoming connections to the receiving entity.
+	var incomingConnections:
+		get:
+			return SenStruct._opt(_get_prop(&"incomingConnections"), func(o0): return SenStruct._as_array(o0).map(func(e1): return SenNetnCom.IncomingConnectionStruct.from_dict(SenStruct._as_dict(e1))))
+		set(value):
+			_set_prop(&"incomingConnections", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Description of an outgoing connection from a sender to a set of receivers.
 ## Proxy for Sen class `netn.Connection`.
 ## Usage: var p := Connection.new(sen_object)
@@ -513,6 +606,37 @@ class Connection extends SenNetnCom.COMRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.Connection` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ConnectionBase extends SenNetnCom.COMRootBase:
+	func get_sen_class() -> String:
+		return "netn.Connection"
+
+	## Required. A reference to the communication network this connection belongs to.
+	var communicationNetworkName: Array:
+		get:
+			return _get_prop(&"communicationNetworkName")
+		set(value):
+			_set_prop(&"communicationNetworkName", value)
+
+	## Required. A reference to the entity sending data using this connection.
+	var senderEntityId: Array:
+		get:
+			return _get_prop(&"senderEntityId")
+		set(value):
+			_set_prop(&"senderEntityId", value)
+
+	## Required. Characteristics of the connections to individual receiving entities.
+	var receivers: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"receivers")).map(func(e0): return SenNetnCom.ConnectionReceiverStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"receivers", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## This object class represents type-specific parameters/constraints for a physical network. Physical networks are simulated by LinkState objects and do not require that an instance of PhysicalNetwork exist in the federation.
 ## Proxy for Sen class `netn.PhysicalNetwork`.
 ## Usage: var p := PhysicalNetwork.new(sen_object)
@@ -543,6 +667,30 @@ class PhysicalNetwork extends SenNetnCom.COMRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.PhysicalNetwork` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class PhysicalNetworkBase extends SenNetnCom.COMRootBase:
+	func get_sen_class() -> String:
+		return "netn.PhysicalNetwork"
+
+	## Required. Unique physical network name. Uniqueness in the context of physical networks.
+	var uniqueName: Array:
+		get:
+			return _get_prop(&"uniqueName")
+		set(value):
+			_set_prop(&"uniqueName", value)
+
+	## Required. Characteristics of the physical network.
+	var description: Dictionary:
+		get:
+			return _get_prop(&"description")
+		set(value):
+			_set_prop(&"description", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Representation of the state of links in a physical network.
 ## Proxy for Sen class `netn.LinkStates`.
 ## Usage: var p := LinkStates.new(sen_object)
@@ -572,6 +720,30 @@ class LinkStates extends SenNetnCom.COMRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.LinkStates` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class LinkStatesBase extends SenNetnCom.COMRootBase:
+	func get_sen_class() -> String:
+		return "netn.LinkStates"
+
+	## Required. Reference to physical network by its unique name.
+	var physicalNetworkName: Array:
+		get:
+			return _get_prop(&"physicalNetworkName")
+		set(value):
+			_set_prop(&"physicalNetworkName", value)
+
+	## Required. Status of a set of physical network links.
+	var links: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"links")).map(func(e0): return SenNetnCom.LinkStatusStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"links", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## The `DisruptionEffect` object class is used to represent the disruption of connections between communication nodes in an affected area. Communication models can subscribe to disruption-effect objects and use the information to simulate the effect of disruption on communication nodes, connections and link states.
 ## Proxy for Sen class `netn.DisruptionEffect`.
@@ -609,4 +781,35 @@ class DisruptionEffect extends SenNetnCom.COMRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.DisruptionEffect` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class DisruptionEffectBase extends SenNetnCom.COMRootBase:
+	func get_sen_class() -> String:
+		return "netn.DisruptionEffect"
+
+	## Optional. Names of all affected communication networks. If not provided all networks in the specified area are affected.
+	var affectedNetworks:
+		get:
+			return _get_prop(&"affectedNetworks")
+		set(value):
+			_set_prop(&"affectedNetworks", value)
+
+	## Optional. Area affected by disruption. If not provided the default is a global disruption and all connections are affected.
+	var affectedArea:
+		get:
+			return SenStruct._opt(_get_prop(&"affectedArea"), func(o0): return SenNetnBase.GeodeticQuadrangle.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"affectedArea", value)
+
+	## Required. Level of disruption in percent. 100% equals No connectivity and 0% no disruption effect. The level of disruption can vary over time.
+	var effect: float:
+		get:
+			return _get_prop(&"effect")
+		set(value):
+			_set_prop(&"effect", value)
+
+	func _sen_bind() -> void:
+		super()
 

@@ -436,6 +436,58 @@ class ATP45HazardArea extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.ATP45HazardArea` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ATP45HazardAreaBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "netn.ATP45HazardArea"
+
+	## Simulation time at which this hazard area was generated.
+	var time: int:
+		get:
+			return _get_prop(&"time")
+		set(value):
+			_set_prop(&"time", value)
+
+	## Duration (in seconds) from the Time attribute that this hazard area prediction is valid.
+	var validityTime: int:
+		get:
+			return _get_prop(&"validityTime")
+		set(value):
+			_set_prop(&"validityTime", value)
+
+	## Array of locations that define the hazard area
+	var locations: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"locations")).map(func(e0): return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"locations", value)
+
+	## This hazard area's type
+	var aTP45HazardAreaType: SenNetnCbrn.ATP45HazardAreaTypeEnum8:
+		get:
+			return _get_prop(&"aTP45HazardAreaType")
+		set(value):
+			_set_prop(&"aTP45HazardAreaType", value)
+
+	## The agent class
+	var agentClass: SenNetnCbrn.AgentClassEnum8:
+		get:
+			return _get_prop(&"agentClass")
+		set(value):
+			_set_prop(&"agentClass", value)
+
+	## Unique representation of the area’s ID.
+	var uniqueID: Array:
+		get:
+			return _get_prop(&"uniqueID")
+		set(value):
+			_set_prop(&"uniqueID", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Represents the footprint covered by a CBRN hazard. This object covers the agent-specific effects which would be the output from a casualty model.
 ## Proxy for Sen class `netn.ProbabilityHazardContourGroup`.
 ## Usage: var p := ProbabilityHazardContourGroup.new(sen_object)
@@ -486,6 +538,51 @@ class ProbabilityHazardContourGroup extends SenHla.ObjectRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.ProbabilityHazardContourGroup` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ProbabilityHazardContourGroupBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "netn.ProbabilityHazardContourGroup"
+
+	## Simulation time at which this contour group was generated.
+	var time: int:
+		get:
+			return _get_prop(&"time")
+		set(value):
+			_set_prop(&"time", value)
+
+	## Agent reflected in this contour.
+	var agent: SenNetnCbrn.AgentTypeEnum16:
+		get:
+			return _get_prop(&"agent")
+		set(value):
+			_set_prop(&"agent", value)
+
+	## Type of exposure.
+	var exposureType: SenNetnCbrn.ExposureTypeEnum8:
+		get:
+			return _get_prop(&"exposureType")
+		set(value):
+			_set_prop(&"exposureType", value)
+
+	## Array of contours. These should be ordered in a sequence of ascending PercentProbabilityLevel.
+	var contours: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"contours")).map(func(e0): return SenNetnCbrn.ProbabilityHazardContourStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"contours", value)
+
+	## Unique representation of the contour’s ID.
+	var uniqueID: Array:
+		get:
+			return _get_prop(&"uniqueID")
+		set(value):
+			_set_prop(&"uniqueID", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Represents the footprint covered by a CBRN hazard. This object covers the raw data which would be the output from a dispersion model.
 ## Proxy for Sen class `netn.RawDataHazardContourGroup`.
@@ -538,6 +635,51 @@ class RawDataHazardContourGroup extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.RawDataHazardContourGroup` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class RawDataHazardContourGroupBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "netn.RawDataHazardContourGroup"
+
+	## Simulation time at which this contour group was generated.
+	var time: int:
+		get:
+			return _get_prop(&"time")
+		set(value):
+			_set_prop(&"time", value)
+
+	## Agent reflected in this contour.
+	var agent: SenNetnCbrn.AgentTypeEnum16:
+		get:
+			return _get_prop(&"agent")
+		set(value):
+			_set_prop(&"agent", value)
+
+	## Type of hazard.
+	var hazardType: SenNetnCbrn.HazardTypeEnum8:
+		get:
+			return _get_prop(&"hazardType")
+		set(value):
+			_set_prop(&"hazardType", value)
+
+	## Array of contours. These should be ordered in a sequence of ascending ExposureLevel.
+	var contours: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"contours")).map(func(e0): return SenNetnCbrn.RawDataHazardContourStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"contours", value)
+
+	## Unique representation of the contour’s ID.
+	var uniqueID: Array:
+		get:
+			return _get_prop(&"uniqueID")
+		set(value):
+			_set_prop(&"uniqueID", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Represents a feature that provides Collective Protection (COLPRO) against a CBRN threat.
 ## Proxy for Sen class `netn.COLPRO`.
 ## Usage: var p := COLPRO.new(sen_object)
@@ -567,6 +709,30 @@ class COLPRO extends SenNetnPhysical.NETNCulturalFeature:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.COLPRO` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class COLPROBase extends SenNetnPhysical.NETNCulturalFeatureBase:
+	func get_sen_class() -> String:
+		return "netn.COLPRO"
+
+	## The number of entities that this COLPRO can handle.
+	var numberEntities: int:
+		get:
+			return _get_prop(&"numberEntities")
+		set(value):
+			_set_prop(&"numberEntities", value)
+
+	## The effectiveness that this COLPRO offers for each agent.
+	var protection: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"protection")).map(func(e0): return SenNetnCbrn.ProtectionEffectivenessStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"protection", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Represents a feature that provides treatment for CBRN exposure.
 ## Proxy for Sen class `netn.DecontaminationStation`.
@@ -604,6 +770,37 @@ class DecontaminationStation extends SenNetnPhysical.NETNCulturalFeature:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.DecontaminationStation` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class DecontaminationStationBase extends SenNetnPhysical.NETNCulturalFeatureBase:
+	func get_sen_class() -> String:
+		return "netn.DecontaminationStation"
+
+	## The number of entities that this decontamination station can handle.
+	var numberEntities: int:
+		get:
+			return _get_prop(&"numberEntities")
+		set(value):
+			_set_prop(&"numberEntities", value)
+
+	## Duration in seconds it takes to decontaminate an entity.
+	var decontaminationPeriod: int:
+		get:
+			return _get_prop(&"decontaminationPeriod")
+		set(value):
+			_set_prop(&"decontaminationPeriod", value)
+
+	## The types of treatment that this decontamination station currently offers.
+	var treatments: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"treatments")).map(func(e0): return SenNetnCbrn.TreatmentStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"treatments", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Extension of NETN_Human to provide CBRN modelling.
 ## Proxy for Sen class `netn.CBRNHuman`.
@@ -649,6 +846,44 @@ class CBRNHuman extends SenNetnPhysical.NETNHuman:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.CBRNHuman` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNHumanBase extends SenNetnPhysical.NETNHumanBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNHuman"
+
+	## Array of agents to which this entity has been exposed to. Defaults to an empty array.
+	var exposures: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"exposures")).map(func(e0): return SenNetnCbrn.CBRNExposureStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"exposures", value)
+
+	## The types of treatment that this entity has used. Defaults to an empty array.
+	var treatments: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"treatments")).map(func(e0): return SenNetnCbrn.TreatmentStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"treatments", value)
+
+	## Triage level of this entity. Defaults to Uninjured.
+	var triageLevel: SenNetnCbrn.CBRNDamageEnum8:
+		get:
+			return _get_prop(&"triageLevel")
+		set(value):
+			_set_prop(&"triageLevel", value)
+
+	## Type of IPE that the entity has donned. Defaults to None.
+	var iPEType: SenNetnCbrn.IPETypeEnum8:
+		get:
+			return _get_prop(&"iPEType")
+		set(value):
+			_set_prop(&"iPEType", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extension of NETN_Aircraft to provide CBRN modelling.
 ## Proxy for Sen class `netn.CBRNAircraft`.
 ## Usage: var p := CBRNAircraft.new(sen_object)
@@ -671,6 +906,23 @@ class CBRNAircraft extends SenNetnPhysical.NETNAircraft:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.CBRNAircraft` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNAircraftBase extends SenNetnPhysical.NETNAircraftBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNAircraft"
+
+	## CBRN hazardous agent inside vehicle due to embedded units.
+	var contamination: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"contamination")).map(func(e0): return SenNetnCbrn.AgentMassStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"contamination", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Extension of NETN_AmphibiousVehicle to provide CBRN modelling.
 ## Proxy for Sen class `netn.CBRNAmphibiousVehicle`.
@@ -695,6 +947,23 @@ class CBRNAmphibiousVehicle extends SenNetnPhysical.NETNAmphibiousVehicle:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.CBRNAmphibiousVehicle` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNAmphibiousVehicleBase extends SenNetnPhysical.NETNAmphibiousVehicleBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNAmphibiousVehicle"
+
+	## CBRN hazardous agent inside vehicle due to embedded units.
+	var contamination: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"contamination")).map(func(e0): return SenNetnCbrn.AgentMassStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"contamination", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extension of NETN_GroundVehicle to provide CBRN modelling.
 ## Proxy for Sen class `netn.CBRNGroundVehicle`.
 ## Usage: var p := CBRNGroundVehicle.new(sen_object)
@@ -717,6 +986,23 @@ class CBRNGroundVehicle extends SenNetnPhysical.NETNGroundVehicle:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.CBRNGroundVehicle` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNGroundVehicleBase extends SenNetnPhysical.NETNGroundVehicleBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNGroundVehicle"
+
+	## CBRN hazardous agent inside vehicle due to embedded units.
+	var contamination: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"contamination")).map(func(e0): return SenNetnCbrn.AgentMassStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"contamination", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Extension of NETN_MultiDomainPlatform to provide CBRN modelling.
 ## Proxy for Sen class `netn.CBRNMultiDomainPlatform`.
@@ -741,6 +1027,23 @@ class CBRNMultiDomainPlatform extends SenNetnPhysical.NETNMultiDomainPlatform:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.CBRNMultiDomainPlatform` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNMultiDomainPlatformBase extends SenNetnPhysical.NETNMultiDomainPlatformBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNMultiDomainPlatform"
+
+	## CBRN hazardous agent inside vehicle due to embedded units.
+	var contamination: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"contamination")).map(func(e0): return SenNetnCbrn.AgentMassStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"contamination", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extension of NETN_Spacecraft to provide CBRN modelling.
 ## Proxy for Sen class `netn.CBRNSpacecraft`.
 ## Usage: var p := CBRNSpacecraft.new(sen_object)
@@ -763,6 +1066,23 @@ class CBRNSpacecraft extends SenNetnPhysical.NETNSpacecraft:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.CBRNSpacecraft` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNSpacecraftBase extends SenNetnPhysical.NETNSpacecraftBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNSpacecraft"
+
+	## CBRN hazardous agent inside vehicle due to embedded units.
+	var contamination: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"contamination")).map(func(e0): return SenNetnCbrn.AgentMassStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"contamination", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Extension of NETN_SubmersibleVehicle to provide CBRN modelling.
 ## Proxy for Sen class `netn.CBRNSubmersibleVessel`.
@@ -787,6 +1107,23 @@ class CBRNSubmersibleVessel extends SenNetnPhysical.NETNSubmersibleVessel:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.CBRNSubmersibleVessel` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNSubmersibleVesselBase extends SenNetnPhysical.NETNSubmersibleVesselBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNSubmersibleVessel"
+
+	## CBRN hazardous agent inside vehicle due to embedded units.
+	var contamination: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"contamination")).map(func(e0): return SenNetnCbrn.AgentMassStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"contamination", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extension of NETN_SurfaceVessel to provide CBRN modelling.
 ## Proxy for Sen class `netn.CBRNSurfaceVessel`.
 ## Usage: var p := CBRNSurfaceVessel.new(sen_object)
@@ -809,6 +1146,23 @@ class CBRNSurfaceVessel extends SenNetnPhysical.NETNSurfaceVessel:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.CBRNSurfaceVessel` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNSurfaceVesselBase extends SenNetnPhysical.NETNSurfaceVesselBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNSurfaceVessel"
+
+	## CBRN hazardous agent inside vehicle due to embedded units.
+	var contamination: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"contamination")).map(func(e0): return SenNetnCbrn.AgentMassStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"contamination", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Represents a CBRN detector. This object is used to pass information to a CBRN federate, which will model the detector internally and publish a CBRN_DetectorAlarm.
 ## Proxy for Sen class `netn.CBRNDetector`.
@@ -861,6 +1215,51 @@ class CBRNDetector extends SenRprPhysicalV20.Sensor:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.CBRNDetector` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNDetectorBase extends SenRprPhysicalV20.SensorBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNDetector"
+
+	## Unique representation of the detector’s ID.
+	var uniqueID: Array:
+		get:
+			return _get_prop(&"uniqueID")
+		set(value):
+			_set_prop(&"uniqueID", value)
+
+	## Duration (in seconds) between the detector being exposed to a concentration of agent above its threshold and the detector raising an alarm.
+	var processingTime: int:
+		get:
+			return _get_prop(&"processingTime")
+		set(value):
+			_set_prop(&"processingTime", value)
+
+	## Duration (in seconds) over which the detector will collect samples.
+	var averagingTime: int:
+		get:
+			return _get_prop(&"averagingTime")
+		set(value):
+			_set_prop(&"averagingTime", value)
+
+	## Array of detectable agents and their thresholds.
+	var detectableAgents: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"detectableAgents")).map(func(e0): return SenNetnCbrn.AgentConcentrationStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"detectableAgents", value)
+
+	## Data representing the alarm of this detector. Defaults to no alarm if the attribute is not set.
+	var alarm: SenNetnCbrn.CBRNAlarmStruct:
+		get:
+			return SenNetnCbrn.CBRNAlarmStruct.from_dict(SenStruct._as_dict(_get_prop(&"alarm")))
+		set(value):
+			_set_prop(&"alarm", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Represents a CBRN sensor. This object is used to pass information to a CBRN federate, which will return sensor readings by publishing CBRN_SensorUpdate interactions.
 ## Proxy for Sen class `netn.CBRNSensor`.
 ## Usage: var p := CBRNSensor.new(sen_object)
@@ -911,6 +1310,51 @@ class CBRNSensor extends SenRprPhysicalV20.Sensor:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.CBRNSensor` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CBRNSensorBase extends SenRprPhysicalV20.SensorBase:
+	func get_sen_class() -> String:
+		return "netn.CBRNSensor"
+
+	## Unique representation of the sensor’s ID.
+	var uniqueID: Array:
+		get:
+			return _get_prop(&"uniqueID")
+		set(value):
+			_set_prop(&"uniqueID", value)
+
+	## Duration (in seconds) that this sensor would like between updated readings.
+	var updateFrequency: int:
+		get:
+			return _get_prop(&"updateFrequency")
+		set(value):
+			_set_prop(&"updateFrequency", value)
+
+	## Duration (in seconds) over which the sensor will collect samples.
+	var averagingTime: int:
+		get:
+			return _get_prop(&"averagingTime")
+		set(value):
+			_set_prop(&"averagingTime", value)
+
+	## Array of agents that this sensor wishes to detect.
+	var detectableAgents: Array:
+		get:
+			return _get_prop(&"detectableAgents")
+		set(value):
+			_set_prop(&"detectableAgents", value)
+
+	## Latest sensor readings. Defaults to no readings if this attribute is not set.
+	var sensorReadings: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"sensorReadings")).map(func(e0): return SenNetnCbrn.CBRNSensorReadingStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"sensorReadings", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Represents a CBRN casualty caused by exposure. This is for use with federates that cannot support the TriageLevel attribute in CBRN_Human.
 class CBRNCasualty extends SenStruct:

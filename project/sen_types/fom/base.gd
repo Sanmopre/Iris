@@ -27,6 +27,26 @@ class MunitionEventSource extends SenHla.ObjectRoot:
 			&"weaponFire": weaponFire.emit(SenRprBaseV20.EventIdentifierStruct.from_dict(SenStruct._as_dict(args[0])), args[1], args[2], SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(args[3])), args[4], args[5], SenRprBaseV20.VelocityVectorStruct.from_dict(SenStruct._as_dict(args[6])), args[7], SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(args[8])), args[9], args[10], args[11], args[12])
 			_: super(name, args)
 
+## Base for implementing Sen class `base.MunitionEventSource` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class MunitionEventSourceBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "base.MunitionEventSource"
+
+	## Communicates information associated with the impact or detonation of a munition
+	## Emits `munitionDetonation`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_munitionDetonation(articulatedPartData: Array, detonationLocation: SenRprBaseV20.WorldLocationStruct, detonationResultCode: SenRprEnumerationsV20.DetonationResultCodeEnum8, eventIdentifier: SenRprBaseV20.EventIdentifierStruct, firingObjectIdentifier: String, finalVelocityVector: SenRprBaseV20.VelocityVectorStruct, fuseType: SenRprEnumerationsV20.FuseTypeEnum16, munitionObjectIdentifier: String, munitionType: SenRprBaseV20.EntityTypeStruct, quantityFired: int, rateOfFire: int, relativeDetonationLocation: SenRprBaseV20.RelativePositionStruct, targetObjectIdentifier: String, warheadType: SenRprEnumerationsV20.WarheadTypeEnum16, now := false) -> void:
+		_emit(&"munitionDetonation", [articulatedPartData, detonationLocation, detonationResultCode, eventIdentifier, firingObjectIdentifier, finalVelocityVector, fuseType, munitionObjectIdentifier, munitionType, quantityFired, rateOfFire, relativeDetonationLocation, targetObjectIdentifier, warheadType], now)
+
+	## Communicates information associated with the firing or launch of a munition.
+	## Emits `weaponFire`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_weaponFire(eventIdentifier: SenRprBaseV20.EventIdentifierStruct, fireControlSolutionRange: float, fireMissionIndex: int, firingLocation: SenRprBaseV20.WorldLocationStruct, firingObjectIdentifier: String, fuseType: SenRprEnumerationsV20.FuseTypeEnum16, initialVelocityVector: SenRprBaseV20.VelocityVectorStruct, munitionObjectIdentifier: String, munitionType: SenRprBaseV20.EntityTypeStruct, quantityFired: int, rateOfFire: int, targetObjectIdentifier: String, warheadType: SenRprEnumerationsV20.WarheadTypeEnum16, now := false) -> void:
+		_emit(&"weaponFire", [eventIdentifier, fireControlSolutionRange, fireMissionIndex, firingLocation, firingObjectIdentifier, fuseType, initialVelocityVector, munitionObjectIdentifier, munitionType, quantityFired, rateOfFire, targetObjectIdentifier, warheadType], now)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Source of collision events.
 ## Proxy for Sen class `base.CollisionEventSource`.
 ## Usage: var p := CollisionEventSource.new(sen_object)
@@ -48,6 +68,26 @@ class CollisionEventSource extends SenHla.ObjectRoot:
 			&"collision": collision.emit(args[0], args[1], SenRprBaseV20.VelocityVectorStruct.from_dict(SenStruct._as_dict(args[2])), args[3], SenRprBaseV20.RelativePositionStruct.from_dict(SenStruct._as_dict(args[4])), SenRprBaseV20.EventIdentifierStruct.from_dict(SenStruct._as_dict(args[5])), args[6])
 			&"collisionElastic": collisionElastic.emit(args[0], args[1], SenRprBaseV20.VelocityVectorStruct.from_dict(SenStruct._as_dict(args[2])), args[3], SenRprBaseV20.RelativePositionStruct.from_dict(SenStruct._as_dict(args[4])), SenRprBaseV20.EventIdentifierStruct.from_dict(SenStruct._as_dict(args[5])), args[6], args[7], args[8], args[9], args[10], args[11], args[12], args[13], SenRprPhysicalV20.EntityCoordinateVectorStruct.from_dict(SenStruct._as_dict(args[14])))
 			_: super(name, args)
+
+## Base for implementing Sen class `base.CollisionEventSource` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CollisionEventSourceBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "base.CollisionEventSource"
+
+	## The act or instance of coming together with solid impact.
+	## Emits `collision`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_collision(collidingObjectIdentifier: String, issuingObjectMass: float, issuingObjectVelocityVector: SenRprBaseV20.VelocityVectorStruct, collisionType: SenRprEnumerationsV20.CollisionTypeEnum8, collisionLocation: SenRprBaseV20.RelativePositionStruct, eventIdentifier: SenRprBaseV20.EventIdentifierStruct, issuingObjectIdentifier: String, now := false) -> void:
+		_emit(&"collision", [collidingObjectIdentifier, issuingObjectMass, issuingObjectVelocityVector, collisionType, collisionLocation, eventIdentifier, issuingObjectIdentifier], now)
+
+	## The act or instance of coming together with solid impact in an elastic manner. An elastic collision allows a higher fidelity collision to be modeled, taking into account linear and rotational momentum transfer, variable elasticity, and momentum transfer that is dependent on surface orientation.
+	## Emits `collisionElastic`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_collisionElastic(collidingObjectIdentifier: String, issuingObjectMass: float, issuingObjectVelocityVector: SenRprBaseV20.VelocityVectorStruct, collisionType: SenRprEnumerationsV20.CollisionTypeEnum8, collisionLocation: SenRprBaseV20.RelativePositionStruct, eventIdentifier: SenRprBaseV20.EventIdentifierStruct, issuingObjectIdentifier: String, coefficientOfRestitution: float, intermediateResultXX: float, intermediateResultXY: float, intermediateResultXZ: float, intermediateResultYY: float, intermediateResultYZ: float, intermediateResultZZ: float, unitSurfaceNormal: SenRprPhysicalV20.EntityCoordinateVectorStruct, now := false) -> void:
+		_emit(&"collisionElastic", [collidingObjectIdentifier, issuingObjectMass, issuingObjectVelocityVector, collisionType, collisionLocation, eventIdentifier, issuingObjectIdentifier, coefficientOfRestitution, intermediateResultXX, intermediateResultXY, intermediateResultXZ, intermediateResultYY, intermediateResultYZ, intermediateResultZZ, unitSurfaceNormal], now)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Source of radio-related events.
 ## Proxy for Sen class `base.RadioEventSource`.
@@ -101,6 +141,76 @@ class RadioEventSource extends SenHla.ObjectRoot:
 			&"vMFRadioSignal": vMFRadioSignal.emit(SenLink16V20.VMFRadioSignal.from_dict(SenStruct._as_dict(args[0])))
 			_: super(name, args)
 
+## Base for implementing Sen class `base.RadioEventSource` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class RadioEventSourceBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "base.RadioEventSource"
+
+	## A radio signal used to transmit voice/audio data encoded according to a standard encoding scheme.
+	## Emits `encodedAudioRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_encodedAudioRadioSignal(audioData: SenRprCommunicationV20.AudioDataTypeStruct, now := false) -> void:
+		_emit(&"encodedAudioRadioSignal", [audioData], now)
+
+	## A radio signal used to transmit raw binary data.
+	## Emits `rawBinaryRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_rawBinaryRadioSignal(hostRadioIndex: String, dataRate: int, signalDataLength: int, signalData: Array, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, now := false) -> void:
+		_emit(&"rawBinaryRadioSignal", [hostRadioIndex, dataRate, signalDataLength, signalData, tacticalDataLinkType, tDLMessageCount], now)
+
+	## A radio signal that represents transmission of a pre-determined message by using a pre-defined database index.
+	## Emits `databaseIndexRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_databaseIndexRadioSignal(hostRadioIndex: String, databaseIndex: int, duration: int, startOffset: int, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, now := false) -> void:
+		_emit(&"databaseIndexRadioSignal", [hostRadioIndex, databaseIndex, duration, startOffset, tacticalDataLinkType, tDLMessageCount], now)
+
+	## A radio signal that can be used for an application specific encoding scheme.
+	## Emits `applicationSpecificRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_applicationSpecificRadioSignal(hostRadioIndex: String, dataRate: int, signalDataLength: int, signalData: Array, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, userProtocolID: SenRprEnumerationsV20.UserProtocolEnum32, now := false) -> void:
+		_emit(&"applicationSpecificRadioSignal", [hostRadioIndex, dataRate, signalDataLength, signalData, tacticalDataLinkType, tDLMessageCount, userProtocolID], now)
+
+	## Link 16 radio signal containing Fixed Word Format (FWF) TADIL-J messages.
+	## Emits `jTIDSMessageRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSMessageRadioSignal(args: SenLink16V20.JTIDSMessageRadioSignal, now := false) -> void:
+		_emit(&"jTIDSMessageRadioSignal", [args], now)
+
+	## Link 16 radio signal containing an RTT/A or RTT/B message.
+	## Emits `rTTABRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_rTTABRadioSignal(args: SenLink16V20.RTTABRadioSignal, now := false) -> void:
+		_emit(&"rTTABRadioSignal", [args], now)
+
+	## Link 16 radio signal containing an RTT Reply message.
+	## Emits `rTTReplyRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_rTTReplyRadioSignal(args: SenLink16V20.RTTReplyRadioSignal, now := false) -> void:
+		_emit(&"rTTReplyRadioSignal", [args], now)
+
+	## Link 16 radio signal containing a voice message encoded using CVSD.
+	## Emits `jTIDSVoiceCVSDRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSVoiceCVSDRadioSignal(args: SenLink16V20.JTIDSVoiceCVSDRadioSignal, now := false) -> void:
+		_emit(&"jTIDSVoiceCVSDRadioSignal", [args], now)
+
+	## Link 16 radio signal containing a voice message encoded using LPC10.
+	## Emits `jTIDSVoiceLPC10RadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSVoiceLPC10RadioSignal(args: SenLink16V20.JTIDSVoiceLPC10RadioSignal, now := false) -> void:
+		_emit(&"jTIDSVoiceLPC10RadioSignal", [args], now)
+
+	## Link 16 radio signal containing a voice message encoded using LPC12.
+	## Emits `jTIDSVoiceLPC12RadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSVoiceLPC12RadioSignal(args: SenLink16V20.JTIDSVoiceLPC12RadioSignal, now := false) -> void:
+		_emit(&"jTIDSVoiceLPC12RadioSignal", [args], now)
+
+	## Link 16 radio signal containing Link 16 Enhanced Throughput (LET) encoded messages.
+	## Emits `jTIDSLETRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSLETRadioSignal(args: SenLink16V20.JTIDSLETRadioSignal, now := false) -> void:
+		_emit(&"jTIDSLETRadioSignal", [args], now)
+
+	## Link 16 radio signal containing Variable Message Format (VMF) messages.
+	## Emits `vMFRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_vMFRadioSignal(args: SenLink16V20.VMFRadioSignal, now := false) -> void:
+		_emit(&"vMFRadioSignal", [args], now)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Radio transmitter that emits Link16 Radio Signals.
 ## Proxy for Sen class `base.Link16RadioTransmitter`.
 ## Usage: var p := Link16RadioTransmitter.new(sen_object)
@@ -140,4 +250,54 @@ class Link16RadioTransmitter extends SenRprCommunicationV20.RadioTransmitter:
 			&"jTIDSLETRadioSignal": jTIDSLETRadioSignal.emit(SenLink16V20.JTIDSLETRadioSignal.from_dict(SenStruct._as_dict(args[0])))
 			&"vMFRadioSignal": vMFRadioSignal.emit(SenLink16V20.VMFRadioSignal.from_dict(SenStruct._as_dict(args[0])))
 			_: super(name, args)
+
+## Base for implementing Sen class `base.Link16RadioTransmitter` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class Link16RadioTransmitterBase extends SenRprCommunicationV20.RadioTransmitterBase:
+	func get_sen_class() -> String:
+		return "base.Link16RadioTransmitter"
+
+	## Link 16 radio signal containing Fixed Word Format (FWF) TADIL-J messages.
+	## Emits `jTIDSMessageRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSMessageRadioSignal(args: SenLink16V20.JTIDSMessageRadioSignal, now := false) -> void:
+		_emit(&"jTIDSMessageRadioSignal", [args], now)
+
+	## Link 16 radio signal containing an RTT/A or RTT/B message.
+	## Emits `rTTABRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_rTTABRadioSignal(args: SenLink16V20.RTTABRadioSignal, now := false) -> void:
+		_emit(&"rTTABRadioSignal", [args], now)
+
+	## Link 16 radio signal containing an RTT Reply message.
+	## Emits `rTTReplyRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_rTTReplyRadioSignal(args: SenLink16V20.RTTReplyRadioSignal, now := false) -> void:
+		_emit(&"rTTReplyRadioSignal", [args], now)
+
+	## Link 16 radio signal containing a voice message encoded using CVSD.
+	## Emits `jTIDSVoiceCVSDRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSVoiceCVSDRadioSignal(args: SenLink16V20.JTIDSVoiceCVSDRadioSignal, now := false) -> void:
+		_emit(&"jTIDSVoiceCVSDRadioSignal", [args], now)
+
+	## Link 16 radio signal containing a voice message encoded using LPC10.
+	## Emits `jTIDSVoiceLPC10RadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSVoiceLPC10RadioSignal(args: SenLink16V20.JTIDSVoiceLPC10RadioSignal, now := false) -> void:
+		_emit(&"jTIDSVoiceLPC10RadioSignal", [args], now)
+
+	## Link 16 radio signal containing a voice message encoded using LPC12.
+	## Emits `jTIDSVoiceLPC12RadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSVoiceLPC12RadioSignal(args: SenLink16V20.JTIDSVoiceLPC12RadioSignal, now := false) -> void:
+		_emit(&"jTIDSVoiceLPC12RadioSignal", [args], now)
+
+	## Link 16 radio signal containing Link 16 Enhanced Throughput (LET) encoded messages.
+	## Emits `jTIDSLETRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_jTIDSLETRadioSignal(args: SenLink16V20.JTIDSLETRadioSignal, now := false) -> void:
+		_emit(&"jTIDSLETRadioSignal", [args], now)
+
+	## Link 16 radio signal containing Variable Message Format (VMF) messages.
+	## Emits `vMFRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_vMFRadioSignal(args: SenLink16V20.VMFRadioSignal, now := false) -> void:
+		_emit(&"vMFRadioSignal", [args], now)
+
+	func _sen_bind() -> void:
+		super()
 

@@ -1,0 +1,85 @@
+import "ig_interface/basic_types.stl"
+
+package ig_interface;
+
+// Offset position from the entity model
+struct BodyOffset
+{
+  x : Metersf64,  // X (left-right) offset in meters
+  y : Metersf64,  // Y (forward-backward) offset in meters
+  z : Metersf64   // Z (up-down) offset in meters
+}
+
+// HatHot request type, will affect the IG response
+enum HatHotRequestType : u8
+{
+  hat,        // Response will return just HAT
+  hot,        // Response will return just HOT
+  extended    // Response will return HAT/HOT material code and normal vector
+}
+
+// HatHot request of a given geodetic point
+struct GeodeticHatHotRequest
+{
+  source : GeodeticPosition,  // Origin geodetic point
+  type   : HatHotRequestType  // HatHot request type
+}
+
+// HatHot request of a given entity
+struct EntityHatHotRequest
+{
+  entityName : string,             // Attached sen entity name
+  offset     : BodyOffset,         // Body offset position relative to the geometric center of the entity
+  type       : HatHotRequestType,  // HatHot request type
+}
+
+// HatHot request variant
+variant HatHotRequest
+{
+  GeodeticHatHotRequest,
+  EntityHatHotRequest
+}
+
+// HatHot response body
+struct HatHotResponseBody
+{
+  valid    : bool,             // Is response valid
+  hat      : MaybeMetersf64,   // Height of terrain value
+  hot      : MaybeMetersf64,   // Height of terrain value
+  material : MaybeMaterial,    // IG material code
+  normal   : MaybeAzimAndElev  // Azimuth and elevation angle of the normal vector
+}
+
+// Holds the model point definition
+struct HatHotModelPoint
+{
+  name : string,     // Model point name
+  x    : Metersf64,  // X offset
+  y    : Metersf64,  // Y offset
+  z    : Metersf64   // Z offset
+}
+
+// HatHot model points max size fixed to 10 since generally IG models don't define more than 10 contact points
+sequence<HatHotResponseBody,10> HatHotResponseBodyList; // Sequence of body point responses
+sequence<HatHotModelPoint, 10> HatHotModelPointList;    // Sequence of body point definitions
+
+// Geodetic HatHot response
+class GeodeticHatHotResponse
+{
+  var request  : GeodeticHatHotRequest [static]; // Original GeodeticHatHotRequest
+  var response : HatHotResponseBody;             // HatHot response body
+}
+
+// Entity HatHot response
+class EntityHatHotResponse
+{
+  var request  : EntityHatHotRequest [static]; // Original EntityHatHotRequest
+  var response : HatHotResponseBody;           // HatHot response body
+}
+
+// Extended entity hat hot response with model points
+class EntityHatHotExtendedResponse : extends EntityHatHotResponse
+{
+  var contactPointsDef : HatHotModelPointList [static];   // Sequence of model point definitions
+  var contactPointsVal : HatHotResponseBodyList;          // Sequence of model point responses
+}

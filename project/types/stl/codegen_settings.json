@@ -1,0 +1,11 @@
+{
+  "classes": {
+	"ig_interface.RequestManager": {
+	  "deferredMethods": [
+		"requestHatHot",
+		"requestSegmentLineOfSight",
+        "requestVectorLineOfSight"
+	  ]
+	}
+  }
+}

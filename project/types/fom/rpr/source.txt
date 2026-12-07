@@ -1,0 +1,5 @@
+This folder contains a copy of the RPR FOM by SISO (https://sisostandards.connectedcommunity.org/viewdocument/rpr-fom-v20-link-11-11b-link-1?CommunityKey=14211bb0-09e7-4c67-871c-e1eabffa138f&tab=librarydocuments&LibraryFolderKey=530b10ff-7e0c-40f4-a825-01897a1f309c&DefaultView=folder)
+
+Tag: N/A
+
+We use these files to ensure basic interoperablity with other simulators.

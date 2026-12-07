@@ -194,6 +194,100 @@ class Minefield extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.Minefield` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class MinefieldBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "rpr.Minefield"
+
+	## Specifies the active status of the minefield
+	var activeStatus: SenRprEnumerationsV20.MinefieldStatusEnum8:
+		get:
+			return _get_prop(&"activeStatus")
+		set(value):
+			_set_prop(&"activeStatus", value)
+
+	## Identifies the force to which the minefield belongs
+	var forceIdentifier: SenRprEnumerationsV20.ForceIdentifierEnum8:
+		get:
+			return _get_prop(&"forceIdentifier")
+		set(value):
+			_set_prop(&"forceIdentifier", value)
+
+	## Specifies whether or not the minefield has an active lane
+	var lane: SenRprEnumerationsV20.MinefieldLaneEnum8:
+		get:
+			return _get_prop(&"lane")
+		set(value):
+			_set_prop(&"lane", value)
+
+	## Specifies the appearance information needed for displaying the symbology of the minefield
+	var minefieldAppearanceType: SenRprEnumerationsV20.MinefieldTypeEnum8:
+		get:
+			return _get_prop(&"minefieldAppearanceType")
+		set(value):
+			_set_prop(&"minefieldAppearanceType", value)
+
+	## Uniquely identifies this minefield instance in association with the federate's site and application
+	var minefieldIdentifier: SenRprBaseV20.EntityIdentifierStruct:
+		get:
+			return SenRprBaseV20.EntityIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"minefieldIdentifier")))
+		set(value):
+			_set_prop(&"minefieldIdentifier", value)
+
+	## Specifies the location of the center of the minefield
+	var minefieldLocation: SenRprBaseV20.WorldLocationStruct:
+		get:
+			return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(_get_prop(&"minefieldLocation")))
+		set(value):
+			_set_prop(&"minefieldLocation", value)
+
+	## Specifies the orientation of the minefield, with Euler angles
+	var minefieldOrientation: SenRprBaseV20.OrientationStruct:
+		get:
+			return SenRprBaseV20.OrientationStruct.from_dict(SenStruct._as_dict(_get_prop(&"minefieldOrientation")))
+		set(value):
+			_set_prop(&"minefieldOrientation", value)
+
+	## Specifies the minefield type
+	var minefieldType: SenRprBaseV20.EntityTypeStruct:
+		get:
+			return SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"minefieldType")))
+		set(value):
+			_set_prop(&"minefieldType", value)
+
+	## Specifies the type of each mine contained within the minefield
+	var mineTypes: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"mineTypes")).map(func(e0): return SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"mineTypes", value)
+
+	## Specifies the location of each perimeter point, relative to the minefield location
+	var perimeterPointCoordinates: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"perimeterPointCoordinates")).map(func(e0): return SenRprMinefieldV20.PerimeterPointStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"perimeterPointCoordinates", value)
+
+	## Specifies the mode (Heartbeat or Query Response Protocol) being used to communicate data about the minefield
+	var protocolMode: SenRprEnumerationsV20.MinefieldProtocolEnum8:
+		get:
+			return _get_prop(&"protocolMode")
+		set(value):
+			_set_prop(&"protocolMode", value)
+
+	## Specifies whether or not the minefield has been deactivated
+	var state: bool:
+		get:
+			return _get_prop(&"state")
+		set(value):
+			_set_prop(&"state", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## The MinefieldData object class provides data about collections of mines within a minefield on an individual mine basis.
 ## Proxy for Sen class `rpr.MinefieldData`.
 ## Usage: var p := MinefieldData.new(sen_object)
@@ -336,6 +430,142 @@ class MinefieldData extends SenRprBaseV20.EmbeddedSystem:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.MinefieldData` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class MinefieldDataBase extends SenRprBaseV20.EmbeddedSystemBase:
+	func get_sen_class() -> String:
+		return "rpr.MinefieldData"
+
+	## Specifies the offset of the origin of the mine coordinate system with respect to the ground surface
+	var groundBurialDepthOffset: Array:
+		get:
+			return _get_prop(&"groundBurialDepthOffset")
+		set(value):
+			_set_prop(&"groundBurialDepthOffset", value)
+
+	## Specifies the primary and secondary fuse and anti-handling device for each mine in a collection of mines
+	var fusing: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"fusing")).map(func(e0): return SenRprMinefieldV20.MineFusingStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"fusing", value)
+
+	## Specifies the real-world (UTC) emplacement time of each mine in a collection of mines
+	var mineEmplacementTime: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"mineEmplacementTime")).map(func(e0): return SenRprBaseV20.ClockTimeStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"mineEmplacementTime", value)
+
+	## Identifies the mine entity identifier; the MineEntityID in conjunction with the MinefieldID form the unique identifier for each mine
+	var mineEntityIdentifier: Array:
+		get:
+			return _get_prop(&"mineEntityIdentifier")
+		set(value):
+			_set_prop(&"mineEntityIdentifier", value)
+
+	## Identifies the minefield to which the mines belong
+	var minefieldIdentifier: String:
+		get:
+			return _get_prop(&"minefieldIdentifier")
+		set(value):
+			_set_prop(&"minefieldIdentifier", value)
+
+	## Specifies the location of the mine relative to the minefield location for each mine in a collection of mines
+	var mineLocation: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"mineLocation")).map(func(e0): return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"mineLocation", value)
+
+	## Specifies the orientation of the center axis direction of fire of the mine, relative to the minefield Coordinate System for each mine in a collection of mines
+	var mineOrientation: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"mineOrientation")).map(func(e0): return SenRprBaseV20.OrientationStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"mineOrientation", value)
+
+	## Specifies the type of mine for the collection of mines contained within the MinefieldData object
+	var mineType: SenRprBaseV20.EntityTypeStruct:
+		get:
+			return SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"mineType")))
+		set(value):
+			_set_prop(&"mineType", value)
+
+	## Specifies the number of trip detonation wires that exist for each mine in a collection of mines
+	var numberTripDetonationWires: Array:
+		get:
+			return _get_prop(&"numberTripDetonationWires")
+		set(value):
+			_set_prop(&"numberTripDetonationWires", value)
+
+	## Specifies the number of vertices for each trip wire of each mine in a collection of mines
+	var numberWireVertices: Array:
+		get:
+			return _get_prop(&"numberWireVertices")
+		set(value):
+			_set_prop(&"numberWireVertices", value)
+
+	## Specifies the camouflage scheme/color of the mine
+	var paintScheme: Array:
+		get:
+			return _get_prop(&"paintScheme")
+		set(value):
+			_set_prop(&"paintScheme", value)
+
+	## Specifies the local dielectric difference between the mine and the surrounding soil
+	var reflectance: Array:
+		get:
+			return _get_prop(&"reflectance")
+		set(value):
+			_set_prop(&"reflectance", value)
+
+	## Specifies the coefficient to be utilized to insure proper correlation between detectors located on different simulation platforms
+	var scalarDetectionCoefficient: Array:
+		get:
+			return _get_prop(&"scalarDetectionCoefficient")
+		set(value):
+			_set_prop(&"scalarDetectionCoefficient", value)
+
+	## In QRP mode, specifies the requesting sensor types which were specified in the minefield query whereas in Heartbeat mode, specifies the sensor types that are being served by the minefield
+	var sensorTypes: Array:
+		get:
+			return _get_prop(&"sensorTypes")
+		set(value):
+			_set_prop(&"sensorTypes", value)
+
+	## Specifies the offset of the origin of the mine coordinate system with respect to the snow surface
+	var snowBurialDepthOffset: Array:
+		get:
+			return _get_prop(&"snowBurialDepthOffset")
+		set(value):
+			_set_prop(&"snowBurialDepthOffset", value)
+
+	## Specifies the temperature difference between the mine and the surround soil in degrees Centigrade
+	var thermalContrast: Array:
+		get:
+			return _get_prop(&"thermalContrast")
+		set(value):
+			_set_prop(&"thermalContrast", value)
+
+	## Specifies the offset of the origin of the mine coordinate system with respect to the water surface
+	var waterBurialDepthOffset: Array:
+		get:
+			return _get_prop(&"waterBurialDepthOffset")
+		set(value):
+			_set_prop(&"waterBurialDepthOffset", value)
+
+	## Specifies the locations of vertices in a trip wire
+	var wireVertices: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"wireVertices")).map(func(e0): return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"wireVertices", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A mine, mine weapon, mine row, mine strip, mine lane, mine marker or minefield, defined as an areal environment object.
 ## Proxy for Sen class `rpr.MinefieldObject`.
 ## Usage: var p := MinefieldObject.new(sen_object)
@@ -366,6 +596,30 @@ class MinefieldObject extends SenRprSeV20.ArealObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.MinefieldObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class MinefieldObjectBase extends SenRprSeV20.ArealObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.MinefieldObject"
+
+	## Specifies the breached appearance of the minefield object
+	var breachedStatus: SenRprEnumerationsV20.BreachedStatusEnum8:
+		get:
+			return _get_prop(&"breachedStatus")
+		set(value):
+			_set_prop(&"breachedStatus", value)
+
+	## Specifies the number of mines in the minefield
+	var mineCount: int:
+		get:
+			return _get_prop(&"mineCount")
+		set(value):
+			_set_prop(&"mineCount", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A minefield lane marker showing a cleared lane through a specific minefield, defined as a linear object.
 ## Proxy for Sen class `rpr.MinefieldLaneMarkerObject`.
 ## Usage: var p := MinefieldLaneMarkerObject.new(sen_object)
@@ -388,6 +642,23 @@ class MinefieldLaneMarkerObject extends SenRprSeV20.LinearObject:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.MinefieldLaneMarkerObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class MinefieldLaneMarkerObjectBase extends SenRprSeV20.LinearObjectBase:
+	func get_sen_class() -> String:
+		return "rpr.MinefieldLaneMarkerObject"
+
+	## Specifies a minefield lane marker showing a cleared lane through a minefield
+	var segmentRecords: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"segmentRecords")).map(func(e0): return SenRprMinefieldV20.MinefieldLaneMarkerStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"segmentRecords", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Provides the means by which a federate shall query a minefield simulation for information on the individual mines within the minefield operating in QRP mode.
 class MinefieldQuery extends SenStruct:

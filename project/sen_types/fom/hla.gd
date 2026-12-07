@@ -34,6 +34,23 @@ class ObjectRoot extends SenObjectProxy:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `hla.ObjectRoot` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ObjectRootBase extends SenLocalObjectBase:
+	func get_sen_class() -> String:
+		return "hla.ObjectRoot"
+
+	## HLA RTI object ID
+	var rtiId: String:
+		get:
+			return _get_prop(&"rtiId")
+		set(value):
+			_set_prop(&"rtiId", value)
+
+	func _sen_bind() -> void:
+		super()
+
 # optional MaybeU8 -> u8
 
 # optional MaybeI16 -> i16

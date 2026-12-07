@@ -1,0 +1,102 @@
+import "ig_interface/basic_types.stl"
+
+package ig_interface;
+
+// The value of this parameter shall determine the pixel replication function to be performed on the view.
+// This feature is typically used in sensor applications to perform electronic zooming (i.e., pixel and line doubling)
+enum PixelReplicationMode : u8
+{
+  none,
+  replication1x2,
+  replication2x1,
+  replication2x2
+}
+
+// TODO: Complete the SensorParams
+// Parameters of a Sensor view
+struct SensorParams
+{
+  gain   : f32,
+  bright : f32
+}
+
+// Clipping values
+struct Clip
+{
+  near : Metersf32,  // Distance to the near plane of the frustum
+  far  : Metersf32   // Distance to the far plane of the frustum
+}
+
+// If not set, the clipping settings will be defined by the IG settings
+optional<Clip> MaybeClip;
+
+// Field of view values
+struct FoV
+{
+  left   : FovDeg,  // Degrees from the center of the screen to the left plane of the frustum
+  right  : FovDeg,  // Degrees from the center of the screen to the right plane of the frustum
+  top    : FovDeg,  // Degrees from the center of the screen to the top plane of the frustum
+  bottom : FovDeg   // Degrees from the center of the screen to the bottom plane of the frustum
+}
+
+// If set to false the field of view settings will be defined by the IG settings
+optional<FoV> MaybeFoV;
+
+// View position relative to the entity
+variant AttachedViewSituation
+{
+  ViewPoint,   // ViewPoint of the model in the ig specification file
+  Situation    // Situation of the view relative to the attached entity
+}
+
+// Free Camera Geodetic Situation
+struct FreeCamera
+{
+  position    : GeodeticPosition,  // Geodetic position of the view
+  orientation : Orientation        // orientation of the view
+}
+
+// Attached Camera Cartesian Situation
+struct AttachedCamera
+{
+  entity    : string,                // Name of the entity that the view will attach to
+  situation : AttachedViewSituation  // Cartesian Coordinates of the view, related to the Entity Coordinate System
+}
+
+// Attach to an entity with the possibility to lock some of the angles
+struct OrbitCamera
+{
+  entity       : string,             // Name of the entity that the view will attach to
+  position     : PolarPosition,      // Polar Coordinates of the view, related to the Entity Coordinate System
+  pointToFocus : CartesianPosition,  // Point Coordinates to which the view will always point to
+  lockRoll     : bool,               // Lock roll turns off the entity the view is attached to
+  lockPitch    : bool,               // Lock pitch turns off the entity the view is attached to
+  lockYaw      : bool                // Lock yaw turns off the entity the view is attached to
+}
+
+// Type of view position
+variant ViewType
+{
+  FreeCamera,        // Allows setting a camera without any physical entity dependency
+  AttachedCamera,    // Allows setting a camera attached to a selected entity
+  OrbitCamera        // Allows setting a camera attached to an entity that orbits around it and with customizations
+}
+
+// Base View object. Interface from which SensorView and DynamicView inherit
+class View
+{
+  var fov                  : MaybeFoV;                    // Field of view values
+  var clip                 : MaybeClip;                   // Clipping values
+  var pixelReplicationMode : PixelReplicationMode;        // Pixel replication setting for the view
+  var projection           : ProjectionType;              // Projection setting for the view
+  var reorder              : ReorderMode;                 // Reorder settings for the view
+  var mirror               : MirrorMode;                  // Mirror settings for the view
+  var viewType             : ViewType [confirmed];        // Camera position type
+}
+
+// View of a sensor with sensor-relevant info
+class SensorView : extends View
+{
+  var sensorType : SensorType;    // Controls the view type in the IG
+  var params     : SensorParams;  // Controls some parameters of the sensor view
+}

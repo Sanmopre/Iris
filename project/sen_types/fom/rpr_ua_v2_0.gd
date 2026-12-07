@@ -55,6 +55,23 @@ class UnderwaterAcousticsEmission extends SenRprBaseV20.EmbeddedSystem:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.UnderwaterAcousticsEmission` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class UnderwaterAcousticsEmissionBase extends SenRprBaseV20.EmbeddedSystemBase:
+	func get_sen_class() -> String:
+		return "rpr.UnderwaterAcousticsEmission"
+
+	## The generating federate uses the Event Identifier to associate related events. The event number begins at one at the beginning of the exercise and is incremented by one for each event.
+	var eventIdentifier: SenRprBaseV20.EventIdentifierStruct:
+		get:
+			return SenRprBaseV20.EventIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"eventIdentifier")))
+		set(value):
+			_set_prop(&"eventIdentifier", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Describes the state of an active sonar system.
 ## Proxy for Sen class `rpr.ActiveSonar`.
 ## Usage: var p := ActiveSonar.new(sen_object)
@@ -91,6 +108,37 @@ class ActiveSonar extends SenRprUaV20.UnderwaterAcousticsEmission:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.ActiveSonar` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ActiveSonarBase extends SenRprUaV20.UnderwaterAcousticsEmissionBase:
+	func get_sen_class() -> String:
+		return "rpr.ActiveSonar"
+
+	## Defines the type of sonar being represented.
+	var acousticName: SenRprEnumerationsV20.ActiveSonarEnum16:
+		get:
+			return _get_prop(&"acousticName")
+		set(value):
+			_set_prop(&"acousticName", value)
+
+	## Declares the current primary use of the sonar. It may be used by simulatons to infer intent.
+	var functionCode: SenRprEnumerationsV20.ActiveSonarFunctionCodeEnum8:
+		get:
+			return _get_prop(&"functionCode")
+		set(value):
+			_set_prop(&"functionCode", value)
+
+	## Unique identifier for the sonar on an entity, Starts with 1
+	var acousticsIdentifier: int:
+		get:
+			return _get_prop(&"acousticsIdentifier")
+		set(value):
+			_set_prop(&"acousticsIdentifier", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Describes the steady state component of unintended passive emissions that are normally associated with the power plant
 ## Proxy for Sen class `rpr.PropulsionNoise`.
@@ -136,6 +184,44 @@ class PropulsionNoise extends SenRprUaV20.UnderwaterAcousticsEmission:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.PropulsionNoise` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class PropulsionNoiseBase extends SenRprUaV20.UnderwaterAcousticsEmissionBase:
+	func get_sen_class() -> String:
+		return "rpr.PropulsionNoise"
+
+	## Whether the hull masker silencing system is on.
+	var hullMaskerOn: bool:
+		get:
+			return _get_prop(&"hullMaskerOn")
+		set(value):
+			_set_prop(&"hullMaskerOn", value)
+
+	## Database index to look up the entities acoustic signature
+	var passiveParameterIndex: int:
+		get:
+			return _get_prop(&"passiveParameterIndex")
+		set(value):
+			_set_prop(&"passiveParameterIndex", value)
+
+	## The operating mode of the propulsion plant
+	var propulsionPlantConfiguration: SenRprEnumerationsV20.PropulsionPlantEnum8:
+		get:
+			return _get_prop(&"propulsionPlantConfiguration")
+		set(value):
+			_set_prop(&"propulsionPlantConfiguration", value)
+
+	## Information about each of the propulsion shafts associated with the entity. Shafts are ordered from port to starboard, when looking from the stern to the bow.
+	var shaftRateData: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"shaftRateData")).map(func(e0): return SenRprUaV20.ShaftDataStruct.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"shaftRateData", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Describes the steady state components of non-propulsion passive emissions such as those held in the Additional Narrowband Database (ANDB).
 ## Proxy for Sen class `rpr.AdditionalPassiveActivities`.
 ## Usage: var p := AdditionalPassiveActivities.new(sen_object)
@@ -172,6 +258,37 @@ class AdditionalPassiveActivities extends SenRprUaV20.UnderwaterAcousticsEmissio
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.AdditionalPassiveActivities` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class AdditionalPassiveActivitiesBase extends SenRprUaV20.UnderwaterAcousticsEmissionBase:
+	func get_sen_class() -> String:
+		return "rpr.AdditionalPassiveActivities"
+
+	## Database index used to indicate the passive signature of the entity
+	var activityCode: int:
+		get:
+			return _get_prop(&"activityCode")
+		set(value):
+			_set_prop(&"activityCode", value)
+
+	## The current state of this activity.
+	var activityParameter: int:
+		get:
+			return _get_prop(&"activityParameter")
+		set(value):
+			_set_prop(&"activityParameter", value)
+
+	## Used to silence an additional passive activity without destroying this object.
+	var isSilent: bool:
+		get:
+			return _get_prop(&"isSilent")
+		set(value):
+			_set_prop(&"isSilent", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## A sector of concentrated acoustic energy from an active sonar device.
 ## Proxy for Sen class `rpr.ActiveSonarBeam`.
@@ -251,6 +368,79 @@ class ActiveSonarBeam extends SenHla.ObjectRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.ActiveSonarBeam` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ActiveSonarBeamBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "rpr.ActiveSonarBeam"
+
+	## An index into the database of active (intentional) underwater acoustics emissions.
+	var activeEmissionParameterIndex: int:
+		get:
+			return _get_prop(&"activeEmissionParameterIndex")
+		set(value):
+			_set_prop(&"activeEmissionParameterIndex", value)
+
+	## The RTI ID of the ActiveSonar emitting this beam
+	var activeSonarIdentifier: String:
+		get:
+			return _get_prop(&"activeSonarIdentifier")
+		set(value):
+			_set_prop(&"activeSonarIdentifier", value)
+
+	## The horizontal width of the main beam (as opposed to any side lobes) measured from beam center to the 3 dB down point. Omni directional beams shall have a beam width of 0 radians.
+	var azimuthBeamwidth: float:
+		get:
+			return _get_prop(&"azimuthBeamwidth")
+		set(value):
+			_set_prop(&"azimuthBeamwidth", value)
+
+	## The center azimuthal bearing of the main beam (as opposed to side lobes) in relation to the own ship heading, clockwise positive. Omnidirection beams shall have an azimuthal center of 0 radians.
+	var azimuthCenter: float:
+		get:
+			return _get_prop(&"azimuthCenter")
+		set(value):
+			_set_prop(&"azimuthCenter", value)
+
+	## The identification of the active sonar beam, which must be unique on the active sonar system.
+	var beamIdentifier: int:
+		get:
+			return _get_prop(&"beamIdentifier")
+		set(value):
+			_set_prop(&"beamIdentifier", value)
+
+	## Vertical angle from beam center to 3db down point. O is omnidirectional
+	var elevationBeamwidth: float:
+		get:
+			return _get_prop(&"elevationBeamwidth")
+		set(value):
+			_set_prop(&"elevationBeamwidth", value)
+
+	## The angle of axis of the beam center to the horizontal plane. Positive upward.
+	var elevationCenter: float:
+		get:
+			return _get_prop(&"elevationCenter")
+		set(value):
+			_set_prop(&"elevationCenter", value)
+
+	## Used to associate changes to the beam with its ActiveSonar.
+	var eventIdentifier: SenRprBaseV20.EventIdentifierStruct:
+		get:
+			return SenRprBaseV20.EventIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"eventIdentifier")))
+		set(value):
+			_set_prop(&"eventIdentifier", value)
+
+	## The pattern that describes the angular movement of the sonar beam during its sweep.
+	var scanPattern: SenRprEnumerationsV20.ActiveSonarScanPatternEnum16:
+		get:
+			return _get_prop(&"scanPattern")
+		set(value):
+			_set_prop(&"scanPattern", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Specifies the occurrence of a transient acoustic event such as torpedo tube floodings, hatch slams, and wrench drops.
 class AcousticTransient extends SenStruct:

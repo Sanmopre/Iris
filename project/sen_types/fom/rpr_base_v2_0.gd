@@ -878,6 +878,51 @@ class BaseEntity extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.BaseEntity` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class BaseEntityBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "rpr.BaseEntity"
+
+	## The category of the entity.
+	var entityType: SenRprBaseV20.EntityTypeStruct:
+		get:
+			return SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"entityType")))
+		set(value):
+			_set_prop(&"entityType", value)
+
+	## The unique identifier for the entity instance.
+	var entityIdentifier: SenRprBaseV20.EntityIdentifierStruct:
+		get:
+			return SenRprBaseV20.EntityIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"entityIdentifier")))
+		set(value):
+			_set_prop(&"entityIdentifier", value)
+
+	## Defines if the entity if a constituent part of another entity (denoted the host entity). If the entity is a constituent part of another entity then the HostEntityIdentifier shall be set to the EntityIdentifier of the host entity and the HostRTIObjectIdentifier shall be set to the RTI object instance ID of the host entity. If the entity is not a constituent part of another entity then the HostEntityIdentifier shall be set to 0.0.0 and the HostRTIObjectIdentifier shall be set to the empty string.
+	var isPartOf: SenRprBaseV20.IsPartOfStruct:
+		get:
+			return SenRprBaseV20.IsPartOfStruct.from_dict(SenStruct._as_dict(_get_prop(&"isPartOf")))
+		set(value):
+			_set_prop(&"isPartOf", value)
+
+	## Spatial state stored in one variant record attribute.
+	var spatial: Dictionary:
+		get:
+			return _get_prop(&"spatial")
+		set(value):
+			_set_prop(&"spatial", value)
+
+	## Relative spatial state stored in one variant record attribute.
+	var relativeSpatial: Dictionary:
+		get:
+			return _get_prop(&"relativeSpatial")
+		set(value):
+			_set_prop(&"relativeSpatial", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A base class used to associate components such as sensor and emitting systems with their parent entity object.
 ## Proxy for Sen class `rpr.EmbeddedSystem`.
 ## Usage: var p := EmbeddedSystem.new(sen_object)
@@ -914,6 +959,37 @@ class EmbeddedSystem extends SenHla.ObjectRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.EmbeddedSystem` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class EmbeddedSystemBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "rpr.EmbeddedSystem"
+
+	## The EntityIdentifier of the object which this embedded system is a part of.
+	var entityIdentifier: SenRprBaseV20.EntityIdentifierStruct:
+		get:
+			return SenRprBaseV20.EntityIdentifierStruct.from_dict(SenStruct._as_dict(_get_prop(&"entityIdentifier")))
+		set(value):
+			_set_prop(&"entityIdentifier", value)
+
+	## The RTI object instance ID of the object of which this embedded system is part of.
+	var hostObjectIdentifier: String:
+		get:
+			return _get_prop(&"hostObjectIdentifier")
+		set(value):
+			_set_prop(&"hostObjectIdentifier", value)
+
+	## The position of the embedded system, relative to the host object's position.
+	var relativePosition: SenRprBaseV20.RelativePositionStruct:
+		get:
+			return SenRprBaseV20.RelativePositionStruct.from_dict(SenStruct._as_dict(_get_prop(&"relativePosition")))
+		set(value):
+			_set_prop(&"relativePosition", value)
+
+	func _sen_bind() -> void:
+		super()
 
 # optional MaybeEntityTypeStruct -> rpr.EntityTypeStruct
 

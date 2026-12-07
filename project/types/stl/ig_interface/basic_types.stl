@@ -1,0 +1,749 @@
+package ig_interface;
+
+// Quantities
+quantity<f32, m> Metersf32;
+quantity<f64, m> Metersf64;
+optional<Metersf64> OptionalMinimumAltitude;
+quantity<f64, deg>       RollDeg          [min: -180.0,  max: 180.0];
+quantity<f64, deg>       PitchDeg         [min: -90.0,  max: 90.0];
+quantity<f64, deg>       YawDeg           [min: -180.0,  max: 180.0];
+quantity<f64, deg>       WindDirectionDeg [min: 0.0,  max: 360.0];
+quantity<f64, m_per_s>   WindSpeed;
+quantity<f64, kg_per_m3> Density;
+quantity<f64, f64>            MillilitersPerHour;
+quantity<u16, u16>            RequestUpdatePeriod [min: 1, max: 65535];
+quantity<f64, deg_per_s> DegreesPerSecond;
+quantity<f64, m_per_s>   MetersPerSecond;
+
+// TODO define maximum and minimum ranges for Fov
+quantity<f64, deg> FovDeg;
+quantity<f32, deg> Degrees32;
+quantity<f64, deg> LongitudeDeg  [min: -180.0, max: 180.0];
+quantity<f64, deg> LatitudeDeg   [min: -90.0, max: 90.0];
+quantity<f64, deg> AzimuthDeg  [min: -180.0,  max: 180.0];
+quantity<f64, deg> ElevationDeg  [min: -180.0,  max: 180.0];
+
+sequence<string> StringList;
+
+// IG Entity id struct
+struct IgEntityId
+{
+  value : u16
+}
+
+// RGB color struct
+struct Color
+{
+  red   : u8,  // Red color
+  green : u8,  // Green color
+  blue  : u8,  // Blue color
+  alpha : u8   // Alpha channel being 0 transparent and 255 opaque
+}
+
+optional<IgEntityId> MaybeIgEntityId;
+
+// Normal angle
+struct AzimAndElev
+{
+  azimuth   : Degrees32,  // Azimuth angle
+  elevation : Degrees32   // Elevation angle
+}
+
+// IG Connection state enum
+enum IgConnectionState : u8
+{
+  connected,                        // The IG is connected
+  receivedFirstPacketConnection,    // The gateway the first packet from an IG indicating it wants to connect
+  disconnected,                     // The IG is not connected
+  resetFinished,                    // The IG finished its reset, and now commands can be sent
+  waitingForReset                   // The IG is resetting its state, and no commands should be sent
+}
+
+// Clamp state of an entity
+enum Clamp : u8
+{
+  noClamp,        // No clamp applied
+  nonConformal,   // Non conformal clamp
+  conformal       // Conformal clamp
+}
+
+// Position metric for articulated parts
+enum ArticulatedPartPositionMetric : u8
+{
+  position,  // movement applied to an undefined axis
+  x,         // movement applied to the x axis
+  y,         // movement applied to the y axis
+  z,         // movement applied to the z axis
+  azimuth,   // movement applied to the azimuth
+  elevation, // movement applied to the elevation
+  rotation   // movement applied to the rotation
+}
+
+// Velocity metric for articulated parts
+enum ArticulatedPartVelocityMetric : u8
+{
+  positionRate,     // movement applied to an undefined axis (m/s)
+  xRate,            // movement applied to the x axis (m/s)
+  yRate,            // movement applied to the y axis (m/s)
+  zRate,            // movement applied to the z axis (m/s)
+  azimuthRate,      // movement applied to the azimuth (deg/s)
+  elevationRate,    // movement applied to the elevation (deg/s)
+  rotationRate      // movement applied to the rotation (deg/s)
+}
+
+// Environmental region state
+enum EnvRegionState: u8
+{
+  inactive,     // Region inactive
+  active,       // Region active
+  destroyed     // Region destroyed
+}
+
+// Weather scope enumerator
+enum WeatherScope: u8
+{
+  global,      // Affects global weather
+  regional,    // Affects a certain region
+  entity       // Affects an entity
+}
+
+// Platform model type enumerator
+enum PlatformType: u8
+{
+  ship,                       // The IG model is of type ship
+  spaceship,                  // The IG model is of type spaceship
+  aircraftNoPropellers,       // The IG model is of type aircraft and does not have propellers
+  aircraftPropellers,         // The IG model is of type aircraft and has propellers
+  helicopter,                 // The IG model is of type helicopter
+  tank,                       // The IG model is of type tank
+  wheeledVehicle,             // The IG model is of type wheeled vehicle
+  munition,                   // The IG model is of type munition
+  other                       // The IG model does not match any of the other PlatformType types
+}
+
+// TODO: Check if needed, currently not used
+enum BreakerType : u8
+{
+  plunging,
+  spilling,
+  surging
+}
+
+// This value specifies which track mode the sensor may use
+// TODO: Understand the difference between the forceCorrelate and scene track modes, in the CIGI_ICD_4.0 states that there are subtle differences but dont mention what differences
+enum TrackMode : u8
+{
+  off,              // No tracking
+  forceCorrelate,   // The sensor processes a portion of the view image, establishes an image pattern, and attempts to keep the seeker pointed at the center of that image pattern
+  scene,            // The sensor processes a portion of the view image, establishes an image pattern, and attempts to keep the seeker pointed at the center of that image pattern
+  target,           // Track an specific target area
+  ship,             // Tracking entity in adjusting to the sea line
+  definedByIg1,     // Defined by the image generator 1
+  definedByIg2,     // Defined by the image generator 2
+  definedByIg3      // Defined by the image generator 3
+}
+
+// TODO: Check if needed, currently not used
+enum VolumeType : u8
+{
+  sphere, // Volume of type sphere
+  cuboid  // Volume of type cuboid
+}
+
+// Entity state enumerator
+enum EntityState : u8
+{
+  inactive,     // Entity is inactive in the IG
+  active,       // Entity is active in the IG
+  destroyed     // Entity is deleted form the IG
+}
+
+// Coordinate system type enumerator
+enum CoordinateSystemType : u8
+{
+  geodetic,     // Terrestrial globe reference
+  entity        // Coordinate in relation to an entity
+}
+
+// Platform damage state
+enum DamageState : u8
+{
+  noDamage,       // The platform has no damage
+  slightDamage,   // The platform has slight damage
+  moderateDamage, // The platform has moderate damage
+  destroyed       // The platform is destroyed
+}
+
+// Platform hatch state
+enum HatchState : u32
+{
+  notApplicable,                                     // The platform has no hatch
+  primaryHatchIsClosed,                              // Hatch is closed
+  primaryHatchIsPopped,                              // Hatch is popped
+  primaryHatchIsPoppedAndPersonIsVisibleUnderHatch,  // Hatch is popped and a person is visible
+  primaryHatchIsOpen,                                // Hatch is open
+  primaryHatchIsOpenAndPersonIsVisible,              // Hatch is open and a person is visible
+}
+
+// Trailing effect size
+enum TrailingEffectsCode: u32
+{
+  noTrail,       // No visible trail
+  smallTrail,    // Small size trail
+  mediumTrail,   // Medium size trail
+  largeTrail     // Large size trail
+}
+
+// Articulated part type enum matching the RprArticulatedPartsTypeEnum32 from rpr acse_fom
+enum ArticulatedPartsType : u16
+{
+  other,
+  rudder,
+  leftFlap,
+  rightFlap,
+  leftAileron,
+  rightAileron,
+  helicopterMainRotor,
+  helicopterTailRotor,
+  otherAircraftControlSurfaces,
+  propellerNumber1,
+  propellerNumber2,
+  propellerNumber3,
+  propellerNumber4,
+  leftStabilatorStabilatorNumber1,
+  rightStabilatorStabilatorNumber2,
+  leftRuddervatorRuddervatorNumber1,
+  rightRuddervatorRuddervatorNumber2,
+  leftLeadingEdgeFlapSlat,
+  rightLeadingEdgeFlapSlat,
+  periscope,
+  genericAntenna,
+  snorkel,
+  otherExtendableParts,
+  landingGear,
+  tailHook,
+  speedBrake,
+  leftWeaponBayDoors,
+  rightWeaponBayDoors,
+  tankOrAPChatch,
+  wingsweep,
+  bridgeLauncher,
+  bridgeSection1,
+  bridgeSection2,
+  bridgeSection3,
+  primaryBlade1,
+  primaryBlade2,
+  primaryBoom,
+  primaryLauncherArm,
+  otherFixedPositionParts,
+  landingGearNose,
+  landingGearLeftMain,
+  landingGearRightMain,
+  leftSideSecondaryWeaponBayDoors,
+  rightSideSecondaryWeaponBayDoors,
+  primaryTurretNumber1,
+  primaryTurretNumber2,
+  primaryTurretNumber3,
+  primaryTurretNumber4,
+  primaryTurretNumber5,
+  primaryTurretNumber6,
+  primaryTurretNumber7,
+  primaryTurretNumber8,
+  primaryTurretNumber9,
+  primaryTurretNumber10,
+  primaryGunNumber1,
+  primaryGunNumber2,
+  primaryGunNumber3,
+  primaryGunNumber4,
+  primaryGunNumber5,
+  primaryGunNumber6,
+  primaryGunNumber7,
+  primaryGunNumber8,
+  primaryGunNumber9,
+  primaryGunNumber10,
+  primaryLauncher1,
+  primaryLauncher2,
+  primaryLauncher3,
+  primaryLauncher4,
+  primaryLauncher5,
+  primaryLauncher6,
+  primaryLauncher7,
+  primaryLauncher8,
+  primaryLauncher9,
+  primaryLauncher10,
+  primaryDefenseSystems1,
+  primaryDefenseSystems2,
+  primaryDefenseSystems3,
+  primaryDefenseSystems4,
+  primaryDefenseSystems5,
+  primaryDefenseSystems6,
+  primaryDefenseSystems7,
+  primaryDefenseSystems8,
+  primaryDefenseSystems9,
+  primaryDefenseSystems10,
+  primaryRadar1,
+  primaryRadar2,
+  primaryRadar3,
+  primaryRadar4,
+  primaryRadar5,
+  primaryRadar6,
+  primaryRadar7,
+  primaryRadar8,
+  primaryRadar9,
+  primaryRadar10,
+  secondaryTurretNumber1,
+  secondaryTurretNumber2,
+  secondaryTurretNumber3,
+  secondaryTurretNumber4,
+  secondaryTurretNumber5,
+  secondaryTurretNumber6,
+  secondaryTurretNumber7,
+  secondaryTurretNumber8,
+  secondaryTurretNumber9,
+  secondaryTurretNumber10,
+  secondaryGunNumber1,
+  secondaryGunNumber2,
+  secondaryGunNumber3,
+  secondaryGunNumber4,
+  secondaryGunNumber5,
+  secondaryGunNumber6,
+  secondaryGunNumber7,
+  secondaryGunNumber8,
+  secondaryGunNumber9,
+  secondaryGunNumber10,
+  secondaryLauncher1,
+  secondaryLauncher2,
+  secondaryLauncher3,
+  secondaryLauncher4,
+  secondaryLauncher5,
+  secondaryLauncher6,
+  secondaryLauncher7,
+  secondaryLauncher8,
+  secondaryLauncher9,
+  secondaryLauncher10,
+  secondaryDefenseSystems1,
+  secondaryDefenseSystems2,
+  secondaryDefenseSystems3,
+  secondaryDefenseSystems4,
+  secondaryDefenseSystems5,
+  secondaryDefenseSystems6,
+  secondaryDefenseSystems7,
+  secondaryDefenseSystems8,
+  secondaryDefenseSystems9,
+  secondaryDefenseSystems10,
+  secondaryRadar1,
+  secondaryRadar2,
+  secondaryRadar3,
+  secondaryRadar4,
+  secondaryRadar5,
+  secondaryRadar6,
+  secondaryRadar7,
+  secondaryRadar8,
+  secondaryRadar9,
+  secondaryRadar10,
+  deckElevator1,
+  deckElevator2,
+  catapult1,
+  catapult2,
+  jetBlastDeflector1,
+  jetBlastDeflector2,
+  arrestorWires1,
+  arrestorWires2,
+  arrestorWires3,
+  wingOrRotorFold,
+  fuselageFold,
+  cargoDoor,
+  cargoRamp,
+  airToAirRefuelingBoom
+}
+
+// Articulated part type metric matching RprArticulatedTypeMetricEnum32 from rpr acse_fom
+enum ArticulatedTypeMetric: u8
+{
+  position,
+  positionRate,
+  extension,
+  extensionRate,
+  x,
+  xRate,
+  y,
+  yRate,
+  z,
+  zRate,
+  azimuth,
+  azimuthRate,
+  elevation,
+  elevationRate,
+  rotation,
+  rotationRate
+}
+
+// Warhead type matching WarheadTypeEnum16 from rpr acse_fom
+enum WarheadType : u16
+{
+  other,
+  cargoVariableSubmunitions,
+  fuelAirExplosive,
+  glassBeads,
+  warhead1um,
+  warhead5um,
+  warhead10um,
+  highExplosive,
+  hePlastic,
+  heIncendiary,
+  heFragmentation,
+  heAntitank,
+  heBomblets,
+  heShapedCharge,
+  heContinuousRod,
+  heTungstenBall,
+  heBlastFragmentation,
+  heSteerableDartswithHE,
+  heDarts,
+  heFlechettes,
+  heDirectedFragmentation,
+  heSemiArmorPiercing,
+  heShapedChargeFragmentation,
+  heSemiArmorPiercingFragmentation,
+  heHollowCharge ,
+  heDoubleHollowCharge,
+  heGeneralPurpose,
+  heBlastPenetrator,
+  heRodPenetrator,
+  heAntipersonnel,
+  smoke,
+  illumination,
+  practice,
+  kinetic,
+  mines,
+  nuclear,
+  nuclearIMT,
+  chemicalGeneral,
+  chemicalBlisterAgent,
+  hdMustard,
+  thickenedHDMustard,
+  dustyHDMustard,
+  chemicalBloodAgent,
+  acHcn,
+  ckCnci,
+  cgPhosgene,
+  chemicalNerveAgent,
+  vx,
+  thickenedVX,
+  dustyVX,
+  gaTabun,
+  thickenedGATabun,
+  dustyGATabun,
+  gbSarin,
+  thickenedGBSarin,
+  dustyGBSarin,
+  gdSoman,
+  thickenedGDSoman,
+  dustyGDSoman,
+  gf,
+  thickenedGF,
+  dustyGF,
+  biological,
+  biologicalVirus,
+  biologicalBacteria,
+  biologicalRickettsia,
+  biologicalGeneticallyModifiedMicroOrganisms,
+  biologicalToxin
+}
+
+enum WeaponState: u32
+{
+  noWeapon,
+  stowed,
+  deployed,
+  firingPosition
+}
+
+enum StanceCode: u32
+{
+  notApplicable,
+  uprightStandingStill,
+  uprightWalking,
+  uprightRunning,
+  kneeling,
+  prone,
+  crawling,
+  swimming,
+  parachuting,
+  jumping,
+  sitting,
+  squatting,
+  crouching,
+  wading,
+  surrender,
+  detained
+}
+
+enum ComplianceState : u32
+{
+  other,
+  detained,
+  surrender,
+  usingFists,
+  verbalAbuse1,
+  verbalAbuse2,
+  verbalAbuse3,
+  passiveResistance1,
+  passiveResistance2,
+  passiveResistance3,
+  nonLethalWeapon1,
+  nonLethalWeapon2,
+  nonLethalWeapon3,
+  nonLethalWeapon4,
+  nonLethalWeapon5,
+  nonLethalWeapon6
+}
+
+// Types of weather covered the the WeatherControl message
+enum WeatherLayerType : u8
+{
+  groundFog,
+  cloudLayer1,
+  cloudLayer2,
+  cloudLayer3,
+  rain,
+  snow,
+  sleet,
+  hail,
+  sand,
+  dust
+}
+
+// Defines the type of cloud
+enum CloudType: u8
+{
+  none,             // No cloud
+  altocumulus,      // Cloud of type altocumulus
+  altostratus,      // Cloud of type altostratus
+  cirrocumulus,     // Cloud of type cirrocumulus
+  cirrostratus,     // Cloud of type cirrostratus
+  cirrus,           // Cloud of type cirrus
+  cumulonimbus,     // Cloud of type cumulonimbus
+  cumulus,          // Cloud of type cumulus
+  nimbostratus,     // Cloud of type nimbostratus
+  stratocumulus,    // Cloud of type stratocumulus
+  stratus,          // Cloud of type stratus
+  other1,           // Cloud of type other1
+  other2,           // Cloud of type other2
+  other3,           // Cloud of type other3
+  other4,           // Cloud of type other4
+  other5            // Cloud of type other5
+}
+
+// Enumeration of possible view points in a model
+enum ViewPoint: u8
+{
+  otw,          // Out of window view
+  cockpit,      // Cockpit view
+  backView,     // Rear view
+  flc,          // Forward looking camera view
+  payload,      // Payload view
+  tipLeftWing,  // View from the tip of the left wing
+  tipRightWing  // View from the tip of the right wing
+}
+
+// Weather severity enumerator from 0 to 5
+enum WeatherSeverity: u8
+{
+  severity0,  // Severity level 0
+  severity1,  // Severity level 1
+  severity2,  // Severity level 2
+  severity3,  // Severity level 3
+  severity4,  // Severity level 4
+  severity5   // Severity level 5
+}
+
+// Projection types for the IG
+enum ProjectionType : u8
+{
+  perspective,          // Set view projection to perspective
+  orthographicParallel  // Set view projection to orthographic
+}
+
+// Ordering mode for multiple view windows
+enum ReorderMode : u8
+{
+  noReorder, // No reorder of the views
+  bringToTop // The value of this parameter shall determine whether the view may be moved to the top of any overlapping views
+}
+
+// The value of this parameter shall determine the mirroring function to be performed on the view.
+enum MirrorMode : u8
+{
+  none,                     // No mirroring
+  horizontal,               // Horizontal mirroring
+  vertical,                 // Vertical mirroring
+  horizontalAndVertical     // Horizontal and vertical mirroring
+}
+
+// Position in Cartesian Coordinates
+struct CartesianPosition
+{
+  x : Metersf64,  // X offset position in relation to the attached entity
+  y : Metersf64,  // Y offset position in relation to the attached entity
+  z : Metersf64   // Z offset position in relation to the attached entity
+}
+
+// Optional for CartesianPosition
+optional<CartesianPosition> MaybeCartesianPosition;
+
+// Position in Polar Offset Coordinates
+struct PolarPosition
+{
+  azimuth   : AzimuthDeg,    // Azimuth position in relation to the attached entity
+  elevation : ElevationDeg,  // Elevation position in relation to the attached entity
+  radius    : Metersf64      // Radius position in relation to the attached entity
+}
+
+// Optional for PolarPosition
+optional<PolarPosition> MaybePolarPosition;
+
+// Position in Geodetic Coordinates
+struct GeodeticPosition
+{
+  lat : LatitudeDeg,   // Latitude in degrees
+  lon : LongitudeDeg,  // Longitude in degrees
+  alt : Metersf64      // Altitude over sea level
+}
+
+// Optional for GeodeticPosition
+optional<GeodeticPosition> MaybeGeodeticPosition;
+
+// Orientation
+struct Orientation
+{
+  yaw   : YawDeg,    // Yaw value in NED coordinate system
+  pitch : PitchDeg,  // Pitch value in NED coordinate system
+  roll  : RollDeg    // Roll value in NED coordinate system
+}
+
+// Optional for orientation
+optional<Orientation> MaybeOrientation;
+
+// Position and Orientation struct
+struct Situation
+{
+  position    : CartesianPosition,  // Position in Cartesian Coordinates
+  orientation : Orientation         // Orientation
+}
+
+// Optional for situation
+optional<Situation> MaybeSituation;
+
+// Position and Orientation struct
+struct GeodeticSituation
+{
+  position    : GeodeticPosition,  // Position in Geodetic Coordinates
+  orientation : Orientation        // Orientation
+}
+
+// Optional for situation
+optional<GeodeticSituation> MaybeGeodeticSituation;
+
+// List of sensor types
+enum SensorType: u8
+{
+  eo,     // Electro optic sensor
+  nvg,    // Night vision sensor
+  ir,     // Infrared sensor
+  sar,    // SAR
+  blank   // Blank screen
+}
+
+// Database loading status
+enum DatabaseStatus : u8
+{
+  unloaded,    // There is no database loaded
+  loading,     // Database is being loaded
+  loaded,      // Database is loaded
+  notAvailable // Database is not available
+}
+
+
+// View look at mode
+enum LookAtMode : u8
+{
+  disable,                       // Look at is disabled for the view, and the original view orientation will be restored.
+  positionWithReferenceNormalUp, // The view will look at the geodetic position as specified by the position parameter. The view's up vector will be based off the geodetic reference plane at the view's position.
+  positionWithEntityUp,          // The view will look at the geodetic position as specified by the position parameter. The view's up vector will be based off the reference plane of the entity as specified by the up entity parameter.
+  entityWithReferenceNormalUp,   // The view will look at the entity as specified by the entity parameter, with the offset defined by the position parameters. The view's up vector will be based off the geodetic reference plane at the view's position.
+  entityWithEntityUp             // The view will look at the entity as specified by the entity parameter, with the offset defined the position parameters. The view's up vector will be based off the reference plane of the entity as specified by the up entity parameter.
+}
+
+// Material type enumerator
+enum Material : u8
+{
+  unknown,
+  steelStainless,
+  steelPolished,
+  steelOxidized,
+  steel,
+  ironPolished,
+  iron,
+  brassPolished,
+  brass,
+  copperPolished,
+  copper,
+  aluminiumPolished,
+  aluminiumAnonized,
+  aluminium,
+  metalPolished,
+  metal,
+  metalPainted,
+  gravel,
+  sand,
+  sandstone,
+  limestone,
+  rock,
+  ice,
+  snow,
+  clay,
+  grass,
+  soil,
+  mud,
+  woodBark,
+  wood,
+  rubber,
+  paper,
+  paint,
+  plastic,
+  marble,
+  glass,
+  acrylic,
+  brick,
+  concrete,
+  asphalt,
+  cement,
+  fiberglass,
+  fabric,
+  skin,
+  hair,
+  water,
+  sky,
+  sun,
+  vegetationGeneric,
+  cloud,
+  droplet,
+  mist,
+  dustSoil,
+  dustSand,
+  dustSilt,
+  dustGeneric,
+  smokeWood,
+  smokePetroleum,
+  smokeHexachloroethane,
+  smokeGeneric,
+  phosphorous,
+  chaff,
+  fire,
+}
+
+// Optionals
+optional<Metersf64>   MaybeMetersf64;
+optional<Material>    MaybeMaterial;
+optional<AzimAndElev> MaybeAzimAndElev;

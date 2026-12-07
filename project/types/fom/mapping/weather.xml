@@ -1,0 +1,18 @@
+<senMapping>
+
+     <class name="METOCRoot.EnvironmentCondition.Weather">
+        <property name="temperature" writable="true" checked="true"/>
+        <property name="wind" writable="true" checked="true"/>
+        <property name="precipitation" writable="true" checked="true"/>
+        <property name="haze" writable="true" checked="true"/>
+        <property name="humidity" writable="true" checked="true"/>
+        <property name="barometricPressure" writable="true" checked="true"/>
+        <property name="visibilityRange" writable="true" checked="true"/>
+    </class>
+
+    <class name="METOCRoot.EnvironmentCondition.Weather.TroposphereLayer">
+        <property name="layer" writable="true" checked="true"/>
+        <property name="cloud" writable="true" checked="true"/>
+    </class>
+
+</senMapping>

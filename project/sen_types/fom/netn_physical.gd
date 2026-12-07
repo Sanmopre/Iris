@@ -84,6 +84,79 @@ class NETNAircraft extends SenRprPhysicalV20.Aircraft:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.NETNAircraft` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNAircraftBase extends SenRprPhysicalV20.AircraftBase:
+	func get_sen_class() -> String:
+		return "netn.NETNAircraft"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance from which this physical entity was divided. If not published, merging is not supported. The default value is 00000000-0000-0000-0000-000000000000 (UUID with all zeros) representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Optional. Reference to platforms or lifeforms embarked on this platform. If not published, transport of embedded units is not supported. Entities are referenced by UUID. E.g. when soldiers are transported in a NETN Physical entity, then references (UUIDs) to these soldier instances are added to the EmbeddedUnitList for the entity. When a soldier disembarks from the transporter, the reference (UUID) to that soldier is removed from the EmbeddedUnitList. The default value is an empty list.
+	var embeddedUnitList:
+		get:
+			return _get_prop(&"embeddedUnitList")
+		set(value):
+			_set_prop(&"embeddedUnitList", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extensions for NETN
 ## Proxy for Sen class `netn.NETNAmphibiousVehicle`.
 ## Usage: var p := NETNAmphibiousVehicle.new(sen_object)
@@ -162,6 +235,79 @@ class NETNAmphibiousVehicle extends SenRprPhysicalV20.AmphibiousVehicle:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.NETNAmphibiousVehicle` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNAmphibiousVehicleBase extends SenRprPhysicalV20.AmphibiousVehicleBase:
+	func get_sen_class() -> String:
+		return "netn.NETNAmphibiousVehicle"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance from which this physical entity was divided. If not published, merging is not supported. The default value is 00000000-0000-0000-0000-000000000000 (UUID with all zeros) representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Optional. Reference to platforms or lifeforms embarked on this platform. If not published, transport of embedded units is not supported. Entities are referenced by UUID. E.g. when soldiers are transported in a NETN Physical entity, then references (UUIDs) to these soldier instances are added to the EmbeddedUnitList for the entity. When a soldier disembarks from the transporter, the reference (UUID) to that soldier is removed from the EmbeddedUnitList. The default value is an empty list.
+	var embeddedUnitList:
+		get:
+			return _get_prop(&"embeddedUnitList")
+		set(value):
+			_set_prop(&"embeddedUnitList", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Extensions for NETN
 ## Proxy for Sen class `netn.NETNGroundVehicle`.
@@ -242,6 +388,79 @@ class NETNGroundVehicle extends SenRprPhysicalV20.GroundVehicle:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.NETNGroundVehicle` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNGroundVehicleBase extends SenRprPhysicalV20.GroundVehicleBase:
+	func get_sen_class() -> String:
+		return "netn.NETNGroundVehicle"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance from which this physical entity was divided. If not published, merging is not supported. The default value is 00000000-0000-0000-0000-000000000000 (UUID with all zeros) representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Optional. Reference to platforms or lifeforms embarked on this platform. If not published, transport of embedded units is not supported. Entities are referenced by UUID. E.g. when soldiers are transported in a NETN Physical entity, then references (UUIDs) to these soldier instances are added to the EmbeddedUnitList for the entity. When a soldier disembarks from the transporter, the reference (UUID) to that soldier is removed from the EmbeddedUnitList. The default value is an empty list.
+	var embeddedUnitList:
+		get:
+			return _get_prop(&"embeddedUnitList")
+		set(value):
+			_set_prop(&"embeddedUnitList", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extensions for NETN
 ## Proxy for Sen class `netn.NETNMultiDomainPlatform`.
 ## Usage: var p := NETNMultiDomainPlatform.new(sen_object)
@@ -320,6 +539,79 @@ class NETNMultiDomainPlatform extends SenRprPhysicalV20.MultiDomainPlatform:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.NETNMultiDomainPlatform` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNMultiDomainPlatformBase extends SenRprPhysicalV20.MultiDomainPlatformBase:
+	func get_sen_class() -> String:
+		return "netn.NETNMultiDomainPlatform"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance from which this physical entity was divided. If not published, merging is not supported. The default value is 00000000-0000-0000-0000-000000000000 (UUID with all zeros) representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Optional. Reference to platforms or lifeforms embarked on this platform. If not published, transport of embedded units is not supported. Entities are referenced by UUID. E.g. when soldiers are transported in a NETN Physical entity, then references (UUIDs) to these soldier instances are added to the EmbeddedUnitList for the entity. When a soldier disembarks from the transporter, the reference (UUID) to that soldier is removed from the EmbeddedUnitList. The default value is an empty list.
+	var embeddedUnitList:
+		get:
+			return _get_prop(&"embeddedUnitList")
+		set(value):
+			_set_prop(&"embeddedUnitList", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Extensions for NETN
 ## Proxy for Sen class `netn.NETNSpacecraft`.
@@ -400,6 +692,79 @@ class NETNSpacecraft extends SenRprPhysicalV20.Spacecraft:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.NETNSpacecraft` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNSpacecraftBase extends SenRprPhysicalV20.SpacecraftBase:
+	func get_sen_class() -> String:
+		return "netn.NETNSpacecraft"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance from which this physical entity was divided. If not published, merging is not supported. The default value is 00000000-0000-0000-0000-000000000000 (UUID with all zeros) representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Optional. Reference to platforms or lifeforms embarked on this platform. If not published, transport of embedded units is not supported. Entities are referenced by UUID. E.g. when soldiers are transported in a NETN Physical entity, then references (UUIDs) to these soldier instances are added to the EmbeddedUnitList for the entity. When a soldier disembarks from the transporter, the reference (UUID) to that soldier is removed from the EmbeddedUnitList. The default value is an empty list.
+	var embeddedUnitList:
+		get:
+			return _get_prop(&"embeddedUnitList")
+		set(value):
+			_set_prop(&"embeddedUnitList", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extensions for NETN
 ## Proxy for Sen class `netn.NETNSubmersibleVessel`.
 ## Usage: var p := NETNSubmersibleVessel.new(sen_object)
@@ -478,6 +843,79 @@ class NETNSubmersibleVessel extends SenRprPhysicalV20.SubmersibleVessel:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.NETNSubmersibleVessel` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNSubmersibleVesselBase extends SenRprPhysicalV20.SubmersibleVesselBase:
+	func get_sen_class() -> String:
+		return "netn.NETNSubmersibleVessel"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance from which this physical entity was divided. If not published, merging is not supported. The default value is 00000000-0000-0000-0000-000000000000 (UUID with all zeros) representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Optional. Reference to platforms or lifeforms embarked on this platform. If not published, transport of embedded units is not supported. Entities are referenced by UUID. E.g. when soldiers are transported in a NETN Physical entity, then references (UUIDs) to these soldier instances are added to the EmbeddedUnitList for the entity. When a soldier disembarks from the transporter, the reference (UUID) to that soldier is removed from the EmbeddedUnitList. The default value is an empty list.
+	var embeddedUnitList:
+		get:
+			return _get_prop(&"embeddedUnitList")
+		set(value):
+			_set_prop(&"embeddedUnitList", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Extensions for NETN
 ## Proxy for Sen class `netn.NETNSurfaceVessel`.
@@ -558,6 +996,79 @@ class NETNSurfaceVessel extends SenRprPhysicalV20.SurfaceVessel:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.NETNSurfaceVessel` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNSurfaceVesselBase extends SenRprPhysicalV20.SurfaceVesselBase:
+	func get_sen_class() -> String:
+		return "netn.NETNSurfaceVessel"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance from which this physical entity was divided. If not published, merging is not supported. The default value is 0000000000000000 representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Optional. Reference to platforms or lifeforms embarked on this platform. If not published, transport of embedded units is not supported. Entities are referenced by UUID. E.g. when soldiers are transported in a NETN Physical entity, then references (UUIDs) to these soldier instances are added to the EmbeddedUnitList for the entity. When a soldier disembarks from the transporter, the reference (UUID) to that soldier is removed from the EmbeddedUnitList. The default value is an empty list.
+	var embeddedUnitList:
+		get:
+			return _get_prop(&"embeddedUnitList")
+		set(value):
+			_set_prop(&"embeddedUnitList", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extensions for NETN
 ## Proxy for Sen class `netn.NETNHuman`.
 ## Usage: var p := NETNHuman.new(sen_object)
@@ -629,6 +1140,72 @@ class NETNHuman extends SenRprPhysicalV20.Human:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.NETNHuman` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNHumanBase extends SenRprPhysicalV20.HumanBase:
+	func get_sen_class() -> String:
+		return "netn.NETNHuman"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance from which this physical entity was divided. If not published, merging is not supported. The default value is 0000000000000000 representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Extensions for NETN
 ## Proxy for Sen class `netn.NETNNonHuman`.
@@ -702,6 +1279,72 @@ class NETNNonHuman extends SenRprPhysicalV20.NonHuman:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.NETNNonHuman` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNNonHumanBase extends SenRprPhysicalV20.NonHumanBase:
+	func get_sen_class() -> String:
+		return "netn.NETNNonHuman"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to an active NETN_Aggregate instance from which this physical entity was divided. If not published, merging is not supported. The default value is 00000000-0000-0000-0000-000000000000 (UUID with all zeros) representing no source unit.
+	var sourceUnit:
+		get:
+			return _get_prop(&"sourceUnit")
+		set(value):
+			_set_prop(&"sourceUnit", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extensions for NETN
 ## Proxy for Sen class `netn.NETNCulturalFeature`.
 ## Usage: var p := NETNCulturalFeature.new(sen_object)
@@ -760,6 +1403,58 @@ class NETNCulturalFeature extends SenRprPhysicalV20.CulturalFeature:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.NETNCulturalFeature` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNCulturalFeatureBase extends SenRprPhysicalV20.CulturalFeatureBase:
+	func get_sen_class() -> String:
+		return "netn.NETNCulturalFeature"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Reference to platforms or lifeforms embarked on this entity. If not published, embarkment/disembarkment of embedded units not supported. Entities are referenced by UUID. E.g. when soldiers are inside in an NETN_CulturalFeature entity, then references (UUIDs) to these soldier instances are added to the EmbeddedUnitList for the entity. When a soldier leaves he NETN_CulturalFeature the reference (UUID) to that soldier is removed from the EmbeddedUnitList. The default value is an empty list.
+	var embeddedUnitList:
+		get:
+			return _get_prop(&"embeddedUnitList")
+		set(value):
+			_set_prop(&"embeddedUnitList", value)
+
+	## Required. A callsign used to address the platform. Callsigns should be unique in the context in which they are used but not required to be globally unique.
+	var callsign: String:
+		get:
+			return _get_prop(&"callsign")
+		set(value):
+			_set_prop(&"callsign", value)
+
+	## Optional. The current activity of the platform. The value is based on the Joint Consultation, Command and Control Information Exchange Data Model (JC3IEDM) action-event-category-code. The JC3IEDM is a fully documented standard [NATO STANAG 5525] for an information exchange data model for the sharing of C2 information. The default value is 0 (Other activity).
+	var activity:
+		get:
+			return _get_prop(&"activity")
+		set(value):
+			_set_prop(&"activity", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## Extension for NETN
 ## Proxy for Sen class `netn.NETNMunition`.
 ## Usage: var p := NETNMunition.new(sen_object)
@@ -810,4 +1505,49 @@ class NETNMunition extends SenRprPhysicalV20.Munition:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.NETNMunition` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class NETNMunitionBase extends SenRprPhysicalV20.MunitionBase:
+	func get_sen_class() -> String:
+		return "netn.NETNMunition"
+
+	## Required. A unique identifier for the object. The Universally Unique Identifier (UUID) is either generated or defined as part of scenario initialization, e.g. using NETN-ORG MSDL data for defining specific platforms as equipment assigned to units.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. Indicate if this platform currently is being simulated or not. E.g. platforms mounted or embarked on transports can be set to inactive. During an inactive state, the attribute values may not reflect an accurate, current value. Therefore, any subscribing federate can ignore inactive units. All attributes must be updated to represent the current status of the instance before setting the state to Active. An inactive instance may have its instance attributes updated by a federate but reflected updates shall be ignored by receiving federates. All attributes must be updated to represent the current status of the instance before status is set to active.
+	var status: SenNetnBase.ActiveStatusEnum8:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. The current path of movement.
+	var route:
+		get:
+			return _get_prop(&"route")
+		set(value):
+			_set_prop(&"route", value)
+
+	## Optional. The current destination of movement.
+	var destination:
+		get:
+			return _get_prop(&"destination")
+		set(value):
+			_set_prop(&"destination", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	func _sen_bind() -> void:
+		super()
 

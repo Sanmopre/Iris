@@ -55,6 +55,30 @@ class SEGeoObject extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.SEGeoObject` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SEGeoObjectBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "netn.SEGeoObject"
+
+	## Required. Unique identifier for the GeoObject.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Optional. Name of the GeoObject, e.g. Location name, Road name etc.
+	var nameNonSen:
+		get:
+			return _get_prop(&"nameNonSen")
+		set(value):
+			_set_prop(&"nameNonSen", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A location is a geographical point in latitude, longitude and altitude above mean sea level.
 ## Proxy for Sen class `netn.Location`.
 ## Usage: var p := Location.new(sen_object)
@@ -77,6 +101,23 @@ class Location extends SenNetnSe.SEGeoObject:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.Location` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class LocationBase extends SenNetnSe.SEGeoObjectBase:
+	func get_sen_class() -> String:
+		return "netn.Location"
+
+	## Required. A geographical point in latitude, longitude, and altitude above mean sea level.
+	var point: SenNetnBase.GeodeticPoint:
+		get:
+			return SenNetnBase.GeodeticPoint.from_dict(SenStruct._as_dict(_get_prop(&"point")))
+		set(value):
+			_set_prop(&"point", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## A path is defiend as a sequence of at least two locations. Each location in the path is defined geodetic coordinates and altitude above the mean sea level.
 ## Proxy for Sen class `netn.Path`.
@@ -101,6 +142,23 @@ class Path extends SenNetnSe.SEGeoObject:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.Path` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class PathBase extends SenNetnSe.SEGeoObjectBase:
+	func get_sen_class() -> String:
+		return "netn.Path"
+
+	## Required. A path with at least 2 points expressed as GeodeticPoints.
+	var points: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"points")).map(func(e0): return SenNetnBase.GeodeticLocation.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"points", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A region is an area on the earth's surface defined by a polygon or a circle.
 ## Proxy for Sen class `netn.Region`.
 ## Usage: var p := Region.new(sen_object)
@@ -123,6 +181,23 @@ class Region extends SenNetnSe.SEGeoObject:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.Region` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class RegionBase extends SenNetnSe.SEGeoObjectBase:
+	func get_sen_class() -> String:
+		return "netn.Region"
+
+	## Required. Defines the area, either as a geodetic polygon, circle or quadrangle.
+	var area: Dictionary:
+		get:
+			return _get_prop(&"area")
+		set(value):
+			_set_prop(&"area", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Base class for NETN Syntetic Environment object classes.
 ## Proxy for Sen class `netn.SEFacility`.
@@ -210,6 +285,86 @@ class SEFacility extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.SEFacility` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class SEFacilityBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "netn.SEFacility"
+
+	## Required. Pre-defined or generated unique identifier of the object instance.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	## Required. A reference that identifies a geographical location directly or indirectly by reference to a simulated object.
+	var locationReference: Dictionary:
+		get:
+			return _get_prop(&"locationReference")
+		set(value):
+			_set_prop(&"locationReference", value)
+
+	## Optional. Name of the facility.
+	var nameNonSen:
+		get:
+			return _get_prop(&"nameNonSen")
+		set(value):
+			_set_prop(&"nameNonSen", value)
+
+	## Optional. A symbol identifier represented as a string.
+	var symbolId:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	## Optional. Specifies if the facility is active (operational) or not. Default value is 1 (Active).
+	var status:
+		get:
+			return _get_prop(&"status")
+		set(value):
+			_set_prop(&"status", value)
+
+	## Optional. Specifying the domain, the kind and the specific identification of the environment object.
+	var objectType:
+		get:
+			return SenStruct._opt(_get_prop(&"objectType"), func(o0): return SenRprSeV20.EnvironmentObjectTypeStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"objectType", value)
+
+	## Optional. The force that operates the facility. Default is 0 (Other).
+	var forceId:
+		get:
+			return _get_prop(&"forceId")
+		set(value):
+			_set_prop(&"forceId", value)
+
+	## Optional. Describes a level of completion when establishing/building of the facility. Expressed in percent [0-100]. Default is 100%.
+	var percentComplete:
+		get:
+			return _get_prop(&"percentComplete")
+		set(value):
+			_set_prop(&"percentComplete", value)
+
+	## Optional. The damage state on the facility. Default value is 0 (NoDamage).
+	var damageState:
+		get:
+			return _get_prop(&"damageState")
+		set(value):
+			_set_prop(&"damageState", value)
+
+	## Optional. A descriptive text comment.
+	var comment:
+		get:
+			return _get_prop(&"comment")
+		set(value):
+			_set_prop(&"comment", value)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A checkpoint defines a location where simulated aggregate and physical entities should stop and wait a specified time before continuing on their route.  If the checkpoint is currently in operation the status attribute should be set to true. A system simulating movement of physical or aggregate entities can be either directly affected by the checkpoint by subscribing to its state or indirectly by receiving an NETN-ETR `Wait` task.
 ## Proxy for Sen class `netn.CheckPoint`.
 ## Usage: var p := CheckPoint.new(sen_object)
@@ -232,4 +387,21 @@ class CheckPoint extends SenNetnSe.SEFacility:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.CheckPoint` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class CheckPointBase extends SenNetnSe.SEFacilityBase:
+	func get_sen_class() -> String:
+		return "netn.CheckPoint"
+
+	## Required. The time that an entity shall wait at the checkpoint before passing. The time is a nominal value; federates can use this for modifying delay time for different types of entities, e.g. add or subtract a value or multiply with a type depending factor.
+	var delayTime: int:
+		get:
+			return _get_prop(&"delayTime")
+		set(value):
+			_set_prop(&"delayTime", value)
+
+	func _sen_bind() -> void:
+		super()
 

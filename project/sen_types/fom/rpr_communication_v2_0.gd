@@ -483,6 +483,155 @@ class RadioTransmitter extends SenRprBaseV20.EmbeddedSystem:
 			&"applicationSpecificRadioSignal": applicationSpecificRadioSignal.emit(args[0], args[1], args[2], args[3], args[4], args[5], args[6])
 			_: super(name, args)
 
+## Base for implementing Sen class `rpr.RadioTransmitter` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class RadioTransmitterBase extends SenRprBaseV20.EmbeddedSystemBase:
+	func get_sen_class() -> String:
+		return "rpr.RadioTransmitter"
+
+	## The radiation pattern of the radio's antenna.
+	var antennaPatternData: Array:
+		get:
+			return _get_prop(&"antennaPatternData")
+		set(value):
+			_set_prop(&"antennaPatternData", value)
+
+	## The mode of the cryptographic system.
+	var cryptographicMode: SenRprCommunicationV20.CryptographicModeEnum32:
+		get:
+			return _get_prop(&"cryptographicMode")
+		set(value):
+			_set_prop(&"cryptographicMode", value)
+
+	## The type of cryptographic equipment in use.
+	var cryptoSystem: SenRprEnumerationsV20.CryptographicSystemTypeEnum16:
+		get:
+			return _get_prop(&"cryptoSystem")
+		set(value):
+			_set_prop(&"cryptoSystem", value)
+
+	## The identification of the key used to encrypt the radio signals being transmitted. The transmitter and receiver should be considered to be using the same key if these numbers match.
+	var encryptionKeyIdentifier: int:
+		get:
+			return _get_prop(&"encryptionKeyIdentifier")
+		set(value):
+			_set_prop(&"encryptionKeyIdentifier", value)
+
+	## The center frequency of the radio transmissions.
+	var frequency: int:
+		get:
+			return _get_prop(&"frequency")
+		set(value):
+			_set_prop(&"frequency", value)
+
+	## The bandpass of the radio transmissions.
+	var frequencyBandwidth: float:
+		get:
+			return _get_prop(&"frequencyBandwidth")
+		set(value):
+			_set_prop(&"frequencyBandwidth", value)
+
+	## A number that uniquely identifies this radio from others on the host.
+	var radioIndex: int:
+		get:
+			return _get_prop(&"radioIndex")
+		set(value):
+			_set_prop(&"radioIndex", value)
+
+	## Specifies which position or data port provided the input for the transmission.
+	var radioInputSource: SenRprEnumerationsV20.RadioInputSourceEnum8:
+		get:
+			return _get_prop(&"radioInputSource")
+		set(value):
+			_set_prop(&"radioInputSource", value)
+
+	## The type of radio transmitter.
+	var radioSystemType: SenRprCommunicationV20.RadioTypeStruct:
+		get:
+			return SenRprCommunicationV20.RadioTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"radioSystemType")))
+		set(value):
+			_set_prop(&"radioSystemType", value)
+
+	## The radio system type associated with this transmitter.
+	var rFModulationSystemType: SenRprEnumerationsV20.RFModulationSystemTypeEnum16:
+		get:
+			return _get_prop(&"rFModulationSystemType")
+		set(value):
+			_set_prop(&"rFModulationSystemType", value)
+
+	## Classification of the modulation type.
+	var rFModulationType: Dictionary:
+		get:
+			return _get_prop(&"rFModulationType")
+		set(value):
+			_set_prop(&"rFModulationType", value)
+
+	## Describes the spread spectrum characteristics of the transmission, such as frequency hopping or other spread spectrum transmission modes.
+	var spreadSpectrum: Dictionary:
+		get:
+			return _get_prop(&"spreadSpectrum")
+		set(value):
+			_set_prop(&"spreadSpectrum", value)
+
+	## A globally unique identifier for the associated audio stream
+	var streamTag: int:
+		get:
+			return _get_prop(&"streamTag")
+		set(value):
+			_set_prop(&"streamTag", value)
+
+	## Whether the radio is using time hopping or not.
+	var timeHopInUse: bool:
+		get:
+			return _get_prop(&"timeHopInUse")
+		set(value):
+			_set_prop(&"timeHopInUse", value)
+
+	## The average transmitted power.
+	var transmittedPower: float:
+		get:
+			return _get_prop(&"transmittedPower")
+		set(value):
+			_set_prop(&"transmittedPower", value)
+
+	## The current operational state of the radio transmitter.
+	var transmitterOperationalStatus: SenRprEnumerationsV20.TransmitterOperationalStatusEnum8:
+		get:
+			return _get_prop(&"transmitterOperationalStatus")
+		set(value):
+			_set_prop(&"transmitterOperationalStatus", value)
+
+	## The location of the antenna in the world coordinate system.
+	var worldLocation: SenRprBaseV20.WorldLocationStruct:
+		get:
+			return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(_get_prop(&"worldLocation")))
+		set(value):
+			_set_prop(&"worldLocation", value)
+
+	## A radio signal used to transmit voice/audio data encoded according to a standard encoding scheme.
+	## Emits `encodedAudioRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_encodedAudioRadioSignal(audioData: SenRprCommunicationV20.AudioDataTypeStruct, now := false) -> void:
+		_emit(&"encodedAudioRadioSignal", [audioData], now)
+
+	## A radio signal used to transmit raw binary data.
+	## Emits `rawBinaryRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_rawBinaryRadioSignal(hostRadioIndex: String, dataRate: int, signalDataLength: int, signalData: Array, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, now := false) -> void:
+		_emit(&"rawBinaryRadioSignal", [hostRadioIndex, dataRate, signalDataLength, signalData, tacticalDataLinkType, tDLMessageCount], now)
+
+	## A radio signal that represents transmission of a pre-determined message by using a pre-defined database index.
+	## Emits `databaseIndexRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_databaseIndexRadioSignal(hostRadioIndex: String, databaseIndex: int, duration: int, startOffset: int, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, now := false) -> void:
+		_emit(&"databaseIndexRadioSignal", [hostRadioIndex, databaseIndex, duration, startOffset, tacticalDataLinkType, tDLMessageCount], now)
+
+	## A radio signal that can be used for an application specific encoding scheme.
+	## Emits `applicationSpecificRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
+	func emit_applicationSpecificRadioSignal(hostRadioIndex: String, dataRate: int, signalDataLength: int, signalData: Array, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, userProtocolID: SenRprEnumerationsV20.UserProtocolEnum32, now := false) -> void:
+		_emit(&"applicationSpecificRadioSignal", [hostRadioIndex, dataRate, signalDataLength, signalData, tacticalDataLinkType, tDLMessageCount, userProtocolID], now)
+
+	func _sen_bind() -> void:
+		super()
+
 ## A device that converts incoming electromagnetic waves in the radio frequency range into information.
 ## Proxy for Sen class `rpr.RadioReceiver`.
 ## Usage: var p := RadioReceiver.new(sen_object)
@@ -526,6 +675,44 @@ class RadioReceiver extends SenRprBaseV20.EmbeddedSystem:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `rpr.RadioReceiver` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class RadioReceiverBase extends SenRprBaseV20.EmbeddedSystemBase:
+	func get_sen_class() -> String:
+		return "rpr.RadioReceiver"
+
+	## A number that uniquely identifies this radio receiver from other receivers on the host object.
+	var radioIndex: int:
+		get:
+			return _get_prop(&"radioIndex")
+		set(value):
+			_set_prop(&"radioIndex", value)
+
+	## The radio frequency power received, after applying any propagation loss and antenna gain.
+	var receivedPower: float:
+		get:
+			return _get_prop(&"receivedPower")
+		set(value):
+			_set_prop(&"receivedPower", value)
+
+	## The object instance ID of the transmitter that generated the received radio signal.
+	var receivedTransmitterIdentifier: String:
+		get:
+			return _get_prop(&"receivedTransmitterIdentifier")
+		set(value):
+			_set_prop(&"receivedTransmitterIdentifier", value)
+
+	## The operational state of the radio receiver.
+	var receiverOperationalStatus: SenRprEnumerationsV20.ReceiverOperationalStatusEnum16:
+		get:
+			return _get_prop(&"receiverOperationalStatus")
+		set(value):
+			_set_prop(&"receiverOperationalStatus", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## The wireless transmission and reception of audio or digital data by means of electromagnetic waves.
 class RadioSignal extends SenStruct:

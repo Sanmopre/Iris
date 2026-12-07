@@ -7,8 +7,8 @@
 # Personal launchers (local paths)
 /replay_a400.bat
 
-# Sen type sources bundled by the generator (kept local: not for the public repo)
-/project/sen_types/ig/sen_sources/
+# Sen type sources copied by the generator (tools/gen_types.sh); the originals are in project/types/
+/project/sen_types/*/sen_sources/
 
 # Build outputs (exports, CI packages)
 /build/

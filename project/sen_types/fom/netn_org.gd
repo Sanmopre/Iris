@@ -469,6 +469,23 @@ class ORGRoot extends SenHla.ObjectRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.ORGRoot` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ORGRootBase extends SenHla.ObjectRootBase:
+	func get_sen_class() -> String:
+		return "netn.ORGRoot"
+
+	## Required. Unique Identifier.
+	var uniqueId: Array:
+		get:
+			return _get_prop(&"uniqueId")
+		set(value):
+			_set_prop(&"uniqueId", value)
+
+	func _sen_bind() -> void:
+		super()
+
 # optional MaybeArrayOfHoldings -> netn.ArrayOfHoldings
 
 # optional MaybeUnitSymbolAmplificationStruct -> netn.UnitSymbolAmplificationStruct
@@ -584,6 +601,107 @@ class Unit extends SenNetnOrg.ORGRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.Unit` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class UnitBase extends SenNetnOrg.ORGRootBase:
+	func get_sen_class() -> String:
+		return "netn.Unit"
+
+	## Required. A unique name of the unit.
+	var nameNonSen: Array:
+		get:
+			return _get_prop(&"nameNonSen")
+		set(value):
+			_set_prop(&"nameNonSen", value)
+
+	## Required. Reference to the superior unit. If this unit has no superior unit (i.e. is the top-unit) then the value of this attribute shall be 00000000-0000-0000-0000-000000000000 (UUID with all zeros).
+	var superiorUnit: Array:
+		get:
+			return _get_prop(&"superiorUnit")
+		set(value):
+			_set_prop(&"superiorUnit", value)
+
+	## Optional. A reference to a unit or equipment item which is carrying/transporting the unit. Default value is 00000000-0000-0000-0000-000000000000 (UUID with all zeros) indicating that the unit is not embarked in or mounted on any other unit or equipment.
+	var embarkedIn:
+		get:
+			return _get_prop(&"embarkedIn")
+		set(value):
+			_set_prop(&"embarkedIn", value)
+
+	## Optional. A reference to the Force that the unit belongs to. A missing value is interpreted as the force being unknown/undetermined.
+	var force:
+		get:
+			return _get_prop(&"force")
+		set(value):
+			_set_prop(&"force", value)
+
+	## Optional. A set of holdings of the unit. Default is an empty list.
+	var holdings:
+		get:
+			return SenStruct._opt(_get_prop(&"holdings"), func(o0): return SenStruct._as_array(o0).map(func(e1): return SenNetnOrg.Holding.from_dict(SenStruct._as_dict(e1))))
+		set(value):
+			_set_prop(&"holdings", value)
+
+	## Required. The entity type to use for representation of the unit as an aggregate entity. Entity types should be based on SISO-REF-010 and/or defined by federation agreements.
+	var entityType: SenRprBaseV20.EntityTypeStruct:
+		get:
+			return SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"entityType")))
+		set(value):
+			_set_prop(&"entityType", value)
+
+	## Required. A symbol identifier represented as a string.
+	var symbolId: String:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	## Optional. Text amplifications for the unit's symbol. Static or very low update rate.
+	var symbolAmplification:
+		get:
+			return SenStruct._opt(_get_prop(&"symbolAmplification"), func(o0): return SenNetnOrg.UnitSymbolAmplificationStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"symbolAmplification", value)
+
+	## Required. Detailed positional information on unit.
+	var disposition: SenNetnOrg.DispositionStruct:
+		get:
+			return SenNetnOrg.DispositionStruct.from_dict(SenStruct._as_dict(_get_prop(&"disposition")))
+		set(value):
+			_set_prop(&"disposition", value)
+
+	## Optional. Formation of this unit.
+	var formation:
+		get:
+			return SenStruct._opt(_get_prop(&"formation"), func(o0): return SenNetnOrg.FormationStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"formation", value)
+
+	## Optional. Indicate whether the unit has a command function, e.g. if it is an HQ or not.
+	var isHq:
+		get:
+			return _get_prop(&"isHq")
+		set(value):
+			_set_prop(&"isHq", value)
+
+	## Optional. Symbol modifier identifying the command level. Default NONE.
+	var echelon:
+		get:
+			return _get_prop(&"echelon")
+		set(value):
+			_set_prop(&"echelon", value)
+
+	## Optional. Set of Communication Networks that the unit monitors and uses to communicate during a mission.
+	var communicationNetworks:
+		get:
+			return SenStruct._opt(_get_prop(&"communicationNetworks"), func(o0): return SenStruct._as_array(o0).map(func(e1): return SenNetnOrg.CommunicationNetworkStruct.from_dict(SenStruct._as_dict(e1))))
+		set(value):
+			_set_prop(&"communicationNetworks", value)
+
+	func _sen_bind() -> void:
+		super()
+
 # optional MaybeNatoStockNumberArray13 -> netn.NatoStockNumberArray13
 
 # optional MaybeEquipmentSymbolAmplificationStruct -> netn.EquipmentSymbolAmplificationStruct
@@ -676,6 +794,86 @@ class EquipmentItem extends SenNetnOrg.ORGRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.EquipmentItem` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class EquipmentItemBase extends SenNetnOrg.ORGRootBase:
+	func get_sen_class() -> String:
+		return "netn.EquipmentItem"
+
+	## Required. A unique name of the equipment item.
+	var nameNonSen: Array:
+		get:
+			return _get_prop(&"nameNonSen")
+		set(value):
+			_set_prop(&"nameNonSen", value)
+
+	## Required. Identifies the lowest level unit in the ORBAT to which this equipment item belongs.
+	var holdingUnit: Array:
+		get:
+			return _get_prop(&"holdingUnit")
+		set(value):
+			_set_prop(&"holdingUnit", value)
+
+	## Optional. Reference to another equipment item on which this item is mounted or attached.
+	var mountedOn:
+		get:
+			return _get_prop(&"mountedOn")
+		set(value):
+			_set_prop(&"mountedOn", value)
+
+	## Required. SISO-REF-010 code for entity type definitions. If unknown, use 0.0.0.0.0.0.0.
+	var entityType: SenRprBaseV20.EntityTypeStruct:
+		get:
+			return SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"entityType")))
+		set(value):
+			_set_prop(&"entityType", value)
+
+	## Optional. NATO stock number code. 13 digits (0-9)
+	var natoStockNumber:
+		get:
+			return _get_prop(&"natoStockNumber")
+		set(value):
+			_set_prop(&"natoStockNumber", value)
+
+	## Required. A symbol identifier represented as a string.
+	var symbolId: String:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	## Optional. Text amplifications for the equipment's symbol. Static or very low update rate.
+	var symbolAmplification:
+		get:
+			return SenStruct._opt(_get_prop(&"symbolAmplification"), func(o0): return SenNetnOrg.EquipmentSymbolAmplificationStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"symbolAmplification", value)
+
+	## Required. Detailed positional information on equipment item.
+	var disposition: SenNetnOrg.DispositionStruct:
+		get:
+			return SenNetnOrg.DispositionStruct.from_dict(SenStruct._as_dict(_get_prop(&"disposition")))
+		set(value):
+			_set_prop(&"disposition", value)
+
+	## Optional. Set of Communication Networks that the equipment monitors and uses to communicate during a mission.
+	var communicationNetworks:
+		get:
+			return SenStruct._opt(_get_prop(&"communicationNetworks"), func(o0): return SenStruct._as_array(o0).map(func(e1): return SenNetnOrg.CommunicationNetworkStruct.from_dict(SenStruct._as_dict(e1))))
+		set(value):
+			_set_prop(&"communicationNetworks", value)
+
+	## Optional. Enumeration indicating the level of fidelity appropriate for instancing the equipment in the simulation. Default value: NOT_SPECIFIED.
+	var resolution:
+		get:
+			return _get_prop(&"resolution")
+		set(value):
+			_set_prop(&"resolution", value)
+
+	func _sen_bind() -> void:
+		super()
+
 # optional MaybeInstallationSymbolAmplificationStruct -> netn.InstallationSymbolAmplificationStruct
 
 ## Representation of an installation/facility based on attributes defined in the NETN-ORG extensions of MSDL.
@@ -736,6 +934,58 @@ class Installation extends SenNetnOrg.ORGRoot:
 		match name:
 			_: super(name, args)
 
+## Base for implementing Sen class `netn.Installation` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class InstallationBase extends SenNetnOrg.ORGRootBase:
+	func get_sen_class() -> String:
+		return "netn.Installation"
+
+	## Required. A unique name of the installation.
+	var nameNonSen: Array:
+		get:
+			return _get_prop(&"nameNonSen")
+		set(value):
+			_set_prop(&"nameNonSen", value)
+
+	## Required. Reference to the force, unit or equipment item owning or hosting the installation.
+	var owner: Array:
+		get:
+			return _get_prop(&"owner")
+		set(value):
+			_set_prop(&"owner", value)
+
+	## Required. SISO-REF-010 code for entity type definitions. If unknown, use 0.0.0.0.0.0.0.
+	var entityType: SenRprBaseV20.EntityTypeStruct:
+		get:
+			return SenRprBaseV20.EntityTypeStruct.from_dict(SenStruct._as_dict(_get_prop(&"entityType")))
+		set(value):
+			_set_prop(&"entityType", value)
+
+	## Required. A symbol identifier represented as a string.
+	var symbolId: String:
+		get:
+			return _get_prop(&"symbolId")
+		set(value):
+			_set_prop(&"symbolId", value)
+
+	## Optional. Text amplifications for the installation's symbol. Static or very low update rate.
+	var symbolAmplification:
+		get:
+			return SenStruct._opt(_get_prop(&"symbolAmplification"), func(o0): return SenNetnOrg.InstallationSymbolAmplificationStruct.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"symbolAmplification", value)
+
+	## Required. Geographic location of the installation.
+	var location: SenNetnBase.GeodeticPoint:
+		get:
+			return SenNetnBase.GeodeticPoint.from_dict(SenStruct._as_dict(_get_prop(&"location")))
+		set(value):
+			_set_prop(&"location", value)
+
+	func _sen_bind() -> void:
+		super()
+
 # optional MaybeArrayOfRelations -> netn.ArrayOfRelations
 
 ## Representation of a specific force and its relationship with other forces. Units belonging to a force all have the same relationship with units belonging to another force. The relationships between forces can be asymmetrical, e.g. Force A can be hostile to B while B is neutral to A. The relation may change during a federation execution.
@@ -767,6 +1017,30 @@ class Force extends SenNetnOrg.ORGRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.Force` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class ForceBase extends SenNetnOrg.ORGRootBase:
+	func get_sen_class() -> String:
+		return "netn.Force"
+
+	## Required. Name of the force/side.
+	var nameNonSen: Array:
+		get:
+			return _get_prop(&"nameNonSen")
+		set(value):
+			_set_prop(&"nameNonSen", value)
+
+	## Optional. Sequence of relations, force-relation. Default is an empty array.
+	var relations:
+		get:
+			return SenStruct._opt(_get_prop(&"relations"), func(o0): return SenStruct._as_array(o0).map(func(e1): return SenNetnOrg.Relation.from_dict(SenStruct._as_dict(e1))))
+		set(value):
+			_set_prop(&"relations", value)
+
+	func _sen_bind() -> void:
+		super()
 
 ## Representation of the allocation of initial modelling responsibility of units and equipment items to a federate application.
 ## Proxy for Sen class `netn.FederateApplication`.
@@ -811,4 +1085,42 @@ class FederateApplication extends SenNetnOrg.ORGRoot:
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
+
+## Base for implementing Sen class `netn.FederateApplication` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class FederateApplicationBase extends SenNetnOrg.ORGRootBase:
+	func get_sen_class() -> String:
+		return "netn.FederateApplication"
+
+	## Required. A unique name in the organization to group units and equipment items. This group name is used to determine the initial allocation of modelling responsibility of units and equipment items to a federate. The federation agreements should specify how this name is to be interpreted and how the allocation will be performed. A common agreement and practice are to use the federate name as group name, i.e. the units and equipment items are allocated to the federate with that name. Typically one application will be responsible for performing the allocation. Alternatives for the group name are for example: federate type name, a functional name.
+	var nameNonSen: Array:
+		get:
+			return _get_prop(&"nameNonSen")
+		set(value):
+			_set_prop(&"nameNonSen", value)
+
+	## Optional. The units for which the federate has the responsibility of simulating.  Default is an empty list.
+	var units:
+		get:
+			return _get_prop(&"units")
+		set(value):
+			_set_prop(&"units", value)
+
+	## Optional. The equipment for which the federate has the responsibility of simulating.  Default is an empty list.
+	var equipmentItems:
+		get:
+			return _get_prop(&"equipmentItems")
+		set(value):
+			_set_prop(&"equipmentItems", value)
+
+	## Optional. The installations for which the federate has the responsibility of simulating. Default is an empty list.
+	var installations:
+		get:
+			return _get_prop(&"installations")
+		set(value):
+			_set_prop(&"installations", value)
+
+	func _sen_bind() -> void:
+		super()
 
