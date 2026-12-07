@@ -1,0 +1,764 @@
+class_name DebugPanel
+extends CanvasLayer
+## Debug panel: live editors for the scene's settings (weather, time, lights, atmosphere, clouds,
+## ocean and water shaders, environment, camera, rendering, entities, views, infrared, requests).
+##
+## F3 or the key left of 1 (` / º, any layout) opens and closes it; so do the × button in its title
+## bar and the small "Debug" button left when it is closed. Changes apply immediately. The editors
+## are built from the nodes' exported properties, so new @export vars show up without touching
+## this file; values changed by code (the clock, the camera, the lights...) are re-read while
+## the panel is open.
+##
+## Keyboard focus: sliders, checkboxes and menus never take it (WASD stays with the camera); a
+## number field takes it while you type, and gives it back on Enter or a click outside the panel.
+
+## Keys that open / close the panel; matched against the key's label and its physical position.
+@export var toggle_keys: Array[Key] = [KEY_F3, KEY_QUOTELEFT]
+@export var start_visible := true
+@export var panel_width := 440.0
+## Seconds between re-reads of the values shown.
+@export var refresh_interval := 0.25
+
+const _ENVIRONMENT_PROPERTIES := [
+	"background_energy_multiplier",
+	"tonemap_mode", "tonemap_exposure", "tonemap_white",
+	"ambient_light_energy", "ambient_light_sky_contribution",
+	"ssao_enabled", "ssao_radius", "ssao_intensity", "ssao_power", "ssao_detail",
+	"ssil_enabled", "ssil_radius", "ssil_intensity",
+	"ssr_enabled", "ssr_max_steps",
+	"glow_enabled", "glow_normalized", "glow_intensity", "glow_strength", "glow_bloom",
+	"glow_hdr_threshold",
+	"fog_enabled", "fog_light_color", "fog_density", "fog_sky_affect",
+	"volumetric_fog_enabled", "volumetric_fog_density",
+	"adjustment_enabled", "adjustment_brightness", "adjustment_contrast", "adjustment_saturation",
+]
+const _LIGHT_PROPERTIES := [
+	"visible", "light_energy", "light_color", "light_indirect_energy", "light_volumetric_fog_energy",
+	"shadow_enabled", "shadow_bias", "shadow_normal_bias", "shadow_blur", "shadow_opacity",
+	"directional_shadow_mode", "directional_shadow_split_1", "directional_shadow_split_2",
+	"directional_shadow_split_3", "directional_shadow_blend_splits", "directional_shadow_fade_start",
+	"directional_shadow_max_distance", "directional_shadow_pancake_size",
+]
+const _VIEWPORT_PROPERTIES := [
+	"scaling_3d_mode", "scaling_3d_scale", "fsr_sharpness", "msaa_3d", "screen_space_aa",
+	"use_taa", "use_debanding", "mesh_lod_threshold", "anisotropic_filtering_level",
+	"positional_shadow_atlas_size", "debug_draw",
+]
+const _ENGINE_PROPERTIES := ["max_fps", "time_scale", "physics_ticks_per_second"]
+
+var _panel: PanelContainer
+var _open_button: Button
+var _stats: Label
+var _page_buttons: HFlowContainer
+var _page_group := ButtonGroup.new()
+var _pages: Array[Control] = []
+var _current_page: Control
+## {target, property, update, control, page, last} for every editor; {getter, label, page} for info lines.
+var _bindings: Array[Dictionary] = []
+var _infos: Array[Dictionary] = []
+var _loading := false
+var _timer := 0.0
+var _page: Control # page being built
+var _pending_header := "" # group header shown before the next property added
+
+
+func _ready() -> void:
+	layer = 100
+	_build()
+	_build_pages()
+	if not _pages.is_empty():
+		_select_page(0)
+	set_open(start_visible)
+
+
+func is_open() -> bool:
+	return _panel.visible
+
+
+func set_open(open: bool) -> void:
+	_panel.visible = open
+	_open_button.visible = not open
+	_release_focus()
+	if open:
+		_refresh(true)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key := event as InputEventKey
+		if key.keycode in toggle_keys or key.physical_keycode in toggle_keys:
+			set_open(not is_open())
+			get_viewport().set_input_as_handled()
+		elif is_open() and key.keycode == KEY_ESCAPE and _focus_in_panel():
+			_release_focus()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and is_open() and _focus_in_panel():
+		# A click outside the panel gives the keyboard back to the camera
+		if not _panel.get_global_rect().has_point(event.position):
+			_release_focus()
+
+
+func _process(delta: float) -> void:
+	if not is_open():
+		return
+	_timer += delta
+	if _timer >= refresh_interval:
+		_timer = 0.0
+		_refresh(false)
+
+
+# --- Layout -----------------------------------------------------------------------------------------
+
+func _build() -> void:
+	var theme := Theme.new()
+	theme.default_font_size = 13
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.08, 0.11, 0.9)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(10)
+
+	_open_button = Button.new()
+	_open_button.text = "Debug (F3)"
+	_open_button.theme = theme
+	_open_button.focus_mode = Control.FOCUS_NONE
+	_open_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_open_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_open_button.offset_left = -110
+	_open_button.offset_right = -16
+	_open_button.offset_top = 16
+	_open_button.pressed.connect(set_open.bind(true))
+	add_child(_open_button)
+
+	_panel = PanelContainer.new()
+	_panel.theme = theme
+	_panel.add_theme_stylebox_override("panel", style)
+	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_left = -panel_width - 16
+	_panel.offset_right = -16
+	_panel.offset_top = 16
+	_panel.offset_bottom = -16
+	add_child(_panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_panel.add_child(box)
+
+	var title_row := HBoxContainer.new()
+	box.add_child(title_row)
+	var title := Label.new()
+	title.text = "Debug   F3 / º to close"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(title)
+	var close := Button.new()
+	close.text = " × "
+	close.flat = true
+	close.focus_mode = Control.FOCUS_NONE
+	close.tooltip_text = "Close (F3)"
+	close.pressed.connect(set_open.bind(false))
+	title_row.add_child(close)
+
+	_stats = Label.new()
+	_stats.add_theme_color_override("font_color", Color(0.65, 0.85, 1.0))
+	box.add_child(_stats)
+
+	_page_buttons = HFlowContainer.new()
+	_page_buttons.add_theme_constant_override("h_separation", 3)
+	_page_buttons.add_theme_constant_override("v_separation", 3)
+	box.add_child(_page_buttons)
+	box.add_child(HSeparator.new())
+
+	var pages := Control.new() # pages overlap; only the selected one is shown
+	pages.name = "Pages"
+	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(pages)
+
+
+func _begin_page(title: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.visible = false
+	_panel.find_child("Pages", true, false).add_child(scroll)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 4)
+	scroll.add_child(content)
+
+	var button := Button.new()
+	button.text = title
+	button.toggle_mode = true
+	button.button_group = _page_group
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.8, 0.45))
+	button.focus_mode = Control.FOCUS_NONE
+	var index := _pages.size()
+	button.pressed.connect(_select_page.bind(index))
+	_page_buttons.add_child(button)
+
+	_pages.append(scroll)
+	_page = scroll
+	return content
+
+
+func _select_page(index: int) -> void:
+	for i in _pages.size():
+		_pages[i].visible = i == index
+	(_page_buttons.get_child(index) as Button).set_pressed_no_signal(true)
+	_current_page = _pages[index]
+	_release_focus()
+	_refresh(true)
+
+
+func _section(box: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.45))
+	if box.get_child_count() > 0:
+		box.add_child(HSeparator.new())
+	box.add_child(label)
+
+
+func _row(box: Control, text: String, control: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = text
+	label.tooltip_text = text
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.custom_minimum_size.x = 150
+	label.clip_text = true
+	row.add_child(label)
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(control)
+	box.add_child(row)
+	return row
+
+
+func _buttons(box: Control, buttons: Array) -> void:
+	var row := HFlowContainer.new()
+	for entry in buttons:
+		var button := Button.new()
+		button.text = entry[0]
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func():
+			entry[1].call()
+			_refresh(true))
+		row.add_child(button)
+	box.add_child(row)
+
+
+## A read-only line refreshed with the page: `getter` returns its text.
+func _info(box: Control, text: String, getter: Callable) -> void:
+	var value := Label.new()
+	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_row(box, text, value)
+	_infos.append({getter = getter, label = value, page = _page})
+
+
+# --- Pages ------------------------------------------------------------------------------------------
+
+func _build_pages() -> void:
+	var atmosphere := _find("Atmosphere")
+	var ocean := _find("Ocean")
+	var clouds := _find("VolumetricClouds")
+	var clock := _find("CelestialClock")
+	var lights := _find("CelestialLights")
+	var camera := _find("GeoCamera")
+	var entities := _find("BaseEntityManager")
+	var views := _find("IgViewManager")
+	var infrared := _find("Infrared")
+	var hat_hot := _find("HatHotService")
+	var requests := _find("IgRequestManager")
+	var world := _find("WorldEnvironment") as WorldEnvironment
+	var tileset := _find("Cesium3DTileset")
+	var box: VBoxContainer
+
+	if atmosphere != null or ocean != null or clouds != null:
+		box = _begin_page("Weather")
+		if atmosphere != null:
+			_section(box, "Precipitation and wind")
+			_properties(box, atmosphere, ["precipitation", "precipitation_intensity", "wind_speed",
+					"wind_direction", "precipitation_particle_scale"])
+		if clouds != null:
+			_section(box, "Clouds")
+			_properties(box, clouds, ["coverage", "density", "cloud_floor", "cloud_ceiling", "wind"])
+		if ocean != null:
+			_section(box, "Sea")
+			_properties(box, ocean, ["sea_wind", "wind_from", "whitecap"])
+
+	if clock != null:
+		box = _begin_page("Time")
+		_section(box, "Clock")
+		_info(box, "UTC", func(): return clock.call("get_utc_string"))
+		_buttons(box, [
+			["-6 h", func(): clock.call("add_hours", -6.0)],
+			["-1 h", func(): clock.call("add_hours", -1.0)],
+			["+1 h", func(): clock.call("add_hours", 1.0)],
+			["+6 h", func(): clock.call("add_hours", 6.0)],
+			["+12 h", func(): clock.call("add_hours", 12.0)],
+			["Time-lapse", func(): clock.set("time_scale", 1800.0 if clock.get("time_scale") < 2.0 else 1.0)],
+		])
+		_properties(box, clock)
+
+	if lights != null or world != null:
+		box = _begin_page("Lights")
+		if lights != null:
+			_section(box, "Celestial lights")
+			_properties(box, lights, [], func(): lights.call("update_now"))
+		for light in [lights.get("sun_light") if lights != null else null,
+				lights.get("moon_light") if lights != null else null]:
+			if light is DirectionalLight3D:
+				_section(box, (light as Node).name)
+				_properties(box, light, _LIGHT_PROPERTIES)
+
+	if atmosphere != null:
+		box = _begin_page("Atmosphere")
+		_properties(box, atmosphere)
+		var parameters: Resource = atmosphere.get("parameters")
+		if parameters != null:
+			_section(box, "Atmosphere parameters (medium)")
+			# The scattering tables are rebuilt only when flagged dirty
+			_properties(box, parameters, [], func(): atmosphere.set("_luts_dirty", true))
+
+	if clouds != null:
+		box = _begin_page("Clouds")
+		_properties(box, clouds, [], func():
+			if clouds.has_method("reset_history"):
+				clouds.call("reset_history"))
+
+	if ocean != null or tileset != null:
+		box = _begin_page("Water")
+		if ocean != null:
+			_section(box, "Ocean")
+			_properties(box, ocean)
+			if ocean.get("material") is ShaderMaterial:
+				_section(box, "Ocean shader")
+				_shader_parameters(box, ocean.get("material"))
+		if tileset != null and tileset.get("water_material") is ShaderMaterial:
+			_section(box, "Rivers, lakes (tileset water shader)")
+			_shader_parameters(box, tileset.get("water_material"))
+
+	if world != null and world.environment != null:
+		box = _begin_page("Environment")
+		_properties(box, world.environment, _ENVIRONMENT_PROPERTIES)
+
+	if camera != null:
+		box = _begin_page("Camera")
+		_info(box, "Position", func():
+			return "%.5f, %.5f  %.0f m" % [camera.get("latitude"), camera.get("longitude"), camera.get("height")])
+		_properties(box, camera, [], func(): camera.call("apply_now"))
+		_section(box, "Lens")
+		_properties(box, camera, ["fov", "near", "far"])
+
+	box = _begin_page("Rendering")
+	_section(box, "Viewport")
+	_properties(box, get_viewport(), _VIEWPORT_PROPERTIES)
+	_section(box, "Engine")
+	_properties(box, Engine, _ENGINE_PROPERTIES)
+	_vsync_row(box)
+	if tileset != null:
+		_section(box, "Tileset (%s)" % tileset.name)
+		_info(box, "Class", func(): return tileset.get_class())
+		_properties(box, tileset, _own_properties(tileset))
+
+	if entities != null:
+		box = _begin_page("Entities")
+		_info(box, "Entities", func(): return str(entities.call("get_entities").size()))
+		_buttons(box, [["Focus next (F)", func(): _press_key(KEY_F)]])
+		_properties(box, entities)
+
+	if views != null:
+		box = _begin_page("Views")
+		_info(box, "Views", func():
+			var names := []
+			for view in views.call("get_views"):
+				names.append(view.get("view_name"))
+			return ", ".join(names) if not names.is_empty() else "none")
+		_buttons(box, [
+			["Free-fly / host view (F2)", func(): _press_key(views.get("toggle_key"))],
+			["Next view (F4)", func(): _press_key(views.get("cycle_key"))],
+		])
+		_properties(box, views, [], func():
+			if views.has_method("request_layout"):
+				views.call("request_layout"))
+
+	if infrared != null:
+		box = _begin_page("Infrared")
+		_info(box, "Free-fly camera", func():
+			var cam: Camera3D = infrared.get("geo_camera")
+			return "thermal" if cam != null and infrared.call("is_thermal", cam) else "visible")
+		_buttons(box, [["Toggle thermal (F6)", func(): _press_key(infrared.get("toggle_key"))]])
+		_properties(box, infrared)
+
+	if hat_hot != null or requests != null:
+		box = _begin_page("Requests")
+		if hat_hot != null:
+			_section(box, "HAT / HOT service")
+			_properties(box, hat_hot)
+		if requests != null:
+			_section(box, "IG request manager")
+			_properties(box, requests)
+
+
+## Finds a node of the scene by script class name (or engine class).
+func _find(type_name: String) -> Node:
+	var root: Node = owner if owner != null else get_parent()
+	if root == null:
+		return null
+	for child in root.find_children("*", "", true, false):
+		var script: Script = child.get_script()
+		if script != null and script.get_global_name() == type_name:
+			return child
+		if script == null and child.is_class(type_name):
+			return child
+	return null
+
+
+## Sends a key press through the input pipeline, so the node's own key handler does the work.
+func _press_key(keycode: int) -> void:
+	var event := InputEventKey.new()
+	event.keycode = keycode as Key
+	event.physical_keycode = keycode as Key
+	event.pressed = true
+	Input.parse_input_event(event)
+	var release := event.duplicate() as InputEventKey
+	release.pressed = false
+	Input.parse_input_event(release)
+
+
+## The editable properties a GDExtension / engine class adds over its base class.
+func _own_properties(object: Object) -> Array:
+	var names := []
+	for p in ClassDB.class_get_property_list(object.get_class(), true):
+		if p.usage & PROPERTY_USAGE_EDITOR and not p.usage & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP | PROPERTY_USAGE_CATEGORY):
+			names.append(p.name)
+	return names
+
+
+func _vsync_row(box: Control) -> void:
+	var option := OptionButton.new()
+	option.focus_mode = Control.FOCUS_NONE
+	for item in [["Disabled", DisplayServer.VSYNC_DISABLED], ["Enabled", DisplayServer.VSYNC_ENABLED],
+			["Adaptive", DisplayServer.VSYNC_ADAPTIVE], ["Mailbox", DisplayServer.VSYNC_MAILBOX]]:
+		option.add_item(item[0], item[1])
+	option.select(option.get_item_index(DisplayServer.window_get_vsync_mode()))
+	option.item_selected.connect(func(index): DisplayServer.window_set_vsync_mode(option.get_item_id(index)))
+	_row(box, "V-Sync", option)
+
+
+# --- Property editors -------------------------------------------------------------------------------
+
+## Adds an editor for each property of `target`: the given names, or (none given) every exported
+## script variable, under its @export_group headers. `after` runs after each change.
+func _properties(box: Control, target: Object, names: Array = [], after := Callable()) -> void:
+	var list := target.get_property_list()
+	if names.is_empty():
+		for p in list:
+			if p.usage & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP):
+				_pending_header = p.name
+			elif p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_EDITOR:
+				_property(box, target, p, after)
+	else:
+		var by_name := {}
+		for p in list:
+			by_name[p.name] = p
+		for property_name in names:
+			if by_name.has(property_name):
+				_property(box, target, by_name[property_name], after)
+	_pending_header = ""
+
+
+## Shader uniforms of a material, as editors (textures and other resources skipped).
+func _shader_parameters(box: Control, material: ShaderMaterial) -> void:
+	if material.shader == null:
+		return
+	for p in material.shader.get_shader_uniform_list(true):
+		if p.usage & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP):
+			_pending_header = p.name
+			continue
+		var uniform: StringName = p.name
+		var proxy := _ShaderProxy.new(material, uniform)
+		var info: Dictionary = p.duplicate()
+		info.name = "value"
+		_property(box, proxy, info, Callable(), String(uniform).capitalize())
+	_pending_header = ""
+
+
+func _property(box: Control, target: Object, p: Dictionary, after: Callable, label := "") -> void:
+	var property: String = p.name
+	var value = target.get(property)
+	var type: int = p.type
+	if value == null and type != TYPE_NIL:
+		value = type_convert(null, type)
+	var editor := []  # [control, update(value)]
+	match type:
+		TYPE_BOOL:
+			editor = _check_box(target, property, after)
+		TYPE_INT, TYPE_FLOAT:
+			if type == TYPE_INT and property.ends_with("_key"):
+				return # key codes
+			if type == TYPE_INT and p.hint == PROPERTY_HINT_ENUM:
+				editor = _enum(target, property, p.hint_string, after)
+			else:
+				editor = _number(target, property, p, value, after)
+		TYPE_STRING, TYPE_STRING_NAME:
+			if p.hint == PROPERTY_HINT_ENUM:
+				editor = _string_enum(target, property, p.hint_string, after)
+			else:
+				editor = _text(target, property, after)
+		TYPE_COLOR:
+			editor = _color(target, property, after)
+		TYPE_VECTOR2, TYPE_VECTOR3, TYPE_VECTOR4, TYPE_VECTOR2I, TYPE_VECTOR3I:
+			editor = _vector(target, property, value, after)
+		_:
+			return # objects, arrays, dictionaries, textures...
+	if _pending_header != "":
+		_section(box, _pending_header.capitalize())
+		_pending_header = ""
+	var control: Control = editor[0]
+	_row(box, label if label != "" else property.capitalize(), control)
+	var binding := {target = target, property = property, update = editor[1], control = control,
+			page = _page, last = null}
+	_bindings.append(binding)
+	_load(binding)
+
+
+func _apply(target: Object, property: String, value, after: Callable) -> void:
+	if _loading:
+		return
+	target.set(property, value)
+	if after.is_valid():
+		after.call()
+
+
+func _check_box(target: Object, property: String, after: Callable) -> Array:
+	var check := CheckBox.new()
+	check.focus_mode = Control.FOCUS_NONE
+	check.toggled.connect(func(on): _apply(target, property, on, after))
+	return [check, func(v): check.button_pressed = bool(v)]
+
+
+static func _enum_items(hint: String) -> Array:
+	var items := []
+	var next := 0
+	for part in hint.split(","):
+		var bits := part.split(":")
+		var value := int(bits[1]) if bits.size() > 1 and bits[1].is_valid_int() else next
+		items.append([bits[0].strip_edges().capitalize(), value])
+		next = value + 1
+	return items
+
+
+func _enum(target: Object, property: String, hint: String, after: Callable) -> Array:
+	var option := OptionButton.new()
+	option.focus_mode = Control.FOCUS_NONE
+	for item in _enum_items(hint):
+		option.add_item(item[0], item[1])
+	option.item_selected.connect(func(index): _apply(target, property, option.get_item_id(index), after))
+	return [option, func(v): option.select(option.get_item_index(int(v)))]
+
+
+func _string_enum(target: Object, property: String, hint: String, after: Callable) -> Array:
+	var option := OptionButton.new()
+	option.focus_mode = Control.FOCUS_NONE
+	var values := hint.split(",")
+	for v in values:
+		option.add_item(v)
+	option.item_selected.connect(func(index): _apply(target, property, values[index], after))
+	return [option, func(v): option.select(values.find(str(v)))]
+
+
+func _text(target: Object, property: String, after: Callable) -> Array:
+	var edit := LineEdit.new()
+	# Only a changed text is applied (setters such as the clock's start_utc reset things)
+	var commit := func():
+		if str(target.get(property)) != edit.text:
+			_apply(target, property, edit.text, after)
+	edit.text_submitted.connect(func(_t):
+		commit.call()
+		edit.release_focus())
+	edit.focus_exited.connect(commit)
+	return [edit, func(v): edit.text = str(v)]
+
+
+func _color(target: Object, property: String, after: Callable) -> Array:
+	var picker := ColorPickerButton.new()
+	picker.focus_mode = Control.FOCUS_NONE
+	picker.custom_minimum_size.y = 22
+	picker.color_changed.connect(func(c): _apply(target, property, c, after))
+	return [picker, func(v): picker.color = v]
+
+
+## Step that shows a value with ~4 significant digits.
+static func _step_for(value: float) -> float:
+	if absf(value) < 1e-9:
+		return 0.001
+	return minf(pow(10.0, floorf(log(absf(value)) / log(10.0)) - 3.0), 1.0)
+
+
+func _spin_box(is_int: bool, step: float) -> SpinBox:
+	var spin := SpinBox.new()
+	spin.step = 1.0 if is_int else step
+	spin.custom_arrow_step = 1.0 if is_int else step * 100.0
+	spin.allow_greater = true
+	spin.allow_lesser = true
+	spin.min_value = -1e12
+	spin.max_value = 1e12
+	spin.select_all_on_focus = true
+	spin.custom_minimum_size.x = 92
+	spin.get_line_edit().text_submitted.connect(func(_t): spin.get_line_edit().release_focus())
+	return spin
+
+
+func _number(target: Object, property: String, p: Dictionary, value, after: Callable) -> Array:
+	var is_int: bool = p.type == TYPE_INT
+	var ranged: bool = p.hint == PROPERTY_HINT_RANGE and p.hint_string.split(",").size() >= 2
+	var spin := _spin_box(is_int, _step_for(float(value)))
+	var cast := func(v): return int(v) if is_int else float(v)
+	if not ranged:
+		spin.value_changed.connect(func(v): _apply(target, property, cast.call(v), after))
+		return [spin, func(v): spin.value = float(v)]
+
+	var parts: PackedStringArray = p.hint_string.split(",")
+	var lo := float(parts[0])
+	var hi := float(parts[1])
+	var step := float(parts[2]) if parts.size() > 2 and parts[2].is_valid_float() else 0.0
+	if step <= 0.0:
+		step = 1.0 if is_int else _step_for((hi - lo) / 10.0)
+	var row := HBoxContainer.new()
+	var slider := HSlider.new()
+	slider.min_value = lo
+	slider.max_value = hi
+	slider.step = step
+	slider.scrollable = false # the mouse wheel scrolls the page
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slider)
+	spin.step = step
+	spin.custom_arrow_step = step
+	row.add_child(spin)
+	var syncing := [false]
+	slider.value_changed.connect(func(v):
+		if syncing[0]:
+			return
+		syncing[0] = true
+		spin.value = v
+		syncing[0] = false
+		_apply(target, property, cast.call(v), after))
+	spin.value_changed.connect(func(v):
+		if syncing[0]:
+			return
+		syncing[0] = true
+		slider.value = v
+		syncing[0] = false
+		_apply(target, property, cast.call(v), after))
+	return [row, func(v):
+		syncing[0] = true
+		slider.value = float(v)
+		spin.value = float(v)
+		syncing[0] = false]
+
+
+func _vector(target: Object, property: String, value, after: Callable) -> Array:
+	var row := HBoxContainer.new()
+	var count: int = {TYPE_VECTOR2: 2, TYPE_VECTOR2I: 2, TYPE_VECTOR3: 3, TYPE_VECTOR3I: 3, TYPE_VECTOR4: 4}[typeof(value)]
+	var is_int := typeof(value) in [TYPE_VECTOR2I, TYPE_VECTOR3I]
+	var biggest := 0.0
+	for i in count:
+		biggest = maxf(biggest, absf(float(value[i])))
+	var spins: Array[SpinBox] = []
+	for i in count:
+		var spin := _spin_box(is_int, _step_for(biggest))
+		spin.custom_minimum_size.x = 0
+		spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spin.prefix = "xyzw"[i]
+		row.add_child(spin)
+		spins.append(spin)
+	var empty = value
+	for spin in spins:
+		spin.value_changed.connect(func(_v):
+			var v = empty
+			for i in count:
+				v[i] = spins[i].value
+			_apply(target, property, v, after))
+	return [row, func(v):
+		for i in count:
+			spins[i].value = float(v[i])]
+
+
+# --- Refresh ----------------------------------------------------------------------------------------
+
+func _load(binding: Dictionary) -> void:
+	var value = binding.target.get(binding.property)
+	if value == null:
+		return
+	_loading = true
+	binding.update.call(value)
+	_loading = false
+	binding.last = value
+
+
+## Re-reads the values on the page shown (every value with `force`), except the one being edited.
+func _refresh(force: bool) -> void:
+	if _stats == null:
+		return
+	var fps := Engine.get_frames_per_second()
+	_stats.text = "%d fps   %.1f ms   %d draws   %.2f M tris   %.0f MB VRAM" % [
+		fps, 1000.0 / maxf(fps, 1.0),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0]
+	for info in _infos:
+		if info.page == _current_page:
+			info.label.text = str(info.getter.call())
+	if not force and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return # dragging a slider or picking a colour
+	var focus := get_viewport().gui_get_focus_owner()
+	for binding in _bindings:
+		if binding.page != _current_page or not is_instance_valid(binding.target):
+			continue
+		var control: Control = binding.control
+		if focus != null and (focus == control or control.is_ancestor_of(focus)):
+			continue
+		var value = binding.target.get(binding.property)
+		if force or not _same(value, binding.last):
+			_load(binding)
+
+
+static func _same(a, b) -> bool:
+	return typeof(a) == typeof(b) and a == b
+
+
+func _focus_in_panel() -> bool:
+	var focus := get_viewport().gui_get_focus_owner()
+	return focus != null and _panel.is_ancestor_of(focus)
+
+
+func _release_focus() -> void:
+	if _focus_in_panel():
+		get_viewport().gui_release_focus()
+
+
+## Lets a shader uniform be edited like a property ("value").
+class _ShaderProxy:
+	extends RefCounted
+	var material: ShaderMaterial
+	var uniform: StringName
+
+	func _init(m: ShaderMaterial, u: StringName) -> void:
+		material = m
+		uniform = u
+
+	func _get(property: StringName):
+		if property != &"value":
+			return null
+		var value = material.get_shader_parameter(uniform)
+		if value == null and material.shader != null:
+			value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), uniform)
+		return value
+
+	func _set(property: StringName, value) -> bool:
+		if property == &"value":
+			material.set_shader_parameter(uniform, value)
+			return true
+		return false

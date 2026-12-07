@@ -63,7 +63,7 @@ func run() -> void:
 	cam.fly_controls = false
 	var first: Dictionary = SCENARIOS[names[0]]
 	_place(first)
-	main.get_node("WeatherPanel").start_visible = false
+	main.get_node("DebugPanel").start_visible = false
 	ts = main.get_node("CesiumGeoreference/LocalTileset")
 	var env: Environment = main.get_node("WorldEnvironment").environment
 	if _opt(opts, "noshadow") != "":

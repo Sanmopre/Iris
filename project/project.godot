@@ -23,9 +23,30 @@ config/icon="res://icon.svg"
 Sen="*res://addons/godot_sen/sen_autoload.gd"
 IrisConfig="*res://scripts/iris_config.gd"
 
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=3
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/godot_sen/plugin.cfg")
+
+[rendering]
+
+lights_and_shadows/directional_shadow/size=8192
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
+lights_and_shadows/directional_shadow/16_bits=false
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=4
+textures/default_filters/anisotropic_filtering_level=4
+environment/ssao/quality=3
+environment/ssao/half_size=false
+environment/ssil/quality=3
+environment/ssil/half_size=false
+anti_aliasing/quality/use_debanding=true
+scaling_3d/mode=2
+scaling_3d/fsr_sharpness=0.15
 
 [sen]
 
@@ -33,18 +54,3 @@ codegen/fom_dirs=PackedStringArray("C:/Users/molin/OneDrive/Desktop/types/fom/ba
 codegen/fom_mappings=PackedStringArray("C:/Users/molin/OneDrive/Desktop/types/fom/mapping/mapping.xml", "C:/Users/molin/OneDrive/Desktop/types/fom/mapping/weather.xml")
 codegen/output_dir="res://sen_types/fom"
 publish/extra_type_dirs=PackedStringArray("res://sen_types/ig")
-
-[rendering]
-
-scaling_3d/mode=2
-scaling_3d/fsr_sharpness=0.15
-anti_aliasing/quality/use_debanding=true
-textures/default_filters/anisotropic_filtering_level=4
-lights_and_shadows/directional_shadow/size=8192
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
-lights_and_shadows/directional_shadow/16_bits=false
-lights_and_shadows/positional_shadow/soft_shadow_filter_quality=4
-environment/ssao/quality=3
-environment/ssao/half_size=false
-environment/ssil/quality=3
-environment/ssil/half_size=false

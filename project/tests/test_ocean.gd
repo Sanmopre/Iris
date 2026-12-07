@@ -26,7 +26,7 @@ func run() -> void:
 	cam.height = 62.0  # ellipsoidal: ~10 m above the sea (geoid ~51 m)
 	cam.heading = 200.0
 	cam.pitch = -18.0
-	main.get_node("WeatherPanel").start_visible = false
+	main.get_node("DebugPanel").start_visible = false
 	root.add_child(main)
 	var ts: Cesium3DTileset = main.get_node("CesiumGeoreference/LocalTileset")
 	var start := Time.get_ticks_msec()

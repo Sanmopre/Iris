@@ -36,7 +36,7 @@ func run() -> void:
 		clock.start_utc = args[1]
 	var timeout := float(args[2]) if args.size() >= 3 else 900.0
 	clock.paused = true
-	main.get_node("WeatherPanel").start_visible = false
+	main.get_node("DebugPanel").start_visible = false
 	root.add_child(main)
 	var cam: GeoCamera = main.get_node("GeoCamera")
 	cam.fly_controls = false

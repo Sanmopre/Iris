@@ -37,7 +37,7 @@ func run() -> void:
 	var main: Node = load("res://scenarios/formation_madrid.tscn").instantiate()
 	var clock = main.get_node("CelestialClock")
 	clock.paused = true
-	main.get_node("WeatherPanel").start_visible = false
+	main.get_node("DebugPanel").start_visible = false
 	root.add_child(main)
 	var manager: BaseEntityManager = main.get_node("BaseEntityManager")
 	manager.verbose = false

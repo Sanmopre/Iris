@@ -30,7 +30,7 @@ func run() -> void:
 	var clock = main.get_node("CelestialClock")
 	clock.start_utc = "2026-12-04T19:30:00Z"  # night in Madrid
 	clock.paused = true
-	main.get_node("WeatherPanel").start_visible = false
+	main.get_node("DebugPanel").start_visible = false
 	var args := OS.get_cmdline_user_args()
 	if args.size() >= 4:
 		cam.latitude = float(args[1])

@@ -52,7 +52,7 @@ func run() -> void:
 
 	var main: Node = load("res://scenarios/formation_madrid.tscn").instantiate()
 	main.get_node("CelestialClock").paused = true
-	main.get_node("WeatherPanel").start_visible = false
+	main.get_node("DebugPanel").start_visible = false
 	var strip := main.get_node_or_null("EntityViews")
 	if strip != null:
 		main.remove_child(strip) # the host's views replace the scenario's own chase strip

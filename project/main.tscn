@@ -8,7 +8,7 @@
 [ext_resource type="Script" path="res://addons/cesium_godot/scripts/camera_controllers/geo_camera.gd" id="6_ourjv"]
 [ext_resource type="Material" path="res://addons/cesium_godot/water/realistic_water_material.tres" id="7_water"]
 [ext_resource type="Script" uid="uid://2iwaxmcghcok" path="res://scripts/entities/base_entity_manager.gd" id="8_sen"]
-[ext_resource type="Script" path="res://scripts/ui/weather_panel.gd" id="9_weather"]
+[ext_resource type="Script" path="res://scripts/ui/debug_panel.gd" id="9_debug"]
 [ext_resource type="Script" path="res://scripts/requests/hat_hot_service.gd" id="10_hathot"]
 [ext_resource type="Script" path="res://scripts/ui/loading_screen.gd" id="11_loading"]
 [ext_resource type="Script" path="res://addons/cesium_godot/water/ocean/ocean.gd" id="12_ocean"]
@@ -128,10 +128,8 @@ script = ExtResource("8_sen")
 georeference = NodePath("../CesiumGeoreference")
 focus_camera = NodePath("../GeoCamera")
 
-[node name="WeatherPanel" type="CanvasLayer" parent="." node_paths=PackedStringArray("atmosphere", "ocean")]
-script = ExtResource("9_weather")
-atmosphere = NodePath("../Atmosphere")
-ocean = NodePath("../Ocean")
+[node name="DebugPanel" type="CanvasLayer" parent="."]
+script = ExtResource("9_debug")
 
 [node name="HatHotService" type="Node" parent="." node_paths=PackedStringArray("georeference", "tilesets", "entity_manager")]
 script = ExtResource("10_hathot")
