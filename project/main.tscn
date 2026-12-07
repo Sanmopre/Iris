@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scripts/requests/ig_request_manager.gd" id="13_igreq"]
 [ext_resource type="Script" path="res://scripts/ig/ig_view_manager.gd" id="14_igviews"]
 [ext_resource type="Script" path="res://scripts/sensors/infrared.gd" id="15_infrared"]
+[ext_resource type="Script" path="res://scripts/ui/quit_dialog.gd" id="16_quit"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -159,6 +160,9 @@ tileset = NodePath("../CesiumGeoreference/LocalTileset")
 georeference = NodePath("../CesiumGeoreference")
 atmosphere = NodePath("../Atmosphere")
 map_size = 512
+
+[node name="QuitDialog" type="CanvasLayer" parent="."]
+script = ExtResource("16_quit")
 
 [node name="LoadingScreen" type="CanvasLayer" parent="." node_paths=PackedStringArray("tileset")]
 script = ExtResource("11_loading")
