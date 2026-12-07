@@ -49,7 +49,7 @@ func _run() -> void:
 		camera.set_view(v[4], v[5])
 		await _settle()
 		var info := _water_info()
-		root.get_texture().get_image().save_png("C:/Users/molin/AppData/Local/Temp/claude/e058e6cf00d7b41d/1a92e778-509b-481f-a62f-9ea0a4e53f67/scratchpad/view_%d.png" % VIEWS.find(v))
+		root.get_texture().get_image().save_png("user://profile_water_view_%d.png" % VIEWS.find(v))
 		print("\n-- %s  (water: %d meshes, %d triangles, %.0f%% of the screen)" % [v[0], info.meshes, info.triangles,
 				await _water_coverage() * 100.0])
 		print("   %-34s %8s %8s %8s %7s %9s %6s" % ["case", "GPU ms", "frame ms", "p95 ms", "draws", "prims", "objs"])
@@ -148,7 +148,7 @@ func _water_coverage() -> float:
 	await process_frame
 	await process_frame
 	var img := root.get_texture().get_image()
-	img.save_png("C:/Users/molin/AppData/Local/Temp/claude/e058e6cf00d7b41d/1a92e778-509b-481f-a62f-9ea0a4e53f67/scratchpad/red_%d.png" % _shot)
+	img.save_png("user://profile_water_red_%d.png" % _shot)
 	_shot += 1
 	_override(null)
 	img.resize(img.get_width() / 8, img.get_height() / 8, Image.INTERPOLATE_NEAREST)

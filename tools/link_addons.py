@@ -2,14 +2,16 @@
 
     project/addons/cesium_godot -> submodules/godot_twin/godot_digital_twin/addons/cesium_godot
     project/addons/godot_sen    -> submodules/sen_gdscript/project/addons/godot_sen
+    submodules/godot_twin/test_project/addons/cesium_godot -> the same cesium_godot (godot_twin's own tests)
 
 Junctions on Windows, symlinks elsewhere, so the project always uses the addons (and the
-binaries built into them) at the commits the submodules are pinned to. Run once after
-cloning (git clone --recurse-submodules), from any folder:
+binaries built into them) at the commits the submodules are pinned to. A link that points
+somewhere else (e.g. after a submodule moved) is re-created. Run once after cloning
+(git clone --recurse-submodules), from any folder:
 
     python tools/link_addons.py
 
-With --copy the addons are copied instead (CI exports: a plain folder, no links):
+With --copy the addons of the Iris project are copied instead (CI exports: a plain folder, no links):
 
     python tools/link_addons.py --copy
 """
@@ -19,26 +21,45 @@ import subprocess
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-ADDONS = {
-    "cesium_godot": os.path.join(ROOT, "submodules", "godot_twin", "godot_digital_twin", "addons", "cesium_godot"),
-    "godot_sen": os.path.join(ROOT, "submodules", "sen_gdscript", "project", "addons", "godot_sen"),
-}
+CESIUM = os.path.join(ROOT, "submodules", "godot_twin", "godot_digital_twin", "addons", "cesium_godot")
+SEN = os.path.join(ROOT, "submodules", "sen_gdscript", "project", "addons", "godot_sen")
+# (link, target, copied with --copy)
+LINKS = [
+    (os.path.join(ROOT, "project", "addons", "cesium_godot"), CESIUM, True),
+    (os.path.join(ROOT, "project", "addons", "godot_sen"), SEN, True),
+    (os.path.join(ROOT, "submodules", "godot_twin", "test_project", "addons", "cesium_godot"), CESIUM, False),
+]
+
+
+def _is_link(path: str) -> bool:
+    return os.path.islink(path) or (hasattr(os.path, "isjunction") and os.path.isjunction(path))
+
+
+def _remove_link(path: str) -> None:
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "rmdir", path], check=True)  # removes the junction, not the target
+    else:
+        os.unlink(path)
 
 
 def main() -> int:
     copy = "--copy" in sys.argv[1:]
-    addons_dir = os.path.join(ROOT, "project", "addons")
-    os.makedirs(addons_dir, exist_ok=True)
     failed = False
-    for name, target in ADDONS.items():
-        link = os.path.join(addons_dir, name)
+    for link, target, copied in LINKS:
+        if copy and not copied:
+            continue
         if not os.path.isdir(target):
             print(f"Missing {target}: run git submodule update --init first")
             failed = True
             continue
+        os.makedirs(os.path.dirname(link), exist_ok=True)
         if os.path.lexists(link):
-            print(f"Already there: {link}")
-            continue
+            if _is_link(link) and os.path.normcase(os.path.realpath(link)) != os.path.normcase(os.path.realpath(target)):
+                print(f"Stale link (points to {os.path.realpath(link)}): re-creating {link}")
+                _remove_link(link)
+            else:
+                print(f"Already there: {link}")
+                continue
         if copy:
             shutil.copytree(target, link, symlinks=False)
             print(f"Copied {target} -> {link}")

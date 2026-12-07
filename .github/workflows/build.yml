@@ -43,11 +43,11 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -70,7 +70,7 @@ jobs:
           gcc --version
 
       # ---------------------------------------------------------------- Sen release
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: sen-release
           key: sen-${{ runner.os }}-${{ env.SEN_VERSION }}
@@ -80,14 +80,14 @@ jobs:
       # ---------------------------------------------------------------- cesium_godot
       - name: Restore cesium_godot
         id: cesium
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: submodules/godot_twin/godot_digital_twin/addons/cesium_godot/lib
           key: cesium-lib-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
       - name: Restore cesium-native and vcpkg
         if: steps.cesium.outputs.cache-hit != 'true'
         id: native
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             submodules/godot_twin/cesium_godot/native
@@ -107,7 +107,7 @@ jobs:
           rm -rf "$EZ"/*/buildtrees "$EZ"/*/downloads || true
       - name: Save cesium-native and vcpkg
         if: steps.cesium.outputs.cache-hit != 'true' && steps.native.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             submodules/godot_twin/cesium_godot/native
@@ -115,7 +115,7 @@ jobs:
           key: cesium-native-${{ runner.os }}-v0.52.1-${{ steps.shas.outputs.gdt }}
       - name: Save cesium_godot
         if: steps.cesium.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: submodules/godot_twin/godot_digital_twin/addons/cesium_godot/lib
           key: cesium-lib-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
@@ -123,7 +123,7 @@ jobs:
       # ---------------------------------------------------------------- godot_sen
       - name: Restore godot_sen
         id: godotsen
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: submodules/sen_gdscript/project/addons/godot_sen/bin
           key: godotsen-${{ runner.os }}-${{ steps.shas.outputs.sgd }}-${{ env.SEN_VERSION }}
@@ -136,27 +136,42 @@ jobs:
         run: submodules/sen_gdscript/build.sh
       - name: Save godot_sen
         if: steps.godotsen.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: submodules/sen_gdscript/project/addons/godot_sen/bin
           key: godotsen-${{ runner.os }}-${{ steps.shas.outputs.sgd }}-${{ env.SEN_VERSION }}
 
       # ---------------------------------------------------------------- Godot export
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/godot
           key: godot-${{ env.GODOT_VERSION }}-${{ runner.os }}
       - name: Godot ${{ env.GODOT_VERSION }} and export templates
         run: tools/ci/install_godot.sh "$GODOT_VERSION" "$RUNNER_TEMP/godot"
 
-      - name: Export
+      - name: Import the project
         run: |
           python tools/link_addons.py --copy
           ls -la project/addons/*/bin project/addons/cesium_godot/lib
-          mkdir -p "build/${{ matrix.platform }}"
           # The first import also registers the extensions' classes; a second one settles scenes that use them.
           "$GODOT" --headless --path project --import || true
           "$GODOT" --headless --path project --import || true
+
+      - name: Sen types (from project/types)
+        run: |
+          GODOT="$GODOT" tools/gen_types.sh
+          # The generated GDScript in git must match the sources (regenerate with tools/gen_types.sh)
+          if [ "$RUNNER_OS" = Linux ]; then
+            git status --porcelain -- project/sen_types
+            git diff --exit-code --stat -- project/sen_types || { echo "::error::project/sen_types is out of date: run tools/gen_types.sh and commit"; exit 1; }
+          fi
+
+      - name: Tests (headless, no tileset)
+        run: tools/ci/run_tests.sh test_dead_reckoner test_quit_dialog test_debug_panel
+
+      - name: Export
+        run: |
+          mkdir -p "build/${{ matrix.platform }}"
           "$GODOT" --headless --path project --export-release "${{ matrix.preset }}" "../build/${{ matrix.platform }}/${{ matrix.exe }}"
           test -f "build/${{ matrix.platform }}/${{ matrix.exe }}"
 
@@ -167,7 +182,7 @@ jobs:
         id: package
         run: tools/ci/package.sh "build/${{ matrix.platform }}" "${{ matrix.platform }}"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Iris-${{ matrix.platform }}-x64
           path: dist/*
@@ -180,7 +195,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true

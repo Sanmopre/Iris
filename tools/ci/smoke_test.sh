@@ -21,6 +21,19 @@ if ! grep -q "Godot Engine v" "$LOG"; then
   echo "::error::Iris did not start"
   exit 1
 fi
+# Sen types bundled in the export (sen_types/*/sen_sources): needed to publish Iris' own objects
+if grep -Eiq "unknown class|could not load Sen types|no bundled type sources" "$LOG"; then
+  echo "::error::the Sen types did not load in the export"
+  exit 1
+fi
+if ! grep -q "published request_manager on ig.control" "$LOG"; then
+  echo "::error::the RequestManager was not published on ig.control"
+  exit 1
+fi
+if grep -q "SCRIPT ERROR" "$LOG"; then
+  echo "::error::script errors in the export"
+  exit 1
+fi
 if [ "$CODE" = 124 ]; then
   echo "::warning::Iris did not quit within 120 s (killed); libraries loaded fine"
 fi
