@@ -1,7 +1,14 @@
-# Publishing Sen objects from GDScript: plan
+# Publishing Sen objects from GDScript: plan (implemented)
 
-Status: plan only, nothing implemented yet. Target: sen-gdscript (submodule `sen-gdscript/`), Sen 0.7.2,
-Godot 4.7.2, Windows x64.
+Status: **done** in sen-gdscript (`submodules/sen_gdscript`): publishing from GDScript with runtime-loaded types
+(`0662bb6`), tests (`a4c1df0`), objects filled from YAML files (`9ff0d7b`), bundled types of other generated folders
+(`78c51ec`), Linux (`67652f0`). Iris uses it for the `RequestManager` and the HAT/HOT responses. The user
+documentation is sen-gdscript's README ("Publishing objects from GDScript", "How it works"); this file is kept as the
+design record. Where the implementation differs from the plan below, the README is right (e.g. `SenLocalObject` API
+names, `sen/publish/extra_type_dirs`, the generator's `sen_sources/` bundle). Out of scope and still open: the
+producer's commit time on the consumer side (section 8), see `planning.md`.
+
+Original target: Sen 0.7.2, Godot 4.7.2, Windows x64 (Linux was added later).
 
 ## 1. Goal
 
