@@ -13,3 +13,6 @@
 # Build outputs (exports, CI packages)
 /build/
 /dist/
+
+# Claude Code local settings
+/.claude/
