@@ -7,40 +7,25 @@ for every pushed tag (any name, e.g. `0.0.1`).
 
 ## Current state, to pick this up later
 
-**Where things are (end of 2026-12-06)**
+**Where things are (2026-12-07)**
 
-* **Release `0.0.1`**: tag `0.0.1` = `main` = `356dda5` (old layout, submodules at the repo root). The tag run
-  (Actions run `47696787667`) passed on Windows. On Linux it failed once on a network error (vcpkg could not download
-  `ktx`: `curl: (92) HTTP/2 stream ... CANCEL`), and that job was re-run (attempt 2). Check
-  <https://github.com/Sanmopre/Iris/releases/tag/0.0.1>: it should list `Iris-0.0.1-windows-x64.zip` and
-  `Iris-0.0.1-linux-x64.tar.gz`. If the release is missing, run `gh run rerun 47696787667 -R Sanmopre/Iris --failed`.
-  If that is not possible, delete and push the tag again: `git push origin :0.0.1 && git push origin 0.0.1`.
-* **Restructure (done locally, NOT pushed yet)**: branch `submodules-folder`, one commit on top of `356dda5`:
-  * `Godot-Digital-Twin` -> `submodules/godot_twin`. The GitHub repo is already renamed to
-    [Sanmopre/godot_twin](https://github.com/Sanmopre/godot_twin); GitHub redirects the old URL.
-  * `sen-gdscript` -> `submodules/sen_gdscript`. The repo keeps its name, Sanmopre/sen-gdscript.
-  * `.gitmodules`, the workflow, `tools/ci/*`, `tools/link_addons.py`, README and performance.md use the new paths.
-    `.git/modules/godot_twin` and `.git/modules/sen_gdscript` were moved by hand, and the `project/addons` junctions
-    were re-created (`python tools/link_addons.py`).
-  * To finish: `git push origin submodules-folder:main`. Its first `main` run is cold, about 60 min, because the cache
-    paths changed (cache versions depend on the paths). Then run `git switch main && git pull` locally.
-  * Sections 1–8 below still describe the old paths (they are the original plan).
-* **Submodule commits pinned by Iris** (all pushed to their `master`):
-  * sen-gdscript `9879c1f`: CMake for Windows and Linux, `build.sh`, Linux entries in `godot_sen.gdextension`,
-    README, default symbol visibility on Linux.
-  * godot_twin `f60fbc4` (on top of `629a331`): Linux links the cesium static libraries as a group, with
-    `--no-undefined` and `--exclude-libs,ALL`.
-  * Your local `submodules/godot_twin` checkout is on the unpushed branch `geo-camera-zoom` (`978b952`, plus modified
-    `.import` files). Before Iris pins it, rebase it on `f60fbc4` (or merge `origin/master`). Otherwise the Linux link
-    fixes are lost.
-* **Your uncommitted Iris work is untouched**: debug panel replacing the weather panel (the deletion of
-  `weather_panel.gd` is still staged), `main.tscn`, `project.godot` and test changes, `project/assets/models/`,
-  `sen_upgrade.md`, `task.txt`. None of it is in `0.0.1`. Commit it when it is ready. It goes on top of the restructure.
-* **Clean-up left**: remote branch `ci/debug` (temporary gdb debug workflow) and `ci/build` (merged into `main`) can be
-  deleted: `git push origin --delete ci/debug ci/build`. Two git worktrees in the Claude scratchpad
-  (`git worktree list`, then `git worktree prune` once they are gone).
+* **Releases**: [`0.0.2`](https://github.com/Sanmopre/Iris/releases/tag/0.0.2) (tag run `47783559022`, both OSes
+  and the release job passed) and `0.0.1`. Each lists `Iris-<tag>-windows-x64.zip` and `Iris-<tag>-linux-x64.tar.gz`.
+  `0.0.2` adds the submodule restructure, the debug panel (replaces the weather panel), the F-18 model, the Esc quit
+  dialog and the ground-aware GeoCamera (slower near the ground, never below the terrain).
+* **Layout**: submodules live in `submodules/`: `submodules/godot_twin`
+  ([Sanmopre/godot_twin](https://github.com/Sanmopre/godot_twin), renamed from Godot-Digital-Twin) and
+  `submodules/sen_gdscript` (repo Sanmopre/sen-gdscript). Sections 1–8 below still use the old paths (original plan).
+  After moving a submodule, re-create the junctions: `python tools/link_addons.py` (and
+  `submodules/godot_twin/test_project/addons/cesium_godot` by hand).
+* **Submodule commits pinned by Iris** (all on their pushed `master`): sen-gdscript `9879c1f`, godot_twin `881a388`
+  (Linux link fixes `9e2a3d2`/`f60fbc4`, airport lights, wheel zoom, terrain floor).
+* **Not committed**: `task.txt` (YAML-filled Sen objects in sen-gdscript, not started).
+* **Clean-up done**: branches `ci/debug`, `ci/build`, `submodules-folder` and the scratchpad worktrees are gone.
 * **Verified**: both CI jobs build, export, start the exported game headless (smoke test: GDExtensions load and the
   Sen kernel starts) and package. Windows was also exported and run locally.
+* **Local `.import` noise**: running Godot on the submodule projects rewrites some `.import` files with other line
+  endings only; `git -C submodules/godot_twin checkout -- .` drops it.
 
 **What the CI runs taught (already fixed)**
 
