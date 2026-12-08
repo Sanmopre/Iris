@@ -364,6 +364,13 @@ func _build_pages() -> void:
 		box = _begin_page("Entities")
 		_info(box, "Entities", func(): return str(entities.call("get_entities").size()))
 		_buttons(box, [["Focus next (F)", func(): _press_key(KEY_F)]])
+		# The bus and query fields below re-subscribe on Enter; an empty query = every object on the bus
+		_section(box, "Sen query")
+		_info(box, "In use", func(): return entities.call("get_effective_query"))
+		_info(box, "Unknown types", func():
+			var names: PackedStringArray = entities.call("get_untyped_objects")
+			return "none" if names.is_empty() else "%d not shown (%s)" % [names.size(), ", ".join(names.slice(0, 4))])
+		_buttons(box, [["Re-subscribe", func(): entities.call("reopen")]])
 		_properties(box, entities)
 
 	if views != null:

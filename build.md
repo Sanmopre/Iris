@@ -5,13 +5,18 @@
 Pushes that change only `docs/**` or `*.md` do not build. Versions: Godot 4.7.2, Sen 0.7.2
 (from [airbus/sen](https://github.com/airbus/sen)), runners `windows-2022` and `ubuntu-22.04`.
 
-## Current state (2026-12-07)
+## Current state (2026-12-08)
 
 * **Releases**: [`0.0.1`](https://github.com/Sanmopre/Iris/releases/tag/0.0.1),
-  [`0.0.2`](https://github.com/Sanmopre/Iris/releases/tag/0.0.2) and
-  [`0.0.3`](https://github.com/Sanmopre/Iris/releases/tag/0.0.3), each with `Iris-<tag>-windows-x64.zip` and
+  [`0.0.2`](https://github.com/Sanmopre/Iris/releases/tag/0.0.2),
+  [`0.0.3`](https://github.com/Sanmopre/Iris/releases/tag/0.0.3) and
+  [`0.0.4`](https://github.com/Sanmopre/Iris/releases/tag/0.0.4), each with `Iris-<tag>-windows-x64.zip` and
   `Iris-<tag>-linux-x64.tar.gz`. `0.0.3` is the first release whose exported game publishes the RequestManager on
   `ig.control` (answers HAT/HOT); in `0.0.1` and `0.0.2` the type sources were not in git, so it did not.
+  `0.0.4` is the first whose exported game shows entities from other processes (e.g. `replay_a400.bat`): before it,
+  the bundled FOM types were named after their bundle folders (`fom_1.Aircraft`, not `rpr.Aircraft`), so remote
+  objects arrived untyped and were skipped. It also lets the debug panel (Entities page) change the Sen query at run
+  time.
 * **Layout**: the submodules are `submodules/godot_twin` ([Sanmopre/godot_twin](https://github.com/Sanmopre/godot_twin),
   formerly Godot-Digital-Twin) and `submodules/sen_gdscript` ([Sanmopre/sen-gdscript](https://github.com/Sanmopre/sen-gdscript)).
   `python tools/link_addons.py` links their addons (and re-creates links that point to an old place).

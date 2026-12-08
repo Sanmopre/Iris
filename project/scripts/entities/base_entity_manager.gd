@@ -23,8 +23,23 @@ signal entity_removed(entity: SenEntity)
 
 const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
 
-## Sen bus to read entities from.
-@export var bus := "ig.result"
+## Sen bus to read entities from (when `query` is empty). Changing it at run time re-subscribes.
+@export var bus := "ig.result":
+	set(value):
+		if value != bus:
+			bus = value
+			if is_node_ready():
+				reopen()
+## Sen query that selects the objects shown, e.g. "SELECT * FROM ig.result"; empty = every object on
+## `bus`. Changing it at run time (the debug panel's Entities page) re-subscribes: the entities of the
+## old query go away and those of the new one appear.
+@export var query := "":
+	set(value):
+		value = value.strip_edges()
+		if value != query:
+			query = value
+			if is_node_ready():
+				reopen()
 @export var georeference: CesiumGeoreference
 ## Only entities whose lineage contains one of these classes (empty = every BaseEntity).
 @export var include_classes := PackedStringArray()
@@ -85,6 +100,8 @@ const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
 @export var verbose := true
 
 var _subscription: SenSubscription
+var _open_query := ""
+var _untyped := {} # SenObject id -> name, objects whose class this process does not know
 var _entities := {} # SenObject id -> SenEntity
 var _focus_index := -1
 var _materials := {} # Color -> StandardMaterial3D
@@ -101,21 +118,52 @@ func _ready() -> void:
 		var found := get_tree().root.find_children("*", "CesiumGeoreference", true, false)
 		if not found.is_empty():
 			georeference = found[0]
+	reopen()
+
+
+func _exit_tree() -> void:
+	_close()
+
+
+## The query in use: `query`, or every object on `bus`.
+func get_effective_query() -> String:
+	return query if not query.is_empty() else "SELECT * FROM %s" % bus
+
+
+## Names of the objects the query delivers whose class this process does not know (they arrive as
+## hla.ObjectRoot and are not shown): a sign the Sen types (FOM) are missing or named differently.
+func get_untyped_objects() -> PackedStringArray:
+	return PackedStringArray(_untyped.values())
+
+
+## Drops the current subscription and its entities and opens `get_effective_query()`.
+func reopen() -> void:
+	_close()
 	var sen := get_node_or_null(^"/root/Sen") as SenClient
 	if sen == null:
 		push_error("BaseEntityManager: no Sen autoload (enable the Godot Sen plugin)")
 		return
-	_subscription = sen.open("SELECT * FROM %s" % bus)
+	_open_query = get_effective_query()
+	if verbose:
+		print("[BaseEntityManager] query: %s" % _open_query)
+	_subscription = sen.open(_open_query)
 	_subscription.object_added.connect(_on_object_added)
 	_subscription.object_removed.connect(_on_object_removed)
-	_subscription.error.connect(func(message): push_error("BaseEntityManager: %s" % message))
+	_subscription.error.connect(func(message): push_error("BaseEntityManager: %s (%s)" % [message, _open_query]))
 	for obj in _subscription.get_objects():
 		_on_object_added(obj)
 
 
-func _exit_tree() -> void:
-	if _subscription != null and _subscription.is_open():
-		_subscription.close()
+func _close() -> void:
+	if _subscription != null:
+		_subscription.object_added.disconnect(_on_object_added)
+		_subscription.object_removed.disconnect(_on_object_removed)
+		if _subscription.is_open():
+			_subscription.close()
+	_subscription = null
+	_untyped.clear()
+	for id in _entities.keys():
+		_on_object_removed((_entities[id] as SenEntity).sen_object)
 
 
 ## Every entity shown, optionally only those of (or derived from) `qualified_class`.
@@ -170,6 +218,10 @@ func _on_object_added(obj: SenObject) -> void:
 		return
 	var proxy = REGISTRY.wrap(obj)
 	if not proxy is SenRprBaseV20.BaseEntity:
+		if obj.get_sen_class() == "hla.ObjectRoot" and not _untyped.has(obj.id):
+			_untyped[obj.id] = obj.get_name()
+			if _untyped.size() == 1:
+				push_warning("BaseEntityManager: '%s' arrived as %s: its class is not among this process' Sen types (FOM not loaded, or loaded under another package name), so it is not shown" % [obj.get_name(), obj.get_sen_class()])
 		return
 	var lineage := PackedStringArray(obj.get_class_lineage())
 	if not include_classes.is_empty() and not _lineage_matches(lineage, include_classes):
