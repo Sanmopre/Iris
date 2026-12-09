@@ -39,8 +39,8 @@ Pushes that change only `docs/**` or `*.md` do not build. Versions: Godot 4.7.2,
 | Licences | Sen, sen-gdscript, godot-cpp, godot_twin | `tools/ci/package.sh` | `licenses/` | `licenses/` |
 
 Godot copies each GDExtension's library and its `[dependencies]` next to the executable, so the archive is a
-self-contained folder. The tileset is not shipped: `Iris -- --tileset=<path>`, `IRIS_TILESET` or `iris.cfg` next to the
-executable (the `IrisConfig` autoload, `project/scripts/iris_config.gd`).
+self-contained folder. The tileset is not shipped: `tileset` in `config/sen_configuration.yaml` next to the executable
+(the `IrisConfig` autoload, `project/scripts/iris_config.gd`).
 
 Toolchains match the Sen release, because Sen passes STL objects between libraries: MSVC toolset **14.44** on Windows
 (`vcvarsall.bat x64 -vcvars_ver=14.44`), **GCC 12** on Ubuntu 22.04 (Sen needs glibc 2.35+).
@@ -66,7 +66,7 @@ Toolchains match the Sen release, because Sen passes STL objects between librari
     `iris.control`,
     or a script error is printed.
 11. **Package** (`tools/ci/package.sh`): zip (Windows) or tar.gz (Linux, keeps the executable bit), with
-    `config/` (the YAML configuration, read before the copy in the .pck), `iris.cfg.example` and `licenses/`; uploaded as an artifact.
+    `config/` (the default YAML configuration, read before the copy in the .pck) and `licenses/`; uploaded as an artifact.
 12. **Release** (tags only): downloads both artifacts and creates the GitHub Release.
 
 Actions are on their Node 24 versions (checkout v7, setup-python v7, cache v6, upload-artifact v7, download-artifact v8).

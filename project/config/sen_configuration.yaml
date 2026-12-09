@@ -2,6 +2,8 @@
 # and request_manager. currentQueries: the Sen queries Iris shows objects from (entities, views, entity extensions);
 # a host can change them at run time with IrisControl.addNewQuery / removeQuery.
 publishBus: "iris.control"
+# tileset: the 3D Tiles tileset.json Iris loads (absolute, or relative to this folder). "" loads no terrain.
+tileset: "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
 currentQueries:
   - "SELECT rpr.BaseEntity FROM ig.result"
   - "SELECT * FROM dcs.mission"

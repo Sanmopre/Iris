@@ -9,15 +9,9 @@ NAME="Iris-$VERSION-$PLATFORM-x64"
 STAGE="$ROOT/build/package/$NAME"
 rm -rf "$STAGE"; mkdir -p "$STAGE/licenses"
 cp -r "$DIR"/. "$STAGE/"
-# The configuration (Sen kernel, publish bus and queries, display, quality...): Iris reads config/ next to the
-# executable before the copy inside the .pck
+# The default configuration (Sen kernel, publish bus and queries, tileset, display, quality...): Iris reads
+# config/ next to the executable before the copy inside the .pck
 cp -r "$ROOT/project/config" "$STAGE/config"
-cat > "$STAGE/iris.cfg.example" <<'CFG'
-; Copy to iris.cfg (next to the executable) to set the tileset Iris loads.
-; The command line (-- --tileset=<path>) and IRIS_TILESET take precedence.
-[tileset]
-url="/path/to/tileset.json"
-CFG
 cp "${SEN_RELEASE_DIR}/LICENSE.txt" "$STAGE/licenses/sen.LICENSE.txt"
 [ -d "${SEN_RELEASE_DIR}/foss_licenses/C++ (Conan)" ] && cp -r "${SEN_RELEASE_DIR}/foss_licenses/C++ (Conan)" "$STAGE/licenses/sen-third-party"
 cp "$ROOT/submodules/sen_gdscript/LICENSE" "$STAGE/licenses/sen-gdscript.LICENSE.txt"

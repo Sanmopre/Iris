@@ -5,7 +5,14 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 GODOT="${GODOT:-godot}"
-export IRIS_TILESET="${IRIS_TILESET:-/nonexistent/tileset.json}"
+# The project's configuration with no tileset (tileset: "")
+CONFIG="$(mktemp -d)"
+cp "$ROOT/project/config/"*.yaml "$CONFIG/"
+sed -i 's|^tileset:.*|tileset: ""|' "$CONFIG/sen_configuration.yaml"
+command -v cygpath > /dev/null && CONFIG="$(cygpath -m "$CONFIG")"
+export IRIS_CONFIG="$CONFIG"
+# The editor finds Sen's libraries (ether, loaded by boot.yaml) by PATH on Windows; exports have them next to the exe
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) export PATH="$ROOT/project/addons/godot_sen/bin:$PATH" ;; esac
 failed=()
 for t in "$@"; do
   echo "::group::$t"

@@ -205,9 +205,9 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --title "Iris $GITHUB_REF_NAME" \
             --generate-notes --notes "Windows x64 and Linux x86_64 builds of Iris $GITHUB_REF_NAME.
 
-          Unpack and run \`Iris.exe\` (Windows) or \`Iris.x86_64\` (Linux). Point Iris at a tileset with
-          \`-- --tileset=/path/to/tileset.json\`, the \`IRIS_TILESET\` environment variable, or \`iris.cfg\`
-          next to the executable (see \`iris.cfg.example\`).
+          Unpack and run \`Iris.exe\` (Windows) or \`Iris.x86_64\` (Linux). The default configuration is in
+          \`config/\` next to the executable; set the tileset Iris loads with \`tileset\` in
+          \`config/sen_configuration.yaml\`.
 
           Windows needs the Microsoft Visual C++ 2015-2022 x64 runtime. Linux needs glibc 2.35+ (Ubuntu 22.04+)
           and a Vulkan driver."

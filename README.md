@@ -50,8 +50,8 @@ Iris reads its configuration (Sen kernel, publish bus and queries, display layou
 mappings) from the YAML files in `project/config/`, the same layout as the Unreal IG's `Config/`; a build reads
 `config/` next to the executable. See `sen_interfaces.md`.
 
-Run a build against your tileset with `Iris -- --tileset=/path/to/tileset.json`, the `IRIS_TILESET` environment
-variable, or an `iris.cfg` next to the executable (`iris.cfg.example` in the archive). The tileset is not shipped.
+The tileset is not shipped: set the one Iris loads with `tileset` in `config/sen_configuration.yaml` (absolute, or
+relative to `config/`). Release archives include the project's `config/` as the default configuration.
 
 ## What is in it
 

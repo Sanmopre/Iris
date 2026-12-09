@@ -86,6 +86,8 @@ func run() -> void:
 
 	print("== values from the configuration")
 	check(control.publishBus == "iris.control", "publishBus = %s" % control.publishBus)
+	var tileset_url: String = root.get_node("IrisConfig").tileset_url
+	check(control.tileset == tileset_url, "tileset = %s (sen_configuration.yaml)" % control.tileset)
 	check(control.currentQueries.size() == 5 and "SELECT * FROM iris.extensions" in control.currentQueries,
 		"currentQueries = %s" % [control.currentQueries])
 	check(control.enableStatus, "enableStatus = true")

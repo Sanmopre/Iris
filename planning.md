@@ -73,7 +73,7 @@ Goal: `0.1.0` installs on a clean PC, publishes the RequestManager, and needs no
 | # | Work | Where |
 |---|---|---|
 | 1.1 | **[done]** **Type sources in the export.** Regenerate `sen_types/fom` with the current generator so it writes `sen_sources/`; decide whether the IG and FOM sources may be public. If yes, commit them; if not, store an archive as a repository secret (or a private repo checked out with a token) and unpack it in CI before the export. Add `sen_types/*/sen_sources/*` to the presets' `include_filter`. | Iris, CI |
-| 1.2 | **IG configuration file.** Extend `iris.cfg` (`IrisConfig`) to cover: tileset, Sen buses (`ig.result`, `ig.env`, `ig.control`), the FOM/STL inputs (relative to the executable or the project), window mode and resolution, `debug_panel` (off in releases), `quit_confirm` / Esc behaviour (off on display channels), log file path. (The absolute FOM paths in `project.godot` are gone.) | Iris |
+| 1.2 | **[partly done]** **IG configuration file.** The YAML files in `config/` (`IrisConfig`, see `sen_interfaces.md`) are the only configuration: tileset, publish bus and queries, window mode and resolution, quality, dead reckoning, entity mappings, display layout (`iris.cfg` is gone). Still to cover: the FOM/STL inputs (relative to the executable or the project), window mode and resolution, `debug_panel` (off in releases), `quit_confirm` / Esc behaviour (off on display channels), log file path. (The absolute FOM paths in `project.godot` are gone.) | Iris |
 | 1.3 | **Logs to file** (`user://logs` or next to the executable), including Sen's spdlog output, which today only goes to stdout. | Iris, sen_gdscript |
 | 1.4 | **[done]** **Smoke test checks more**: types loaded, `request_manager` published on `ig.control` (the export can query its own bus), no script errors. | `tools/ci/smoke_test.sh` |
 | 1.5 | **Licences and attribution** (the F-18 is removed): add a `licenses/ATTRIBUTION.txt` that lists models and data (OSM ODbL, IGN/ESA CC BY for the tileset); release notes say which data is not shipped. | Iris, CI |
@@ -81,7 +81,7 @@ Goal: `0.1.0` installs on a clean PC, publishes the RequestManager, and needs no
 | 1.7 | **[done]** **Docs tidy-up**: mark `sen_upgrade.md` done (or move it into sen_gdscript's docs), delete `task.txt`, regenerate the roadmap PDF (repository map, risks, progress), update `build.md` sections 1–8 to the `submodules/` paths. | Iris |
 | 1.8 | **[done]** **Developer friction**: `.gitattributes` in godot_twin; `link_addons.py` also links the godot_twin test project. | godot_twin, Iris |
 
-Exit: tag `0.1.0`; on a clean Windows PC and a Linux desktop, unpack, point `iris.cfg` at a tileset, run
+Exit: tag `0.1.0`; on a clean Windows PC and a Linux desktop, unpack, set `tileset` in `config/sen_configuration.yaml`, run
 `replay_a400`-style data and a HAT/HOT request from another machine.
 
 ### Step 2 — Finish Phase 0: IG control over Sen (≈ 3–4 weeks)

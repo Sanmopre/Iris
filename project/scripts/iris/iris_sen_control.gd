@@ -16,6 +16,7 @@ extends Node
 ##            deadReckoningConfiguration [writable] applied to every entity (BaseEntityManager)
 ##            entityMappings      DIS entity type -> model (BaseEntityManager.entity_models)
 ##            publishBus          [static]
+##            tileset             [static] the tileset Iris loads (sen_configuration.yaml: tileset)
 ##            currentTimestamp    wall-clock time of this frame (since the Unix epoch), every frame
 ##            enableStatus        [writable] whether `status` is updated
 ##   display  iris.DisplayConfiguration
@@ -67,6 +68,10 @@ var _pending := 0
 
 
 func _ready() -> void:
+	var sen := get_node_or_null(^"/root/Sen")
+	if sen == null or not sen.is_running():
+		push_error("IrisSenControl: the Sen kernel is not running: Iris publishes no objects")
+		return
 	if entity_manager == null:
 		entity_manager = _find_node("BaseEntityManager") as BaseEntityManager
 	if view_manager == null:
@@ -102,7 +107,8 @@ func _ready() -> void:
 	if view_manager != null:
 		view_manager.views_changed.connect(_on_views_changed)
 
-	_publish(control, publish_bus, {"publishBus": publish_bus})
+	_publish(control, publish_bus, {"publishBus": publish_bus,
+		"tileset": config_node.tileset_url if config_node != null else ""})
 	_publish(display, publish_bus)
 	_publish(status, publish_bus)
 

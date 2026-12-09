@@ -38,6 +38,9 @@ class IrisControl
   // Bus where the control and request manager object will be published
   var publishBus     : string [static];
 
+  // Path of the tileset (3D Tiles tileset.json) Iris loads
+  var tileset        : string [static];
+
   // Timestamp of the current Iris execution
   var currentTimestamp : Duration;
 

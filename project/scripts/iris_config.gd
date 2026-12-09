@@ -1,14 +1,9 @@
 extends Node
 ## Run-time settings for exported builds (autoload `IrisConfig`, listed before `Sen`).
 ##
-## Tileset. The tileset in main.tscn points at a path on the development machine. A build run anywhere else picks
-## its tileset from, in order of precedence:
-##   1. the command line: `Iris -- --tileset=/path/to/tileset.json`
-##   2. the environment variable IRIS_TILESET
-##   3. `iris.cfg` next to the executable:
-##        [tileset]
-##        url="/path/to/tileset.json"
-## Without any of them the scene's own path is kept.
+## The YAML files are Iris' only configuration. The tileset is `tileset` in sen_configuration.yaml (absolute, or
+## relative to the configuration folder; "" loads no terrain); it replaces the url of every Cesium3DTileset, and
+## IrisControl publishes it as its static `tileset`.
 ##
 ## Configuration folder (YAML, the same layout as the Unreal IG's Config folder). Taken from, in order:
 ##   1. the command line: `Iris -- --config=/path/to/config`
@@ -21,12 +16,14 @@ extends Node
 ##                   dead_reckoning_configuration, entity_mappings, display_configuration. Read into `config`.
 ##   extensions.yaml iris.EntityExtension objects published at start (see IrisSenControl)
 
-const CONFIG_FILE := "iris.cfg"
 const CONFIG_DIR := "config"
 ## The publish bus when the configuration names none.
 const DEFAULT_PUBLISH_BUS := "ig.control"
 
+## The tileset Iris loads (sen_configuration.yaml: tileset, made absolute).
 var tileset_url := ""
+## Tileset nodes left without a url (tileset: ""), kept out of the cameras' lists.
+var _unused_tilesets: Array[Node] = []
 ## Absolute path of the configuration folder ("" if there is none).
 var config_dir := ""
 ## config.yaml with its includes, as plain values. Scalars may arrive as strings (Sen's YAML loader does not type
@@ -51,20 +48,37 @@ func _init() -> void:
 			config = values
 		else:
 			push_error("IrisConfig: cannot read %s" % main)
+	tileset_url = _resolve_tileset_url(str(config.get("tileset", "")).strip_edges())
 
 
 func _enter_tree() -> void:
-	tileset_url = _resolve_tileset_url()
-	if tileset_url != "":
-		print("IrisConfig: tileset ", tileset_url)
-		# node_added fires when a node enters the tree, before its _ready, so the tileset never loads the
-		# scene's path first.
-		get_tree().node_added.connect(_on_node_added)
+	if config_dir.is_empty():
+		return
+	print("IrisConfig: tileset ", tileset_url if not tileset_url.is_empty() else "(none)")
+	# node_added fires when a node enters the tree, before its _ready, so the tileset never loads the scene's
+	# path first.
+	get_tree().node_added.connect(_on_node_added)
 
 
 func _on_node_added(node: Node) -> void:
 	if node.is_class("Cesium3DTileset"):
 		node.set("url", tileset_url)
+		if tileset_url.is_empty():
+			# No terrain: the cameras would ask a tileset without a url to load every frame
+			node.set("visible", false)
+			_unused_tilesets.append(node)
+	if not _unused_tilesets.is_empty() and "tilesets" in node:
+		_drop_tilesets.call_deferred(node)
+
+
+## Takes the tilesets with no url out of a node's `tilesets` list (cameras, views, HAT/HOT) once it is set up.
+func _drop_tilesets(node: Node) -> void:
+	if not is_instance_valid(node):
+		return
+	var list = node.get("tilesets")
+	if list is Array:
+		for tileset in _unused_tilesets:
+			list.erase(tileset)
 
 
 ## Absolute path of a file of the configuration folder.
@@ -104,17 +118,11 @@ static func fill_object(object: SenLocalObjectBase, values: Dictionary, property
 	return object.load_yaml(path)
 
 
-static func _resolve_tileset_url() -> String:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--tileset="):
-			return arg.trim_prefix("--tileset=")
-	var env := OS.get_environment("IRIS_TILESET")
-	if env != "":
-		return env
-	var cfg := ConfigFile.new()
-	if cfg.load(OS.get_executable_path().get_base_dir().path_join(CONFIG_FILE)) == OK:
-		return str(cfg.get_value("tileset", "url", ""))
-	return ""
+## A relative tileset path is relative to the configuration folder; URLs (http://...) are kept as they are.
+func _resolve_tileset_url(path: String) -> String:
+	if path.is_empty() or path.contains("://") or path.is_absolute_path():
+		return path
+	return config_dir.path_join(path).simplify_path()
 
 
 static func _resolve_config_dir() -> String:
