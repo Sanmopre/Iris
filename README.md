@@ -31,10 +31,11 @@ The type sources are part of the project, in `project/types/`, and `project.godo
 |---|---|---|
 | `types/fom/{base,rpr,netn,link16}`, `types/fom/mapping/*.xml` | `sen_types/fom` | HLA FOMs (RPR 2.0, NETN, Link 16) and their Sen mappings: entities, weather |
 | `types/stl/ig_interface/*.stl`, `types/stl/codegen_settings.json` | `sen_types/ig` | `ig_interface` (the same package as the Unreal IG): views, RequestManager, terrain and line-of-sight requests |
+| `types/stl/iris/*.stl` | `sen_types/iris` | `iris`: Iris' control interface (the Unreal IG's `mirror` package, renamed): IrisControl, DisplayConfiguration, IrisStatus, EntityExtension |
 
-`tools/gen_types.sh` regenerates both folders. The generated GDScript is in git; the copies of the sources that the
+`tools/gen_types.sh` regenerates the three folders. The generated GDScript is in git; the copies of the sources that the
 generator puts in `sen_types/*/sen_sources/` are not (build output). Exported games load those copies at startup to
-publish Iris' own objects (the RequestManager). CI regenerates the types and fails if the GDScript in git is out of
+publish Iris' own objects (RequestManager, IrisControl...). CI regenerates the types and fails if the GDScript in git is out of
 date. FOM sources: RPR FOM 2.0 (SISO) and NETN (NATO, [AMSP-04/NETN-FOM](https://github.com/AMSP-04/NETN-FOM)), see
 the `source.txt` files.
 
@@ -42,8 +43,12 @@ the `source.txt` files.
 
 GitHub Actions (`.github/workflows/build.yml`) builds Windows x64 and Linux x86_64 exports on every push and publishes
 a Release for every tag. Each build runs the headless tests and a smoke test of the exported game (extensions load,
-Sen kernel starts, the RequestManager is published). Sen comes from the
+Sen kernel starts, the RequestManager and Iris' control, display and status objects are published). Sen comes from the
 [airbus/sen](https://github.com/airbus/sen) releases. See `build.md`.
+
+Iris reads its configuration (Sen kernel, publish bus and queries, display layout, quality, dead reckoning, entity
+mappings) from the YAML files in `project/config/`, the same layout as the Unreal IG's `Config/`; a build reads
+`config/` next to the executable. See `sen_interfaces.md`.
 
 Run a build against your tileset with `Iris -- --tileset=/path/to/tileset.json`, the `IRIS_TILESET` environment
 variable, or an `iris.cfg` next to the executable (`iris.cfg.example` in the archive). The tileset is not shipped.
@@ -51,7 +56,10 @@ variable, or an `iris.cfg` next to the executable (`iris.cfg.example` in the arc
 ## What is in it
 
 - IG over Sen (`ig_interface`): host views (`View`, `SensorView` on `ig.env`) and a `RequestManager` on
-  `ig.control` answering HAT/HOT (line of sight not yet). Entities are RPR `BaseEntity` objects on `ig.result`,
+  `iris.control` answering HAT/HOT (line of sight not yet).
+- Iris' own objects (`iris` package) on `iris.control`: `control` (cameras, entities, Sen queries editable at run
+  time, global and dead-reckoning configuration, entity mappings), `display` (view layout, window) and `status`
+  (memory, CPU, GPU, frame times). Objects, behaviour and what is missing: `sen_interfaces.md`. Entities are RPR `BaseEntity` objects on `ig.result`,
   dead-reckoned and smoothed; expendables are drawn as flares.
 - World: 3D Tiles terrain, sky and lighting for any date and time, volumetric clouds, rain/hail/snow, FFT ocean,
   airport lights.

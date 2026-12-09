@@ -1,0 +1,36 @@
+displayConfiguration:
+  windowSize:
+    width: 1920
+    height: 1080
+  windowPosition:
+    x: 0
+    y: 0
+  viewports:
+    - camera: camera_1
+      position:
+        x: 0
+        y: 0
+      size:
+        width: 960
+        height: 540
+    - camera: camera_2
+      position:
+        x: 960
+        y: 0
+      size:
+        width: 960
+        height: 540
+    - camera: camera_3
+      position:
+        x: 0
+        y: 540
+      size:
+        width: 960
+        height: 540
+    - camera: camera_4
+      position:
+        x: 960
+        y: 540
+      size:
+        width: 960
+        height: 540

@@ -1,0 +1,16 @@
+package iris;
+
+import "common.stl"
+
+// Display configuration object
+class DisplayConfiguration
+{
+  // List of viewports
+  var viewports      : Viewports      [confirmed, writable];
+
+  // Size of the window in pixels
+  var windowSize     : ScreenSize     [writable];
+
+  // Window position in the desktop
+  var windowPosition : ScreenPosition [writable];
+}

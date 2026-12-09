@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts an exported Iris for a few seconds without a window and fails if a GDExtension did not load.
+# Starts an exported Iris for a few seconds without a window and fails if a GDExtension did not load, or Iris'
+# Sen objects (request_manager, control, display, status) are not published.
 # Usage: smoke_test.sh <export-dir> [extra Iris arguments]
 set -uo pipefail
 DIR="$1"; shift
@@ -26,10 +27,13 @@ if grep -Eiq "unknown class|could not load Sen types|no bundled type sources" "$
   echo "::error::the Sen types did not load in the export"
   exit 1
 fi
-if ! grep -q "published request_manager on ig.control" "$LOG"; then
-  echo "::error::the RequestManager was not published on ig.control"
-  exit 1
-fi
+# Iris' own objects on the publish bus of the bundled config (config/sen_configuration.yaml: iris.control)
+for obj in request_manager control display status; do
+  if ! grep -q "published $obj on iris.control" "$LOG"; then
+    echo "::error::$obj was not published on iris.control"
+    exit 1
+  fi
+done
 if grep -q "SCRIPT ERROR" "$LOG"; then
   echo "::error::script errors in the export"
   exit 1

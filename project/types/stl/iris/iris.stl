@@ -1,0 +1,46 @@
+package iris;
+
+import "common.stl"
+
+// Class to control
+class IrisControl
+{
+  // List of available cameras in Iris
+  var availableCameras          : StringList [confirmed];
+
+  // List of available entities in Iris
+  var availableEntities         : EntityList [confirmed];
+
+  // List of queries in Iris
+  var currentQueries            : StringList [confirmed];
+
+  // Function to add a new sen query to Iris
+  fn addNewQuery(query : string) -> MaybeError;
+
+  // Function to remove an existing query in Iris
+  fn removeQuery(query : string) -> MaybeError;
+
+  // Create an entity extension object
+  fn createEntityExtension(entity : string, bus : string) -> MaybeError;
+
+  // Delete an entity extension object
+  fn deleteEntityExtension(entity : string, bus : string) -> MaybeError;
+
+  // Global configuration variable
+  var globalConfiguration        : GlobalConfiguration [writable];
+
+  // Current dead reckoning configuration
+  var deadReckoningConfiguration : DeadReckoningConfiguration [writable];
+
+  // Entity mappings
+  var entityMappings : EntityMappings [confirmed];
+
+  // Bus where the control and request manager object will be published
+  var publishBus     : string [static];
+
+  // Timestamp of the current Iris execution
+  var currentTimestamp : Duration;
+
+  // Enable status reporting via iris.IrisStatus object
+  var enableStatus     : bool [writable];
+}

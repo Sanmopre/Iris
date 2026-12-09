@@ -1,0 +1,208 @@
+package iris;
+
+// Quantities
+quantity<u16, u16> PixelLength [min: 1, max: 65535];
+quantity<u16, u16> PixelPosition;
+quantity<f64, m> MetersF64;
+
+// Screen size in pixels
+struct ScreenSize
+{
+  width  : PixelLength,
+  height : PixelLength
+}
+
+// Screen position in pixels
+struct ScreenPosition
+{
+  x : PixelPosition,
+  y : PixelPosition
+}
+
+// Viewport structure
+struct Viewport
+{
+  // Current camera visible in the viewport
+  camera   : string,
+
+  // Position of the viewport inside the window
+  position : ScreenPosition,
+
+  // Size of the viewport inside the window
+  size     : ScreenSize
+}
+
+// List of viewports
+sequence<Viewport> Viewports;
+
+// Optional type for string to signal a potential error
+optional<string> MaybeError;
+
+// List of strings
+sequence<string> StringList;
+
+// Scalability enumerator
+enum ScalabilityValue : u8
+{
+  low,
+  medium,
+  high,
+  epic,
+  cinematic
+}
+
+// Super resolution modes enumerator
+enum SuperResolutionValue : u8
+{
+  tsr,
+  dlss,
+  fsr,
+  xess
+}
+
+// Screen mode enumerator
+enum ScreenMode : u8
+{
+  windowed,
+  fullscreen,
+  windowedFullscreen
+}
+
+// Resolution configuration
+struct ResolutionConfiguration
+{
+  screenMode : ScreenMode,
+  resolution : ScreenSize
+}
+
+// Super resolution configuration
+struct SuperResolutionConfiguration
+{
+  method                  : SuperResolutionValue,
+  screenPercentage        : f64,
+  optimalScreenPercentage : bool
+}
+
+// Scalability configuration
+struct ScalabilityConfiguration
+{
+  overallQuality            : ScalabilityValue,
+  viewDistanceQuality       : ScalabilityValue,
+  antiAliasingQuality       : ScalabilityValue,
+  postProcessingQuality     : ScalabilityValue,
+  shadowQuality             : ScalabilityValue,
+  globalIlluminationQuality : ScalabilityValue,
+  reflectionQuality         : ScalabilityValue,
+  textureQuality            : ScalabilityValue,
+  visualEffectQuality       : ScalabilityValue,
+  foliageQuality            : ScalabilityValue,
+  shadingQuality            : ScalabilityValue
+}
+
+// General configuration struct
+struct GeneralConfiguration
+{
+  timeDilation : f64,
+  maxFPS       : u16,
+  outputHDR    : bool,
+  vsync        : bool
+}
+
+// Global configuration struct
+struct GlobalConfiguration
+{
+  general     : GeneralConfiguration,
+  scalability : ScalabilityConfiguration,
+  resolution  : ResolutionConfiguration,
+  superResolution : SuperResolutionConfiguration
+}
+
+enum SpatialAlgorithm : u8
+{
+    drStatic,
+    drFPW,
+    drRPW,
+    drRVW,
+    drFVW,
+    drFPB,
+    drRPB,
+    drRVB,
+    drFVB
+}
+
+// Dead reckoning configuration struct
+struct DeadReckoningConfiguration
+{
+  smoothing                              : bool,            /// If true, the position and orientation of the input data is smoothed removing noise
+  maxDistance                            : MetersF64,       /// No smoothing is performed for displacements bigger than this distance.
+  maxDeltaTimeMilliseconds               : u64,             /// No smoothing is performed for time deltas bigger than this duration
+  smoothingIntervalMilliseconds          : u64,             /// Maximum time interval used to update the smoothed solution. It is used to prevent the smoothed solution from becoming unstable.
+  positionConvergenceTimeMilliseconds    : u64,             /// Convergence time for the smoothed position to match the updated position
+  positionDamping                        : f32,             /// Damping coefficient for the smoothed position solution.
+  orientationConvergenceTimeMilliseconds : u64,             /// Convergence time for the smoothed orientation to match the updated orientation
+  orientationDamping                     : f32,             /// Damping coefficient for the smoothed orientation solution.
+  useCommitTimeAsOrigin                  : bool,            /// Measure the extrapolation from the instant the producer committed the data rather than from the instant it was first read. Set to false when the producer's clock is not the caller's.
+  algorithm                              : SpatialAlgorithm /// Which algorithm DeadReckonerBase applies. A Situation does not carry one, so it has to be told the classes taking an RPR Spatial read it from the data and ignore this. Leave the fields the chosen algorithm does not own at zero: world position always applies the acceleration term.
+}
+
+// Entity models available in Iris
+enum EntityModel : u16
+{
+  unknown,
+
+  // Aircrafts
+  f18,
+  f16,
+  f35,
+  a400m,
+  mrtt,
+  sirtap,
+  f15,
+  e2,
+  mig29a,
+  su33,
+
+  // Munitions
+  p27p,
+  aim9,
+  aim7,
+  aim120c,
+
+  // Expendables
+  flare,
+  chaff,
+
+  // Ground vehicles
+  atz10,
+
+  // Surface vessels
+  cvn74,
+  cvn1143,
+
+  // Generics
+  genericGroundVehicle,
+  genericSurfaceVessel,
+  genericSubsurfaceVessel,
+  genericSpacecraft,
+  genericMunition,
+  genericAircraft,
+  genericHuman
+}
+
+// Mapping from dis entity type to Iris model
+struct EntityMapping
+{
+  disCodeList : StringList, // List of dis codes to map
+  model       : EntityModel // Entity model to map
+}
+
+// List of entity mappings
+sequence<EntityMapping> EntityMappings;
+
+struct EntityListElement
+{
+  entity         : string,
+  usingExtension : bool
+}
+
+sequence<EntityListElement> EntityList;

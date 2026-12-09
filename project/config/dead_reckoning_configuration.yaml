@@ -1,0 +1,11 @@
+deadReckoningConfiguration:
+  smoothing: true
+  maxDistance: 100000.0
+  maxDeltaTimeMilliseconds: 1000
+  smoothingIntervalMilliseconds: 20.0
+  positionConvergenceTimeMilliseconds: 500.0
+  positionDamping: 1.0
+  orientationConvergenceTimeMilliseconds: 50.0
+  orientationDamping: 20.0
+  useCommitTimeAsOrigin: false
+  algorithm: drRVW

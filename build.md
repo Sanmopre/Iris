@@ -5,24 +5,26 @@
 Pushes that change only `docs/**` or `*.md` do not build. Versions: Godot 4.7.2, Sen 0.7.2
 (from [airbus/sen](https://github.com/airbus/sen)), runners `windows-2022` and `ubuntu-22.04`.
 
-## Current state (2026-12-08)
+## Current state (2026-12-09)
 
 * **Releases**: [`0.0.1`](https://github.com/Sanmopre/Iris/releases/tag/0.0.1),
   [`0.0.2`](https://github.com/Sanmopre/Iris/releases/tag/0.0.2),
-  [`0.0.3`](https://github.com/Sanmopre/Iris/releases/tag/0.0.3) and
-  [`0.0.4`](https://github.com/Sanmopre/Iris/releases/tag/0.0.4), each with `Iris-<tag>-windows-x64.zip` and
+  [`0.0.3`](https://github.com/Sanmopre/Iris/releases/tag/0.0.3),
+  [`0.0.4`](https://github.com/Sanmopre/Iris/releases/tag/0.0.4) and
+  [`0.0.5`](https://github.com/Sanmopre/Iris/releases/tag/0.0.5), each with `Iris-<tag>-windows-x64.zip` and
   `Iris-<tag>-linux-x64.tar.gz`. `0.0.3` is the first release whose exported game publishes the RequestManager on
   `ig.control` (answers HAT/HOT); in `0.0.1` and `0.0.2` the type sources were not in git, so it did not.
   `0.0.4` is the first whose exported game shows entities from other processes (e.g. `replay_a400.bat`): before it,
   the bundled FOM types were named after their bundle folders (`fom_1.Aircraft`, not `rpr.Aircraft`), so remote
   objects arrived untyped and were skipped. It also lets the debug panel (Entities page) change the Sen query at run
-  time.
+  time. `0.0.5` is the first with the `iris` Sen interface (`control`, `display`, `status` and the RequestManager on
+  `iris.control`) and the `config/` folder next to the executable (see [sen_interfaces.md](sen_interfaces.md)).
 * **Layout**: the submodules are `submodules/godot_twin` ([Sanmopre/godot_twin](https://github.com/Sanmopre/godot_twin),
   formerly Godot-Digital-Twin) and `submodules/sen_gdscript` ([Sanmopre/sen-gdscript](https://github.com/Sanmopre/sen-gdscript)).
   `python tools/link_addons.py` links their addons (and re-creates links that point to an old place).
-* **Sen type sources in the project**: `project/types/` (FOM XML, ig_interface STL), referred to with `res://` paths.
-  `tools/gen_types.sh` generates `project/sen_types/{fom,ig}`; CI runs it and checks the result against git.
-* **Verified locally** on the current `main`: a Windows export publishes `request_manager` on `ig.control`; the smoke
+* **Sen type sources in the project**: `project/types/` (FOM XML, ig_interface and iris STL), referred to with `res://`
+  paths. `tools/gen_types.sh` generates `project/sen_types/{fom,ig,iris}`; CI runs it and checks the result against git.
+* **Verified locally** on the current `main`: a Windows export publishes `request_manager`, `control`, `display` and `status` on `iris.control`; the smoke
   test and the CI tests pass.
 
 ## What a build contains
@@ -54,15 +56,17 @@ Toolchains match the Sen release, because Sen passes STL objects between librari
 6. **Import**: `link_addons.py --copy`, then two `--import` runs (the first registers the extensions' classes).
 7. **Sen types**: `tools/gen_types.sh`; on Linux, `git diff --exit-code -- project/sen_types` fails the build if the
    generated GDScript in git does not match `project/types`.
-8. **Tests**: `tools/ci/run_tests.sh test_dead_reckoner test_quit_dialog test_debug_panel` (headless, no tileset; a
+8. **Tests**: `tools/ci/run_tests.sh test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface` (headless, no tileset; a
    failure or a `SCRIPT ERROR` fails the build).
-9. **Export** (`--export-release`). The presets export `sen_types/*/sen_sources/*` (non-resource files) and exclude
+9. **Export** (`--export-release`). The presets export `sen_types/*/sen_sources/*` and `config/*.yaml` (non-resource
+   files) and exclude
    `tests/*` and `types/*`.
 10. **Smoke test** (`tools/ci/smoke_test.sh`): runs the export headless for 300 frames. Fails if an extension does not
-    load, the Sen kernel does not start, the Sen types do not load, `request_manager` is not published on `ig.control`,
+    load, the Sen kernel does not start, the Sen types do not load, `request_manager`, `control`, `display` or `status` is not published on
+    `iris.control`,
     or a script error is printed.
 11. **Package** (`tools/ci/package.sh`): zip (Windows) or tar.gz (Linux, keeps the executable bit), with
-    `iris.cfg.example` and `licenses/`; uploaded as an artifact.
+    `config/` (the YAML configuration, read before the copy in the .pck), `iris.cfg.example` and `licenses/`; uploaded as an artifact.
 12. **Release** (tags only): downloads both artifacts and creates the GitHub Release.
 
 Actions are on their Node 24 versions (checkout v7, setup-python v7, cache v6, upload-artifact v7, download-artifact v8).

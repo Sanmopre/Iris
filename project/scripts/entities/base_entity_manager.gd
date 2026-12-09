@@ -43,8 +43,16 @@ const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
 @export var georeference: CesiumGeoreference
 ## Only entities whose lineage contains one of these classes (empty = every BaseEntity).
 @export var include_classes := PackedStringArray()
+## Entity models (iris.EntityMapping: DIS entity type -> model name, e.g. "1:2:225:1:9:1:1" -> "f18"), normally
+## set by IrisSenControl from entity_mappings.yaml. An entity's model is the one of its exact DIS code, else the one
+## of the code with its trailing fields zeroed (extra, then specific, subcategory, category).
+@export var entity_models: Dictionary[String, String] = {}
 
 @export_group("Visuals")
+## Scene instanced as the visual of an entity, by model (see `entity_models`); it wins over `class_scenes`.
+@export var model_scenes: Dictionary[String, PackedScene] = {
+	"flare": preload("res://scripts/entities/effects/flare.tscn"),
+}
 ## Scene instanced as the visual of an entity, by qualified class (e.g. "rpr.Aircraft").
 ## Its local frame is the body frame in Godot axes: -Z forward, +X right, +Y up.
 ## A visual with a `release(keeper: Node)` method outlives its entity: it is moved under this
@@ -90,6 +98,8 @@ const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
 ## No smoothing past these gaps: the entity jumps (Sen defaults 1 s, 100 km).
 @export var max_delta_time := 1.0
 @export var max_distance := 100000.0
+## Longest step of the smoothed solution, seconds (Sen default 0.02).
+@export var smoothing_interval := 0.02
 
 @export_group("Camera")
 ## Camera moved next to an entity when `focus_key` is pressed (cycles through them).
@@ -106,6 +116,7 @@ var _entities := {} # SenObject id -> SenEntity
 var _focus_index := -1
 var _materials := {} # Color -> StandardMaterial3D
 var _placed_frame := -1
+var _external := false
 
 
 func _init() -> void:
@@ -125,9 +136,69 @@ func _exit_tree() -> void:
 	_close()
 
 
-## The query in use: `query`, or every object on `bus`.
+## The query in use: `query`, or every object on `bus` (with an external feed, the queries of IrisControl).
 func get_effective_query() -> String:
+	if _external:
+		var control := get_tree().root.find_child("IrisSenControl", true, false) if is_inside_tree() else null
+		return "IrisControl: " + "; ".join(control.get_queries()) if control != null else "external"
 	return query if not query.is_empty() else "SELECT * FROM %s" % bus
+
+
+## Stops subscribing on its own: the objects come from add_object() / remove_object() (IrisSenControl routes the
+## objects of its queries here). Drops the entities of the own subscription.
+func set_external_feed(on: bool) -> void:
+	if on == _external:
+		return
+	_close()
+	_external = on
+	if not on and is_node_ready():
+		reopen()
+
+
+func is_external_feed() -> bool:
+	return _external
+
+
+## An object from an external feed (ignored unless it is a BaseEntity).
+func add_object(obj: SenObject) -> void:
+	_on_object_added(obj)
+
+
+func remove_object(obj: SenObject) -> void:
+	_on_object_removed(obj)
+
+
+## Applies the dead-reckoning settings to every entity shown (after changing them).
+func apply_dead_reckoning() -> void:
+	for id in _entities:
+		_configure((_entities[id] as SenEntity).reckoner)
+
+
+## The model of a DIS entity type ("kind:domain:country:category:subcategory:specific:extra"), "" if not mapped.
+func model_for_dis(code: String) -> String:
+	if entity_models.has(code):
+		return entity_models[code]
+	var parts := code.split(":")
+	for i in range(parts.size() - 1, 2, -1):
+		if parts[i] == "0":
+			continue
+		parts[i] = "0"
+		var generic := ":".join(parts)
+		if entity_models.has(generic):
+			return entity_models[generic]
+	return ""
+
+
+## DIS code of an RPR entity type struct (EntityTypeStruct).
+static func dis_code(entity_type: Variant) -> String:
+	if not entity_type is Dictionary:
+		return ""
+	var t: Dictionary = entity_type
+	var fields := ["entityKind", "domain", "countryCode", "category", "subcategory", "specific", "extra"]
+	var out := PackedStringArray()
+	for f in fields:
+		out.append(str(int(t.get(f, 0))))
+	return ":".join(out)
 
 
 ## Names of the objects the query delivers whose class this process does not know (they arrive as
@@ -138,6 +209,8 @@ func get_untyped_objects() -> PackedStringArray:
 
 ## Drops the current subscription and its entities and opens `get_effective_query()`.
 func reopen() -> void:
+	if _external:
+		return
 	_close()
 	var sen := get_node_or_null(^"/root/Sen") as SenClient
 	if sen == null:
@@ -231,9 +304,11 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.proxy = proxy
 	entity.lineage = lineage
 	entity.display_name = _display_name(obj)
+	entity.dis_code = dis_code(obj.get_property("entityType")) if obj.has_property("entityType") else ""
+	entity.model = model_for_dis(entity.dis_code)
 	_configure(entity.reckoner)
 	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
-	entity.visual = _create_visual(lineage)
+	entity.visual = _create_visual(lineage, entity.model)
 	entity.add_child(entity.visual)
 	if show_labels and not _lineage_matches(lineage, unlabelled_classes):
 		entity.label = _create_label(entity.display_name, _cube_size(lineage))
@@ -245,7 +320,8 @@ func _on_object_added(obj: SenObject) -> void:
 	# BaseEntity.spatial_changed: the same signal for every class of the hierarchy
 	proxy.spatial_changed.connect(entity.set_spatial)
 	if verbose:
-		print("[BaseEntityManager] + %s (%s, id %d)" % [entity.display_name, entity.get_sen_class(), obj.id])
+		print("[BaseEntityManager] + %s (%s, id %d%s)" % [entity.display_name, entity.get_sen_class(), obj.id,
+			", model " + entity.model if not entity.model.is_empty() else ""])
 	entity_added.emit(entity)
 
 
@@ -319,10 +395,13 @@ func _configure(reckoner: SenDeadReckoner) -> void:
 	reckoner.unrated_orientation_damping = unrated_orientation_damping
 	reckoner.max_delta_time = max_delta_time
 	reckoner.max_distance = max_distance
+	reckoner.smoothing_interval = smoothing_interval
 
 
 ## The visual for a lineage: the most specific class with a scene, else a cube.
-func _create_visual(lineage: PackedStringArray) -> Node3D:
+func _create_visual(lineage: PackedStringArray, model := "") -> Node3D:
+	if model_scenes.has(model) and model_scenes[model] != null:
+		return model_scenes[model].instantiate()
 	for qualified_class in lineage:
 		if class_scenes.has(qualified_class) and class_scenes[qualified_class] != null:
 			return class_scenes[qualified_class].instantiate()

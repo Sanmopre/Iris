@@ -1,0 +1,11 @@
+# Sen side of Iris (iris.IrisControl). publishBus: where Iris publishes its own objects: control, display, status
+# and request_manager. currentQueries: the Sen queries Iris shows objects from (entities, views, entity extensions);
+# a host can change them at run time with IrisControl.addNewQuery / removeQuery.
+publishBus: "iris.control"
+currentQueries:
+  - "SELECT rpr.BaseEntity FROM ig.result"
+  - "SELECT * FROM dcs.mission"
+  - "SELECT * FROM ig.env"
+  - "SELECT * FROM iris.control"
+  - "SELECT * FROM iris.extensions"
+enableStatus: true

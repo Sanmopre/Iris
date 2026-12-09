@@ -15,6 +15,10 @@ var proxy
 var lineage := PackedStringArray()
 ## Text shown on the label: the RPR marking if the class has one, else the object name.
 var display_name := ""
+## DIS entity type ("kind:domain:country:category:subcategory:specific:extra") and the model it maps to
+## (BaseEntityManager.entity_models; "" if none).
+var dis_code := ""
+var model := ""
 var visual: Node3D
 var label: Label3D
 

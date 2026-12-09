@@ -13,15 +13,15 @@ extends Node
 ##       unpublishes that response object.
 ## The line-of-sight methods are not implemented yet: calls to them fail with "not implemented".
 ##
-## The object name is the one the Unreal IG (SenPlugin) uses, "request_manager" (it publishes it on its
-## configurable control bus, mirror.control there).
+## The object name is the one the Unreal IG (SenPlugin) uses, "request_manager". As there, it is published on the
+## configurable publish bus (config/sen_configuration.yaml: publishBus, iris.control), next to iris.IrisControl.
 ## Heights are ellipsoid heights (as HatHotService and the entity positions use).
 
 ## Answers the queries.
 @export var hat_hot_service: HatHotService
-## Name and bus of the published RequestManager.
+## Name and bus of the published RequestManager ("" = IrisConfig's publish bus; set to it at _ready).
 @export var object_name := "request_manager"
-@export var bus := "ig.control"
+@export var bus := ""
 ## Static properties of the RequestManager (used by the line-of-sight requests, not implemented yet).
 @export var line_of_sight_buses := PackedStringArray()
 @export var line_of_sight_responses_bus := ""
@@ -49,6 +49,9 @@ func _ready() -> void:
 	if hat_hot_service == null:
 		push_error("IgRequestManager: no HatHotService")
 		return
+	if bus.is_empty():
+		var config := get_node_or_null(^"/root/IrisConfig")
+		bus = config.get_publish_bus() if config != null else "ig.control"
 	_impl = _Impl.new(object_name)
 	_impl.owner_node = weakref(self)
 	_impl.published.connect(func():

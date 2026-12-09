@@ -1,0 +1,27 @@
+# iris.EntityExtension objects Iris publishes when it starts (filled with Sen's YAML loader, as a kernel config's
+# objects). The entity the extension is for is `entity`; IrisControl.availableEntities shows usingExtension when an
+# extension reaches Iris through one of its queries (sen_configuration.yaml: SELECT * FROM iris.extensions).
+objects:
+  - name: F-18_1_extension
+    class: iris.EntityExtension
+    entity: "F-18_1"
+    metadata:
+      classType: ""
+      superClassType: ""
+    bus: iris.extensions
+
+  - name: F-18_2_extension
+    class: iris.EntityExtension
+    entity: "F-18_2"
+    metadata:
+      classType: ""
+      superClassType: ""
+    bus: iris.extensions
+
+  - name: F-18_3_extension
+    class: iris.EntityExtension
+    entity: "F-18_3"
+    metadata:
+      classType: ""
+      superClassType: ""
+    bus: iris.extensions

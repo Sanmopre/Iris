@@ -1,0 +1,71 @@
+package iris;
+
+quantity<f64, f64> GigaBytes;
+quantity<f64, f64> Milliseconds;
+
+// Memory pressure states, useful for platforms in which the available memory estimate may not take in to account memory reclaimable from closing inactive processes or resorting to swap.
+enum MemoryPressureStatus : u8
+{
+  unknown,
+  nominal,
+  warning,
+  critical,
+}
+
+struct MemoryStatus
+{
+  available : GigaBytes,
+  used      : GigaBytes,
+  peaked    : GigaBytes,
+  total     : GigaBytes
+}
+
+struct MemoryInfo
+{
+  memoryPressureStatus : MemoryPressureStatus,
+  physicalMemory       : MemoryStatus,
+  virtualMemory        : MemoryStatus
+}
+
+struct GPUInfo
+{
+  brand : string,
+  rhi   : string,
+  dedicatedVRAM : GigaBytes,
+  allocatedVRAM : GigaBytes
+}
+
+struct CPUInfo
+{
+  brand             : string,
+  vendor            : string,
+  modelId           : u32,
+  microcodeRevision : u32,
+  physicalCores     : u32,
+  logicalCores      : u32,
+  usage             : f64,
+  usageRelative     : f64
+}
+
+struct ThreadTime
+{
+  game   : Milliseconds,
+  render : Milliseconds,
+  rhi    : Milliseconds,
+  gpu    : Milliseconds
+}
+
+struct EngineInfo
+{
+  framesPerSecond : u16,
+  deltaTime       : Milliseconds,
+  threadTime      : ThreadTime
+}
+
+class IrisStatus
+{
+  var memory : MemoryInfo;
+  var gpu    : GPUInfo [confirmed];
+  var cpu    : CPUInfo [confirmed];
+  var engine : EngineInfo;
+}

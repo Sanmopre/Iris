@@ -1,0 +1,15 @@
+entityMappings:
+  - disCodeList: ["1:2:225:1:9:1:1", "1:2:225:1:3:1:4"]
+    model: f18
+  - disCodeList: ["1:2:198:4:7:0:0"]
+    model: a400m
+  - disCodeList: ["8:2:225:1:1:1:0"]
+    model: chaff
+  - disCodeList: ["8:2:225:2:1:0:0"]
+    model: flare
+  - disCodeList: ["2:1:225:1:1:3:0"]
+    model: aim9
+  - disCodeList: ["1:2:198:50:0:0:4"]
+    model: sirtap
+  - disCodeList: ["1:3:225:2:2:4:0", "1:3:225:1:1:4:0"]
+    model: cvn74

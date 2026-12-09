@@ -1,0 +1,27 @@
+globalConfiguration:
+  general:
+    timeDilation: 1.0
+    maxFPS: 60.0
+    outputHDR: false
+    vsync: true
+  scalability:
+    overallQuality            : epic
+    viewDistanceQuality       : epic
+    antiAliasingQuality       : epic
+    postProcessingQuality     : epic
+    shadowQuality             : epic
+    globalIlluminationQuality : epic
+    reflectionQuality         : epic
+    textureQuality            : epic
+    visualEffectQuality       : cinematic
+    foliageQuality            : epic
+    shadingQuality            : epic
+  resolution:
+    screenMode: windowedFullscreen
+    resolution:
+      width: 1920
+      height: 1080
+  superResolution:
+    method: dlss
+    screenPercentage: 67.0
+    optimalScreenPercentage: true

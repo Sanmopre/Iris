@@ -10,6 +10,10 @@ extends CanvasLayer
 ## Keys: `toggle_key` (F2) switches the window between the host view and the free-fly GeoCamera (the host views
 ## then all become insets); `cycle_key` (F4) puts the next view in the main window.
 ##
+## Layout from the host (iris.DisplayConfiguration, see set_viewports()): each viewport puts the view named by its
+## `camera` at a pixel rectangle of the window (scaled when the window is not `windowSize`); views in no viewport are
+## hidden. Without viewports, or when none of their cameras exists, the automatic layout above is used.
+##
 ## Views are placed during GeoViews' placement step (group GeoViews.PLACERS), right after the entities, so a
 ## view attached to an entity sees the entity where it is drawn this frame: no lag, no jitter.
 
@@ -71,6 +75,10 @@ var _free_fly := false
 var _main: IgView
 var _layout_pending := false
 var _geo_camera_controls := true
+var _external := false
+## iris.Viewport dictionaries {camera, position {x, y}, size {width, height}} and the window size they refer to
+var _viewports: Array = []
+var _viewports_window := Vector2.ZERO
 
 
 func _init() -> void:
@@ -89,6 +97,11 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(request_layout)
 	if entity_manager != null:
 		entity_manager.entity_added.connect(func(_e): request_layout())
+	if not _external:
+		_open()
+
+
+func _open() -> void:
 	var sen := get_node_or_null(^"/root/Sen") as SenClient
 	if sen == null:
 		push_error("IgViewManager: no Sen autoload (enable the Godot Sen plugin)")
@@ -102,9 +115,69 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _subscription != null and _subscription.is_open():
-		_subscription.close()
+	_close()
 	_set_root_3d(true)
+
+
+func _close() -> void:
+	if _subscription != null:
+		_subscription.object_added.disconnect(_on_object_added)
+		_subscription.object_removed.disconnect(_on_object_removed)
+		for obj in _subscription.get_objects():
+			_on_object_removed(obj)
+		if _subscription.is_open():
+			_subscription.close()
+	_subscription = null
+
+
+## Stops subscribing to `bus` on its own: the objects come from add_object() / remove_object() (IrisSenControl
+## routes the objects of its queries here).
+func set_external_feed(on: bool) -> void:
+	if on == _external:
+		return
+	_external = on
+	_close()
+	if not on and is_node_ready():
+		_open()
+
+
+## An object from an external feed (ignored unless it is a view).
+func add_object(obj: SenObject) -> void:
+	_on_object_added(obj)
+
+
+func remove_object(obj: SenObject) -> void:
+	_on_object_removed(obj)
+
+
+## The host's layout: iris.Viewport dictionaries ({camera, position: {x, y}, size: {width, height}}, pixels of a
+## window of `window_size`). Empty: the automatic layout.
+func set_viewports(viewports: Array, window_size := Vector2.ZERO) -> void:
+	_viewports = viewports.duplicate(true)
+	_viewports_window = window_size
+	request_layout()
+
+
+## The views in the host's layout now: view name -> Rect2 in the window (empty with the automatic layout).
+func get_viewport_slots() -> Dictionary:
+	var out := {}
+	if _free_fly:
+		return out
+	var window := get_viewport().get_visible_rect().size
+	var scale := Vector2.ONE
+	if _viewports_window.x > 0 and _viewports_window.y > 0:
+		scale = window / _viewports_window
+	for vp in _viewports:
+		if not vp is Dictionary:
+			continue
+		var view := get_view(str(vp.get("camera", "")))
+		if view == null or out.has(view.view_name):
+			continue
+		var pos: Dictionary = vp.get("position", {})
+		var size: Dictionary = vp.get("size", {})
+		out[view.view_name] = Rect2(Vector2(float(pos.get("x", 0)), float(pos.get("y", 0))) * scale,
+			Vector2(float(size.get("width", 1)), float(size.get("height", 1))) * scale)
+	return out
 
 
 ## The views, sorted by name.
@@ -205,6 +278,10 @@ func _host_owns_window() -> bool:
 func _layout() -> void:
 	_layout_pending = false
 	var views := get_views()
+	var slots := get_viewport_slots()
+	if not slots.is_empty():
+		_layout_viewports(views, slots)
+		return
 	_main = null
 	if use_main_window:
 		for view in views:
@@ -241,6 +318,30 @@ func _layout() -> void:
 	_set_root_3d(not _host_owns_window())
 	if geo_camera != null:
 		geo_camera.fly_controls = _geo_camera_controls if not _host_owns_window() else false
+
+
+## The host's layout: the views of `slots` at their rectangles, the others hidden. The first viewport's view counts as
+## the main one (the floating origin follows it).
+func _layout_viewports(views: Array[IgView], slots: Dictionary) -> void:
+	var window := get_viewport().get_visible_rect().size
+	_main = null
+	for vp in _viewports:
+		var view := get_view(str(vp.get("camera", ""))) if vp is Dictionary else null
+		if view != null and slots.has(view.view_name):
+			_main = view
+			break
+	for view in views:
+		view.visible = slots.has(view.view_name)
+		if view.visible:
+			var rect: Rect2 = slots[view.view_name]
+			view.set_slot(rect, rect.size.is_equal_approx(window))
+	for vp in _viewports: # drawing order: the order of the viewports, the last on top
+		var view := get_view(str(vp.get("camera", ""))) if vp is Dictionary else null
+		if view != null and view.visible:
+			move_child(view, -1)
+	_set_root_3d(false)
+	if geo_camera != null:
+		geo_camera.fly_controls = false
 
 
 ## The window's own 3D rendering (the GeoCamera view): off while a host view fills the window.

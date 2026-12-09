@@ -1,0 +1,6 @@
+# Sen kernel configuration of Iris (the Sen autoload starts its kernel with it). Unlike the Unreal IG, the entity
+# extensions of extensions.yaml are not built by a kernel component here (Iris' types are loaded at run time, there
+# is no compiled iris package to import): Iris publishes them itself when it starts.
+load:
+  - name: ether
+    group: 5

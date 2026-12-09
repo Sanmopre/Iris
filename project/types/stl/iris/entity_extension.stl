@@ -1,0 +1,76 @@
+import "ig_interface/basic_types.stl"
+
+package iris;
+
+array<ig_interface.Color, 4> PatternList;
+
+variant PatternVariant
+{
+  u32,
+  PatternList
+}
+
+struct Offsets
+{
+  color : ig_interface.Color,
+  metallicOffset  : f32,
+  roughnessOffset : f32,
+  normalOffset    : f32
+}
+
+struct Damage
+{
+  dirt            : f32,
+  wear            : f32,
+  scratches       : f32,
+  paintErosion    : f32
+}
+
+struct AdvancedShaderOptions
+{
+  pattern         : PatternVariant,
+  markingsOpacity : f32,
+  damage          : Damage,
+  offsets         : Offsets
+}
+
+optional<AdvancedShaderOptions> MaybeAdvancedShaderOptions;
+
+optional<f32> MaybeSpecular;
+
+struct GlassMaterialConfiguration
+{
+  angularReflection    : f32,
+  taint                : f32,
+  reflectionMultiplier : f32,
+  tintedIntensity      : f32,
+  taintColor           : ig_interface.Color,
+  opacityIntensity     : f32
+}
+
+struct SkinConfiguration
+{
+  texturePack        : string,
+  specular           : MaybeSpecular,
+  metallicIntensity  : f32,
+  roughnessIntensity : f32,
+  advancedShader     : MaybeAdvancedShaderOptions,
+  glassMaterial      : GlassMaterialConfiguration
+}
+
+struct Metadata
+{
+  classType      : string,
+  superClassType : string
+}
+
+optional<Metadata> MaybeMetadata;
+
+class EntityExtension
+{
+  var entity         : string                              [static];
+  var metadata       : MaybeMetadata                       [static];
+  var geodeticOffset : ig_interface.MaybeGeodeticSituation [writable];
+  var centerOffset   : ig_interface.CartesianPosition      [writable];
+  var skin           : SkinConfiguration                   [writable, confirmed];
+}

@@ -1,0 +1,6 @@
+include: 
+  - dead_reckoning_configuration.yaml
+  - display_configuration.yaml
+  - global_configuration.yaml
+  - entity_mappings.yaml
+  - sen_configuration.yaml
