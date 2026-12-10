@@ -88,6 +88,8 @@ func run() -> void:
 	check(control.publishBus == "iris.control", "publishBus = %s" % control.publishBus)
 	var tileset_url: String = root.get_node("IrisConfig").tileset_url
 	check(control.tileset == tileset_url, "tileset = %s (sen_configuration.yaml)" % control.tileset)
+	var models_dir: String = root.get_node("IrisConfig").models_dir
+	check(control.modelsPath == models_dir, "modelsPath = %s (sen_configuration.yaml)" % control.modelsPath)
 	check(control.currentQueries.size() == 5 and "SELECT * FROM iris.extensions" in control.currentQueries,
 		"currentQueries = %s" % [control.currentQueries])
 	check(control.enableStatus, "enableStatus = true")

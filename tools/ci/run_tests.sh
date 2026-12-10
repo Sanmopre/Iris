@@ -5,10 +5,10 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 GODOT="${GODOT:-godot}"
-# The project's configuration with no tileset (tileset: "")
+# The project's configuration with no tileset (tileset: "") and no models folder (tests write their own models)
 CONFIG="$(mktemp -d)"
 cp "$ROOT/project/config/"*.yaml "$CONFIG/"
-sed -i 's|^tileset:.*|tileset: ""|' "$CONFIG/sen_configuration.yaml"
+sed -i 's|^tileset:.*|tileset: ""|; s|^modelsPath:.*|modelsPath: ""|' "$CONFIG/sen_configuration.yaml"
 command -v cygpath > /dev/null && CONFIG="$(cygpath -m "$CONFIG")"
 export IRIS_CONFIG="$CONFIG"
 # The editor finds Sen's libraries (ether, loaded by boot.yaml) by PATH on Windows; exports have them next to the exe

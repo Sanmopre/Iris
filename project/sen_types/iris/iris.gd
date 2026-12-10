@@ -20,6 +20,7 @@ class IrisControl extends SenObjectProxy:
 	signal entityMappings_changed(value: Array)
 	signal publishBus_changed(value: String)
 	signal tileset_changed(value: String)
+	signal modelsPath_changed(value: String)
 	signal currentTimestamp_changed(value: int)
 	signal enableStatus_changed(value: bool)
 
@@ -75,6 +76,11 @@ class IrisControl extends SenObjectProxy:
 		get:
 			return sen_object.get_property(&"tileset")
 
+	## Folder of the external models (glTF + model.yaml descriptors) Iris loads
+	var modelsPath: String:
+		get:
+			return sen_object.get_property(&"modelsPath")
+
 	## Timestamp of the current Iris execution
 	var currentTimestamp: int:
 		get:
@@ -121,6 +127,7 @@ class IrisControl extends SenObjectProxy:
 			&"entityMappings": entityMappings_changed.emit(SenStruct._as_array(value).map(func(e0): return SenCommon.EntityMapping.from_dict(SenStruct._as_dict(e0))))
 			&"publishBus": publishBus_changed.emit(value)
 			&"tileset": tileset_changed.emit(value)
+			&"modelsPath": modelsPath_changed.emit(value)
 			&"currentTimestamp": currentTimestamp_changed.emit(value)
 			&"enableStatus": enableStatus_changed.emit(value)
 			_: super(name, value)
@@ -191,6 +198,13 @@ class IrisControlBase extends SenLocalObjectBase:
 			return _get_prop(&"tileset")
 		set(value):
 			_set_prop(&"tileset", value)
+
+	## Folder of the external models (glTF + model.yaml descriptors) Iris loads
+	var modelsPath: String:
+		get:
+			return _get_prop(&"modelsPath")
+		set(value):
+			_set_prop(&"modelsPath", value)
 
 	## Timestamp of the current Iris execution
 	var currentTimestamp: int:

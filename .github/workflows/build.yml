@@ -167,7 +167,7 @@ jobs:
           fi
 
       - name: Tests (headless, no tileset)
-        run: tools/ci/run_tests.sh test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface
+        run: tools/ci/run_tests.sh test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models
 
       - name: Export
         run: |

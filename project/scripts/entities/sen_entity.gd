@@ -20,6 +20,8 @@ var display_name := ""
 var dis_code := ""
 var model := ""
 var visual: Node3D
+## Moves the articulated parts of an external model (null with built-in visuals).
+var articulations: ArticulationDriver
 var label: Label3D
 
 ## Dead reckoning and smoothing of BaseEntity.spatial (port of Sen's sen::util::DeadReckoner).

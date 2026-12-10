@@ -17,6 +17,7 @@ extends Node
 ##            entityMappings      DIS entity type -> model (BaseEntityManager.entity_models)
 ##            publishBus          [static]
 ##            tileset             [static] the tileset Iris loads (sen_configuration.yaml: tileset)
+##            modelsPath          [static] the folder of external models (sen_configuration.yaml: modelsPath)
 ##            currentTimestamp    wall-clock time of this frame (since the Unix epoch), every frame
 ##            enableStatus        [writable] whether `status` is updated
 ##   display  iris.DisplayConfiguration
@@ -108,7 +109,8 @@ func _ready() -> void:
 		view_manager.views_changed.connect(_on_views_changed)
 
 	_publish(control, publish_bus, {"publishBus": publish_bus,
-		"tileset": config_node.tileset_url if config_node != null else ""})
+		"tileset": config_node.tileset_url if config_node != null else "",
+		"modelsPath": config_node.models_dir if config_node != null else ""})
 	_publish(display, publish_bus)
 	_publish(status, publish_bus)
 

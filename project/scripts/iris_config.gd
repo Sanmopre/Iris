@@ -4,6 +4,9 @@ extends Node
 ## The YAML files are Iris' only configuration. The tileset is `tileset` in sen_configuration.yaml (absolute, or
 ## relative to the configuration folder; "" loads no terrain); it replaces the url of every Cesium3DTileset, and
 ## IrisControl publishes it as its static `tileset`.
+## External models (glTF + YAML descriptors, see IrisModelRegistry and models_extensions.md) are read from
+## `modelsPath` in sen_configuration.yaml (absolute, or relative to the configuration folder; default: `models` in the
+## configuration folder when it exists); IrisControl publishes it as its static `modelsPath`. Iris ships no models.
 ##
 ## Configuration folder (YAML, the same layout as the Unreal IG's Config folder). Taken from, in order:
 ##   1. the command line: `Iris -- --config=/path/to/config`
@@ -22,6 +25,8 @@ const DEFAULT_PUBLISH_BUS := "ig.control"
 
 ## The tileset Iris loads (sen_configuration.yaml: tileset, made absolute).
 var tileset_url := ""
+## The folder of external models (sen_configuration.yaml: modelsPath, made absolute; "" if none).
+var models_dir := ""
 ## Tileset nodes left without a url (tileset: ""), kept out of the cameras' lists.
 var _unused_tilesets: Array[Node] = []
 ## Absolute path of the configuration folder ("" if there is none).
@@ -49,12 +54,14 @@ func _init() -> void:
 		else:
 			push_error("IrisConfig: cannot read %s" % main)
 	tileset_url = _resolve_tileset_url(str(config.get("tileset", "")).strip_edges())
+	models_dir = _resolve_models_dir(str(config.get("modelsPath", "")).strip_edges())
 
 
 func _enter_tree() -> void:
 	if config_dir.is_empty():
 		return
 	print("IrisConfig: tileset ", tileset_url if not tileset_url.is_empty() else "(none)")
+	print("IrisConfig: models ", models_dir if not models_dir.is_empty() else "(none)")
 	# node_added fires when a node enters the tree, before its _ready, so the tileset never loads the scene's
 	# path first.
 	get_tree().node_added.connect(_on_node_added)
@@ -122,6 +129,16 @@ static func fill_object(object: SenLocalObjectBase, values: Dictionary, property
 func _resolve_tileset_url(path: String) -> String:
 	if path.is_empty() or path.contains("://") or path.is_absolute_path():
 		return path
+	return config_dir.path_join(path).simplify_path()
+
+
+## A relative models path is relative to the configuration folder; without one, `models` in that folder if it exists.
+func _resolve_models_dir(path: String) -> String:
+	if path.is_empty():
+		var default := config_dir.path_join("models")
+		return default if DirAccess.dir_exists_absolute(default) else ""
+	if path.is_absolute_path():
+		return path.simplify_path()
 	return config_dir.path_join(path).simplify_path()
 
 

@@ -56,7 +56,7 @@ Toolchains match the Sen release, because Sen passes STL objects between librari
 6. **Import**: `link_addons.py --copy`, then two `--import` runs (the first registers the extensions' classes).
 7. **Sen types**: `tools/gen_types.sh`; on Linux, `git diff --exit-code -- project/sen_types` fails the build if the
    generated GDScript in git does not match `project/types`.
-8. **Tests**: `tools/ci/run_tests.sh test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface` (headless, no tileset; a
+8. **Tests**: `tools/ci/run_tests.sh test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models` (headless, no tileset; a
    failure or a `SCRIPT ERROR` fails the build).
 9. **Export** (`--export-release`). The presets export `sen_types/*/sen_sources/*` and `config/*.yaml` (non-resource
    files) and exclude

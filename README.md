@@ -51,7 +51,9 @@ mappings) from the YAML files in `project/config/`, the same layout as the Unrea
 `config/` next to the executable. See `sen_interfaces.md`.
 
 The tileset is not shipped: set the one Iris loads with `tileset` in `config/sen_configuration.yaml` (absolute, or
-relative to `config/`). Release archives include the project's `config/` as the default configuration.
+relative to `config/`). Neither are 3D models: point `modelsPath` there at a folder of glTF models with their YAML
+descriptors (`models_extensions.md`); entities without one keep the built-in visuals. Release archives include the
+project's `config/` as the default configuration.
 
 ## What is in it
 

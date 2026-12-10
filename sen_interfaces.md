@@ -41,7 +41,7 @@ autoload looks for it in this order: `-- --config=<dir>`, `IRIS_CONFIG`, `config
 |---|---|
 | `boot.yaml` | Sen kernel configuration (ether). `IrisConfig` passes it to the Sen autoload, which is why `IrisConfig` is now listed first among the autoloads |
 | `config.yaml` | Includes the five files below. Read once, then given to the objects |
-| `sen_configuration.yaml` | `publishBus` (`iris.control`), `tileset`, `currentQueries`, `enableStatus` |
+| `sen_configuration.yaml` | `publishBus` (`iris.control`), `tileset`, `modelsPath`, `currentQueries`, `enableStatus` |
 | `global_configuration.yaml` | `IrisControl.globalConfiguration`. `screenMode` is `windowedFullscreen` (the Unreal file had `windowed`), so Iris keeps opening full screen as before |
 | `dead_reckoning_configuration.yaml` | `IrisControl.deadReckoningConfiguration` |
 | `entity_mappings.yaml` | `IrisControl.entityMappings` |
@@ -73,6 +73,7 @@ Everything except the extensions goes on the publish bus (`publishBus`, `iris.co
 | `entityMappings` | Each DIS code is given a model (`BaseEntityManager.entity_models`). The model's scene, if there is one, is used as the entity's visual |
 | `publishBus` [static] | From the configuration |
 | `tileset` [static] | Iris-only (not in sen_link's `MirrorControl`): the tileset Iris loads, from `sen_configuration.yaml` (a relative path is made absolute against the configuration folder; `""` loads no terrain). The YAML files are Iris' only configuration: `--tileset`, `IRIS_TILESET` and `iris.cfg` are gone |
+| `modelsPath` [static] | Iris-only: the folder of external models (glTF + YAML descriptor, see `models_extensions.md`), from `sen_configuration.yaml` (a relative path is made absolute against the configuration folder; absent: `models` in the configuration folder if there is one). Iris ships no models |
 | `currentTimestamp` | Time since the Unix epoch, set every frame. sen_link uses the kernel time instead |
 | `enableStatus` [writable] | `status` is updated only while this is true |
 

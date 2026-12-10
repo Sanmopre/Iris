@@ -49,6 +49,10 @@ const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
 @export var entity_models: Dictionary[String, String] = {}
 
 @export_group("Visuals")
+## External models (glTF + model.yaml from the models folder, see IrisModelRegistry); null = the configuration's
+## (IrisModelRegistry.shared()). An external model of the entity's name wins over `model_scenes`: while it loads,
+## the entity shows its built-in visual, swapped when the model is ready.
+var model_registry: IrisModelRegistry
 ## Scene instanced as the visual of an entity, by model (see `entity_models`); it wins over `class_scenes`.
 @export var model_scenes: Dictionary[String, PackedScene] = {
 	"flare": preload("res://scripts/entities/effects/flare.tscn"),
@@ -125,6 +129,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(GeoViews.PLACERS)
+	if model_registry == null:
+		model_registry = IrisModelRegistry.shared()
+	model_registry.model_loaded.connect(_on_model_loaded)
 	if georeference == null:
 		var found := get_tree().root.find_children("*", "CesiumGeoreference", true, false)
 		if not found.is_empty():
@@ -308,8 +315,7 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.model = model_for_dis(entity.dis_code)
 	_configure(entity.reckoner)
 	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
-	entity.visual = _create_visual(lineage, entity.model)
-	entity.add_child(entity.visual)
+	_set_visual(entity, _create_visual(lineage, entity.model))
 	if show_labels and not _lineage_matches(lineage, unlabelled_classes):
 		entity.label = _create_label(entity.display_name, _cube_size(lineage))
 		entity.add_child(entity.label)
@@ -398,8 +404,42 @@ func _configure(reckoner: SenDeadReckoner) -> void:
 	reckoner.smoothing_interval = smoothing_interval
 
 
-## The visual for a lineage: the most specific class with a scene, else a cube.
+## Replaces an entity's visual (the old one is freed) and binds an external model's articulations to the entity.
+func _set_visual(entity: SenEntity, visual: Node3D) -> void:
+	if is_instance_valid(entity.visual):
+		entity.remove_child(entity.visual)
+		entity.visual.queue_free()
+	entity.visual = visual
+	entity.add_child(visual)
+	entity.articulations = IrisModelRegistry.get_driver(visual)
+	if entity.articulations != null:
+		entity.articulations.bind_proxy(entity.proxy, entity.sen_object)
+
+
+## An external model finished loading: the entities waiting for it get it as their visual.
+func _on_model_loaded(model_name: String, ok: bool) -> void:
+	if not ok:
+		return
+	for id in _entities:
+		var entity: SenEntity = _entities[id]
+		if entity.model == model_name and not _is_external_visual(entity.visual, model_name):
+			_set_visual(entity, model_registry.instantiate(model_name))
+			if verbose:
+				print("[BaseEntityManager] %s shown as model %s" % [entity.display_name, model_name])
+
+
+static func _is_external_visual(visual: Node, model_name: String) -> bool:
+	return visual != null and visual.get_meta(&"iris_model", "") == model_name
+
+
+## The visual for a model and lineage: the external model of that name (when loaded; the load starts here), the
+## model's built-in scene, the most specific class with a scene, else a cube.
 func _create_visual(lineage: PackedStringArray, model := "") -> Node3D:
+	if not model.is_empty() and model_registry != null and model_registry.has_model(model):
+		if model_registry.request(model):
+			var instance := model_registry.instantiate(model)
+			if instance != null:
+				return instance
 	if model_scenes.has(model) and model_scenes[model] != null:
 		return model_scenes[model].instantiate()
 	for qualified_class in lineage:
