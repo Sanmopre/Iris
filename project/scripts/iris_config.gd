@@ -4,7 +4,7 @@ extends Node
 ## The YAML files are Iris' only configuration. The tileset is `tileset` in sen_configuration.yaml (absolute, or
 ## relative to the configuration folder; "" loads no terrain); it replaces the url of every Cesium3DTileset, and
 ## IrisControl publishes it as its static `tileset`.
-## External models (glTF + YAML descriptors, see IrisModelRegistry and models_extensions.md) are read from
+## External models (glTF + YAML descriptors, see IrisModelRegistry and README.md, "External models") are read from
 ## `modelsPath` in sen_configuration.yaml (absolute, or relative to the configuration folder; default: `models` in the
 ## configuration folder when it exists); IrisControl publishes it as its static `modelsPath`. Iris ships no models.
 ##

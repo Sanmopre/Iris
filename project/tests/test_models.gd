@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test of external models (models_extensions.md: descriptor, placement, articulations):
+## Headless test of external models (README.md, "External models": descriptor, placement, articulations):
 ##   godot --headless --path project -s res://tests/test_models.gd
 ##
 ## Iris ships no models, so the test writes its own: a small aircraft built in code and exported to glTF

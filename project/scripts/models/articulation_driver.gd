@@ -1,7 +1,7 @@
 class_name ArticulationDriver
 extends Node
 ## Moves the articulated parts of an external model from the entity's RPR ArticulatedParametersArray
-## (models_extensions.md, section 6). A child of the model root (IrisModelRegistry.instantiate); `scene` is the
+## (README.md, "External models"). A child of the model root (IrisModelRegistry.instantiate); `scene` is the
 ## glTF scene under it.
 ##
 ## Each articulation of the descriptor binds one (part, metric) pair of the Sen data to nodes or skeleton bones

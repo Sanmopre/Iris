@@ -1,5 +1,5 @@
 # Builds Iris for Windows x64 and Linux x86_64 on every push (artifacts), and publishes a GitHub Release
-# for every tag. See build.md.
+# for every tag. See README.md, "Builds and releases".
 name: build
 
 on:

@@ -538,7 +538,7 @@ def build():
                    "More airports and areas, KTX2 / meshopt, implicit tiling, Catastro buildings, "
                    "tree species, material classification for sensors"],
                   ["Operations", "Partial", "CI builds and releases (Windows, Linux), smoke test of the export, headless "
-                   "tests in CI, benchmark (performance.md)",
+                   "tests in CI, benchmark (README.md, Performance)",
                    "Installer, logs to file, health monitoring, image regression tests, "
                    "documentation of the Sen interface"],
               ], [0.17, 0.09, 0.27, 0.47], status_col=1),
@@ -762,12 +762,12 @@ def build():
                   ["Iris/project/sen_types", "Generated from project/types (tools/gen_types.sh): fom/, ig/"],
                   ["Iris/project/tests", "test_ig_interface, test_infrared, test_formation, test_hat_hot, "
                    "test_flares, test_ocean, test_airport_lights, test_dead_reckoner, test_debug_panel, "
-                   "test_quit_dialog, test_camera_terrain, bench (performance.md), profilers"],
+                   "test_quit_dialog, test_camera_terrain, bench (README.md), profilers"],
                   ["Iris/docs", "This document, its generator (src/) and images"],
                   ["Iris/tools", "link_addons.py (links the addons), gen_types.sh (Sen types from project/types), "
                    "ci/ (scripts of the GitHub Actions build)"],
                   ["Iris/.github/workflows/build.yml", "CI: Windows and Linux builds, tests, smoke test, "
-                   "releases on tags (build.md)"],
+                   "releases on tags (README.md)"],
                   ["Iris/submodules/godot_twin", "Submodule: cesium_godot C++ (cesium_godot/), addon "
                    "(godot_digital_twin/addons/cesium_godot), test_project"],
                   ["Iris/submodules/sen_gdscript", "Submodule: C++ extension (src/), addon (project/addons/godot_sen), "
@@ -789,7 +789,7 @@ def build():
                    "solar loading, night cooling, air with distance), heat markers per class (skin, nozzle, "
                    "plume, flares), sensor look; SensorView ir and F6"],
                   ["World", "FFT ocean and shore waves; airports with ICAO markings and lights (Barajas); flares; "
-                   "boot splash and loading screen; ~85 fps at 1080p (performance.md)"],
+                   "boot splash and loading screen; ~85 fps at 1080p (README.md)"],
                   ["Builds and releases", "GitHub Actions: Windows x64 and Linux x86_64 exports on every push, "
                    "headless tests, a smoke test (extensions, Sen kernel, RequestManager published), a release "
                    "per tag (0.0.1, 0.0.2). Submodules under <i>submodules/</i>"],
@@ -810,7 +810,7 @@ def build():
               p("Next steps, in order", "h2"),
               *bullets([
                   "<b>A release a site can run</b>: IG configuration file (buses, window, operator UI off on "
-                  "display channels), logs to file, licences and attributions (planning.md, step 1).",
+                  "display channels), logs to file, licences and attributions (README.md, Roadmap).",
                   "<b>Commit-time dead reckoning</b>: expose the producer's commit time in sen-gdscript.",
                   "<b>Line of sight</b> on the RequestManager (segment and vector requests).",
                   "<b>Time of day from Sen</b> (ig_interface CelestialSphere).",

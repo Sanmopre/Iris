@@ -1,9 +1,9 @@
 class_name IrisModelDefinition
 extends RefCounted
-## One external model: its descriptor (model.yaml) parsed and checked. See models_extensions.md.
+## One external model: its descriptor (model.yaml) parsed and checked. See README.md, "External models".
 ##
-## Implemented: the general fields, `transform` (placement in the body frame) and `articulations`. Other blocks of
-## the design (stations, damage, lights, effects, thermal, lods, skins) are read as plain values and ignored.
+## Implemented: the general fields, `transform` (placement in the body frame) and `articulations`. Other blocks
+## (stations, damage, lights, effects, thermal, lods, skins, animations) are kept in `raw` and ignored with a warning.
 
 ## Descriptor format versions this Iris reads.
 const SUPPORTED_VERSION := 1

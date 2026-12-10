@@ -1,6 +1,6 @@
 class_name IrisModelRegistry
 extends RefCounted
-## External models (models_extensions.md): glTF files with a YAML descriptor, loaded at run time from the models
+## External models (README.md, "External models"): glTF files with a YAML descriptor, loaded at run time from the models
 ## folder (IrisConfig.models_dir, sen_configuration.yaml: modelsPath). Iris ships no models.
 ##
 ## A model is either

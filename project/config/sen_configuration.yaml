@@ -4,7 +4,7 @@
 publishBus: "iris.control"
 # tileset: the 3D Tiles tileset.json Iris loads (absolute, or relative to this folder). "" loads no terrain.
 tileset: "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
-# modelsPath: the folder of external models (glTF + YAML descriptors, see models_extensions.md), absolute or relative
+# modelsPath: the folder of external models (glTF + YAML descriptors, see "External models" in README.md), absolute or relative
 # to this folder. Absent: "models" in this folder, if there is one. Iris ships no models.
 modelsPath: "C:/Users/molin/OneDrive/Desktop/Vigilante/output"
 currentQueries:

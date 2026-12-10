@@ -5,71 +5,304 @@ An image generator (IG) on Godot 4.7.2, driven over [Sen](https://github.com/air
 
 | Addon | Submodule | What it gives |
 |---|---|---|
-| `cesium_godot` | [godot_twin](https://github.com/Sanmopre/godot_twin) (`submodules/godot_twin`) | Georeferenced 3D Tiles, atmosphere, clouds, ocean, multi-view cameras |
-| `godot_sen` | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) (`submodules/sen_gdscript`) | Sen bus bridge: the `Sen` autoload, publishing from GDScript, the type generator |
+| `cesium_godot` | [godot_twin](https://github.com/Sanmopre/godot_twin) (`submodules/godot_twin`) | Georeferenced 3D Tiles, atmosphere, clouds, weather, ocean, airport lights, multi-view cameras, terrain ray queries |
+| `godot_sen` | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) (`submodules/sen_gdscript`) | Sen bus bridge: the `Sen` autoload, publishing from GDScript, objects filled from YAML, the type generator |
+
+Contents: [Setup](#setup) · [Running](#running) · [Configuration](#configuration) · [Sen interface](#sen-interface) ·
+[External models](#external-models) · [Features](#features) · [Tests](#tests) · [Builds and releases](#builds-and-releases) ·
+[Performance](#performance) · [Roadmap](#roadmap)
 
 ## Setup
 
 ```bash
 git clone --recurse-submodules https://github.com/Sanmopre/Iris.git
 cd Iris
-python tools/link_addons.py          # links both addons into project/addons/ (and godot_twin's test project)
+python tools/link_addons.py               # links both addons into project/addons/ (and godot_twin's test project)
 GODOT=/path/to/godot tools/gen_types.sh   # Sen types from project/types (needs the godot_sen binaries)
 ```
 
-The addons' binaries are not in git. Build them in each submodule (see their READMEs), or for
-`godot_sen` unzip the release's `bin/` into `submodules/sen_gdscript/project/addons/godot_sen/bin/`. The
-binaries must match the submodule commits.
+The addons' binaries are not in git. Build them in each submodule (see their READMEs), or for `godot_sen` unzip the
+release's `bin/` into `submodules/sen_gdscript/project/addons/godot_sen/bin/`. The binaries must match the submodule
+commits. Then open `project/project.godot` with Godot 4.7.2.
 
-Then open `project/project.godot` with Godot 4.7.2.
+## Running
 
-## Sen types
+1. Set the tileset and the models folder in `project/config/sen_configuration.yaml` (a build reads `config/` next to
+   the executable). Neither is shipped.
+2. Start a Sen producer, e.g. one of the recording replays (they run Sen's `cli_run` with `ether` and the `replayer`;
+   edit `SEN_RELEASE_DIR` and `RECORDING` at the top, or pass another recording folder as the argument):
+
+   | Script | Recording | What it shows |
+   |---|---|---|
+   | `replay_a400.bat` | `sen-recordings/a400` | An A400M (`rpr.Aircraft`) dropping chaff and flares (`rpr.Expendables`) on `ig.result` |
+   | `replay_planes.bat` | `sen-recordings/plane_recording` | Three F-18s (DIS `1:2:225:1:9:1:1`) flying over Madrid, drawn with the external `f18` model |
+
+3. Run Iris (Play in the editor, or the exported `Iris.exe` / `Iris.x86_64`).
+
+Operator keys: F3 debug panel (every scene setting), Esc quit dialog (Enter quits, Esc resumes), F2 free camera (right
+mouse + WASD/QE, wheel zoom; slower near the ground, never below the terrain), F6 infrared on the free camera, F focus
+the next aircraft.
+
+## Configuration
+
+Iris reads its whole configuration from YAML files in a configuration folder, the same layout as the Unreal IG's
+`Config/`. The `IrisConfig` autoload (`project/scripts/iris_config.gd`, listed before `Sen`) finds it in this order:
+`-- --config=<dir>`, the `IRIS_CONFIG` environment variable, `config/` next to the executable, the project's
+`res://config` (copied out to `user://config` in an exported game without one).
+
+| File | Contents |
+|---|---|
+| `boot.yaml` | Sen kernel configuration (loads `ether`); passed to the Sen autoload |
+| `config.yaml` | Includes the five files below; read once and given to the objects |
+| `sen_configuration.yaml` | `publishBus` (`iris.control`), `tileset`, `modelsPath`, `currentQueries`, `enableStatus` |
+| `global_configuration.yaml` | `IrisControl.globalConfiguration`: time dilation, max FPS, V-Sync, HDR, window mode and resolution, scalability, super resolution |
+| `dead_reckoning_configuration.yaml` | `IrisControl.deadReckoningConfiguration` |
+| `entity_mappings.yaml` | `IrisControl.entityMappings`: DIS entity type -> model name |
+| `display_configuration.yaml` | `iris.DisplayConfiguration`: window size and position, view layout (viewports) |
+| `extensions.yaml` | `iris.EntityExtension` objects published at start (a kernel config's `objects` list, filled by Sen's YAML loader) |
+
+* `tileset`: the 3D Tiles `tileset.json` Iris loads, absolute or relative to the configuration folder; `""` loads no
+  terrain. It replaces the url of every `Cesium3DTileset` in the scene.
+* `modelsPath`: the folder of external models ([External models](#external-models)), absolute or relative to the
+  configuration folder; absent: `models/` in the configuration folder if it exists. A missing folder is a warning.
+
+How `globalConfiguration` maps to Godot (`scripts/iris/iris_global_settings.gd`): `timeDilation` -> `Engine.time_scale`,
+`maxFPS` -> `Engine.max_fps`, `vsync` and `outputHDR` -> the window; `screenMode` and `resolution` -> the window
+(skipped when the command line sets the window, or headless); every `superResolution` method maps to FSR 2
+(`screenPercentage` = 3D scale); scalability levels map to shadow atlas and soft-shadow quality, SSAO, SSIL, anisotropic
+filtering, MSAA (`cinematic` anti-aliasing) and the 3D Tiles maximum screen-space error (view distance). `epic` is the
+project's own settings. Not applied: `overallQuality`, `reflectionQuality`, `visualEffectQuality`, `foliageQuality`,
+`shadingQuality`; `useCommitTimeAsOrigin` and `algorithm` of the dead-reckoning configuration (each RPR spatial
+carries its own algorithm).
+
+## Sen interface
+
+### Types
 
 The type sources are part of the project, in `project/types/`, and `project.godot` refers to them with `res://` paths:
 
 | Sources | Generated into | What |
 |---|---|---|
 | `types/fom/{base,rpr,netn,link16}`, `types/fom/mapping/*.xml` | `sen_types/fom` | HLA FOMs (RPR 2.0, NETN, Link 16) and their Sen mappings: entities, weather |
-| `types/stl/ig_interface/*.stl`, `types/stl/codegen_settings.json` | `sen_types/ig` | `ig_interface` (the same package as the Unreal IG): views, RequestManager, terrain and line-of-sight requests |
-| `types/stl/iris/*.stl` | `sen_types/iris` | `iris`: Iris' control interface (the Unreal IG's `mirror` package, renamed): IrisControl, DisplayConfiguration, IrisStatus, EntityExtension |
+| `types/stl/ig_interface/*.stl`, `types/stl/codegen_settings.json` | `sen_types/ig` | `ig_interface` (shared with the Unreal IG): views, RequestManager, HAT/HOT and line-of-sight requests |
+| `types/stl/iris/*.stl` | `sen_types/iris` | `iris`: Iris' control interface (the Unreal IG's `mirror` package from sen_link, renamed): IrisControl, DisplayConfiguration, IrisStatus, EntityExtension |
 
-`tools/gen_types.sh` regenerates the three folders. The generated GDScript is in git; the copies of the sources that the
-generator puts in `sen_types/*/sen_sources/` are not (build output). Exported games load those copies at startup to
-publish Iris' own objects (RequestManager, IrisControl...). CI regenerates the types and fails if the GDScript in git is out of
-date. FOM sources: RPR FOM 2.0 (SISO) and NETN (NATO, [AMSP-04/NETN-FOM](https://github.com/AMSP-04/NETN-FOM)), see
-the `source.txt` files.
+`tools/gen_types.sh` regenerates the three folders. The generated GDScript is in git; the copies of the sources the
+generator writes to `sen_types/*/sen_sources/` are build output, which exported games load at startup to publish
+Iris' own objects. CI regenerates the types and fails if the GDScript in git is out of date. FOM sources: RPR FOM 2.0
+(SISO) and NETN (NATO, [AMSP-04/NETN-FOM](https://github.com/AMSP-04/NETN-FOM)), see the `source.txt` files.
+`iris.CinematicCamera` and `iris.Database` (from sen_link) are left out on purpose.
 
-## Builds
+### Objects Iris publishes (on `publishBus`, `iris.control` by default)
 
-GitHub Actions (`.github/workflows/build.yml`) builds Windows x64 and Linux x86_64 exports on every push and publishes
-a Release for every tag. Each build runs the headless tests and a smoke test of the exported game (extensions load,
-Sen kernel starts, the RequestManager and Iris' control, display and status objects are published). Sen comes from the
-[airbus/sen](https://github.com/airbus/sen) releases. See `build.md`.
+`control` (`iris.IrisControl`):
 
-Iris reads its configuration (Sen kernel, publish bus and queries, display layout, quality, dead reckoning, entity
-mappings) from the YAML files in `project/config/`, the same layout as the Unreal IG's `Config/`; a build reads
-`config/` next to the executable. See `sen_interfaces.md`.
+| Member | Behaviour |
+|---|---|
+| `availableCameras` | Names of the views Iris renders |
+| `availableEntities` | `{entity, usingExtension}` for every entity shown; `usingExtension` while an `iris.EntityExtension` for it reaches Iris through one of its queries |
+| `currentQueries`, `addNewQuery(query)`, `removeQuery(query)` | The Sen queries Iris takes all its objects from; editable at run time (errors for duplicates, queries without `FROM <bus>`, queries Sen rejects) |
+| `createEntityExtension(entity, bus)`, `deleteEntityExtension(entity, bus)` | Publish / remove `<entity>_extension` |
+| `globalConfiguration`, `deadReckoningConfiguration` [writable] | Applied at start and on every remote set |
+| `entityMappings` | DIS code -> model (`BaseEntityManager.entity_models`); an unmapped code falls back to the same code with its trailing fields set to 0 |
+| `publishBus`, `tileset`, `modelsPath` [static] | From the configuration (`tileset` and `modelsPath` are Iris-only, made absolute) |
+| `currentTimestamp` | Time since the Unix epoch, every frame |
+| `enableStatus` [writable] | `status` is updated only while true |
 
-The tileset is not shipped: set the one Iris loads with `tileset` in `config/sen_configuration.yaml` (absolute, or
-relative to `config/`). Neither are 3D models: point `modelsPath` there at a folder of glTF models with their YAML
-descriptors (`models_extensions.md`); entities without one keep the built-in visuals. Release archives include the
-project's `config/` as the default configuration.
+`display` (`iris.DisplayConfiguration`): `viewports` [writable] place each named view at a pixel rectangle (scaled
+with the window; views in no viewport are hidden; with none of the cameras present, the automatic layout of a main
+view plus insets); `windowSize`, `windowPosition` [writable].
 
-## What is in it
+`status` (`iris.IrisStatus`), every 0.5 s while `enableStatus` is on: memory (physical, virtual, pressure), GPU
+(adapter, driver, VRAM used by Godot), CPU (name, cores, main-thread busy share of the frame) and engine timings (fps,
+frame, game, render CPU, GPU). Godot does not report dedicated VRAM, CPU model/microcode or physical cores: those are
+0 or approximations.
 
-- IG over Sen (`ig_interface`): host views (`View`, `SensorView` on `ig.env`) and a `RequestManager` on
-  `iris.control` answering HAT/HOT (line of sight not yet).
-- Iris' own objects (`iris` package) on `iris.control`: `control` (cameras, entities, Sen queries editable at run
-  time, global and dead-reckoning configuration, entity mappings), `display` (view layout, window) and `status`
-  (memory, CPU, GPU, frame times). Objects, behaviour and what is missing: `sen_interfaces.md`. Entities are RPR `BaseEntity` objects on `ig.result`,
-  dead-reckoned and smoothed; expendables are drawn as flares.
-- World: 3D Tiles terrain, sky and lighting for any date and time, volumetric clouds, rain/hail/snow, FFT ocean,
-  airport lights.
-- Sensors: NVG image effect and a fake infrared (`SensorView` with `sensorType: ir`, or F6 for the free camera).
-- Operator keys: F3 debug panel (every scene setting), Esc quit dialog (Enter quits, Esc resumes), F2 free camera
-  (right mouse + WASD/QE, wheel zoom; slower near the ground, never below the terrain).
-- Tests in `project/tests` (e.g. `test_ig_interface.gd`, `test_infrared.gd`, `test_camera_terrain.gd`); performance
-  in `performance.md`.
+`request_manager` (`ig_interface.RequestManager`): HAT/HOT one-off and persistent requests (geodetic, entity,
+entity extended). Line of sight answers "not implemented". It moved from `ig.control` to the publish bus; hosts that
+look for it on `ig.control` need `publishBus: "ig.control"`.
 
-Documents: `docs/Iris_IG_Architecture_and_Roadmap.pdf` (architecture and roadmap, built by
-`docs/src/make_roadmap_pdf.py`), `planning.md` (next steps), `build.md` (CI and releases), `performance.md`.
+The entity extensions of `extensions.yaml` (on `iris.extensions`) are published and tracked, but not applied to
+rendering yet (`skin`, offsets, `metadata`).
+
+### Objects Iris consumes (`currentQueries`)
+
+| Query | Objects | Used by |
+|---|---|---|
+| `SELECT rpr.BaseEntity FROM ig.result` | RPR entities | `BaseEntityManager`: dead reckoning (every RPR algorithm, port of Sen's `DeadReckoner`) and smoothing, visuals, labels, articulated parts |
+| `SELECT * FROM ig.env` | `ig_interface.View`, `SensorView` | `IgViewManager`: attached, orbit and free views; fov, clip, mirror, insets; NVG and IR sensor views |
+| `SELECT * FROM iris.extensions` | `iris.EntityExtension` | `availableEntities.usingExtension` |
+| `SELECT * FROM iris.control`, `SELECT * FROM dcs.mission` | Kept from the Unreal configuration | Not used yet |
+
+Known limits: munition events and line of sight are not implemented; sen_gdscript cannot open the same query text
+twice in one process (Iris never does).
+
+## External models
+
+Iris ships no 3D models. Entities whose DIS type maps to a model get it from glTF files next to a YAML descriptor, in
+the folder `modelsPath` points at; everything else keeps the built-in visuals (flares for expendables, cubes by class).
+
+```
+DIS type "1:2:225:1:9:1:1" --entity_mappings.yaml--> model "f18" --models folder--> f18.model.yaml --file:--> F18C.glb
+```
+
+### Layout
+
+```
+<modelsPath>/
+  f18.model.yaml      <name>.model.yaml: the model name is the file name
+  F18C.glb            any glb/gltf the descriptor names in `file`
+  a400m/              or one folder per model: the model name is the folder name
+    model.yaml
+    a400m.glb
+```
+
+`name:` in a descriptor overrides the name. Paths in a descriptor are relative to its folder. The glTF loads at run
+time (`GLTFDocument`, no import step) on a worker thread the first time an entity needs it (`preload: true`: at
+start), is cached, and replaces the entity's fallback visual when ready. Descriptor errors, a missing file or a glTF
+that does not load leave the entity on its fallback, with an error in the log; missing node, bone or animation names
+are warnings.
+
+### Descriptor
+
+```yaml
+irisModel: 1                 # descriptor format version
+description: "F/A-18C Hornet"
+file: F18C.glb               # required
+preload: false
+transform:                   # glTF scene -> entity body frame (-Z forward, +X right, +Y up)
+  units: 1.0                 # metres per glTF unit
+  scale: 1.0
+  forward: +X                # the model's nose and up, in glTF axes (glTF convention: +Z, +Y)
+  up: +Y
+  origin: [0, 0, 0]          # the entity reference point, model axes, metres
+  rotation: [0, 0, 0]        # extra yaw, pitch, roll, degrees
+articulations:               # RPR ArticulatedParametersArray -> parts of the model
+  - { part: Rudder, metric: Azimuth, bones: [lf_rudder_jnt, rt_rudder_jnt], frame: local, axis: [0, 1, 0], min: -0.7854, max: 0.7854 }
+  - { part: LeftAileron, metric: Elevation, bone: lf_aileron_outer_jnt, frame: model, axis: [0, 0, 1], scale: -1.0 }
+  - { part: LandingGear, metric: Position, animation: FWheel, scale: -1.0, offset: 1.0, default: 1.0, smoothing: 1.0 }
+  - { part: OtherExtendableParts, metric: Position, motion: rotate, bone: lantern_jnt, frame: model, axis: [0, 0, 1], scale: 1.0472 }
+```
+
+Each articulation binds one (part, metric) pair of the Sen data to one motion:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `part`, `metric` | required | `ArticulatedPartsTypeEnum32` / `ArticulatedTypeMetricEnum32` name (case and `_` ignored) or number. A rate metric (`AzimuthRate`...) is integrated into the entry of its value metric |
+| `node` / `nodes` / `bone` / `bones` | | Skeleton bones or nodes to move, looked up by name anywhere in the glTF (`a/b`: node path) |
+| `animation` | | A glTF animation scrubbed at `value x length` (value clamped to 0..1): gear, doors |
+| `motion` | from the fields | `rotate` (angles), `translate` (lengths), `scale`, `animation` |
+| `axis`, `frame` | by metric, `parent` | Axis of the motion in the target's `parent` frame, its own (`local`) axes, or the glTF scene's (`model`) axes. Defaults: Azimuth about up, Elevation about right, Rotation about forward; X/Y/Z along forward/right/down |
+| `scale`, `offset`, `min`, `max` | 1, 0, none | `value = clamp(sen_value * scale + offset, min, max)` (radians for angles) |
+| `default` | 0 | Sen value while the entity publishes nothing for the pair |
+| `smoothing` | 0 | Seconds to reach a new value |
+
+The `ArticulationDriver` (child `Articulations` of the model, `SenEntity.articulations`) listens to the entity's
+`articulatedParametersArray` and rebuilds the pose only when a value changes. Not implemented yet: attached parts
+(stores), damage states, lights and effect points, thermal signature from the model (the infrared heat shape stays the
+fallback's), levels of detail, skins, `--check-model`. Code: `project/scripts/models/`; test: `tests/test_models.gd`.
+
+Authoring: export glTF 2.0 binary in metres; put each moving part's pivot on its hinge; for multi-part motions
+(gear) author an animation from time 0 to the end and bind it with `animation`; keep LOD 0 under ~100k triangles and
+textures at 2K or below (runtime textures are not GPU-compressed).
+
+## Features
+
+- IG over Sen (`ig_interface`): host views (`View`, `SensorView` on `ig.env`) and the `RequestManager` answering
+  HAT/HOT.
+- Iris' own objects (`iris` package): control, display, status, entity extensions.
+- Entities: every RPR `BaseEntity`, dead-reckoned and smoothed, with labels; external glTF models with articulated
+  parts; expendables drawn as flares.
+- World: 3D Tiles terrain, sky and lighting for any date and time, volumetric clouds, rain/hail/snow, FFT ocean and
+  shore waves, airport lights.
+- Sensors: NVG image effect and a fake infrared (white/black hot; `SensorView` with `sensorType: ir`, or F6).
+- Operator UI: loading screen, debug panel, quit dialog, free camera.
+
+## Tests
+
+Godot tests are in `project/tests`. Headless ones run in CI through `tools/ci/run_tests.sh <names>` (a copy of the
+configuration with no tileset and no models folder): `test_dead_reckoner`, `test_quit_dialog`, `test_debug_panel`,
+`test_iris_interface` (Iris' Sen objects, acting as a host) and `test_models` (descriptor, placement, every motion and
+Sen end to end, with a model the test writes itself; it also checks the `f18` when the configured models folder has
+one). The others need a window and the local tileset, some a replay (`test_flares`: run `replay_a400.bat` first), e.g.
+`test_ig_interface`, `test_infrared`, `test_camera_terrain`, `test_ocean`, `test_airport_lights`.
+Probes: `tests/probe_entities.gd` (entities on the bus, positions, distances) and `tests/probe_buses.gd`.
+
+```bash
+GODOT=/path/to/godot tools/ci/run_tests.sh test_iris_interface test_models
+godot --headless --path project -s res://tests/probe_entities.gd -- 30 5   # with a replay running
+```
+
+## Builds and releases
+
+`.github/workflows/build.yml` builds **Windows x64** and **Linux x86_64** on every push and pull request (artifacts
+kept 14 days) and publishes a **GitHub Release** for every pushed tag. Pushes that change only `docs/**` or `*.md` do
+not build. Versions: Godot 4.7.2, Sen 0.7.2 ([airbus/sen](https://github.com/airbus/sen) releases, checked against
+`SHA256SUMS`), runners `windows-2022` and `ubuntu-22.04`. Toolchains match the Sen release, because Sen passes STL
+objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 22.04 (glibc 2.35+).
+
+| Part | Comes from | Built by |
+|---|---|---|
+| Godot project | `project/` | Godot export (`project/export_presets.cfg`): `Iris.exe` / `Iris.x86_64`, `Iris.pck` |
+| `cesium_godot` GDExtension | `submodules/godot_twin` | `tools/ci/build_cesium.sh` (SCons + cesium-native + vcpkg) |
+| `godot_sen` GDExtension | `submodules/sen_gdscript` | `build.bat` (MSVC) / `build.sh` (GCC 12) |
+| Sen runtime (`core`, `kernel`, `util`, `spdlog`, `ether`) | airbus/sen release | `tools/ci/fetch_sen.sh` |
+| Sen type sources | `project/sen_types/*/sen_sources/` | `tools/gen_types.sh`, inside `Iris.pck` |
+| Configuration, licences | `project/config/`, Sen, sen-gdscript, godot-cpp, godot_twin | `tools/ci/package.sh`: `config/`, `licenses/` |
+
+Pipeline, per OS: checkout with submodules; Sen release (cached); `cesium_godot` and `godot_sen` (cached by submodule
+commit); Godot and export templates; import (`link_addons.py --copy`, two `--import` runs); Sen types (`gen_types.sh`,
+then `git diff --exit-code` on Linux); headless tests; export; **smoke test** (`tools/ci/smoke_test.sh`: the export
+runs 300 frames headless and must load its extensions and types, start the Sen kernel and publish
+`request_manager`, `control`, `display` and `status`); package (zip / tar.gz); release on tags. The archive is a
+self-contained folder; Windows needs the MSVC 2015-2022 x64 runtime, Linux a Vulkan driver.
+
+Cold builds take about 35-70 min (Windows) and 45-60 min (Linux), mostly cesium-native and vcpkg; with caches and an
+unchanged godot_twin commit, 10-20 min. A push cancels the same branch's running build; tag builds are never
+cancelled. Caches: `gh cache list -R Sanmopre/Iris`.
+
+| Script | What |
+|---|---|
+| `tools/link_addons.py [--copy]` | Links (CI: copies) the addons into `project/addons` |
+| `tools/gen_types.sh` | Sen GDScript types and source copies from `project/types` |
+| `tools/ci/fetch_sen.sh`, `build_cesium.sh`, `install_godot.sh` | Sen release, `cesium_godot`, Godot |
+| `tools/ci/run_tests.sh <tests>` | Headless tests |
+| `tools/ci/smoke_test.sh <dir>`, `package.sh <dir> <os>` | Smoke test of an export, release archive |
+
+Lessons from CI: GCC 12 needs `-Wno-use-after-free` for cesium-native; the Linux `cesium_godot` must link its static
+libraries as a group (godot_twin `6ee9965`) and hide their symbols (`--exclude-libs,ALL`, godot_twin `b3ce562`),
+otherwise the Sen kernel fails with `std::bad_cast`; sen-gdscript keeps default visibility (`8d2bfbd`); exported games
+need the Sen type sources in the export (`include_filter` in the presets). The Linux build has only run headless so
+far.
+
+## Performance
+
+Goal: a steady 60 fps at 1080p on an RTX 2080 Ti class GPU without lowering the visual quality. Measured with
+`project/tests/bench.gd` (windowed, vsync off, fixed camera scenarios over Huelva: `start`, `town`, `coast`, `fly`,
+`spin`; A/B options such as `noshadow`, `noclouds`, `noocean`, `sse=<n>`; `shots=<dir>` for screenshots):
+
+```
+godot --path project -s res://tests/bench.gd --resolution 1920x1080 -- [scenarios] [options]
+```
+
+Now about 11-12 ms (85 fps) at the start and town views, 6.6 ms at the coast, and 11-12 ms with p99 15-18 ms while
+flying and turning (from 19-25 ms at the first measurement). `tests/profile_triangles.gd` and
+`tests/profile_water.gd` profile tile triangles and water.
+
+## Roadmap
+
+`docs/Iris_IG_Architecture_and_Roadmap.pdf` (built by `docs/src/make_roadmap_pdf.py`) has the architecture and the
+phases. Next steps, in order:
+
+1. **Release 0.1.0**: logs to file, operator UI (debug panel, Esc quit) off by default in releases, licences and
+   attributions, a run on a clean Windows PC and a Linux desktop.
+2. **IG control over Sen**: commit-time dead reckoning, line of sight on the RequestManager, time of day from
+   `ig_interface.CelestialSphere`, IG modes and status (to agree with the hosts).
+3. **What the trainee sees**: external models for the common entity types, entity state (damage, lights,
+   afterburner, attached parts), ground clamping, weather from NETN-METOC, a performance budget checked per release.
+4. Later: terrain queries independent of the views, weapon effects and lighting, multi-channel (sync, warping,
+   blending), sensors, hardening and delivery.
+
+Open decisions: IG control/status in the shared `ig_interface` or an Iris-only package; Windows first or Linux too
+for the first release; the operator UI in production. Models need a licence that allows the intended use; Iris never
+bundles them.
