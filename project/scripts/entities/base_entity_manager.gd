@@ -85,6 +85,10 @@ var model_registry: IrisModelRegistry
 @export var show_labels := true
 ## Classes whose entities get no label (e.g. dozens of chaff objects).
 @export var unlabelled_classes := PackedStringArray(["rpr.Expendables"])
+## Labels fade out beyond this distance from the camera (metres; 0 = always shown).
+@export var label_max_distance := 20000.0
+## Labels are hidden by what is in front of them (terrain, buildings, other models, clouds). Off: always on top.
+@export var labels_occluded := true
 
 @export_group("Dead reckoning")
 ## Smooth position and orientation between updates (Sen DrConfig.smoothing).
@@ -106,10 +110,10 @@ var model_registry: IrisModelRegistry
 @export var smoothing_interval := 0.02
 
 @export_group("Camera")
-## Camera moved next to an entity when `focus_key` is pressed (cycles through them).
+## Camera moved next to an entity by focus().
 @export var focus_camera: GeoCamera
-@export var focus_key := KEY_F
-## Classes the focus key cycles through (empty = all).
+## Classes the camera keys cycle through (focus candidates, see get_focus_candidates(); empty = all). The orbit
+## camera (EntityOrbitCamera, F) uses them.
 @export var focus_classes := PackedStringArray(["rpr.Platform"])
 @export var verbose := true
 
@@ -117,9 +121,9 @@ var _subscription: SenSubscription
 var _open_query := ""
 var _untyped := {} # SenObject id -> name, objects whose class this process does not know
 var _entities := {} # SenObject id -> SenEntity
-var _focus_index := -1
 var _materials := {} # Color -> StandardMaterial3D
 var _placed_frame := -1
+var _advanced_frame := -1
 var _external := false
 
 
@@ -284,6 +288,32 @@ func ensure_placed() -> void:
 		place_on_origin()
 
 
+## The entities the camera keys cycle through: placed, of `focus_classes`, sorted by name.
+func get_focus_candidates() -> Array[SenEntity]:
+	var out: Array[SenEntity] = []
+	for entity in get_entities():
+		if entity.has_spatial and not entity.is_queued_for_deletion() \
+				and (focus_classes.is_empty() or _lineage_matches(entity.lineage, focus_classes)):
+			out.append(entity)
+	out.sort_custom(func(a, b): return a.display_name.naturalnocasecmp_to(b.display_name) < 0)
+	return out
+
+
+## Takes every entity's dead-reckoned situation for this frame, once per frame (place_on_origin() does it too).
+## A camera that follows an entity calls it before moving the floating origin, so it and the entity use the
+## same situation: no jitter.
+func advance_entities() -> void:
+	var frame := Engine.get_process_frames()
+	if _advanced_frame == frame:
+		return
+	_advanced_frame = frame
+	var now := Time.get_ticks_usec() * 1e-6
+	for id in _entities:
+		var entity: SenEntity = _entities[id]
+		if entity.has_spatial:
+			entity.advance(now)
+
+
 ## Moves `focus_camera` 400 m behind (south of) the entity, 150 m above it, looking at it.
 func focus(entity: SenEntity) -> void:
 	if focus_camera == null or entity == null or not entity.has_spatial:
@@ -360,12 +390,11 @@ func place_on_origin() -> void:
 	var ox := georeference.get_ecef_x()
 	var oy := georeference.get_ecef_y()
 	var oz := georeference.get_ecef_z()
-	var now := Time.get_ticks_usec() * 1e-6
+	advance_entities()
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
 		if not entity.has_spatial:
 			continue
-		entity.advance(now)
 		# Offset from the origin in double precision, then into the engine frame
 		var offset := Vector3(entity.ecef[0] - ox, entity.ecef[1] - oy, entity.ecef[2] - oz)
 		var body := entity.body_axes_ecef()
@@ -374,21 +403,6 @@ func place_on_origin() -> void:
 		var down := (ecef_to_engine * body[2]).normalized()
 		entity.global_transform = Transform3D(Basis(right, -down, -forward), ecef_to_engine * offset)
 		entity.visible = true
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if focus_camera == null or not event is InputEventKey or not event.pressed or event.echo:
-		return
-	if event.keycode != focus_key:
-		return
-	var candidates: Array[SenEntity] = []
-	for entity in get_entities():
-		if entity.has_spatial and (focus_classes.is_empty() or _lineage_matches(entity.lineage, focus_classes)):
-			candidates.append(entity)
-	if candidates.is_empty():
-		return
-	_focus_index = (_focus_index + 1) % candidates.size()
-	focus(candidates[_focus_index])
 
 
 func _configure(reckoner: SenDeadReckoner) -> void:
@@ -464,7 +478,15 @@ func _create_label(text: String, size: float) -> Label3D:
 	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.fixed_size = true
-	label.no_depth_test = true
+	# Occluded: the label is depth tested and, drawn in the opaque pass (opaque prepass), writes depth, so the
+	# cloud composite (which cuts clouds by scene depth) covers it only when a cloud is in front of it
+	label.no_depth_test = not labels_occluded
+	if labels_occluded:
+		label.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+	if label_max_distance > 0.0:
+		label.visibility_range_end = label_max_distance
+		label.visibility_range_end_margin = label_max_distance * 0.1
+		label.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	label.pixel_size = 0.0015
 	label.font_size = 24
 	label.outline_size = 8

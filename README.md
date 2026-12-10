@@ -40,8 +40,13 @@ commits. Then open `project/project.godot` with Godot 4.7.2.
 3. Run Iris (Play in the editor, or the exported `Iris.exe` / `Iris.x86_64`).
 
 Operator keys: F3 debug panel (every scene setting), Esc quit dialog (Enter quits, Esc resumes), F2 free camera (right
-mouse + WASD/QE, wheel zoom; slower near the ground, never below the terrain), F6 infrared on the free camera, F focus
-the next aircraft.
+mouse + WASD/QE, wheel zoom; slower near the ground, never below the terrain), F6 infrared on the free camera.
+
+Orbit camera (F): attaches the free camera to the aircraft nearest the centre of the view and orbits it with the horizon
+kept level (it does not roll or pitch with the aircraft). Right mouse turns around it, the wheel changes the distance,
+WASD/QE move the orbit centre (Shift faster), R puts the centre back on the aircraft, the arrow keys switch to the
+previous / next aircraft, and F again returns to free flight from where the camera is. The camera never goes below the
+terrain.
 
 ## Configuration
 

@@ -72,6 +72,11 @@ signal views_changed
 var _subscription: SenSubscription
 var _views := {} # SenObject id -> IgView
 var _free_fly := false
+## While true, the free-fly GeoCamera's own controls stay off (another node drives it, e.g. EntityOrbitCamera).
+var camera_controls_blocked := false:
+	set(value):
+		camera_controls_blocked = value
+		request_layout()
 var _main: IgView
 var _layout_pending := false
 var _geo_camera_controls := true
@@ -317,7 +322,8 @@ func _layout() -> void:
 		move_child(insets[i], -1)
 	_set_root_3d(not _host_owns_window())
 	if geo_camera != null:
-		geo_camera.fly_controls = _geo_camera_controls if not _host_owns_window() else false
+		geo_camera.fly_controls = _geo_camera_controls and not camera_controls_blocked if not _host_owns_window() \
+			else false
 
 
 ## The host's layout: the views of `slots` at their rectangles, the others hidden. The first viewport's view counts as

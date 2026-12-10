@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://scripts/sensors/infrared.gd" id="15_infrared"]
 [ext_resource type="Script" path="res://scripts/ui/quit_dialog.gd" id="16_quit"]
 [ext_resource type="Script" path="res://scripts/iris/iris_sen_control.gd" id="17_iris"]
+[ext_resource type="Script" path="res://scripts/ui/entity_orbit_camera.gd" id="18_orbit"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -172,4 +173,10 @@ tileset = NodePath("../CesiumGeoreference/LocalTileset")
 [node name="IrisSenControl" type="Node" parent="." node_paths=PackedStringArray("entity_manager", "view_manager")]
 script = ExtResource("17_iris")
 entity_manager = NodePath("../BaseEntityManager")
+view_manager = NodePath("../IgViewManager")
+
+[node name="EntityOrbitCamera" type="Node" parent="." node_paths=PackedStringArray("entity_manager", "geo_camera", "view_manager")]
+script = ExtResource("18_orbit")
+entity_manager = NodePath("../BaseEntityManager")
+geo_camera = NodePath("../GeoCamera")
 view_manager = NodePath("../IgViewManager")

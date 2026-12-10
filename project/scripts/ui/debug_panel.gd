@@ -363,7 +363,7 @@ func _build_pages() -> void:
 	if entities != null:
 		box = _begin_page("Entities")
 		_info(box, "Entities", func(): return str(entities.call("get_entities").size()))
-		_buttons(box, [["Focus next (F)", func(): _press_key(KEY_F)]])
+		_buttons(box, [["Orbit camera on / off (F)", func(): _press_key(KEY_F)]])
 		# The bus and query fields below re-subscribe on Enter; an empty query = every object on the bus
 		_section(box, "Sen query")
 		_info(box, "In use", func(): return entities.call("get_effective_query"))
