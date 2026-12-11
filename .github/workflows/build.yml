@@ -120,6 +120,36 @@ jobs:
           path: submodules/godot_twin/godot_digital_twin/addons/cesium_godot/lib
           key: cesium-lib-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
 
+      # ---------------------------------------------------------------- twin_traffic (optional module: SUMO)
+      # Road traffic (submodules/godot_twin/traffic, README.md "Road traffic"). SUMO: the official release on Windows,
+      # built from source on Linux (cached by version and fetch script). The module is cached by the godot_twin commit.
+      - name: Restore twin_traffic
+        id: traffic
+        uses: actions/cache/restore@v6
+        with:
+          path: submodules/godot_twin/godot_digital_twin/addons/twin_traffic/lib
+          key: traffic-lib-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
+      - name: Linux packages for SUMO
+        if: steps.traffic.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        run: sudo apt-get install -y cmake libxerces-c-dev zlib1g-dev
+      - name: SUMO cache
+        if: steps.traffic.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: submodules/godot_twin/traffic/third_party/sumo
+          key: sumo-${{ runner.os }}-1.29.0-${{ hashFiles('submodules/godot_twin/traffic/tools/fetch_sumo.sh') }}
+      - name: Build twin_traffic
+        if: steps.traffic.outputs.cache-hit != 'true'
+        run: submodules/godot_twin/traffic/build.sh
+      - name: Save twin_traffic
+        if: steps.traffic.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: submodules/godot_twin/godot_digital_twin/addons/twin_traffic/lib
+          key: traffic-lib-${{ runner.os }}-${{ steps.shas.outputs.gdt }}
+      - name: Traffic without Godot (test town network, 2 minutes of SUMO)
+        run: submodules/godot_twin/traffic/tests/run_cli_test.sh
+
       # ---------------------------------------------------------------- godot_sen
       - name: Restore godot_sen
         id: godotsen
@@ -152,7 +182,7 @@ jobs:
       - name: Import the project
         run: |
           python tools/link_addons.py --copy
-          ls -la project/addons/*/bin project/addons/cesium_godot/lib
+          ls -la project/addons/*/bin project/addons/cesium_godot/lib project/addons/twin_traffic/lib
           # The first import also registers the extensions' classes; a second one settles scenes that use them.
           "$GODOT" --headless --path project --import || true
           "$GODOT" --headless --path project --import || true
@@ -167,7 +197,9 @@ jobs:
           fi
 
       - name: Tests (headless, no tileset)
-        run: tools/ci/run_tests.sh test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models
+        env:
+          IRIS_REQUIRE_TRAFFIC: "1"
+        run: tools/ci/run_tests.sh test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models test_traffic
 
       - name: Export
         run: |

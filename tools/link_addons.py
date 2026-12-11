@@ -2,6 +2,8 @@
 
     project/addons/cesium_godot -> submodules/godot_twin/godot_digital_twin/addons/cesium_godot
     project/addons/godot_sen    -> submodules/sen_gdscript/project/addons/godot_sen
+    project/addons/twin_traffic -> submodules/godot_twin/godot_digital_twin/addons/twin_traffic   (optional: only
+                                   once it is built, see submodules/godot_twin/traffic; road traffic, sumo)
     submodules/godot_twin/test_project/addons/cesium_godot -> the same cesium_godot (godot_twin's own tests)
 
 Junctions on Windows, symlinks elsewhere, so the project always uses the addons (and the
@@ -23,12 +25,24 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 CESIUM = os.path.join(ROOT, "submodules", "godot_twin", "godot_digital_twin", "addons", "cesium_godot")
 SEN = os.path.join(ROOT, "submodules", "sen_gdscript", "project", "addons", "godot_sen")
+TRAFFIC = os.path.join(ROOT, "submodules", "godot_twin", "godot_digital_twin", "addons", "twin_traffic")
 # (link, target, copied with --copy)
 LINKS = [
     (os.path.join(ROOT, "project", "addons", "cesium_godot"), CESIUM, True),
     (os.path.join(ROOT, "project", "addons", "godot_sen"), SEN, True),
     (os.path.join(ROOT, "submodules", "godot_twin", "test_project", "addons", "cesium_godot"), CESIUM, False),
 ]
+# Linked only when built (an extension whose library is missing makes Godot report errors at every start)
+OPTIONAL = [
+    (os.path.join(ROOT, "project", "addons", "twin_traffic"), TRAFFIC, os.path.join(TRAFFIC, "lib")),
+]
+
+
+def _built(lib_dir: str) -> bool:
+    if not os.path.isdir(lib_dir):
+        return False
+    ext = ".dll" if os.name == "nt" else ".so"
+    return any(f.startswith(("TwinTraffic.", "libTwinTraffic.")) and f.endswith(ext) for f in os.listdir(lib_dir))
 
 
 def _is_link(path: str) -> bool:
@@ -45,7 +59,15 @@ def _remove_link(path: str) -> None:
 def main() -> int:
     copy = "--copy" in sys.argv[1:]
     failed = False
-    for link, target, copied in LINKS:
+    links = list(LINKS)
+    for link, target, lib_dir in OPTIONAL:
+        if _built(lib_dir):
+            links.append((link, target, True))
+        elif os.path.lexists(link):
+            print(f"Not built: {target} (left as it is: {link})")
+        else:
+            print(f"Not built, skipped: {target}")
+    for link, target, copied in links:
         if copy and not copied:
             continue
         if not os.path.isdir(target):

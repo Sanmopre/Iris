@@ -6,7 +6,16 @@ publishBus: "iris.control"
 tileset: "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
 # modelsPath: the folder of external models (glTF + YAML descriptors, see "External models" in README.md), absolute or relative
 # to this folder. Absent: "models" in this folder, if there is one. Iris ships no models.
-modelsPath: "C:/Users/molin/OneDrive/Desktop/Vigilante/output"
+modelsPath: "C:/Users/molin/OneDrive/Desktop/iris_models"
+# traffic: visual-only cars and pedestrians on the tileset's roads, inside a circle (godot_twin's optional twin_traffic
+# module, SUMO; ignored when it is not installed). density: low | mid | high, or carDensity (cars per lane km) and
+# pedestrianDensity (people per km). The road network is built offline from the tileset and cached.
+traffic:
+  enabled: true
+  latitude: 40.4735
+  longitude: -3.5800
+  radius: 1500
+  density: mid
 currentQueries:
   - "SELECT rpr.BaseEntity FROM ig.result"
   - "SELECT * FROM dcs.mission"

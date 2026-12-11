@@ -17,6 +17,13 @@ cp "${SEN_RELEASE_DIR}/LICENSE.txt" "$STAGE/licenses/sen.LICENSE.txt"
 cp "$ROOT/submodules/sen_gdscript/LICENSE" "$STAGE/licenses/sen-gdscript.LICENSE.txt"
 cp "$ROOT/submodules/sen_gdscript/extern/godot-cpp/LICENSE.md" "$STAGE/licenses/godot-cpp.LICENSE.md"
 cp "$ROOT/submodules/godot_twin/LICENSE.txt" "$STAGE/licenses/godot_twin.LICENSE.txt"
+# Road traffic (godot_twin's optional twin_traffic module), when it was built: SUMO (EPL-2.0) and the car models (CC BY)
+TRAFFIC="$ROOT/submodules/godot_twin/godot_digital_twin/addons/twin_traffic"
+if [ -d "$TRAFFIC/LICENSES/sumo" ]; then
+  cp "$TRAFFIC/LICENSES/sumo/LICENSE" "$STAGE/licenses/sumo.LICENSE.txt"
+  [ -f "$TRAFFIC/LICENSES/sumo/NOTICE.md" ] && cp "$TRAFFIC/LICENSES/sumo/NOTICE.md" "$STAGE/licenses/sumo.NOTICE.md"
+  cp "$TRAFFIC/assets/cars/LICENSE" "$STAGE/licenses/traffic-cars.LICENSE.txt"
+fi
 mkdir -p "$ROOT/dist"
 cd "$ROOT/build/package"
 if [ "$PLATFORM" = windows ]; then
@@ -31,6 +38,7 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
 PY
 else
   chmod +x "$NAME/Iris.x86_64" "$NAME"/*.sh 2>/dev/null || true
+  [ -f "$NAME/netconvert" ] && chmod +x "$NAME/netconvert"  # road traffic: run by the extension
   tar czf "$ROOT/dist/$NAME.tar.gz" "$NAME"
 fi
 ls -la "$ROOT/dist"

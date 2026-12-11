@@ -17,13 +17,14 @@ Contents: [Setup](#setup) · [Running](#running) · [Configuration](#configurati
 ```bash
 git clone --recurse-submodules https://github.com/Sanmopre/Iris.git
 cd Iris
-python tools/link_addons.py               # links both addons into project/addons/ (and godot_twin's test project)
+python tools/link_addons.py               # links the addons into project/addons/ (and godot_twin's test project)
 GODOT=/path/to/godot tools/gen_types.sh   # Sen types from project/types (needs the godot_sen binaries)
 ```
 
 The addons' binaries are not in git. Build them in each submodule (see their READMEs), or for `godot_sen` unzip the
 release's `bin/` into `submodules/sen_gdscript/project/addons/godot_sen/bin/`. The binaries must match the submodule
-commits. Then open `project/project.godot` with Godot 4.7.2.
+commits. Then open `project/project.godot` with Godot 4.7.2. Road traffic is optional: build it with
+`submodules/godot_twin/traffic/build.sh` and run `link_addons.py` again (it links `twin_traffic` once it is built).
 
 ## Running
 
@@ -59,7 +60,7 @@ Iris reads its whole configuration from YAML files in a configuration folder, th
 |---|---|
 | `boot.yaml` | Sen kernel configuration (loads `ether`); passed to the Sen autoload |
 | `config.yaml` | Includes the five files below; read once and given to the objects |
-| `sen_configuration.yaml` | `publishBus` (`iris.control`), `tileset`, `modelsPath`, `currentQueries`, `enableStatus` |
+| `sen_configuration.yaml` | `publishBus` (`iris.control`), `tileset`, `modelsPath`, `traffic`, `currentQueries`, `enableStatus` |
 | `global_configuration.yaml` | `IrisControl.globalConfiguration`: time dilation, max FPS, V-Sync, HDR, window mode and resolution, scalability, super resolution |
 | `dead_reckoning_configuration.yaml` | `IrisControl.deadReckoningConfiguration` |
 | `entity_mappings.yaml` | `IrisControl.entityMappings`: DIS entity type -> model name |
@@ -68,6 +69,14 @@ Iris reads its whole configuration from YAML files in a configuration folder, th
 
 * `tileset`: the 3D Tiles `tileset.json` Iris loads, absolute or relative to the configuration folder; `""` loads no
   terrain. It replaces the url of every `Cesium3DTileset` in the scene.
+* `traffic`: road traffic, cars and pedestrians on the tileset's roads inside a circle (`enabled`, `latitude`,
+  `longitude`, `radius`, `density: low | mid | high` or `carDensity` / `pedestrianDensity`, `maxCars`,
+  `maxPedestrians`). Visual only, nothing on Sen. Needs godot_twin's optional `twin_traffic` module
+  (`submodules/godot_twin/traffic/build.sh`, then `python tools/link_addons.py`); without it the section is ignored
+  with a warning. The road network is built from the local tileset the first time an area is used and cached in
+  `user://twin_traffic`. At run time, the debug panel's **Traffic** page (F3) switches it on and off (on with no
+  area: around the camera), moves the circle to the camera, sets the radius (500 m to 3 km) and the densities
+  (low / mid / high presets or sliders) and draw distances, and shows its status. See `scripts/iris/iris_traffic.gd`.
 * `modelsPath`: the folder of external models ([External models](#external-models)), absolute or relative to the
   configuration folder; absent: `models/` in the configuration folder if it exists. A missing folder is a warning.
 
@@ -148,19 +157,30 @@ Iris ships no 3D models. Entities whose DIS type maps to a model get it from glT
 the folder `modelsPath` points at; everything else keeps the built-in visuals (flares for expendables, cubes by class).
 
 ```
-DIS type "1:2:225:1:9:1:1" --entity_mappings.yaml--> model "f18" --models folder--> f18.model.yaml --file:--> F18C.glb
+DIS type "1:2:225:1:9:1:1" --entity_mappings.yaml--> model "f18" --models folder--> f18/model.yaml --file:--> f18.glb
+DIS type "1:2:225:1:3:3:0" --entity_mappings.yaml--> model "f16" (any F-16: "1:2:225:1:3:0:0") --> f16/model.yaml --> f16.glb
 ```
 
 ### Layout
 
 ```
 <modelsPath>/
-  f18.model.yaml      <name>.model.yaml: the model name is the file name
-  F18C.glb            any glb/gltf the descriptor names in `file`
-  a400m/              or one folder per model: the model name is the folder name
+  f18/                one folder per model: the model name is the folder name
+    model.yaml        the descriptor
+    f18.glb           any glb/gltf the descriptor names in `file`
+    README.md, preview.png, ...   anything else is ignored
+  f16/                F-16C (the JSBSim host's aircraft): flaperons driven by both the flap and aileron parts
     model.yaml
-    a400m.glb
+    f16.glb
+  sedan/              cars (no articulations: wheels are plain nodes)
+    model.yaml
+    sedan.glb
+  a400m.model.yaml    or a descriptor file: the model name is the file name
 ```
+
+The models folder in use (`Desktop/iris_models`) holds the F/A-18C and F-16C (Vigilante packs) and ten cars
+(`compact`, `coupe`, `hatchback`, `minivan`, `offroad`, `pickup`, `sedan`, `sport`, `suv`, `wagon`: "Generic
+passenger car pack" by Comrade1280, CC BY 4.0), each folder with a README on its size, bones or moving nodes.
 
 `name:` in a descriptor overrides the name. Paths in a descriptor are relative to its folder. The glTF loads at run
 time (`GLTFDocument`, no import step) on a worker thread the first time an entity needs it (`preload: true`: at
@@ -173,7 +193,7 @@ are warnings.
 ```yaml
 irisModel: 1                 # descriptor format version
 description: "F/A-18C Hornet"
-file: F18C.glb               # required
+file: f18.glb                # required
 preload: false
 transform:                   # glTF scene -> entity body frame (-Z forward, +X right, +Y up)
   units: 1.0                 # metres per glTF unit
@@ -227,9 +247,10 @@ textures at 2K or below (runtime textures are not GPU-compressed).
 
 Godot tests are in `project/tests`. Headless ones run in CI through `tools/ci/run_tests.sh <names>` (a copy of the
 configuration with no tileset and no models folder): `test_dead_reckoner`, `test_quit_dialog`, `test_debug_panel`,
-`test_iris_interface` (Iris' Sen objects, acting as a host) and `test_models` (descriptor, placement, every motion and
+`test_iris_interface` (Iris' Sen objects, acting as a host), `test_models` (descriptor, placement, every motion and
 Sen end to end, with a model the test writes itself; it also checks the `f18` when the configured models folder has
-one). The others need a window and the local tileset, some a replay (`test_flares`: run `replay_a400.bat` first), e.g.
+one) and `test_traffic` (road traffic on godot_twin's test town; skipped without the module unless
+`IRIS_REQUIRE_TRAFFIC=1`, as in CI). `tests/probe_traffic.gd` takes screenshots of the configured traffic. The others need a window and the local tileset, some a replay (`test_flares`: run `replay_a400.bat` first), e.g.
 `test_ig_interface`, `test_infrared`, `test_camera_terrain`, `test_ocean`, `test_airport_lights`.
 Probes: `tests/probe_entities.gd` (entities on the bus, positions, distances) and `tests/probe_buses.gd`.
 
@@ -251,12 +272,13 @@ objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 22.04
 | Godot project | `project/` | Godot export (`project/export_presets.cfg`): `Iris.exe` / `Iris.x86_64`, `Iris.pck` |
 | `cesium_godot` GDExtension | `submodules/godot_twin` | `tools/ci/build_cesium.sh` (SCons + cesium-native + vcpkg) |
 | `godot_sen` GDExtension | `submodules/sen_gdscript` | `build.bat` (MSVC) / `build.sh` (GCC 12) |
+| `twin_traffic` GDExtension and SUMO (road traffic, optional) | `submodules/godot_twin/traffic` | `traffic/build.sh`: SUMO release (Windows) or source build (Linux) |
 | Sen runtime (`core`, `kernel`, `util`, `spdlog`, `ether`) | airbus/sen release | `tools/ci/fetch_sen.sh` |
 | Sen type sources | `project/sen_types/*/sen_sources/` | `tools/gen_types.sh`, inside `Iris.pck` |
 | Configuration, licences | `project/config/`, Sen, sen-gdscript, godot-cpp, godot_twin | `tools/ci/package.sh`: `config/`, `licenses/` |
 
-Pipeline, per OS: checkout with submodules; Sen release (cached); `cesium_godot` and `godot_sen` (cached by submodule
-commit); Godot and export templates; import (`link_addons.py --copy`, two `--import` runs); Sen types (`gen_types.sh`,
+Pipeline, per OS: checkout with submodules; Sen release (cached); `cesium_godot`, `twin_traffic` (then
+`traffic/tests/run_cli_test.sh`) and `godot_sen` (cached by submodule commit); Godot and export templates; import (`link_addons.py --copy`, two `--import` runs); Sen types (`gen_types.sh`,
 then `git diff --exit-code` on Linux); headless tests; export; **smoke test** (`tools/ci/smoke_test.sh`: the export
 runs 300 frames headless and must load its extensions and types, start the Sen kernel and publish
 `request_manager`, `control`, `display` and `status`); package (zip / tar.gz); release on tags. The archive is a

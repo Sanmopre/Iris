@@ -7,6 +7,7 @@ extends Node
 ## External models (glTF + YAML descriptors, see IrisModelRegistry and README.md, "External models") are read from
 ## `modelsPath` in sen_configuration.yaml (absolute, or relative to the configuration folder; default: `models` in the
 ## configuration folder when it exists); IrisControl publishes it as its static `modelsPath`. Iris ships no models.
+## Road traffic (optional, godot_twin's twin_traffic module): `traffic` in sen_configuration.yaml, see IrisTraffic.
 ##
 ## Configuration folder (YAML, the same layout as the Unreal IG's Config folder). Taken from, in order:
 ##   1. the command line: `Iris -- --config=/path/to/config`
@@ -29,6 +30,8 @@ var tileset_url := ""
 var models_dir := ""
 ## Tileset nodes left without a url (tileset: ""), kept out of the cameras' lists.
 var _unused_tilesets: Array[Node] = []
+## Traffic (sen_configuration.yaml: traffic) is added once, next to the main scene's georeference.
+var _traffic_attached := false
 ## Absolute path of the configuration folder ("" if there is none).
 var config_dir := ""
 ## config.yaml with its includes, as plain values. Scalars may arrive as strings (Sen's YAML loader does not type
@@ -68,6 +71,9 @@ func _enter_tree() -> void:
 
 
 func _on_node_added(node: Node) -> void:
+	if node.is_class("CesiumGeoreference") and not _traffic_attached and _in_main_scene(node):
+		_traffic_attached = true
+		IrisTraffic.attach(node, config.get("traffic"), tileset_url)
 	if node.is_class("Cesium3DTileset"):
 		node.set("url", tileset_url)
 		if tileset_url.is_empty():
@@ -76,6 +82,12 @@ func _on_node_added(node: Node) -> void:
 			_unused_tilesets.append(node)
 	if not _unused_tilesets.is_empty() and "tilesets" in node:
 		_drop_tilesets.call_deferred(node)
+
+
+## True for nodes of the main scene (instanced from it: tests building their own scenes get no traffic).
+static func _in_main_scene(node: Node) -> bool:
+	var main := str(ProjectSettings.get_setting("application/run/main_scene", ""))
+	return node.owner != null and not main.is_empty() and node.owner.scene_file_path == main
 
 
 ## Takes the tilesets with no url out of a node's `tilesets` list (cameras, views, HAT/HOT) once it is set up.

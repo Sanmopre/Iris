@@ -1,7 +1,7 @@
 class_name DebugPanel
 extends CanvasLayer
 ## Debug panel: live editors for the scene's settings (weather, time, lights, atmosphere, clouds,
-## ocean and water shaders, environment, camera, rendering, entities, views, infrared, requests).
+## ocean and water shaders, environment, camera, rendering, entities, views, infrared, requests, road traffic).
 ##
 ## F3 or the key left of 1 (` / º, any layout) opens and closes it; so do the × button in its title
 ## bar and the small "Debug" button left when it is closed. Changes apply immediately. The editors
@@ -396,6 +396,10 @@ func _build_pages() -> void:
 		_buttons(box, [["Toggle thermal (F6)", func(): _press_key(infrared.get("toggle_key"))]])
 		_properties(box, infrared)
 
+	var georeference := _find("CesiumGeoreference")
+	if IrisTraffic.available() and georeference != null:
+		_traffic_page(georeference)
+
 	if hat_hot != null or requests != null:
 		box = _begin_page("Requests")
 		if hat_hot != null:
@@ -404,6 +408,71 @@ func _build_pages() -> void:
 		if requests != null:
 			_section(box, "IG request manager")
 			_properties(box, requests)
+
+
+## Road traffic (IrisTraffic, godot_twin's twin_traffic module): on/off, area, densities. Uses the traffic of the
+## configuration (sen_configuration.yaml: traffic) or makes one, off, centred on the camera when switched on.
+func _traffic_page(georeference: Node) -> void:
+	var box := _begin_page("Traffic")
+	var config := get_node_or_null(^"/root/IrisConfig")
+	var tileset_path: String = config.get("tileset_url") if config != null else ""
+	var problem := IrisTraffic.tileset_problem(tileset_path)
+	if not problem.is_empty():
+		_info(box, "Not available", func(): return problem)
+		return
+	var traffic := IrisTraffic.get_or_create(georeference, tileset_path)
+	var camera := func() -> Camera3D: return get_viewport().get_camera_3d()
+	var area := func() -> Dictionary: return traffic.call(&"get_areas")[0]
+
+	_section(box, "Cars and pedestrians")
+	_info(box, "Status", func(): return IrisTraffic.describe(traffic))
+	# Switched on with no area yet (none in the configuration): the area is around the camera
+	_properties(box, traffic, ["enabled"], func():
+		var a: Dictionary = area.call()
+		if traffic.get("enabled") and a.latitude == 0.0 and a.longitude == 0.0 and camera.call() != null:
+			IrisTraffic.centre_on_camera(traffic, georeference, camera.call()))
+
+	_section(box, "Area (the circle the traffic stays in)")
+	_info(box, "Centre", func():
+		var a: Dictionary = area.call()
+		return "%.5f, %.5f   radius %.0f m" % [a.latitude, a.longitude, a.radius])
+	_info(box, "Camera", func():
+		var cam: Camera3D = camera.call()
+		if cam == null:
+			return "none"
+		var a: Dictionary = area.call()
+		var here := IrisTraffic.engine_to_lla(georeference, cam.global_position)
+		var r := 6371000.0
+		var d := r * Vector2(deg_to_rad(here.x - a.latitude),
+				deg_to_rad(here.y - a.longitude) * cos(deg_to_rad(a.latitude))).length()
+		return "%.0f m from the centre (%s)" % [d, "inside" if d <= a.radius else "outside"])
+	_buttons(box, [["Centre on the camera", func():
+		if camera.call() != null:
+			IrisTraffic.centre_on_camera(traffic, georeference, camera.call())]])
+	var radii := []
+	for entry in [["500 m", 500.0], ["1 km", 1000.0], ["1.5 km", 1500.0], ["2 km", 2000.0], ["3 km", 3000.0]]:
+		var r: float = entry[1]
+		radii.append([entry[0], func():
+			var a: Dictionary = area.call()
+			traffic.call(&"set_area", a.latitude, a.longitude, r)])
+	_buttons(box, radii)
+	_info(box, "Network", func():
+		var st: Dictionary = traffic.call(&"get_status")
+		if not st.has("edges"):
+			return "not built yet"
+		return "%d road edges, %.1f km, %d traffic lights" % [st.edges, st.get("network_km", 0.0), st.get("signals", 0)])
+
+	_section(box, "Density")
+	_info(box, "Preset", func(): return IrisTraffic.density_name(traffic))
+	_buttons(box, [
+		["Low", func(): IrisTraffic.set_density(traffic, "low")],
+		["Mid", func(): IrisTraffic.set_density(traffic, "mid")],
+		["High", func(): IrisTraffic.set_density(traffic, "high")],
+	])
+	_properties(box, traffic, ["car_density", "pedestrian_density", "max_cars", "max_pedestrians"])
+
+	_section(box, "Drawing")
+	_properties(box, traffic, ["draw_distance_cars", "draw_distance_pedestrians"])
 
 
 ## Finds a node of the scene by script class name (or engine class).
