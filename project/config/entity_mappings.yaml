@@ -1,6 +1,9 @@
 entityMappings:
-  - disCodeList: ["1:2:225:1:9:1:1", "1:2:225:1:3:1:4"]
+  - disCodeList: ["1:2:225:1:9:1:1"]
     model: f18
+  # F-16 Fighting Falcon (subcategory 3), any version: the zeroed code matches every specific and extra
+  - disCodeList: ["1:2:225:1:3:0:0", "1:2:225:1:3:1:4"]
+    model: f16
   - disCodeList: ["1:2:198:4:7:0:0"]
     model: a400m
   - disCodeList: ["8:2:225:1:1:1:0"]
