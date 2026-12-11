@@ -144,11 +144,12 @@ rendering yet (`skin`, offsets, `metadata`).
 | Query | Objects | Used by |
 |---|---|---|
 | `SELECT rpr.BaseEntity FROM ig.result` | RPR entities | `BaseEntityManager`: dead reckoning (every RPR algorithm, port of Sen's `DeadReckoner`) and smoothing, visuals, labels, articulated parts |
+| `SELECT base.MunitionEventSource FROM ig.result` | `base.MunitionEventSource` | `BaseEntityManager`: an explosion for every `munitionDetonation` event (air, ground or water burst, sized from the result code) |
 | `SELECT * FROM ig.env` | `ig_interface.View`, `SensorView` | `IgViewManager`: attached, orbit and free views; fov, clip, mirror, insets; NVG and IR sensor views |
 | `SELECT * FROM iris.extensions` | `iris.EntityExtension` | `availableEntities.usingExtension` |
 | `SELECT * FROM iris.control`, `SELECT * FROM dcs.mission` | Kept from the Unreal configuration | Not used yet |
 
-Known limits: munition events and line of sight are not implemented; sen_gdscript cannot open the same query text
+Known limits: munition fire events and line of sight are not implemented; sen_gdscript cannot open the same query text
 twice in one process (Iris never does).
 
 ## External models
@@ -224,7 +225,7 @@ Each articulation binds one (part, metric) pair of the Sen data to one motion:
 
 The `ArticulationDriver` (child `Articulations` of the model, `SenEntity.articulations`) listens to the entity's
 `articulatedParametersArray` and rebuilds the pose only when a value changes. Not implemented yet: attached parts
-(stores), damage states, lights and effect points, thermal signature from the model (the infrared heat shape stays the
+(stores), damage states (beyond their effects), lights, thermal signature from the model (the infrared heat shape stays the
 fallback's), levels of detail, skins, `--check-model`. Code: `project/scripts/models/`; test: `tests/test_models.gd`.
 
 Authoring: export glTF 2.0 binary in metres; put each moving part's pivot on its hinge; for multi-part motions
@@ -238,6 +239,10 @@ textures at 2K or below (runtime textures are not GPU-compressed).
 - Iris' own objects (`iris` package): control, display, status, entity extensions.
 - Entities: every RPR `BaseEntity`, dead-reckoned and smoothed, with labels; external glTF models with articulated
   parts; expendables drawn as flares.
+- Effects: afterburner flames, contrails, missile motor trails, damage smoke and fire, vehicle dust, and explosions
+  from `munitionDetonation` events (air, ground, water). Settings in `BaseEntityManager` (Effects group) and the
+  debug panel's Effects page (F3), which also spawns test explosions and runs a demo (two jets, missiles, a burning
+  wreck, a tank) on a local bus. Effect points per model: `effects` in the descriptor (`models_extensions.md` 9.2).
 - World: 3D Tiles terrain, sky and lighting for any date and time, volumetric clouds, rain/hail/snow, FFT ocean and
   shore waves, airport lights.
 - Sensors: NVG image effect and a fake infrared (white/black hot; `SensorView` with `sensorType: ir`, or F6).
@@ -249,7 +254,8 @@ Godot tests are in `project/tests`. Headless ones run in CI through `tools/ci/ru
 configuration with no tileset and no models folder): `test_dead_reckoner`, `test_quit_dialog`, `test_debug_panel`,
 `test_iris_interface` (Iris' Sen objects, acting as a host), `test_models` (descriptor, placement, every motion and
 Sen end to end, with a model the test writes itself; it also checks the `f18` when the configured models folder has
-one) and `test_traffic` (road traffic on godot_twin's test town; skipped without the module unless
+one), `test_effects` (effect points, detonation classification, every attribute and event path; run with a window
+and the tileset, `-- <screenshots dir> <utc>`, it also runs the demo and saves screenshots) and `test_traffic` (road traffic on godot_twin's test town; skipped without the module unless
 `IRIS_REQUIRE_TRAFFIC=1`, as in CI). `tests/probe_traffic.gd` takes screenshots of the configured traffic. The others need a window and the local tileset, some a replay (`test_flares`: run `replay_a400.bat` first), e.g.
 `test_ig_interface`, `test_infrared`, `test_camera_terrain`, `test_ocean`, `test_airport_lights`.
 Probes: `tests/probe_entities.gd` (entities on the bus, positions, distances) and `tests/probe_buses.gd`.

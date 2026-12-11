@@ -186,6 +186,12 @@ func _query(lat: float, lon: float, alt: float, type: int) -> HatHotResult:
 	return r
 
 
+## First terrain hit between two engine points (e.g. along a camera's view): {position, normal, node, surface,
+## collider} or {} (no loaded terrain on the segment).
+func raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:
+	return _raycast_terrain(from, to)
+
+
 ## First terrain hit between two engine points: {position, normal, node, surface, collider} or {}.
 ## Tilesets with build_ray_data are queried directly (no physics); other terrain through physics colliders.
 func _raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:

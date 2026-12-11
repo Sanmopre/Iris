@@ -22,6 +22,8 @@ var model := ""
 var visual: Node3D
 ## Moves the articulated parts of an external model (null with built-in visuals).
 var articulations: ArticulationDriver
+## Afterburner, contrails, smoke, fire... switched by the entity's attributes (null: none, e.g. effects off).
+var effects: EntityEffects
 var label: Label3D
 ## Height of the label above the entity's origin, metres, along the local vertical (from the visual's bounds).
 var label_height := 0.0

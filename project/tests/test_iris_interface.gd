@@ -90,7 +90,8 @@ func run() -> void:
 	check(control.tileset == tileset_url, "tileset = %s (sen_configuration.yaml)" % control.tileset)
 	var models_dir: String = root.get_node("IrisConfig").models_dir
 	check(control.modelsPath == models_dir, "modelsPath = %s (sen_configuration.yaml)" % control.modelsPath)
-	check(control.currentQueries.size() == 5 and "SELECT * FROM iris.extensions" in control.currentQueries,
+	check(control.currentQueries.size() == 6 and "SELECT * FROM iris.extensions" in control.currentQueries \
+		and "SELECT base.MunitionEventSource FROM ig.result" in control.currentQueries,
 		"currentQueries = %s" % [control.currentQueries])
 	check(control.enableStatus, "enableStatus = true")
 	var g := control.globalConfiguration

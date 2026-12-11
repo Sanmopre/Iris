@@ -372,6 +372,7 @@ func _build_pages() -> void:
 			return "none" if names.is_empty() else "%d not shown (%s)" % [names.size(), ", ".join(names.slice(0, 4))])
 		_buttons(box, [["Re-subscribe", func(): entities.call("reopen")]])
 		_properties(box, entities)
+		_effects_page(entities)
 
 	if views != null:
 		box = _begin_page("Views")
@@ -473,6 +474,54 @@ func _traffic_page(georeference: Node) -> void:
 
 	_section(box, "Drawing")
 	_properties(box, traffic, ["draw_distance_cars", "draw_distance_pedestrians"])
+
+
+## Effects: the entity effects' settings, test explosions in front of the camera, and the effects demo (a scripted
+## battle published by Iris itself, no host needed).
+func _effects_page(entities: Node) -> void:
+	var box := _begin_page("Effects")
+	var manager := entities as BaseEntityManager
+	_section(box, "On entities: afterburner, contrails, missile smoke, dust, smoke columns, fire")
+	_properties(box, entities, ["effects_enabled", "trail_mode", "contrail_altitude", "munition_motor",
+			"effects_scale"])
+	_section(box, "Detonations (MunitionDetonation events)")
+	_properties(box, entities, ["detonations_enabled", "detonation_scale"])
+	var ahead := func(kind: int, size: float, distance: float) -> void:
+		var cam := get_viewport().get_camera_3d()
+		if manager == null or cam == null or manager.georeference == null:
+			return
+		var p := cam.global_position - cam.global_basis.z * distance
+		var ecef := IrisFx.engine_to_ecef(manager.georeference, p)
+		if kind != DetonationEffect.Kind.AIR:
+			# On the ground under that point, when terrain is loaded there
+			var service := get_tree().root.find_children("*", "HatHotService", true, false)
+			var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+			if not service.is_empty():
+				var r: HatHotResult = (service[0] as HatHotService).query_geodetic(lla[0], lla[1], lla[2] + 3000.0)
+				if r.valid and r.hot != null:
+					ecef = GeoViewCamera.lla_to_ecef(lla[0], lla[1], float(r.hot))
+					if r.material != null and int(r.material) == HatHotService.MaterialCode.water:
+						kind = DetonationEffect.Kind.WATER
+		manager.spawn_detonation(ecef, size * manager.detonation_scale, kind)
+	_buttons(box, [
+		["Air burst", func(): ahead.call(DetonationEffect.Kind.AIR, 6.0, 400.0)],
+		["Missile hit", func(): ahead.call(DetonationEffect.Kind.GROUND, 6.0, 600.0)],
+		["Bomb", func(): ahead.call(DetonationEffect.Kind.GROUND, 18.0, 900.0)],
+		["Cannon", func(): ahead.call(DetonationEffect.Kind.GROUND, 1.5, 250.0)],
+	])
+	_section(box, "Demo: a scripted battle in front of the camera (Iris publishes it, no host needed)")
+	var demo := get_node_or_null(^"EffectsDemo") as IrisEffectsDemo
+	if demo == null:
+		demo = IrisEffectsDemo.new()
+		demo.name = "EffectsDemo"
+		add_child(demo)
+	_info(box, "Status", func(): return demo.describe())
+	_buttons(box, [
+		["Start", func():
+			if manager != null:
+				demo.start(manager, get_viewport().get_camera_3d())],
+		["Stop", func(): demo.stop()],
+	])
 
 
 ## Finds a node of the scene by script class name (or engine class).

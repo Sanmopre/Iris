@@ -1,0 +1,382 @@
+class_name EntityEffects
+extends Node3D
+## The built-in effects of one entity, switched by its RPR attributes (models_extensions.md, sections 8 and 9.2):
+##
+## | Effect | Switched by | Where |
+## |---|---|---|
+## | afterburner flame (ExhaustEffect) | Platform.afterburnerOn | `exhaust` points |
+## | rocket motor flame + smoke trail | guided munitions (DIS kind 2, category 1) while they fly | `exhaust` points |
+## | contrail (SmokeTrail) | trailingEffectsCode (aircraft; see `trail_mode`) | `contrail` points, else `exhaust` |
+## | dust trail | trailingEffectsCode (ground vehicles, while moving) | `dust` points |
+## | engine smoke | engineSmokeOn | `exhaust` points |
+## | smoke column | smokePlumePresent, damage (slight: small, moderate / destroyed: large) | `smoke_*` points |
+## | fire | flamesPresent, damageState destroyed | `fire` points |
+##
+## Points come from the model's descriptor (`effects`, see IrisModelDefinition.EffectPoint); kinds it does not
+## place get defaults from the visual's bounds (exhaust at the tail, smoke and fire at the centre, dust at the
+## bottom). A child of the SenEntity (body frame), built by BaseEntityManager; rebuilt when the visual changes.
+## Trails are top level, anchored in ECEF: release() hands them to a keeper so they fade after the entity is gone.
+
+enum TrailMode { OFF, PUBLISHED, HIGH_ALTITUDE, ALWAYS }
+
+const TRAIL_ATTRIBUTES := [&"afterburnerOn", &"trailingEffectsCode", &"smokePlumePresent", &"flamesPresent",
+	&"engineSmokeOn", &"damageState"]
+
+## Aircraft contrails: OFF, PUBLISHED (trailingEffectsCode), HIGH_ALTITUDE (published, or above
+## `contrail_altitude`), ALWAYS.
+var trail_mode := TrailMode.HIGH_ALTITUDE
+## Ellipsoid height above which aircraft leave contrails in HIGH_ALTITUDE mode, metres.
+var contrail_altitude := 7500.0
+## Guided munitions burn their motor (flame and smoke trail) while they exist.
+var munition_motor := true
+## Multiplies the size of every effect.
+var scale_factor := 1.0
+## Where released trails go (outlive the entity); null: the entity's parent.
+var keeper: Node
+
+var _entity: SenEntity
+var _points := {} # kind -> Array[Dictionary] {anchor: Node3D, target: Dictionary, base: Vector3, dir: Vector3, size}
+var _exhausts: Array[ExhaustEffect] = []
+var _trails := {} # role -> Array[SmokeTrail]
+var _fire_lights: Array[OmniLight3D] = []
+var _state := {}
+var _connected := false
+var _altitude := 0.0
+var _altitude_age := 1e9
+var _is_aircraft := false
+var _is_ground := false
+var _is_munition := false
+var _guided := false
+
+
+func _init() -> void:
+	name = "Effects"
+	process_priority = 61 # after BaseEntityManager placed the entity (60), before the trails (62)
+
+
+## Binds to `entity` (its visual and Sen object); call after adding this node under it, and again when the
+## visual changes.
+func setup(entity: SenEntity) -> void:
+	_entity = entity
+	_is_aircraft = entity.is_sen_class("rpr.Aircraft")
+	_is_ground = entity.is_sen_class("rpr.GroundVehicle")
+	_is_munition = entity.is_sen_class("rpr.Munition")
+	var parts := entity.dis_code.split(":")
+	_guided = _is_munition and parts.size() > 3 and parts[3] == "1"
+	if not _connected and entity.proxy != null:
+		_connected = true
+		for attribute in TRAIL_ATTRIBUTES:
+			var signal_name := StringName(str(attribute) + "_changed")
+			if entity.proxy.has_signal(signal_name):
+				entity.proxy.connect(signal_name, _on_attribute_changed.unbind(1))
+	rebuild()
+
+
+## Re-places the effect points on the current visual (the external model replaced the built-in one): flames are
+## rebuilt, running trails are released (they fade where they are) and restarted from the new points.
+func rebuild() -> void:
+	release_trails()
+	for e in _exhausts:
+		e.queue_free()
+	_exhausts.clear()
+	for l in _fire_lights:
+		l.queue_free()
+	_fire_lights.clear()
+	for kind in _points:
+		for p in _points[kind]:
+			(p.anchor as Node).queue_free()
+	_points.clear()
+	if _entity == null:
+		return
+	_build_points()
+	_build_effects()
+	_refresh()
+
+
+## Hands the trails to `keeper` (they stop and fade there).
+func release_trails() -> void:
+	var to := keeper if is_instance_valid(keeper) else (_entity.get_parent() if _entity != null else null)
+	for role in _trails:
+		for trail in _trails[role]:
+			if is_instance_valid(trail):
+				trail.release(to)
+	_trails.clear()
+
+
+## The entity is gone: trails fade under `keeper`, flames go out with the entity.
+func release() -> void:
+	release_trails()
+
+
+## Which effects are on now (for tests and the debug panel): role -> bool.
+func get_state() -> Dictionary:
+	return _state.duplicate()
+
+
+func get_exhausts() -> Array[ExhaustEffect]:
+	return _exhausts
+
+
+func get_trails(role: String) -> Array:
+	return _trails.get(role, [])
+
+
+func _on_attribute_changed() -> void:
+	_refresh()
+
+
+func _prop(attribute: StringName, fallback: Variant) -> Variant:
+	var obj := _entity.sen_object if _entity != null else null
+	if obj == null or not obj.has_property(attribute):
+		return fallback
+	var v = obj.get_property(attribute)
+	return fallback if v == null else v
+
+
+# ------------------------------------------------------------------------------------------- points
+
+func _build_points() -> void:
+	var visual := _entity.visual
+	var definition: IrisModelDefinition = null
+	var model_name: String = visual.get_meta(&"iris_model", "") if visual != null else ""
+	if not model_name.is_empty():
+		definition = IrisModelRegistry.shared().get_definition(model_name)
+	var bounds := BaseEntityManager._visual_bounds(visual, Transform3D.IDENTITY) if visual != null else AABB()
+	if bounds.size == Vector3.ZERO:
+		bounds = AABB(Vector3.ONE * -1.0, Vector3.ONE * 2.0)
+	var length := bounds.size.z
+	if definition != null:
+		var placement := definition.placement()
+		var scene := visual.get_child(0) if visual.get_child_count() > 0 else visual
+		for e in definition.effects:
+			var target := _resolve(scene, e.node) if not e.node.is_empty() else {}
+			if not e.node.is_empty() and target.is_empty():
+				push_warning("EntityEffects: %s: no node or bone '%s' for %s" % [model_name, e.node, e.describe()])
+			var dir := (placement.basis * e.direction).normalized() if e.direction != Vector3.ZERO \
+					else _default_dir(e.kind)
+			_add_point(e.kind, target, placement * e.position, dir, e.size, e.offset)
+	# Defaults for the kinds the descriptor does not place
+	var tail := Vector3(bounds.get_center().x, bounds.get_center().y, bounds.end.z)
+	var centre := bounds.get_center()
+	if not _points.has("exhaust") and (_is_aircraft or _is_munition):
+		var r := clampf(length * (0.03 if _is_aircraft else 0.05), 0.08, 0.8)
+		_add_point("exhaust", {}, tail, _default_dir("exhaust"), r, 0.0)
+	if not _points.has("smoke_small"):
+		_add_point("smoke_small", {}, centre, Vector3.UP, 0.0, 0.0)
+	if not _points.has("smoke_large"):
+		_add_point("smoke_large", {}, centre, Vector3.UP, 0.0, 0.0)
+	if not _points.has("fire"):
+		_add_point("fire", {}, centre, Vector3.UP, clampf(maxf(bounds.size.x, bounds.size.z) * 0.25, 1.0, 6.0), 0.0)
+	if not _points.has("dust") and _is_ground:
+		_add_point("dust", {}, Vector3(centre.x, bounds.position.y, bounds.end.z), Vector3.UP,
+				clampf(bounds.size.x, 1.5, 6.0), 0.0)
+
+
+func _add_point(kind: String, target: Dictionary, base: Vector3, dir: Vector3, size: float, offset: float) -> void:
+	var anchor := Node3D.new()
+	anchor.name = "%s_%d" % [kind, _points.get(kind, []).size()]
+	anchor.basis = _looking(dir)
+	add_child(anchor)
+	var p := {"anchor": anchor, "target": target, "base": base, "dir": dir, "size": size, "offset": offset}
+	if not _points.has(kind):
+		_points[kind] = []
+	_points[kind].append(p)
+	_place(p)
+
+
+func _default_dir(kind: String) -> Vector3:
+	return Vector3(0, 0, 1) if kind in ["exhaust", "contrail"] else Vector3.UP # body frame: +Z is aft
+
+
+static func _looking(dir: Vector3) -> Basis:
+	if dir.length() < 1e-4:
+		return Basis.IDENTITY
+	var up := Vector3.UP if absf(dir.normalized().dot(Vector3.UP)) < 0.95 else Vector3.BACK
+	return Basis.looking_at(dir, up)
+
+
+## A node or skeleton bone by name under `scene` (as ArticulationDriver resolves them).
+static func _resolve(scene: Node, target_name: String) -> Dictionary:
+	for skeleton in scene.find_children("*", "Skeleton3D", true, false):
+		var bone: int = skeleton.find_bone(target_name)
+		if bone >= 0:
+			return {"skeleton": skeleton, "bone": bone}
+	var node := scene.find_child(target_name, true, false) as Node3D
+	return {"node": node} if node != null else {}
+
+
+## Moves a point's anchor to its node or bone (they may be animated) plus the offset along its direction.
+func _place(p: Dictionary) -> void:
+	var anchor: Node3D = p.anchor
+	var target: Dictionary = p.target
+	var position_body: Vector3 = p.base
+	if target.has("skeleton") and is_instance_valid(target.skeleton):
+		var skeleton: Skeleton3D = target.skeleton
+		position_body = _to_body(skeleton, skeleton.get_bone_global_pose(target.bone).origin)
+	elif target.has("node") and is_instance_valid(target.node):
+		position_body = _to_body(target.node, Vector3.ZERO)
+	anchor.position = position_body + (p.dir as Vector3) * float(p.offset)
+
+
+## A point in `node`'s frame into this node's frame (the entity body frame), from the local transforms (works
+## before the entity is placed).
+func _to_body(node: Node3D, point: Vector3) -> Vector3:
+	var xform := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != _entity and n is Node3D:
+		xform = (n as Node3D).transform * xform
+		n = n.get_parent()
+	return xform * point
+
+
+# ------------------------------------------------------------------------------------------- effects
+
+func _build_effects() -> void:
+	var s := scale_factor
+	for p in _points.get("exhaust", []):
+		var fx := ExhaustEffect.new()
+		fx.name = "Exhaust"
+		fx.rocket = _is_munition
+		var r: float = (p.size if p.size > 0.0 else 0.45) * s
+		fx.radius = r
+		fx.length = r * (16.0 if _is_munition else 13.0)
+		if _is_munition:
+			fx.luminance = 1.0e6
+			fx.luminous_intensity = 150000.0
+		(p.anchor as Node3D).add_child(fx)
+		_exhausts.append(fx)
+	var contrail_points: Array = _points.get("contrail", _points.get("exhaust", []))
+	for p in contrail_points:
+		# Puffs born wider than their spacing, so the trail is continuous from the start
+		_trail("contrail", p.anchor, {
+			"spacing": 2.5, "rate": 0.0, "max_puffs": 4096, "lifetime": 45.0, "start_size": 3.0 * s,
+			"end_size": 26.0 * s, "opacity": 0.32, "color": Color(0.96, 0.97, 1.0), "rise": 0.0})
+	for p in _points.get("exhaust", []):
+		if _is_munition:
+			_trail("motor", p.anchor, {
+				"spacing": 2.0, "rate": 40.0, "max_puffs": 6144, "lifetime": 20.0, "start_size": 2.2 * s,
+				"end_size": 16.0 * s, "opacity": 0.55, "color": Color(0.92, 0.92, 0.92), "heat_time": 0.12,
+				"fire_luminance": 1.5e6, "fire_brightness_range": Vector2(2.0, 6.0), "rise": 0.3})
+		_trail("engine_smoke", p.anchor, {
+			"spacing": 5.0, "rate": 10.0, "max_puffs": 2048, "lifetime": 16.0, "start_size": 1.0 * s,
+			"end_size": 12.0 * s, "opacity": 0.5, "color": Color(0.28, 0.27, 0.26), "rise": 0.5})
+	for p in _points.get("smoke_small", []):
+		var w: float = p.size if p.size > 0.0 else 1.0
+		_trail("smoke_small", p.anchor, {
+			"spacing": 6.0, "rate": 1.2, "max_puffs": 256, "lifetime": 35.0, "start_size": 3.0 * w * s,
+			"end_size": 35.0 * w * s, "opacity": 0.35, "color": Color(0.33, 0.32, 0.3), "rise": 3.0,
+			"scatter": 1.0 * w * s})
+	for p in _points.get("smoke_large", []):
+		var w: float = p.size if p.size > 0.0 else 1.0
+		# A column that widens as it rises: few big puffs, each translucent (they pile up)
+		_trail("smoke_large", p.anchor, {
+			"spacing": 8.0, "rate": 1.6, "max_puffs": 512, "lifetime": 60.0, "start_size": 6.0 * w * s,
+			"end_size": 90.0 * w * s, "opacity": 0.42, "color": Color(0.16, 0.15, 0.14), "rise": 5.0,
+			"scatter": 2.5 * w * s})
+	for p in _points.get("fire", []):
+		var w: float = p.size if p.size > 0.0 else 2.0
+		_trail("fire", p.anchor, {
+			"spacing": 2.0, "rate": 28.0, "max_puffs": 256, "lifetime": 1.6, "start_size": 1.6 * w * s,
+			"end_size": 0.9 * w * s, "opacity": 0.9, "color": Color(0.12, 0.1, 0.09), "heat_time": 0.8,
+			"fire_luminance": 1.0e6, "fire_brightness_range": Vector2(1.5, 4.0), "fire_color": Color(1.0, 0.42, 0.08),
+			"rise": 4.0, "scatter": 0.6 * w * s})
+		var light := OmniLight3D.new()
+		light.name = "FireLight"
+		light.light_color = Color(1.0, 0.55, 0.25)
+		light.omni_attenuation = 2.0
+		light.shadow_enabled = false
+		light.light_cull_mask = ~IrisFx.PARTICLE_LAYER
+		light.position = Vector3.UP * w
+		light.visible = false
+		(p.anchor as Node3D).add_child(light)
+		_fire_lights.append(light)
+	for p in _points.get("dust", []):
+		var w: float = p.size if p.size > 0.0 else 3.0
+		_trail("dust", p.anchor, {
+			"spacing": 2.5, "rate": 0.0, "max_puffs": 1024, "lifetime": 10.0, "start_size": 0.6 * w * s,
+			"end_size": 5.0 * w * s, "opacity": 0.45, "color": Color(0.6, 0.53, 0.42), "rise": 0.4,
+			"scatter": 0.3 * w})
+
+
+func _trail(role: String, anchor: Node3D, look: Dictionary) -> SmokeTrail:
+	var trail := SmokeTrail.new()
+	trail.name = "Trail_" + role
+	for key in look:
+		trail.set(key, look[key])
+	trail.emitting = false
+	trail.source = anchor
+	anchor.add_child(trail)
+	if not _trails.has(role):
+		_trails[role] = []
+	_trails[role].append(trail)
+	return trail
+
+
+## Switches the effects from the attributes (and, for contrails and dust, altitude and motion).
+func _refresh() -> void:
+	if _entity == null:
+		return
+	var afterburner := bool(_prop(&"afterburnerOn", false))
+	var trailing := int(_prop(&"trailingEffectsCode", 0))
+	var smoke_plume := bool(_prop(&"smokePlumePresent", false))
+	var flames := bool(_prop(&"flamesPresent", false))
+	var engine_smoke := bool(_prop(&"engineSmokeOn", false))
+	var damage := int(_prop(&"damageState", 0))
+	var motor := _is_munition and (munition_motor and _guided or trailing > 0 or afterburner)
+	var contrail := false
+	if _is_aircraft:
+		match trail_mode:
+			TrailMode.PUBLISHED: contrail = trailing > 0
+			TrailMode.HIGH_ALTITUDE: contrail = trailing > 0 or _altitude > contrail_altitude
+			TrailMode.ALWAYS: contrail = true
+	var dust := _is_ground and trailing > 0
+	var destroyed := damage == SenRprEnumerationsV20.DamageStatusEnum32.destroyed
+	_state = {
+		"afterburner": afterburner and not _is_munition,
+		"motor": motor,
+		"contrail": contrail,
+		"dust": dust,
+		"engine_smoke": engine_smoke,
+		"smoke_small": damage == SenRprEnumerationsV20.DamageStatusEnum32.slightDamage and not smoke_plume,
+		"smoke_large": smoke_plume or damage >= SenRprEnumerationsV20.DamageStatusEnum32.moderateDamage,
+		"fire": flames or destroyed,
+	}
+	for e in _exhausts:
+		e.on = _state.afterburner or _state.motor
+	var trail_size: float = [1.0, 1.0, 1.5, 2.2][clampi(trailing, 0, 3)]
+	for role in _trails:
+		for trail in _trails[role]:
+			trail.emitting = _state.get(role, false)
+			if role == "contrail" or role == "dust":
+				var base: float = trail.get_meta(&"base_end", trail.end_size)
+				trail.set_meta(&"base_end", base)
+				trail.end_size = base * trail_size
+				trail.apply_look()
+	for l in _fire_lights:
+		l.visible = _state.fire
+
+
+func _process(delta: float) -> void:
+	if _entity == null:
+		return
+	for kind in _points:
+		for p in _points[kind]:
+			if not (p.target as Dictionary).is_empty():
+				_place(p)
+	if _state.get("fire", false) and not _fire_lights.is_empty():
+		var exposure := IrisFx.exposure(get_tree())
+		var t := Time.get_ticks_msec() * 0.001
+		for i in _fire_lights.size():
+			var flicker := 0.75 + 0.25 * sin(t * 13.0 + i) * sin(t * 7.3 + i * 2.0)
+			var energy := minf(40000.0 * scale_factor * exposure, 300.0) * flicker
+			_fire_lights[i].light_energy = energy
+			_fire_lights[i].omni_range = clampf(sqrt(energy / 0.002), 5.0, 600.0)
+	# Altitude for high-altitude contrails, twice a second
+	if _is_aircraft and trail_mode == TrailMode.HIGH_ALTITUDE and _entity.has_spatial:
+		_altitude_age += delta
+		if _altitude_age > 0.5:
+			_altitude_age = 0.0
+			var was := _altitude > contrail_altitude
+			_altitude = _entity.get_lla()[2]
+			if was != (_altitude > contrail_altitude):
+				_refresh()

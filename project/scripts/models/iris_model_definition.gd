@@ -2,8 +2,9 @@ class_name IrisModelDefinition
 extends RefCounted
 ## One external model: its descriptor (model.yaml) parsed and checked. See README.md, "External models".
 ##
-## Implemented: the general fields, `transform` (placement in the body frame) and `articulations`. Other blocks
-## (stations, damage, lights, effects, thermal, lods, skins, animations) are kept in `raw` and ignored with a warning.
+## Implemented: the general fields, `transform` (placement in the body frame), `articulations` and `effects` (points of
+## Iris' built-in effects, used by EntityEffects). Other blocks (stations, damage, lights, thermal, lods, skins,
+## animations) are kept in `raw` and ignored with a warning.
 
 ## Descriptor format versions this Iris reads.
 const SUPPORTED_VERSION := 1
@@ -11,6 +12,8 @@ const AXES := {"+X": Vector3(1, 0, 0), "-X": Vector3(-1, 0, 0), "+Y": Vector3(0,
 	"+Z": Vector3(0, 0, 1), "-Z": Vector3(0, 0, -1)}
 const MOTIONS := ["rotate", "translate", "scale", "animation"]
 const FRAMES := ["parent", "local", "model"]
+## Effect kinds of `effects` (models_extensions.md, section 9.2).
+const EFFECT_KINDS := ["exhaust", "contrail", "smoke_small", "smoke_large", "fire", "dust"]
 
 ## One entry of `articulations`: a (part, metric) pair of the Sen data bound to one motion.
 class Articulation:
@@ -47,6 +50,26 @@ class Articulation:
 			motion, what]
 
 
+## One entry of `effects`: where one of Iris' built-in effects is placed on the model.
+class EffectPoint:
+	## exhaust | contrail | smoke_small | smoke_large | fire | dust
+	var kind := ""
+	## Node or bone the point follows (looked up anywhere in the glTF scene); empty: `position`.
+	var node := ""
+	## Position in the model's (glTF) axes and units, when there is no node; or added to the node's.
+	var position := Vector3.ZERO
+	## Direction of the effect in the model's axes (exhaust: out of the nozzle); zero: the kind's default (exhaust
+	## and contrail aft, the others up).
+	var direction := Vector3.ZERO
+	## Metres along `direction` from the node or position (e.g. from a nozzle bone's joint to the nozzle exit).
+	var offset := 0.0
+	## Size of the effect, metres (exhaust: nozzle radius; smoke and fire: column width); 0: the default.
+	var size := 0.0
+
+	func describe() -> String:
+		return "%s at %s" % [kind, node if not node.is_empty() else str(position)]
+
+
 var name := ""
 ## The folder the descriptor's relative paths start from.
 var base_dir := ""
@@ -70,6 +93,7 @@ var origin := Vector3.ZERO
 var rotation_deg := Vector3.ZERO
 
 var articulations: Array[Articulation] = []
+var effects: Array[EffectPoint] = []
 ## The descriptor as read (blocks that are not implemented yet stay here).
 var raw := {}
 ## Problems found while parsing; the model is usable while `errors` is empty.
@@ -130,7 +154,16 @@ func parse(values: Dictionary) -> void:
 				_error("articulations[%d] is not a map" % i)
 	elif list != null:
 		_error("articulations is not a list")
-	for block in ["stations", "damage", "lights", "effects", "thermal", "lods", "skins", "animations"]:
+	var fx = values.get("effects", [])
+	if fx is Array:
+		for i in fx.size():
+			if fx[i] is Dictionary:
+				_parse_effect(fx[i], i)
+			else:
+				_error("effects[%d] is not a map" % i)
+	elif fx != null:
+		_error("effects is not a list")
+	for block in ["stations", "damage", "lights", "thermal", "lods", "skins", "animations"]:
 		if values.has(block):
 			warnings.append("%s: `%s` is not implemented yet: ignored" % [name, block])
 
@@ -213,6 +246,26 @@ func _parse_transform(values: Variant) -> void:
 		up = AXES[u]
 	origin = _vec3(values.get("origin", null), Vector3.ZERO, "transform.origin")
 	rotation_deg = _vec3(values.get("rotation", null), Vector3.ZERO, "transform.rotation")
+
+
+func _parse_effect(values: Dictionary, index: int) -> void:
+	var where := "effects[%d]" % index
+	var e := EffectPoint.new()
+	e.kind = str(values.get("kind", "")).strip_edges().to_lower()
+	if not e.kind in EFFECT_KINDS:
+		warnings.append("%s: %s: unknown effect kind '%s' (one of %s): ignored" % [name, where, e.kind,
+			", ".join(EFFECT_KINDS)])
+		return
+	for key in ["node", "bone"]:
+		if values.has(key):
+			e.node = str(values[key]).strip_edges()
+	e.position = _vec3(values.get("position", null), Vector3.ZERO, where + ".position")
+	e.direction = _vec3(values.get("direction", null), Vector3.ZERO, where + ".direction")
+	if e.direction != Vector3.ZERO:
+		e.direction = e.direction.normalized()
+	e.offset = _num(values.get("offset", 0.0), 0.0)
+	e.size = maxf(_num(values.get("size", 0.0), 0.0), 0.0)
+	effects.append(e)
 
 
 func _parse_articulation(values: Dictionary, index: int) -> void:

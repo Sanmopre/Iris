@@ -17,9 +17,15 @@ extends Node3D
 ## smoothed, with SenDeadReckoner (a GDScript port of Sen's sen::util::DeadReckoner).
 ##
 ## Signals let other scripts react per class (e.g. a ground-vehicle effect, an aircraft HUD).
+##
+## Effects: each physical entity gets an EntityEffects (afterburner, contrail, motor smoke, dust, smoke column, fire,
+## switched by its RPR attributes), and each MunitionDetonation event of a base.MunitionEventSource object the
+## query delivers is shown as an explosion (DetonationEffect) where it went off.
 
 signal entity_added(entity: SenEntity)
 signal entity_removed(entity: SenEntity)
+## A detonation was shown: ECEF of the explosion, fireball radius (m), DetonationEffect.Kind.
+signal detonation_shown(ecef: PackedFloat64Array, size: float, kind: int)
 
 const REGISTRY := preload("res://sen_types/fom/sen_type_registry.gd")
 
@@ -71,6 +77,7 @@ var model_registry: IrisModelRegistry
 	"rpr.SurfaceVessel": 30.0,
 	"rpr.Human": 2.0,
 	"rpr.Expendables": 2.0,
+	"rpr.Munition": 1.0,
 }
 @export var class_colors: Dictionary[String, Color] = {
 	"rpr.Aircraft": Color(1.0, 0.35, 0.1),
@@ -78,17 +85,50 @@ var model_registry: IrisModelRegistry
 	"rpr.SurfaceVessel": Color(0.2, 0.5, 1.0),
 	"rpr.Human": Color(1.0, 0.9, 0.2),
 	"rpr.Expendables": Color(0.85, 0.85, 0.85),
+	"rpr.Munition": Color(0.85, 0.85, 0.8),
 }
 @export var default_cube_size := 8.0
 @export var default_color := Color(0.7, 0.4, 0.9)
 ## Show a label (marking or name) above each entity, readable from far away.
 @export var show_labels := true
 ## Classes whose entities get no label (e.g. dozens of chaff objects).
-@export var unlabelled_classes := PackedStringArray(["rpr.Expendables"])
+@export var unlabelled_classes := PackedStringArray(["rpr.Expendables", "rpr.Munition"])
 ## Labels fade out beyond this distance from the camera (metres; 0 = always shown).
 @export var label_max_distance := 20000.0
 ## Labels are hidden by what is in front of them (terrain, buildings, other models, clouds). Off: always on top.
 @export var labels_occluded := true
+
+@export_group("Effects")
+## Built-in effects on entities (afterburner, contrails, motor smoke, dust, smoke columns, fire: EntityEffects).
+@export var effects_enabled := true:
+	set(value):
+		effects_enabled = value
+		_apply_effects()
+## Aircraft contrails: Off, Published (trailingEffectsCode), High Altitude (published, or above
+## `contrail_altitude`), Always.
+@export var trail_mode := EntityEffects.TrailMode.HIGH_ALTITUDE:
+	set(value):
+		trail_mode = value
+		_apply_effects()
+## Ellipsoid height above which aircraft leave contrails in High Altitude mode, metres.
+@export_range(0.0, 15000.0, 100.0) var contrail_altitude := 7500.0:
+	set(value):
+		contrail_altitude = value
+		_apply_effects()
+## Guided munitions (missiles) burn their motor, with a smoke trail, while they fly.
+@export var munition_motor := true:
+	set(value):
+		munition_motor = value
+		_apply_effects()
+## Size of the entity effects (flames, trails, smoke).
+@export_range(0.25, 4.0, 0.05) var effects_scale := 1.0:
+	set(value):
+		effects_scale = value
+		_apply_effects()
+## MunitionDetonation events (base.MunitionEventSource objects) shown as explosions.
+@export var detonations_enabled := true
+## Size of the explosions.
+@export_range(0.25, 4.0, 0.05) var detonation_scale := 1.0
 
 @export_group("Dead reckoning")
 ## Smooth position and orientation between updates (Sen DrConfig.smoothing).
@@ -125,6 +165,8 @@ var _materials := {} # Color -> StandardMaterial3D
 var _placed_frame := -1
 var _advanced_frame := -1
 var _external := false
+var _event_sources := {} # SenObject id -> base.MunitionEventSource proxy
+var _hat_hot: HatHotService
 
 
 func _init() -> void:
@@ -246,6 +288,8 @@ func _close() -> void:
 			_subscription.close()
 	_subscription = null
 	_untyped.clear()
+	for id in _event_sources.keys():
+		_remove_event_source(id)
 	for id in _entities.keys():
 		_on_object_removed((_entities[id] as SenEntity).sen_object)
 
@@ -327,6 +371,9 @@ func _on_object_added(obj: SenObject) -> void:
 	if _entities.has(obj.id):
 		return
 	var proxy = REGISTRY.wrap(obj)
+	if proxy is SenBase.MunitionEventSource:
+		_add_event_source(obj, proxy)
+		return
 	if not proxy is SenRprBaseV20.BaseEntity:
 		if obj.get_sen_class() == "hla.ObjectRoot" and not _untyped.has(obj.id):
 			_untyped[obj.id] = obj.get_name()
@@ -353,6 +400,7 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.visible = false
 	add_child(entity)
 	_entities[obj.id] = entity
+	_attach_effects(entity)
 	entity.set_spatial(obj.get_property("spatial"))
 	# BaseEntity.spatial_changed: the same signal for every class of the hierarchy
 	proxy.spatial_changed.connect(entity.set_spatial)
@@ -363,6 +411,9 @@ func _on_object_added(obj: SenObject) -> void:
 
 
 func _on_object_removed(obj: SenObject) -> void:
+	if _event_sources.has(obj.id):
+		_remove_event_source(obj.id)
+		return
 	var entity: SenEntity = _entities.get(obj.id)
 	if entity == null:
 		return
@@ -372,6 +423,8 @@ func _on_object_removed(obj: SenObject) -> void:
 	entity_removed.emit(entity)
 	if is_instance_valid(entity.visual) and entity.visual.has_method(&"release"):
 		entity.visual.release(self)
+	if is_instance_valid(entity.effects):
+		entity.effects.release()
 	entity.queue_free()
 
 
@@ -424,6 +477,112 @@ func _configure(reckoner: SenDeadReckoner) -> void:
 	reckoner.smoothing_interval = smoothing_interval
 
 
+# ---------------------------------------------------------------------------------------------- effects
+
+## Shows an explosion at an ECEF point: `size` is the fireball radius (m), `kind` a DetonationEffect.Kind.
+func spawn_detonation(ecef: PackedFloat64Array, size: float, kind: int = DetonationEffect.Kind.AIR) -> DetonationEffect:
+	var fx := DetonationEffect.new()
+	fx.name = "Detonation"
+	fx.ecef = ecef.duplicate()
+	fx.size = size
+	fx.kind = kind
+	add_child(fx)
+	detonation_shown.emit(fx.ecef, size, kind)
+	return fx
+
+
+## Shows a MunitionDetonation (the event's arguments as published): size and kind from the result code and the
+## munition type (DetonationEffect.classify), the surface from the terrain under the point when it is loaded.
+func show_detonation(location: Variant, result_code: int, munition_type: Variant) -> DetonationEffect:
+	var loc: Dictionary = location.to_dict() if location is Object and location.has_method(&"to_dict") \
+			else (location if location is Dictionary else {})
+	var ecef := PackedFloat64Array([float(loc.get("x", 0.0)), float(loc.get("y", 0.0)), float(loc.get("z", 0.0))])
+	if ecef[0] == 0.0 and ecef[1] == 0.0 and ecef[2] == 0.0:
+		return null
+	var mtype: Dictionary = munition_type.to_dict() if munition_type is Object and munition_type.has_method(&"to_dict") \
+			else (munition_type if munition_type is Dictionary else {})
+	var hat := INF
+	var water := false
+	var service := _find_hat_hot()
+	if service != null:
+		var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+		var r := service.query_geodetic(lla[0], lla[1], lla[2])
+		if r.valid and r.hat != null:
+			hat = float(r.hat)
+			water = r.material != null and int(r.material) == HatHotService.MaterialCode.water
+	var c := DetonationEffect.classify(result_code, mtype, hat, detonation_scale)
+	var kind: int = c.kind
+	if kind == DetonationEffect.Kind.GROUND and water:
+		kind = DetonationEffect.Kind.WATER
+	return spawn_detonation(ecef, c.size, kind)
+
+
+func _add_event_source(obj: SenObject, proxy) -> void:
+	if _event_sources.has(obj.id):
+		return
+	_event_sources[obj.id] = proxy
+	proxy.munitionDetonation.connect(_on_munition_detonation)
+	if verbose:
+		print("[BaseEntityManager] + munition event source %s" % obj.get_name())
+
+
+func _remove_event_source(id: int) -> void:
+	var proxy = _event_sources.get(id)
+	_event_sources.erase(id)
+	if proxy != null and proxy.munitionDetonation.is_connected(_on_munition_detonation):
+		proxy.munitionDetonation.disconnect(_on_munition_detonation)
+
+
+func _on_munition_detonation(_parts: Array, location, result_code, _event_id, _firing: String, _velocity, _fuse,
+		_munition: String, munition_type, _quantity: int, _rate: int, _relative, _target: String, _warhead) -> void:
+	if detonations_enabled:
+		show_detonation(location, int(result_code), munition_type)
+
+
+func _find_hat_hot() -> HatHotService:
+	if not is_instance_valid(_hat_hot) and is_inside_tree():
+		var found := get_tree().root.find_children("*", "HatHotService", true, false)
+		_hat_hot = found[0] if not found.is_empty() else null
+	return _hat_hot
+
+
+## Physical entities get effects (expendables have their own visual: FlareEffect).
+func _attach_effects(entity: SenEntity) -> void:
+	if not effects_enabled or not entity.is_sen_class("rpr.PhysicalEntity") or entity.is_sen_class("rpr.Expendables"):
+		return
+	var fx := EntityEffects.new()
+	_configure_effects(fx)
+	entity.effects = fx
+	entity.add_child(fx)
+	fx.setup(entity)
+
+
+func _configure_effects(fx: EntityEffects) -> void:
+	fx.trail_mode = trail_mode
+	fx.contrail_altitude = contrail_altitude
+	fx.munition_motor = munition_motor
+	fx.scale_factor = effects_scale
+	fx.keeper = self
+
+
+## The effect settings changed: every entity's effects follow.
+func _apply_effects() -> void:
+	if not is_node_ready():
+		return
+	for id in _entities:
+		var entity: SenEntity = _entities[id]
+		if not effects_enabled:
+			if is_instance_valid(entity.effects):
+				entity.effects.release()
+				entity.effects.queue_free()
+			entity.effects = null
+		elif not is_instance_valid(entity.effects):
+			_attach_effects(entity)
+		else:
+			_configure_effects(entity.effects)
+			entity.effects.rebuild()
+
+
 ## Replaces an entity's visual (the old one is freed) and binds an external model's articulations to the entity.
 func _set_visual(entity: SenEntity, visual: Node3D) -> void:
 	if is_instance_valid(entity.visual):
@@ -435,6 +594,8 @@ func _set_visual(entity: SenEntity, visual: Node3D) -> void:
 	if entity.articulations != null:
 		entity.articulations.bind_proxy(entity.proxy, entity.sen_object)
 	_update_label_height(entity)
+	if is_instance_valid(entity.effects):
+		entity.effects.rebuild()
 
 
 ## The label floats just above the visual whatever its attitude: half its largest extent (the radius it sweeps when

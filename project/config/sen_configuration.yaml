@@ -18,6 +18,7 @@ traffic:
   density: mid
 currentQueries:
   - "SELECT rpr.BaseEntity FROM ig.result"
+  - "SELECT base.MunitionEventSource FROM ig.result"
   - "SELECT * FROM dcs.mission"
   - "SELECT * FROM ig.env"
   - "SELECT * FROM iris.control"
