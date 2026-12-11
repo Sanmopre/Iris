@@ -347,8 +347,9 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
 	_set_visual(entity, _create_visual(lineage, entity.model))
 	if show_labels and not _lineage_matches(lineage, unlabelled_classes):
-		entity.label = _create_label(entity.display_name, _cube_size(lineage))
+		entity.label = _create_label(entity.display_name)
 		entity.add_child(entity.label)
+		_update_label_height(entity)
 	entity.visible = false
 	add_child(entity)
 	_entities[obj.id] = entity
@@ -401,7 +402,12 @@ func place_on_origin() -> void:
 		var forward := (ecef_to_engine * body[0]).normalized()
 		var right := (ecef_to_engine * body[1]).normalized()
 		var down := (ecef_to_engine * body[2]).normalized()
-		entity.global_transform = Transform3D(Basis(right, -down, -forward), ecef_to_engine * offset)
+		var basis := Basis(right, -down, -forward)
+		entity.global_transform = Transform3D(basis, ecef_to_engine * offset)
+		if entity.label != null:
+			# Local vertical (geocentric: within 0.2 degrees of the geodetic one) into the body frame
+			var up := (ecef_to_engine * Vector3(entity.ecef[0], entity.ecef[1], entity.ecef[2])).normalized()
+			entity.label.position = basis.transposed() * (up * entity.label_height)
 		entity.visible = true
 
 
@@ -428,6 +434,37 @@ func _set_visual(entity: SenEntity, visual: Node3D) -> void:
 	entity.articulations = IrisModelRegistry.get_driver(visual)
 	if entity.articulations != null:
 		entity.articulations.bind_proxy(entity.proxy, entity.sen_object)
+	_update_label_height(entity)
+
+
+## The label floats just above the visual whatever its attitude: half its largest extent (the radius it sweeps when
+## rolling or pitching) plus a margin. Placed along the local vertical every frame (place_on_origin), so it stays
+## above the entity in a bank or upside down, instead of following the body's up axis.
+func _update_label_height(entity: SenEntity) -> void:
+	if entity.label == null or not is_instance_valid(entity.visual):
+		return
+	var bounds := _visual_bounds(entity.visual, Transform3D.IDENTITY)
+	var radius := bounds.get_longest_axis_size() * 0.5 if bounds.size != Vector3.ZERO else 0.0
+	if radius <= 0.0:
+		radius = _cube_size(entity.lineage) * 0.5
+	entity.label_height = bounds.get_center().length() + radius + 1.0
+
+
+## Bounds of the meshes under `node`, in the frame `node` is placed in by `to_parent` (computed from the local
+## transforms: the visual may not be in the tree yet).
+static func _visual_bounds(node: Node, to_parent: Transform3D) -> AABB:
+	var bounds := AABB()
+	var xform: Transform3D = to_parent * (node as Node3D).transform if node is Node3D else to_parent
+	if node is VisualInstance3D and not node is Label3D:
+		var box: AABB = xform * (node as VisualInstance3D).get_aabb()
+		if box.size != Vector3.ZERO:
+			bounds = box
+	for child in node.get_children():
+		var box := _visual_bounds(child, xform)
+		if box.size == Vector3.ZERO:
+			continue
+		bounds = box if bounds.size == Vector3.ZERO else bounds.merge(box)
+	return bounds
 
 
 ## An external model finished loading: the entities waiting for it get it as their visual.
@@ -472,7 +509,7 @@ func _cube_size(lineage: PackedStringArray) -> float:
 	return _lineage_value(lineage, class_cube_sizes, default_cube_size)
 
 
-func _create_label(text: String, size: float) -> Label3D:
+func _create_label(text: String) -> Label3D:
 	var label := Label3D.new()
 	label.name = "Label"
 	label.text = text
@@ -490,7 +527,6 @@ func _create_label(text: String, size: float) -> Label3D:
 	label.pixel_size = 0.0015
 	label.font_size = 24
 	label.outline_size = 8
-	label.position = Vector3(0.0, size, 0.0)
 	label.layers = Infrared.ANNOTATION_LAYER # not drawn by thermal cameras
 	return label
 

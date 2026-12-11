@@ -23,6 +23,8 @@ var visual: Node3D
 ## Moves the articulated parts of an external model (null with built-in visuals).
 var articulations: ArticulationDriver
 var label: Label3D
+## Height of the label above the entity's origin, metres, along the local vertical (from the visual's bounds).
+var label_height := 0.0
 
 ## Dead reckoning and smoothing of BaseEntity.spatial (port of Sen's sen::util::DeadReckoner).
 var reckoner := SenDeadReckoner.new()
