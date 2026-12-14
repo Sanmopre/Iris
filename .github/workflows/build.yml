@@ -273,7 +273,7 @@ jobs:
           
           Unpack and run `Iris.exe` (Windows) or `Iris.x86_64` (Linux). The default configuration is in `config/` next to
           the executable. Windows needs the Microsoft Visual C++ 2015-2022 x64 runtime; Linux needs glibc 2.35+
-          (Ubuntu 22.04+) and a Vulkan driver. Documentation: https://sanmopre.github.io/Iris/
+          (Ubuntu 22.04+) and a Vulkan driver. Documentation: https://www.santiagomoliner.com/Iris/
           NOTES
           gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --title "Iris $GITHUB_REF_NAME" \
             --generate-notes --notes-file notes.md

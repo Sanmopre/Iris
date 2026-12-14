@@ -1,5 +1,5 @@
 # Builds the documentation site (MkDocs Material: mkdocs.yml, docs/) and publishes it to GitHub Pages
-# (https://sanmopre.github.io/Iris/) on every push to main that changes it. Pull requests only build it.
+# (https://www.santiagomoliner.com/Iris/) on every push to main that changes it. Pull requests only build it.
 name: docs
 
 on:

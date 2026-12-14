@@ -2,7 +2,7 @@
 
 An image generator (IG) on Godot 4.7.2, driven over [Sen](https://github.com/airbus/sen).
 
-**Documentation: https://sanmopre.github.io/Iris/** (built from `docs/` with MkDocs Material). Downloads:
+**Documentation: https://www.santiagomoliner.com/Iris/** (built from `docs/` with MkDocs Material). Downloads:
 [Releases](https://github.com/Sanmopre/Iris/releases).
 
 The Godot project is in `project/`, with addons from submodules:
