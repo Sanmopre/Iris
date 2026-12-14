@@ -7,16 +7,20 @@ extends RefCounted
 const CLASSES := {
 	"iris.DisplayConfiguration": ["res://sen_types/iris/display.gd", "DisplayConfiguration"],
 	"iris.EntityExtension": ["res://sen_types/iris/entity_extension.gd", "EntityExtension"],
+	"iris.EoCamera": ["res://sen_types/iris/eo.gd", "EoCamera"],
 	"iris.IrisControl": ["res://sen_types/iris/iris.gd", "IrisControl"],
 	"iris.IrisStatus": ["res://sen_types/iris/status.gd", "IrisStatus"],
+	"iris.VideoStream": ["res://sen_types/iris/streaming.gd", "VideoStream_"],
 }
 
 ## qualified Sen class name -> [script path, inner base class to implement it in GDScript]
 const BASES := {
 	"iris.DisplayConfiguration": ["res://sen_types/iris/display.gd", "DisplayConfigurationBase"],
 	"iris.EntityExtension": ["res://sen_types/iris/entity_extension.gd", "EntityExtensionBase"],
+	"iris.EoCamera": ["res://sen_types/iris/eo.gd", "EoCameraBase"],
 	"iris.IrisControl": ["res://sen_types/iris/iris.gd", "IrisControlBase"],
 	"iris.IrisStatus": ["res://sen_types/iris/status.gd", "IrisStatusBase"],
+	"iris.VideoStream": ["res://sen_types/iris/streaming.gd", "VideoStream_Base"],
 }
 
 ## qualified Sen struct/enum/variant name -> [script path, inner name]
@@ -70,6 +74,9 @@ const TYPES := {
 	"iris.EntityListElement": ["res://sen_types/iris/common.gd", "EntityListElement"],
 	"iris.EntityMapping": ["res://sen_types/iris/common.gd", "EntityMapping"],
 	"iris.EntityModel": ["res://sen_types/iris/common.gd", "EntityModel"],
+	"iris.EoGainMode": ["res://sen_types/iris/eo.gd", "EoGainMode"],
+	"iris.EoStages": ["res://sen_types/iris/eo.gd", "EoStages"],
+	"iris.EoStatus": ["res://sen_types/iris/eo.gd", "EoStatus"],
 	"iris.GPUInfo": ["res://sen_types/iris/status.gd", "GPUInfo"],
 	"iris.GeneralConfiguration": ["res://sen_types/iris/common.gd", "GeneralConfiguration"],
 	"iris.GlassMaterialConfiguration": ["res://sen_types/iris/entity_extension.gd", "GlassMaterialConfiguration"],
@@ -91,6 +98,9 @@ const TYPES := {
 	"iris.SuperResolutionConfiguration": ["res://sen_types/iris/common.gd", "SuperResolutionConfiguration"],
 	"iris.SuperResolutionValue": ["res://sen_types/iris/common.gd", "SuperResolutionValue"],
 	"iris.ThreadTime": ["res://sen_types/iris/status.gd", "ThreadTime"],
+	"iris.VideoCodec": ["res://sen_types/iris/streaming.gd", "VideoCodec"],
+	"iris.VideoQuality": ["res://sen_types/iris/streaming.gd", "VideoQuality"],
+	"iris.VideoStreamStatus": ["res://sen_types/iris/streaming.gd", "VideoStreamStatus"],
 	"iris.Viewport": ["res://sen_types/iris/common.gd", "Viewport_"],
 }
 

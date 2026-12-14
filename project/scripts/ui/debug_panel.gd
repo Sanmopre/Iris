@@ -397,6 +397,14 @@ func _build_pages() -> void:
 		_buttons(box, [["Toggle thermal (F6)", func(): _press_key(infrared.get("toggle_key"))]])
 		_properties(box, infrared)
 
+	var eo := _find("IrisEo")
+	if eo != null and IrisEo.available():
+		_eo_page(eo)
+
+	var streaming := _find("IrisStreaming")
+	if streaming != null and IrisStreaming.available():
+		_streaming_page(streaming)
+
 	var georeference := _find("CesiumGeoreference")
 	if IrisTraffic.available() and georeference != null:
 		_traffic_page(georeference)
@@ -409,6 +417,74 @@ func _build_pages() -> void:
 		if requests != null:
 			_section(box, "IG request manager")
 			_properties(box, requests)
+
+
+## EO camera of the free-fly camera (IrisEo, the optional iris_eo module): on/off, profile, status, every setting
+## and pipeline stage.
+func _eo_page(eo: Node) -> void:
+	var box := _begin_page("EO")
+	var sensor: Node = eo.call(&"sensor_for", eo.get(&"geo_camera"))
+	if sensor == null:
+		_info(box, "Not available", func(): return "no free-fly camera")
+		return
+	_info(box, "Free-fly camera", func(): return "EO" if sensor.call(&"is_enabled") else "plain")
+	_buttons(box, [["Toggle EO (F7)", func(): _press_key(eo.get(&"toggle_key"))]])
+	_info(box, "Camera", func():
+		if not sensor.call(&"is_enabled"):
+			return "off"
+		var st: Dictionary = sensor.call(&"get_status")
+		var fov: Vector2 = st.get("fov_deg", Vector2.ZERO)
+		var t: float = st.get("exposure_time_s", 0.0)
+		return "%s 1/%d s %+.1f dB  f/%.1f  %.1f mm  FOV %.2f x %.2f  sun %d %%  level %.2f  GPU %.2f ms" % [
+			"MAN" if int(sensor.get(&"gain_mode")) == 1 else "AGC", roundi(1.0 / maxf(t, 1e-6)),
+			st.get("gain_db", 0.0), st.get("f_number", 0.0), st.get("focal_length_mm", 0.0), fov.x, fov.y,
+			roundi(100.0 * float(st.get("sun_visibility", 0.0))), st.get("mean_level", 0.0), st.get("gpu_ms", 0.0)])
+	_section(box, "Profile")
+	var profiles := []
+	for profile_name in sensor.call(&"available_profiles"):
+		var n: String = profile_name
+		profiles.append([n, func(): sensor.call(&"load_profile", n)])
+	_buttons(box, profiles)
+	_buttons(box, [
+		["All stages on", func(): sensor.call(&"set_all_stages", true)],
+		["All stages off", func(): sensor.call(&"set_all_stages", false)],
+	])
+	_properties(box, sensor)
+
+
+## Video streams (IrisStreaming, the optional godot_streaming module): the window's and the free-fly camera's, on/off
+## and their state; view streams are set up by Sen (iris.VideoStream) or the configuration, and listed here.
+func _streaming_page(streaming: Node) -> void:
+	var box := _begin_page("Streaming")
+	var streamer := Engine.get_singleton("Streamer")
+	_info(box, "Encoders", func():
+		var names := PackedStringArray()
+		for e in streamer.call(&"get_available_encoders"):
+			names.append(str(e["name"]) + (" (hw)" if e["hardware"] else ""))
+		return ", ".join(names))
+	_info(box, "Capture", func(): return "GPU (compute + async readback)" if streamer.call(&"is_gpu_capture") \
+			else "CPU (Compatibility renderer)")
+	for source in [IrisStreaming.WINDOW, IrisStreaming.FREE_CAMERA]:
+		var s: String = source
+		if s not in streaming.call(&"sources"):
+			continue
+		_section(box, "Window (screen, with UI)" if s == IrisStreaming.WINDOW else "Free-fly camera (own render, no UI)")
+		_info(box, "State", func(): return streaming.call(&"describe", s))
+		_buttons(box, [
+			["Start", func(): streaming.call(&"set_enabled", s, true)],
+			["Stop", func(): streaming.call(&"set_enabled", s, false)],
+			["Keyframe", func():
+				var out: Object = streaming.call(&"get_output", s)
+				if out != null:
+					out.call(&"request_keyframe")],
+		])
+	_section(box, "Views")
+	_info(box, "Streams", func():
+		var lines := PackedStringArray()
+		for source in streaming.call(&"sources"):
+			if source != IrisStreaming.WINDOW and source != IrisStreaming.FREE_CAMERA:
+				lines.append("%s: %s" % [source, streaming.call(&"describe", source)])
+		return "\n".join(lines) if not lines.is_empty() else "no views")
 
 
 ## Road traffic (IrisTraffic, godot_twin's twin_traffic module): on/off, area, densities. Uses the traffic of the

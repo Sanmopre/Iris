@@ -37,6 +37,7 @@ const SENSOR_SHADER := preload("res://scripts/ig/sensor_view.gdshader")
 const SENSOR_MODES := [0, 1, 2, 3, 4]
 const SENSOR_LABELS := ["EO", "NVG", "IR", "SAR", "blank"]
 const SENSOR_IR := 2
+const SENSOR_EO := 0
 
 ## The host's View object.
 var sen_object: SenObject
@@ -77,6 +78,7 @@ var _label: Label
 var _material: ShaderMaterial
 var _frame: ReferenceRect
 var _thermal: ThermalEffect
+var _eo: Node # EOSensor (IrisEo), for SensorViews of type eo
 
 
 func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
@@ -252,10 +254,12 @@ func _configure_camera() -> void:
 		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 		camera.fov = manager.default_vertical_fov
 	_update_thermal()
-	if sensor_type >= 0 and _thermal != null:
-		# IR: the thermal camera makes the image (gain and level are applied there)
-		_thermal.gain = 1.6 * (sensor_gain if sensor_gain > 0.0 else 1.0)
-		_thermal.level = sensor_bright
+	_update_eo()
+	if sensor_type >= 0 and (_thermal != null or _eo != null):
+		# IR: the thermal camera makes the image (gain and level are applied there); EO: the EO camera (IrisEo)
+		if _thermal != null:
+			_thermal.gain = 1.6 * (sensor_gain if sensor_gain > 0.0 else 1.0)
+			_thermal.level = sensor_bright
 		_material.set_shader_parameter(&"mode", 0)
 		_material.set_shader_parameter(&"gain", 1.0)
 		_material.set_shader_parameter(&"level", 0.0)
@@ -282,6 +286,18 @@ func _update_thermal() -> void:
 		if infrared != null:
 			infrared.restore(camera)
 		_thermal = null
+
+
+## SensorView eo: an EO camera (IrisEo, the optional iris_eo module), else the plain image.
+func _update_eo() -> void:
+	var eo := IrisEo.find(manager.get_tree())
+	var wants := sensor_type == SENSOR_EO and eo != null and IrisEo.available()
+	if wants:
+		_eo = eo.attach_view(camera, view_name, sensor_gain, sensor_bright)
+	elif _eo != null:
+		if eo != null:
+			eo.detach_view(camera)
+		_eo = null
 
 
 ## Edge angles in GeoViewCamera's convention (left, right, bottom, top: degrees from the axis to each edge,

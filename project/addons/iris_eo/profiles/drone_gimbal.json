@@ -1,0 +1,44 @@
+{
+  "name": "Drone gimbal camera (colour)",
+  "description": "1080p colour stream of a drone's stabilised gimbal camera (1/2-inch CMOS, 4.5-48 mm zoom): wide barrel lens, punchy picture style, a little grain and stream compression, a 14-point sun star.",
+  "sensor": {
+    "sensor_width_px": 1920, "sensor_height_px": 1080, "pixel_pitch_um": 3.3,
+    "mono": false, "bayer": true, "spectral_weights": [0.2126, 0.7152, 0.0722],
+    "adc_bits": 12, "quantum_efficiency": 0.7, "full_well_e": 15000,
+    "read_noise_e": 2.0, "dark_current_e_s": 5, "prnu": 0.005, "dsnu_e": 0.8, "column_fpn_e": 0.3,
+    "dead_pixel_fraction": 0.000001, "hot_pixel_fraction": 0.00002, "hot_pixel_dark_e_s": 20000, "defect_seed": 7,
+    "smear": 0.0, "blooming": 0.0, "blooming_vertical": 0.0
+  },
+  "optics": {
+    "focal_length_min_mm": 4.5, "focal_length_max_mm": 48, "f_number_wide": 2.8, "f_number_tele": 4.2,
+    "lens_transmission": 0.88, "aperture_blades": 7, "blade_rotation_deg": 12,
+    "psf_sigma_wide_px": 0.6, "psf_sigma_tele_px": 0.8,
+    "distortion_k1_wide": -0.12, "distortion_k1_tele": 0.0, "distortion_k2": 0.02,
+    "vignetting_wide": 0.45, "vignetting_tele": 0.2, "chromatic_aberration_px": 1.2
+  },
+  "glare": {
+    "veiling_glare": 0.015, "veil_angle_deg": 12, "hood_angle_deg": 45, "veil_gradient": 0.7,
+    "bloom": 0.04, "halo": 0.0015, "halo_radius_px": 45,
+    "starburst": 4.0e-7, "starburst_length_px": 380, "starburst_width_px": 1.3,
+    "ghosts": [
+      {"position": -0.35, "size": 0.035, "intensity": 2.5e-05, "tint": [0.55, 0.9, 1.0]},
+      {"position": -0.7, "size": 0.08, "intensity": 4.5e-05, "tint": [1.0, 0.8, 0.45]},
+      {"position": -1.15, "size": 0.05, "intensity": 3.0e-05, "tint": [0.6, 1.0, 0.65]},
+      {"position": 0.45, "size": 0.02, "intensity": 1.2e-05, "tint": [1.0, 0.55, 0.9]},
+      {"position": -1.6, "size": 0.14, "intensity": 7.0e-05, "tint": [0.75, 0.8, 1.0]}
+    ],
+    "other_sources": 0.1, "bright_threshold": 0.95, "sun_disk": 1.0
+  },
+  "exposure": {
+    "gain_mode": "auto", "shutter_min_s": 0.000125, "shutter_max_s": 0.0333, "gain_max_db": 30, "auto_iris_max_f_number": 0,
+    "manual_shutter_s": 0.002, "manual_gain_db": 0, "agc_target": 0.36, "agc_response_s": 0.5
+  },
+  "video": {
+    "gamma": 0.45, "knee_point": 0.82, "knee_slope": 0.3, "black_level": 0.0, "saturation": 1.2, "contrast": 0.35,
+    "sharpening": 0.55, "sharpening_radius_px": 1.0, "compression": 0.06, "interlaced": false, "output_bits": 8
+  },
+  "atmosphere": {
+    "visibility_km": 25, "haze_brightness": 1.0, "haze_scale_height_m": 1200, "haze_tint": [0.82, 0.9, 1.0],
+    "turbulence": 0.2
+  }
+}

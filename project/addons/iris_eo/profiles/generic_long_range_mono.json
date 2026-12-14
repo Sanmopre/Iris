@@ -1,0 +1,42 @@
+{
+  "name": "Generic long-range EO (mono, narrow FOV)",
+  "description": "SXGA monochrome VIS-NIR CMOS behind a 100-1500 mm zoom telescope: long-range surveillance turret.",
+  "sensor": {
+    "sensor_width_px": 1280, "sensor_height_px": 1024, "pixel_pitch_um": 5.5,
+    "mono": true, "bayer": false, "spectral_weights": [0.38, 0.45, 0.17],
+    "adc_bits": 14, "quantum_efficiency": 0.7, "full_well_e": 20000,
+    "read_noise_e": 4.0, "dark_current_e_s": 15, "prnu": 0.008, "dsnu_e": 2.0, "column_fpn_e": 1.2,
+    "dead_pixel_fraction": 0.00003, "hot_pixel_fraction": 0.00008, "hot_pixel_dark_e_s": 30000, "defect_seed": 23,
+    "smear": 0.0, "blooming": 0.05, "blooming_vertical": 0.2
+  },
+  "optics": {
+    "focal_length_min_mm": 100, "focal_length_max_mm": 1500, "f_number_wide": 4.0, "f_number_tele": 9.5,
+    "lens_transmission": 0.75, "aperture_blades": 6, "blade_rotation_deg": 0,
+    "psf_sigma_wide_px": 0.7, "psf_sigma_tele_px": 1.1,
+    "distortion_k1_wide": 0.005, "distortion_k1_tele": 0.002, "distortion_k2": 0.0,
+    "vignetting_wide": 0.2, "vignetting_tele": 0.12, "chromatic_aberration_px": 0.0
+  },
+  "glare": {
+    "veiling_glare": 0.04, "veil_angle_deg": 4, "hood_angle_deg": 20, "veil_gradient": 0.7,
+    "bloom": 0.04, "halo": 0.0015, "halo_radius_px": 30,
+    "starburst": 1.0e-9, "starburst_length_px": 250, "starburst_width_px": 1.5,
+    "ghosts": [
+      {"position": -0.5, "size": 0.06, "intensity": 2.0e-7, "tint": [1, 1, 1]},
+      {"position": -1.2, "size": 0.12, "intensity": 4.0e-7, "tint": [1, 1, 1]},
+      {"position": 0.3, "size": 0.03, "intensity": 1.0e-7, "tint": [1, 1, 1]}
+    ],
+    "other_sources": 0.3, "bright_threshold": 0.95, "sun_disk": 1.0
+  },
+  "exposure": {
+    "gain_mode": "auto", "shutter_min_s": 0.00002, "shutter_max_s": 0.04, "gain_max_db": 30, "auto_iris_max_f_number": 32,
+    "manual_shutter_s": 0.004, "manual_gain_db": 6, "agc_target": 0.4, "agc_response_s": 0.9
+  },
+  "video": {
+    "gamma": 0.5, "knee_point": 0.9, "knee_slope": 0.3, "black_level": 0.04, "saturation": 1.0,
+    "sharpening": 0.8, "sharpening_radius_px": 1.4, "compression": 0.05, "interlaced": false, "output_bits": 8
+  },
+  "atmosphere": {
+    "visibility_km": 25, "haze_brightness": 1.0, "haze_scale_height_m": 1500, "haze_tint": [0.85, 0.9, 0.97],
+    "turbulence": 0.6
+  }
+}

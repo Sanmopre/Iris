@@ -1,0 +1,71 @@
+package iris;
+
+import "common.stl"
+
+// Video codec of a stream
+enum VideoCodec : u8
+{
+  automatic,   // H.264 if an encoder works, else HEVC, AV1, MJPEG
+  h264,
+  hevc,
+  av1,
+  mjpeg
+}
+
+// Encoder tuning of a stream
+enum VideoQuality : u8
+{
+  fastGood,          // low latency, good quality (default)
+  ultraLowLatency,   // CBR, one-frame buffer, intra refresh
+  highQuality,       // recording / review
+  lowBandwidth       // constrained links
+}
+
+// What a stream does now
+struct VideoStreamStatus
+{
+  // Encoding (false: stopped, or waiting to start)
+  running           : bool,
+  // A receiver / server is connected (listeners: a client; callers: the server; files: open)
+  connected         : bool,
+  // The FFmpeg encoder in use (e.g. h264_nvenc) and whether it is a hardware one
+  encoder           : string,
+  hardware          : bool,
+  width             : u32,
+  height            : u32,
+  fpsEncoded        : f64,
+  bitrateKbps       : f64,
+  droppedFrames     : u64,
+  reconnects        : u32,
+  // Encode time per frame (ms, on the stream's own thread)
+  encodeMs          : f64,
+  // The last error ("" if none)
+  error             : string
+}
+
+// Live video of one of Iris' pictures (the godot_streaming module), published as "stream_<source>": the window
+// ("window", what the screen shows, UI included), the free-fly camera ("free", its own render without UI) or a view
+// (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).
+class VideoStream
+{
+  // The picture: "window", "free" or the name of a view
+  var source       : string          [static];
+
+  // Streaming on / off. Settings written while it runs restart it (targetBitrateKbps changes in place)
+  var enabled      : bool            [writable];
+
+  // Where it goes: srt://0.0.0.0:9000?mode=listener, udp://239.0.0.1:5000, rtsp://server:8554/path,
+  // rtp://host:port, rtmp://..., whip+http://server:8889/path/whip, or a file path (.mkv, .mp4, .ts)
+  var url          : string          [writable, confirmed];
+  var codec        : VideoCodec      [writable];
+  var quality      : VideoQuality    [writable];
+  // Picture size (0: the source's size) and frames per second
+  var width        : u32             [writable];
+  var height       : u32             [writable];
+  var fps          : u32             [writable];
+  // Target bitrate (kbit/s; 0: from the size and frame rate)
+  var targetBitrateKbps : u32        [writable];
+
+  // Updated once a second while enabled
+  var status       : VideoStreamStatus [confirmed];
+}

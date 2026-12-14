@@ -25,6 +25,8 @@ The addons' binaries are not in git. Build them in each submodule (see their REA
 release's `bin/` into `submodules/sen_gdscript/project/addons/godot_sen/bin/`. The binaries must match the submodule
 commits. Then open `project/project.godot` with Godot 4.7.2. Road traffic is optional: build it with
 `submodules/godot_twin/traffic/build.sh` and run `link_addons.py` again (it links `twin_traffic` once it is built).
+Video streaming is optional too: build it with `submodules/godot_streaming/build.bat` (Windows) or `build.sh` (Linux)
+and run `link_addons.py` again (it links `godot_streaming` once it is built).
 
 ## Running
 
@@ -41,7 +43,8 @@ commits. Then open `project/project.godot` with Godot 4.7.2. Road traffic is opt
 3. Run Iris (Play in the editor, or the exported `Iris.exe` / `Iris.x86_64`).
 
 Operator keys: F3 debug panel (every scene setting), Esc quit dialog (Enter quits, Esc resumes), F2 free camera (right
-mouse + WASD/QE, wheel zoom; slower near the ground, never below the terrain), F6 infrared on the free camera.
+mouse + WASD/QE, wheel zoom; slower near the ground, never below the terrain), F6 infrared and F7 EO camera on the
+free camera (with EO the wheel zoom drives the lens' focal length).
 
 Orbit camera (F): attaches the free camera to the aircraft nearest the centre of the view and orbits it with the horizon
 kept level (it does not roll or pitch with the aircraft). Right mouse turns around it, the wheel changes the distance,
@@ -99,7 +102,7 @@ The type sources are part of the project, in `project/types/`, and `project.godo
 |---|---|---|
 | `types/fom/{base,rpr,netn,link16}`, `types/fom/mapping/*.xml` | `sen_types/fom` | HLA FOMs (RPR 2.0, NETN, Link 16) and their Sen mappings: entities, weather |
 | `types/stl/ig_interface/*.stl`, `types/stl/codegen_settings.json` | `sen_types/ig` | `ig_interface` (shared with the Unreal IG): views, RequestManager, HAT/HOT and line-of-sight requests |
-| `types/stl/iris/*.stl` | `sen_types/iris` | `iris`: Iris' control interface (the Unreal IG's `mirror` package from sen_link, renamed): IrisControl, DisplayConfiguration, IrisStatus, EntityExtension |
+| `types/stl/iris/*.stl` | `sen_types/iris` | `iris`: Iris' control interface (the Unreal IG's `mirror` package from sen_link, renamed): IrisControl, DisplayConfiguration, IrisStatus, EntityExtension; and Iris' own EoCamera |
 
 `tools/gen_types.sh` regenerates the three folders. The generated GDScript is in git; the copies of the sources the
 generator writes to `sen_types/*/sen_sources/` are build output, which exported games load at startup to publish
@@ -135,6 +138,20 @@ frame, game, render CPU, GPU). Godot does not report dedicated VRAM, CPU model/m
 `request_manager` (`ig_interface.RequestManager`): HAT/HOT one-off and persistent requests (geodetic, entity,
 entity extended). Line of sight answers "not implemented". It moved from `ig.control` to the publish bus; hosts that
 look for it on `ig.control` need `publishBus: "ig.control"`.
+
+`eo_free`, `eo_<view>` (`iris.EoCamera`, with the EO module): the EO camera of the free-fly camera and of every host
+view. Writable: `enabled`, `profile`, `focalLengthMm` / `horizontalFovDeg`, `focusDistanceM`, `gainMode`,
+`manualGainDb`, `exposureTimeS`, `exposureCompensationEv`, `visibilityKm`, `turbulence`, `stages` (one switch per
+pipeline stage); read: `availableProfiles`, the focal length range and `status` (gain, exposure time, f-number, FOV,
+sun visibility, level, focus, GPU time). Iris writes back the values it applied. See
+`project/addons/iris_eo/README.md`.
+
+`stream_window`, `stream_free`, `stream_<view>` (`iris.VideoStream`, with the streaming module): live video of the
+window (UI included), of the free-fly camera (rendered again, no UI) and of every view. Writable: `enabled`, `url`
+(SRT, UDP multicast, RTP, RTSP, RTMP, WHIP, or a file), `codec`, `quality`, `width`, `height`, `fps`,
+`targetBitrateKbps` (changed in place; any other change restarts the stream); read: `status` once a second
+(connected, encoder, size, fps, bitrate, dropped frames, encode time, error). Every frame carries SEI metadata (JSON:
+Unix time in ns, frame number, the camera's latitude, longitude, height, heading, pitch, FOV).
 
 The entity extensions of `extensions.yaml` (on `iris.extensions`) are published and tracked, but not applied to
 rendering yet (`skin`, offsets, `metadata`).
@@ -246,6 +263,18 @@ textures at 2K or below (runtime textures are not GPU-compressed).
 - World: 3D Tiles terrain, sky and lighting for any date and time, volumetric clouds, rain/hail/snow, FFT ocean and
   shore waves, airport lights.
 - Sensors: NVG image effect and a fake infrared (white/black hot; `SensorView` with `sensorType: ir`, or F6).
+- EO camera simulation (optional module `project/addons/iris_eo`, see its README): sensor, zoom lens, haze and
+  turbulence, sun glare (veil, bloom, diffraction spikes, ghosts, blooming, CCD smear, occlusion by buildings),
+  noise and fixed pattern, AGC, video artifacts; data-driven camera profiles (`addons/iris_eo/profiles`, and the
+  configuration folder's `eo_profiles/`). F7 on the free camera, `SensorView` with `sensorType: eo`, the debug
+  panel's EO page (every setting and stage), and `iris.EoCamera` objects for the host. About 1 ms per frame at 1080p
+  on an RTX 2080 Ti. Without the folder Iris runs as before, with no EO camera.
+- Video streaming (optional submodule `godot_streaming`, see its README): the window, the free-fly camera and the
+  views as H.264 / HEVC / AV1 / MJPEG over SRT, UDP multicast, RTP, RTSP, RTMP or WebRTC (WHIP), or recorded to a
+  file. Encoded on the GPU's hardware encoder when there is one, on its own threads (the frame never waits for it).
+  Set up in `sen_configuration.yaml` (`streaming`), by the host (`iris.VideoStream`) or on the debug panel's
+  Streaming page. Watch with e.g. `ffplay -fflags nobuffer "srt://<iris host>:9000"`. Without the module Iris runs as
+  before.
 - Operator UI: loading screen, debug panel, quit dialog, free camera.
 
 ## Tests
@@ -255,8 +284,12 @@ configuration with no tileset and no models folder): `test_dead_reckoner`, `test
 `test_iris_interface` (Iris' Sen objects, acting as a host), `test_models` (descriptor, placement, every motion and
 Sen end to end, with a model the test writes itself; it also checks the `f18` when the configured models folder has
 one), `test_effects` (effect points, detonation classification, every attribute and event path; run with a window
-and the tileset, `-- <screenshots dir> <utc>`, it also runs the demo and saves screenshots) and `test_traffic` (road traffic on godot_twin's test town; skipped without the module unless
-`IRIS_REQUIRE_TRAFFIC=1`, as in CI). `tests/probe_traffic.gd` takes screenshots of the configured traffic. The others need a window and the local tileset, some a replay (`test_flares`: run `replay_a400.bat` first), e.g.
+and the tileset, `-- <screenshots dir> <utc>`, it also runs the demo and saves screenshots), `test_streaming` (the
+streaming glue and its Sen objects; with a window it records the window and the free-fly camera and reads them back;
+skipped without the module unless `IRIS_REQUIRE_STREAMING=1`, as in CI), `test_traffic` (road traffic on godot_twin's test town; skipped without the module unless
+`IRIS_REQUIRE_TRAFFIC=1`, as in CI) and `test_eo` (the EO camera module and its Iris glue; with a window it also
+checks the images, sun glare and GPU time, `-- shots=<dir> iris` adds Iris' own scene). `tests/probe_eo.gd` takes EO
+screenshots of its test scene. `tests/probe_traffic.gd` takes screenshots of the configured traffic. The others need a window and the local tileset, some a replay (`test_flares`: run `replay_a400.bat` first), e.g.
 `test_ig_interface`, `test_infrared`, `test_camera_terrain`, `test_ocean`, `test_airport_lights`.
 Probes: `tests/probe_entities.gd` (entities on the bus, positions, distances) and `tests/probe_buses.gd`.
 

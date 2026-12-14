@@ -5,7 +5,8 @@ extends Node
 ## - make_thermal(camera) turns any Camera3D into a thermal camera: its own compositor (the scene's effects
 ##   except the visible aerial perspective, then a ThermalEffect), a copy of the environment with a linear
 ##   tonemap, and the heat markers' layer. restore(camera) undoes it. IgView does this for SensorViews whose
-##   sensorType is ir; `toggle_key` (F6) does it for the free-fly GeoCamera.
+##   sensorType is ir; `toggle_key` (F6) does it for the free-fly GeoCamera. An EO camera (IrisEo) on the same
+##   camera is switched off first.
 ## - Every entity gets heat markers by class (`signatures`): meshes drawn only by thermal cameras (LAYER, taken
 ##   out of every other camera's cull mask), unshaded, carrying their temperature: the skin, a hot engine
 ##   with its exhaust plume, very hot flares...
@@ -126,6 +127,9 @@ func _on_node_added(node: Node) -> void:
 func make_thermal(camera: Camera3D) -> ThermalEffect:
 	if _effects.has(camera):
 		return _effects[camera]
+	var eo := IrisEo.find(get_tree())
+	if eo != null:
+		eo.set_eo(camera, false) # EO and thermal exclude each other
 	camera.set_meta(&"thermal", true)
 	camera.cull_mask = (camera.cull_mask | LAYER) & ~ANNOTATION_LAYER
 	var effect := ThermalEffect.new()

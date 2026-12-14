@@ -4,3 +4,6 @@
 [submodule "sen_gdscript"]
 	path = submodules/sen_gdscript
 	url = https://github.com/Sanmopre/sen-gdscript.git
+[submodule "godot_streaming"]
+	path = submodules/godot_streaming
+	url = https://github.com/Sanmopre/godot_streaming.git

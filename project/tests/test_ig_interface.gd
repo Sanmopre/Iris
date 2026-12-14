@@ -9,7 +9,7 @@ extends SceneTree
 ##    calls requestHatHot (geodetic and entity, every request type), requestPersistentHatHot (the response
 ##    objects appear on a bus and update), deleteRequest, and a line-of-sight method (not implemented: fails).
 ## 2. Views: publishes the views of tests/ig/host_views.yaml on ig.env (chase, orbit, free, NVG sensor view,
-##    switched to IR by the host for a while)
+##    switched to IR, then EO with the iris_eo module, by the host for a while)
 ##    and checks what Iris makes of them: camera placement in the entity frame, orbit radius and focus, roll
 ##    lock, geodetic placement, field of view letterbox, pixel replication, mirror, sensor image, the main
 ##    window and the floating origin following it, no jitter of the followed aircraft, a host change of a
@@ -364,9 +364,22 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 			"cockpit_f18_3 IR image is grey (mean %s)" % sum)
 	if shots != "":
 		_shot(shots, "ig_views_ir.png")
+	var iris_eo := IrisEo.find(self)
+	if iris_eo != null and IrisEo.available():
+		print("== EO sensor view (iris_eo module)")
+		host["cockpit_f18_3"].sen_local.set_property(&"sensorType", 0) # eo
+		await create_timer(0.5).timeout
+		check(iris_eo.is_eo(nvg.camera) and not infrared.is_thermal(nvg.camera), "cockpit_f18_3 sensorType eo: an EO camera (thermal off)")
+		var eo_sensor: Node = iris_eo.sensor_for(nvg.camera, false)
+		check(eo_sensor != null and not eo_sensor.get(&"stage_geometry"), "the host's field of view is kept (EO geometry stage off)")
+		if shots != "":
+			await frames(30)
+			_shot(shots, "ig_views_eo.png")
 	host["cockpit_f18_3"].sen_local.set_property(&"sensorType", 1) # back to nvg
 	await create_timer(0.5).timeout
 	check(not infrared.is_thermal(nvg.camera), "back to nvg: a visible camera again")
+	if iris_eo != null and IrisEo.available():
+		check(not iris_eo.is_eo(nvg.camera), "back to nvg: EO off")
 
 	print("== host changes")
 	host["chase_f18_1"].viewType = {"key": 1, "value": {"entity": "F-18_1", "situation": {"key": 1, "value": {

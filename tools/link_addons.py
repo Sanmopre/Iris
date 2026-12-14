@@ -4,6 +4,8 @@
     project/addons/godot_sen    -> submodules/sen_gdscript/project/addons/godot_sen
     project/addons/twin_traffic -> submodules/godot_twin/godot_digital_twin/addons/twin_traffic   (optional: only
                                    once it is built, see submodules/godot_twin/traffic; road traffic, sumo)
+    project/addons/godot_streaming -> submodules/godot_streaming/project/addons/godot_streaming   (optional: only
+                                   once it is built: submodules/godot_streaming/build.bat or build.sh; video streaming)
     submodules/godot_twin/test_project/addons/cesium_godot -> the same cesium_godot (godot_twin's own tests)
 
 Junctions on Windows, symlinks elsewhere, so the project always uses the addons (and the
@@ -26,23 +28,27 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 CESIUM = os.path.join(ROOT, "submodules", "godot_twin", "godot_digital_twin", "addons", "cesium_godot")
 SEN = os.path.join(ROOT, "submodules", "sen_gdscript", "project", "addons", "godot_sen")
 TRAFFIC = os.path.join(ROOT, "submodules", "godot_twin", "godot_digital_twin", "addons", "twin_traffic")
+STREAMING = os.path.join(ROOT, "submodules", "godot_streaming", "project", "addons", "godot_streaming")
 # (link, target, copied with --copy)
 LINKS = [
     (os.path.join(ROOT, "project", "addons", "cesium_godot"), CESIUM, True),
     (os.path.join(ROOT, "project", "addons", "godot_sen"), SEN, True),
     (os.path.join(ROOT, "submodules", "godot_twin", "test_project", "addons", "cesium_godot"), CESIUM, False),
 ]
-# Linked only when built (an extension whose library is missing makes Godot report errors at every start)
+# Linked only when built (an extension whose library is missing makes Godot report errors at every start):
+# (link, target, the folder of its library, the library's name without prefix and extension)
 OPTIONAL = [
-    (os.path.join(ROOT, "project", "addons", "twin_traffic"), TRAFFIC, os.path.join(TRAFFIC, "lib")),
+    (os.path.join(ROOT, "project", "addons", "twin_traffic"), TRAFFIC, os.path.join(TRAFFIC, "lib"), "TwinTraffic"),
+    (os.path.join(ROOT, "project", "addons", "godot_streaming"), STREAMING, os.path.join(STREAMING, "bin"),
+     "godot_streaming"),
 ]
 
 
-def _built(lib_dir: str) -> bool:
+def _built(lib_dir: str, lib: str) -> bool:
     if not os.path.isdir(lib_dir):
         return False
     ext = ".dll" if os.name == "nt" else ".so"
-    return any(f.startswith(("TwinTraffic.", "libTwinTraffic.")) and f.endswith(ext) for f in os.listdir(lib_dir))
+    return any(f.startswith((lib + ".", "lib" + lib + ".")) and f.endswith(ext) for f in os.listdir(lib_dir))
 
 
 def _is_link(path: str) -> bool:
@@ -60,8 +66,8 @@ def main() -> int:
     copy = "--copy" in sys.argv[1:]
     failed = False
     links = list(LINKS)
-    for link, target, lib_dir in OPTIONAL:
-        if _built(lib_dir):
+    for link, target, lib_dir, lib in OPTIONAL:
+        if _built(lib_dir, lib):
             links.append((link, target, True))
         elif os.path.lexists(link):
             print(f"Not built: {target} (left as it is: {link})")

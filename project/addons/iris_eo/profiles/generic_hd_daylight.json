@@ -1,0 +1,44 @@
+{
+  "name": "Generic HD daylight EO (colour)",
+  "description": "1080p colour CMOS day camera with a 30x zoom lens (1/2.8-inch sensor, 4.4-132 mm), as on most gimbals.",
+  "sensor": {
+    "sensor_width_px": 1920, "sensor_height_px": 1080, "pixel_pitch_um": 2.9,
+    "mono": false, "bayer": true, "spectral_weights": [0.2126, 0.7152, 0.0722],
+    "adc_bits": 12, "quantum_efficiency": 0.6, "full_well_e": 10500,
+    "read_noise_e": 2.5, "dark_current_e_s": 8, "prnu": 0.006, "dsnu_e": 1.0, "column_fpn_e": 0.6,
+    "dead_pixel_fraction": 0.000003, "hot_pixel_fraction": 0.00005, "hot_pixel_dark_e_s": 20000, "defect_seed": 11,
+    "smear": 0.0, "blooming": 0.0, "blooming_vertical": 0.3
+  },
+  "optics": {
+    "focal_length_min_mm": 4.4, "focal_length_max_mm": 132, "f_number_wide": 1.6, "f_number_tele": 4.7,
+    "lens_transmission": 0.85, "aperture_blades": 7, "blade_rotation_deg": 10,
+    "psf_sigma_wide_px": 0.7, "psf_sigma_tele_px": 0.9,
+    "distortion_k1_wide": -0.08, "distortion_k1_tele": 0.01, "distortion_k2": 0.01,
+    "vignetting_wide": 0.35, "vignetting_tele": 0.15, "chromatic_aberration_px": 0.9
+  },
+  "glare": {
+    "veiling_glare": 0.02, "veil_angle_deg": 10, "hood_angle_deg": 40, "veil_gradient": 0.6,
+    "bloom": 0.03, "halo": 0.001, "halo_radius_px": 40,
+    "starburst": 3.0e-7, "starburst_length_px": 300, "starburst_width_px": 1.2,
+    "ghosts": [
+      {"position": -0.35, "size": 0.035, "intensity": 1.8e-05, "tint": [0.6, 0.9, 1.0]},
+      {"position": -0.7, "size": 0.08, "intensity": 3.6e-05, "tint": [1.0, 0.85, 0.5]},
+      {"position": -1.15, "size": 0.05, "intensity": 2.4e-05, "tint": [0.7, 1.0, 0.7]},
+      {"position": 0.45, "size": 0.02, "intensity": 9.0e-06, "tint": [1.0, 0.6, 0.9]},
+      {"position": -1.6, "size": 0.14, "intensity": 6.0e-05, "tint": [0.8, 0.8, 1.0]}
+    ],
+    "other_sources": 0.1, "bright_threshold": 0.95, "sun_disk": 1.0
+  },
+  "exposure": {
+    "gain_mode": "auto", "shutter_min_s": 0.00001, "shutter_max_s": 0.0333, "gain_max_db": 36, "auto_iris_max_f_number": 0,
+    "manual_shutter_s": 0.002, "manual_gain_db": 0, "agc_target": 0.38, "agc_response_s": 0.7
+  },
+  "video": {
+    "gamma": 0.45, "knee_point": 0.85, "knee_slope": 0.25, "black_level": 0.03, "saturation": 1.05,
+    "sharpening": 0.35, "sharpening_radius_px": 1.2, "compression": 0.0, "interlaced": false, "output_bits": 8
+  },
+  "atmosphere": {
+    "visibility_km": 30, "haze_brightness": 1.0, "haze_scale_height_m": 1500, "haze_tint": [0.82, 0.9, 1.0],
+    "turbulence": 0.3
+  }
+}

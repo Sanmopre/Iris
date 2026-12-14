@@ -1,0 +1,42 @@
+{
+  "name": "Legacy CCD tracker (mono, PAL interlaced)",
+  "description": "Older 2/3-inch interline CCD day channel: PAL 768x576, interlaced analogue video, vertical smear from bright lights.",
+  "sensor": {
+    "sensor_width_px": 768, "sensor_height_px": 576, "pixel_pitch_um": 11.0,
+    "mono": true, "bayer": false, "spectral_weights": [0.33, 0.5, 0.17],
+    "adc_bits": 10, "quantum_efficiency": 0.45, "full_well_e": 40000,
+    "read_noise_e": 18, "dark_current_e_s": 60, "prnu": 0.01, "dsnu_e": 6, "column_fpn_e": 0.5,
+    "dead_pixel_fraction": 0.00005, "hot_pixel_fraction": 0.0002, "hot_pixel_dark_e_s": 50000, "defect_seed": 5,
+    "smear": 0.00005, "blooming": 0.8, "blooming_vertical": 0.95
+  },
+  "optics": {
+    "focal_length_min_mm": 12, "focal_length_max_mm": 300, "f_number_wide": 2.0, "f_number_tele": 5.6,
+    "lens_transmission": 0.8, "aperture_blades": 5, "blade_rotation_deg": 18,
+    "psf_sigma_wide_px": 0.8, "psf_sigma_tele_px": 1.0,
+    "distortion_k1_wide": -0.1, "distortion_k1_tele": 0.02, "distortion_k2": 0.02,
+    "vignetting_wide": 0.4, "vignetting_tele": 0.2, "chromatic_aberration_px": 0.0
+  },
+  "glare": {
+    "veiling_glare": 0.05, "veil_angle_deg": 12, "hood_angle_deg": 45, "veil_gradient": 0.6,
+    "bloom": 0.05, "halo": 0.002, "halo_radius_px": 20,
+    "starburst": 3.0e-7, "starburst_length_px": 120, "starburst_width_px": 1.0,
+    "ghosts": [
+      {"position": -0.4, "size": 0.05, "intensity": 5.0e-05, "tint": [1, 1, 1]},
+      {"position": -0.9, "size": 0.1, "intensity": 1.0e-04, "tint": [1, 1, 1]},
+      {"position": 0.5, "size": 0.03, "intensity": 3.0e-05, "tint": [1, 1, 1]}
+    ],
+    "other_sources": 0.4, "bright_threshold": 0.9, "sun_disk": 1.0
+  },
+  "exposure": {
+    "gain_mode": "auto", "shutter_min_s": 0.0001, "shutter_max_s": 0.02, "gain_max_db": 24, "auto_iris_max_f_number": 22,
+    "manual_shutter_s": 0.004, "manual_gain_db": 0, "agc_target": 0.42, "agc_response_s": 0.4
+  },
+  "video": {
+    "gamma": 0.45, "knee_point": 0.8, "knee_slope": 0.2, "black_level": 0.05, "saturation": 1.0,
+    "sharpening": 0.9, "sharpening_radius_px": 1.0, "compression": 0.35, "interlaced": true, "output_bits": 8
+  },
+  "atmosphere": {
+    "visibility_km": 20, "haze_brightness": 1.0, "haze_scale_height_m": 1500, "haze_tint": [0.85, 0.9, 1.0],
+    "turbulence": 0.3
+  }
+}

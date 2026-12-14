@@ -1,0 +1,104 @@
+package iris;
+
+import "common.stl"
+
+// Gain control of an EO camera
+enum EoGainMode : u8
+{
+  automatic,
+  manual
+}
+
+// The EO camera's pipeline stages, each one on or off
+struct EoStages
+{
+  geometry            : bool,
+  exposure            : bool,
+  haze                : bool,
+  turbulence          : bool,
+  blur                : bool,
+  depthOfField        : bool,
+  distortion          : bool,
+  vignetting          : bool,
+  chromaticAberration : bool,
+  veilingGlare        : bool,
+  bloom               : bool,
+  starburst           : bool,
+  ghosts              : bool,
+  blooming            : bool,
+  smear               : bool,
+  spectral            : bool,
+  bayer               : bool,
+  noise               : bool,
+  fixedPattern        : bool,
+  defects             : bool,
+  agc                 : bool,
+  response            : bool,
+  quantization        : bool,
+  sharpening          : bool,
+  compression         : bool,
+  interlacing         : bool,
+  symbology           : bool
+}
+
+// What the camera does now
+struct EoStatus
+{
+  // Gain (dB) and exposure time (s) the automatic gain control (or the manual settings) gives
+  gainDb         : f64,
+  exposureTimeS  : f64,
+  // Aperture now (auto-iris included)
+  fNumber        : f64,
+  // Horizontal and vertical field of view (degrees)
+  horizontalFovDeg : f64,
+  verticalFovDeg   : f64,
+  // How much of the sun disk is seen (0 hidden or out of view .. 1)
+  sunVisibility  : f64,
+  // Mean video level the gain control measures (0..1)
+  meanLevel      : f64,
+  // Distance in focus (m)
+  focusDistanceM : f64,
+  // GPU time of the EO pipeline (ms)
+  gpuMs          : f64
+}
+
+// Simulated electro-optical camera on one of Iris' cameras (the iris_eo module). Published as "eo_<camera>"
+class EoCamera
+{
+  // The camera: "free" (the free-fly camera) or the name of a view
+  var camera              : string        [static];
+
+  // EO image on / off (off: the camera's plain image)
+  var enabled             : bool          [writable];
+
+  // Profile (sensor, lens, video) by name, one of availableProfiles
+  var profile             : string        [writable, confirmed];
+  var availableProfiles   : StringList    [confirmed];
+
+  // Zoom: focal length (mm, within the profile's range) or horizontal field of view (degrees); setting one
+  // changes the other. Ignored on host views while their field of view comes from the view (stages.geometry off)
+  var focalLengthMm       : f64           [writable];
+  var horizontalFovDeg    : f64           [writable];
+  var focalLengthMinMm    : f64;
+  var focalLengthMaxMm    : f64;
+
+  // Focus distance (m); 0 = autofocus
+  var focusDistanceM      : f64           [writable];
+
+  // Gain: automatic (shutter, gain and auto-iris from the image) or manual (manualGainDb, exposureTimeS)
+  var gainMode            : EoGainMode    [writable];
+  var manualGainDb        : f64           [writable];
+  var exposureTimeS       : f64           [writable];
+  // Shifts the automatic exposure (EV)
+  var exposureCompensationEv : f64        [writable];
+
+  // Atmosphere: meteorological visibility (km; 0 = no haze) and turbulence strength (0 none .. 3 strong)
+  var visibilityKm        : f64           [writable];
+  var turbulence          : f64           [writable];
+
+  // Pipeline stages on / off
+  var stages              : EoStages      [writable];
+
+  // Updated twice a second while enabled
+  var status              : EoStatus;
+}
