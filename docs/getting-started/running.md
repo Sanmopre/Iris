@@ -17,7 +17,7 @@ entities are drawn with built-in shapes. See [Configuration](../configuration/in
 ## 2. Start a Sen producer
 
 Iris shows what a *host* publishes on Sen. Any program publishing RPR entities on `ig.result` (and, optionally,
-views on `ig.env`) works: your simulator, the [JSBSim test host](../development/test-host.md), or a Sen recording
+views on `ig.env`) works: your simulator, a test script, or a Sen recording
 replayed with Sen's `cli_run` and its `replayer` component.
 
 The repository has two replay launchers for Windows. Edit `SEN_RELEASE_DIR` and `RECORDING` at the top, or pass

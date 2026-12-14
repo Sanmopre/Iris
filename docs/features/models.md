@@ -122,6 +122,3 @@ are warnings.
 
 Attached parts (stores), damage states beyond their effects, model lights, a thermal signature from the model (the
 infrared heat shape stays the generic one), levels of detail, skins.
-
-The complete specification, including the parts not implemented yet, is in
-[Model descriptor specification](../reference/models-spec.md).

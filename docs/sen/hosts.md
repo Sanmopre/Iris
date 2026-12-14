@@ -67,11 +67,8 @@ sequenceDiagram
 
 ## Examples
 
-- **[JSBSim test host](../development/test-host.md)**: a C++ Sen component that flies an F/A-18 with a real flight
-  model and publishes it with its control surfaces, gear and canopy.
 - **`project/tests/test_iris_interface.gd`**: acts as a host from GDScript, in the same process: publishes an
   entity and a view, calls every method of `control`, writes every writable property and checks that Iris applied
   it.
 - **Recordings**: Sen's `cli_run` with the `replayer` component replays a recorded bus (`replay_a400.bat`,
   `replay_planes.bat`).
-- [Potential hosts](../reference/potential-hosts.md): ideas for more data sources.

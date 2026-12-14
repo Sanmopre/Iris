@@ -52,4 +52,4 @@ The **Traffic** page (++f3++):
 SUMO is EPL-2.0; the car models are the "Generic passenger car pack" by Comrade1280 (CC BY 4.0). Both licences are in
 the release's `licenses/` folder.
 
-The design and development notes are in [Road traffic design](../reference/traffic-design.md).
+The traffic module itself is documented in [godot_twin](https://github.com/Sanmopre/godot_twin).
