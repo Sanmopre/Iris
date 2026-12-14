@@ -266,7 +266,9 @@ jobs:
         run: |
           ls -la dist
           # Notes: the version's section of docs/changelog.md ("## <tag>"), then how to run the release
-          awk -v tag="$GITHUB_REF_NAME" '$0 == "## " tag {on=1; next} on && /^## / {exit} on' docs/changelog.md > notes.md
+          # (links to site pages made absolute, ++key++ markup as `KEY`)
+          awk -v tag="$GITHUB_REF_NAME" '$0 == "## " tag {on=1; next} on && /^## / {exit} on' docs/changelog.md \
+            | sed -E 's#\]\(([a-z-]+/[a-z-]+)\.md(\#[^)]*)?\)#](https://www.santiagomoliner.com/Iris/\1/\2)#g; s/\+\+([a-z0-9]+)\+\+/`\U\1`/g' > notes.md
           cat >> notes.md <<'NOTES'
           
           ---

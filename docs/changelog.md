@@ -22,10 +22,11 @@ matching section below.
   (WHIP), or recorded to .mkv / .mp4 / .ts. Hardware encoding (NVENC, Quick Sync, AMF, VAAPI, Media Foundation),
   capture on the GPU without stalling Iris, per-frame metadata (time, camera position and attitude). Set up in
   `sen_configuration.yaml` (`streaming`), by the host (`iris.VideoStream` objects `stream_<source>`) or on the debug
-  panel's Streaming page. [Video streaming](features/streaming.md)
-- **Documentation site** (this one), published to GitHub Pages.
+  panel's Streaming page. HEVC needs a GPU encoder (the bundled LGPL FFmpeg has no software HEVC encoder).
+  [Video streaming](features/streaming.md)
+- **Documentation site**: [www.santiagomoliner.com/Iris](https://www.santiagomoliner.com/Iris/), built with MkDocs
+  Material and published to GitHub Pages.
 - The release archive's `licenses/` folder now includes FFmpeg's (LGPL-2.1+) and godot_streaming's.
-
 - **`base` FOM module rewritten for Iris**: `base.MunitionEventSource` and `base.CollisionEventSource` keep their
   names and events, so hosts and recordings still match. The radio classes (`base.RadioEventSource`,
   `base.Link16RadioTransmitter`) and the radio events of `rpr.RadioTransmitter` were removed: Iris never used them.
