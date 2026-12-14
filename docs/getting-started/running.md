@@ -20,13 +20,12 @@ Iris shows what a *host* publishes on Sen. Any program publishing RPR entities o
 views on `ig.env`) works: your simulator, a test script, or a Sen recording
 replayed with Sen's `cli_run` and its `replayer` component.
 
-The repository has two replay launchers for Windows. Edit `SEN_RELEASE_DIR` and `RECORDING` at the top, or pass
+The repository has a replay launcher for Windows; copy it to replay other recordings. Edit `SEN_RELEASE_DIR` and `RECORDING` at the top, or pass
 another recording folder as the argument:
 
 | Script | Recording | What it shows |
 |---|---|---|
 | `replay_a400.bat` | `sen-recordings/a400` | An A400M (`rpr.Aircraft`) dropping chaff and flares (`rpr.Expendables`) on `ig.result` |
-| `replay_planes.bat` | `sen-recordings/plane_recording` | Three F-18s (DIS `1:2:225:1:9:1:1`) flying over Madrid, drawn with the external `f18` model |
 
 Iris and the producer find each other through Sen's `ether` transport, configured in `config/boot.yaml` (the Sen
 kernel configuration). On one machine nothing needs changing.

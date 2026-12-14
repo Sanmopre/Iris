@@ -37,13 +37,12 @@ and run `link_addons.py` again (it links `godot_streaming` once it is built).
 
 1. Set the tileset and the models folder in `project/config/sen_configuration.yaml` (a build reads `config/` next to
    the executable). Neither is shipped.
-2. Start a Sen producer, e.g. one of the recording replays (they run Sen's `cli_run` with `ether` and the `replayer`;
+2. Start a Sen producer, e.g. the recording replay (it runs Sen's `cli_run` with `ether` and the `replayer`;
    edit `SEN_RELEASE_DIR` and `RECORDING` at the top, or pass another recording folder as the argument):
 
    | Script | Recording | What it shows |
    |---|---|---|
    | `replay_a400.bat` | `sen-recordings/a400` | An A400M (`rpr.Aircraft`) dropping chaff and flares (`rpr.Expendables`) on `ig.result` |
-   | `replay_planes.bat` | `sen-recordings/plane_recording` | Three F-18s (DIS `1:2:225:1:9:1:1`) flying over Madrid, drawn with the external `f18` model |
 
 3. Run Iris (Play in the editor, or the exported `Iris.exe` / `Iris.x86_64`).
 

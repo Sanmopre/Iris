@@ -70,5 +70,4 @@ sequenceDiagram
 - **`project/tests/test_iris_interface.gd`**: acts as a host from GDScript, in the same process: publishes an
   entity and a view, calls every method of `control`, writes every writable property and checks that Iris applied
   it.
-- **Recordings**: Sen's `cli_run` with the `replayer` component replays a recorded bus (`replay_a400.bat`,
-  `replay_planes.bat`).
+- **Recordings**: Sen's `cli_run` with the `replayer` component replays a recorded bus (`replay_a400.bat`).

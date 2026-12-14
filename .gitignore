@@ -24,3 +24,6 @@
 
 # MkDocs output
 site/
+
+# Local replay launcher
+replay_planes.bat
