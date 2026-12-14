@@ -1,21 +1,36 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Iris event sources: HLA object classes that carry RPR interactions as Sen events.
+
+  RPR FOM 2.0 sends shots, detonations and collisions as interactions, which Sen has no direct equivalent for. This
+  module declares one object class per kind of event; mapping/mapping.xml attaches the RPR interactions to them as
+  events. A host publishes one object of a class (for example base.MunitionEventSource on ig.result) and emits its
+  events; Iris subscribes to it.
+
+  Written for Iris (https://github.com/Sanmopre/Iris). The module name (Base, Sen package "base") and the class names
+  are kept as they were so hosts and recordings made with earlier Iris versions still match.
+-->
 <objectModel xsi:schemaLocation="http://standards.ieee.org/IEEE1516-2010 http://standards.ieee.org/downloads/1516/1516.2-2010/IEEE1516-DIF-2010.xsd" xmlns="http://standards.ieee.org/IEEE1516-2010" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
     <modelIdentification>
         <name>Base</name>
         <type>FOM</type>
-        <version>0.1</version>
-        <modificationDate>2025-03-11</modificationDate>
+        <version>1.0</version>
+        <modificationDate>2026-12-14</modificationDate>
         <securityClassification>unclassified</securityClassification>
-        <purpose>Base objects, interactions and datatypes.</purpose>
-        <applicationDomain>All domains</applicationDomain>
-        <description>Extension of the standard FOM to adapt it to simulation tooling.</description>
+        <purpose>Event sources for the RPR FOM 2.0 interactions Iris uses.</purpose>
+        <applicationDomain>Real-time simulation, image generation</applicationDomain>
+        <description>Object classes that publish munition and collision interactions as Sen events.</description>
         <useLimitation></useLimitation>
-        <useHistory></useHistory>
+        <useHistory>1.0 - Written for Iris: munition and collision event sources.</useHistory>
         <reference>
             <type>Dependency</type>
-            <identification>SISO-STD-001.1-2015 - Real-time Platform Reference Communication FOM Module</identification>
+            <identification>SISO-STD-001.1-2015 - Real-time Platform Reference Warfare FOM Module</identification>
         </reference>
-        <other>Copyright © 2024 by Airbus. All rights reserved.</other>
+        <reference>
+            <type>Dependency</type>
+            <identification>SISO-STD-001.1-2015 - Real-time Platform Reference Physical FOM Module</identification>
+        </reference>
+        <other>Part of Iris (https://github.com/Sanmopre/Iris).</other>
     </modelIdentification>
     <objects>
         <objectClass>
@@ -23,28 +38,12 @@
             <objectClass>
                 <name>MunitionEventSource</name>
                 <sharing>PublishSubscribe</sharing>
-                <semantics>Source of munition-related events.</semantics>
+                <semantics>Publishes weapon fire and munition detonation interactions as events.</semantics>
             </objectClass>
             <objectClass>
                 <name>CollisionEventSource</name>
                 <sharing>PublishSubscribe</sharing>
-                <semantics>Source of collision events.</semantics>
-            </objectClass>
-            <objectClass>
-                <name>RadioEventSource</name>
-                <sharing>PublishSubscribe</sharing>
-                <semantics>Source of radio-related events.</semantics>
-            </objectClass>
-            <objectClass>
-                <name>EmbeddedSystem</name>
-                <objectClass>
-                    <name>RadioTransmitter</name>
-                    <objectClass>
-                        <name>Link16RadioTransmitter</name>
-                        <sharing>PublishSubscribe</sharing>
-                        <semantics>Radio transmitter that emits Link16 Radio Signals.</semantics>
-                    </objectClass>
-                </objectClass>
+                <semantics>Publishes collision interactions (inelastic and elastic) as events.</semantics>
             </objectClass>
         </objectClass>
     </objects>

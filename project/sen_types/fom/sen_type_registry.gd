@@ -6,9 +6,7 @@ extends RefCounted
 ## qualified Sen class name -> [script path, inner class name]
 const CLASSES := {
 	"base.CollisionEventSource": ["res://sen_types/fom/base.gd", "CollisionEventSource"],
-	"base.Link16RadioTransmitter": ["res://sen_types/fom/base.gd", "Link16RadioTransmitter"],
 	"base.MunitionEventSource": ["res://sen_types/fom/base.gd", "MunitionEventSource"],
-	"base.RadioEventSource": ["res://sen_types/fom/base.gd", "RadioEventSource"],
 	"hla.ObjectRoot": ["res://sen_types/fom/hla.gd", "ObjectRoot"],
 	"netn.ATP45HazardArea": ["res://sen_types/fom/netn_cbrn.gd", "ATP45HazardArea"],
 	"netn.AidToNavigation": ["res://sen_types/fom/netn_ais.gd", "AidToNavigation"],
@@ -137,9 +135,7 @@ const CLASSES := {
 ## qualified Sen class name -> [script path, inner base class to implement it in GDScript]
 const BASES := {
 	"base.CollisionEventSource": ["res://sen_types/fom/base.gd", "CollisionEventSourceBase"],
-	"base.Link16RadioTransmitter": ["res://sen_types/fom/base.gd", "Link16RadioTransmitterBase"],
 	"base.MunitionEventSource": ["res://sen_types/fom/base.gd", "MunitionEventSourceBase"],
-	"base.RadioEventSource": ["res://sen_types/fom/base.gd", "RadioEventSourceBase"],
 	"hla.ObjectRoot": ["res://sen_types/fom/hla.gd", "ObjectRootBase"],
 	"netn.ATP45HazardArea": ["res://sen_types/fom/netn_cbrn.gd", "ATP45HazardAreaBase"],
 	"netn.AidToNavigation": ["res://sen_types/fom/netn_ais.gd", "AidToNavigationBase"],

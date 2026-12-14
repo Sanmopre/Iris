@@ -26,7 +26,12 @@ matching section below.
 - **Documentation site** (this one), published to GitHub Pages.
 - The release archive's `licenses/` folder now includes FFmpeg's (LGPL-2.1+) and godot_streaming's.
 
-New Sen types: `iris.EoCamera` (`eo.stl`) and `iris.VideoStream` (`streaming.stl`). Existing types are unchanged.
+- **`base` FOM module rewritten for Iris**: `base.MunitionEventSource` and `base.CollisionEventSource` keep their
+  names and events, so hosts and recordings still match. The radio classes (`base.RadioEventSource`,
+  `base.Link16RadioTransmitter`) and the radio events of `rpr.RadioTransmitter` were removed: Iris never used them.
+- SISO and NATO attributions for the FOM files, in their folders and in the release's `licenses/`.
+
+New Sen types: `iris.EoCamera` (`eo.stl`) and `iris.VideoStream` (`streaming.stl`).
 
 ## 0.0.6
 

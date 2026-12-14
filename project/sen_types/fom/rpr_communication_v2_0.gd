@@ -360,14 +360,6 @@ class RadioTransmitter extends SenRprBaseV20.EmbeddedSystem:
 	signal transmittedPower_changed(value: float)
 	signal transmitterOperationalStatus_changed(value: SenRprEnumerationsV20.TransmitterOperationalStatusEnum8)
 	signal worldLocation_changed(value: SenRprBaseV20.WorldLocationStruct)
-	## A radio signal used to transmit voice/audio data encoded according to a standard encoding scheme.
-	signal encodedAudioRadioSignal(audioData: SenRprCommunicationV20.AudioDataTypeStruct)
-	## A radio signal used to transmit raw binary data.
-	signal rawBinaryRadioSignal(hostRadioIndex: String, dataRate: int, signalDataLength: int, signalData: Array, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int)
-	## A radio signal that represents transmission of a pre-determined message by using a pre-defined database index.
-	signal databaseIndexRadioSignal(hostRadioIndex: String, databaseIndex: int, duration: int, startOffset: int, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int)
-	## A radio signal that can be used for an application specific encoding scheme.
-	signal applicationSpecificRadioSignal(hostRadioIndex: String, dataRate: int, signalDataLength: int, signalData: Array, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, userProtocolID: SenRprEnumerationsV20.UserProtocolEnum32)
 
 	## The radiation pattern of the radio's antenna.
 	var antennaPatternData: Array:
@@ -477,10 +469,6 @@ class RadioTransmitter extends SenRprBaseV20.EmbeddedSystem:
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
-			&"encodedAudioRadioSignal": encodedAudioRadioSignal.emit(SenRprCommunicationV20.AudioDataTypeStruct.from_dict(SenStruct._as_dict(args[0])))
-			&"rawBinaryRadioSignal": rawBinaryRadioSignal.emit(args[0], args[1], args[2], args[3], args[4], args[5])
-			&"databaseIndexRadioSignal": databaseIndexRadioSignal.emit(args[0], args[1], args[2], args[3], args[4], args[5])
-			&"applicationSpecificRadioSignal": applicationSpecificRadioSignal.emit(args[0], args[1], args[2], args[3], args[4], args[5], args[6])
 			_: super(name, args)
 
 ## Base for implementing Sen class `rpr.RadioTransmitter` in GDScript and publishing it.
@@ -608,26 +596,6 @@ class RadioTransmitterBase extends SenRprBaseV20.EmbeddedSystemBase:
 			return SenRprBaseV20.WorldLocationStruct.from_dict(SenStruct._as_dict(_get_prop(&"worldLocation")))
 		set(value):
 			_set_prop(&"worldLocation", value)
-
-	## A radio signal used to transmit voice/audio data encoded according to a standard encoding scheme.
-	## Emits `encodedAudioRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
-	func emit_encodedAudioRadioSignal(audioData: SenRprCommunicationV20.AudioDataTypeStruct, now := false) -> void:
-		_emit(&"encodedAudioRadioSignal", [audioData], now)
-
-	## A radio signal used to transmit raw binary data.
-	## Emits `rawBinaryRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
-	func emit_rawBinaryRadioSignal(hostRadioIndex: String, dataRate: int, signalDataLength: int, signalData: Array, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, now := false) -> void:
-		_emit(&"rawBinaryRadioSignal", [hostRadioIndex, dataRate, signalDataLength, signalData, tacticalDataLinkType, tDLMessageCount], now)
-
-	## A radio signal that represents transmission of a pre-determined message by using a pre-defined database index.
-	## Emits `databaseIndexRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
-	func emit_databaseIndexRadioSignal(hostRadioIndex: String, databaseIndex: int, duration: int, startOffset: int, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, now := false) -> void:
-		_emit(&"databaseIndexRadioSignal", [hostRadioIndex, databaseIndex, duration, startOffset, tacticalDataLinkType, tDLMessageCount], now)
-
-	## A radio signal that can be used for an application specific encoding scheme.
-	## Emits `applicationSpecificRadioSignal`: with the next commit (to everyone), or `now` (local listeners only).
-	func emit_applicationSpecificRadioSignal(hostRadioIndex: String, dataRate: int, signalDataLength: int, signalData: Array, tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16, tDLMessageCount: int, userProtocolID: SenRprEnumerationsV20.UserProtocolEnum32, now := false) -> void:
-		_emit(&"applicationSpecificRadioSignal", [hostRadioIndex, dataRate, signalDataLength, signalData, tacticalDataLinkType, tDLMessageCount, userProtocolID], now)
 
 	func _sen_bind() -> void:
 		super()

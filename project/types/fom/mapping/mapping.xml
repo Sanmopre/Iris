@@ -1,52 +1,28 @@
+<!--
+  Sen mapping for Iris: which RPR FOM 2.0 interactions each class emits as events.
+  Written for Iris (https://github.com/Sanmopre/Iris). See base/Base.xml for the event source classes.
+-->
 <senMapping>
 
+    <!-- base.MunitionEventSource (base/Base.xml): shots and detonations. Iris draws an explosion for each
+         munitionDetonation. -->
     <class name="MunitionEventSource">
         <event hlaInteraction="MunitionDetonation"/>
         <event hlaInteraction="WeaponFire"/>
     </class>
 
+    <!-- base.CollisionEventSource (base/Base.xml): collisions between entities. -->
     <class name="CollisionEventSource">
         <event hlaInteraction="Collision"/>
         <event hlaInteraction="CollisionElastic"/>
     </class>
 
-    <class name="RadioEventSource">
-        <event hlaInteraction="RadioSignal.EncodedAudioRadioSignal"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal"/>
-        <event hlaInteraction="RadioSignal.DatabaseIndexRadioSignal"/>
-        <event hlaInteraction="RadioSignal.ApplicationSpecificRadioSignal"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSMessageRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.RTTABRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.RTTReplyRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceCVSDRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceLPC10RadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceLPC12RadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSLETRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.VMFRadioSignal" pack="true"/>
-    </class>
-
+    <!-- Every RPR physical entity can also emit its own collisions and shots. These events are part of the
+         rpr.PhysicalEntity type (and so of every entity class), so changing them changes the entity types. -->
     <class name="BaseEntity.PhysicalEntity">
         <event hlaInteraction="Collision"/>
         <event hlaInteraction="CollisionElastic"/>
         <event hlaInteraction="WeaponFire"/>
-    </class>
-
-    <class name="EmbeddedSystem.RadioTransmitter">
-        <event hlaInteraction="RadioSignal.EncodedAudioRadioSignal"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal"/>
-        <event hlaInteraction="RadioSignal.DatabaseIndexRadioSignal"/>
-        <event hlaInteraction="RadioSignal.ApplicationSpecificRadioSignal"/>
-    </class>
-
-    <class name="EmbeddedSystem.RadioTransmitter.Link16RadioTransmitter">
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSMessageRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.RTTABRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.RTTReplyRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceCVSDRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceLPC10RadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSVoiceLPC12RadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.JTIDSLETRadioSignal" pack="true"/>
-        <event hlaInteraction="RadioSignal.RawBinaryRadioSignal.TDLBinaryRadioSignal.Link16RadioSignal.VMFRadioSignal" pack="true"/>
     </class>
 
 </senMapping>

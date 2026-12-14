@@ -17,6 +17,10 @@ cp "${SEN_RELEASE_DIR}/LICENSE.txt" "$STAGE/licenses/sen.LICENSE.txt"
 cp "$ROOT/submodules/sen_gdscript/LICENSE" "$STAGE/licenses/sen-gdscript.LICENSE.txt"
 cp "$ROOT/submodules/sen_gdscript/extern/godot-cpp/LICENSE.md" "$STAGE/licenses/godot-cpp.LICENSE.md"
 cp "$ROOT/submodules/godot_twin/LICENSE.txt" "$STAGE/licenses/godot_twin.LICENSE.txt"
+# The FOM modules whose types Iris.pck carries (SISO and NATO attribution)
+cp "$ROOT/project/types/fom/rpr/source.txt" "$STAGE/licenses/RPR-FOM.NOTICE.txt"
+cp "$ROOT/project/types/fom/link16/source.txt" "$STAGE/licenses/Link16-FOM.NOTICE.txt"
+cp "$ROOT/project/types/fom/netn/source.txt" "$STAGE/licenses/NETN-FOM.NOTICE.txt"
 # Road traffic (godot_twin's optional twin_traffic module), when it was built: SUMO (EPL-2.0) and the car models (CC BY)
 TRAFFIC="$ROOT/submodules/godot_twin/godot_digital_twin/addons/twin_traffic"
 if [ -d "$TRAFFIC/LICENSES/sumo" ]; then

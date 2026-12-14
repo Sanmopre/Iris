@@ -30,11 +30,22 @@ generated from them:
 |---|---|---|---|
 | `ig_interface` | `project/types/stl/ig_interface/*.stl` | `project/sen_types/ig` | Shared with the Unreal IG: views, `RequestManager`, HAT/HOT and line-of-sight requests |
 | `iris` | `project/types/stl/iris/*.stl` | `project/sen_types/iris` | Iris' own interface: `IrisControl`, `DisplayConfiguration`, `IrisStatus`, `EntityExtension` (the Unreal IG's `mirror` package, renamed), and `EoCamera`, `VideoStream` |
-| RPR FOM 2.0, NETN, Link 16 | `project/types/fom/**` | `project/sen_types/fom` | Entities, munition events, weather |
+| RPR FOM 2.0, NETN, Link 16 | `project/types/fom/{rpr,netn,link16}` | `project/sen_types/fom` | Entities, interactions, weather |
+| `base` (Iris) | `project/types/fom/base/Base.xml`, `mapping/mapping.xml` | `project/sen_types/fom` | `base.MunitionEventSource` and `base.CollisionEventSource`: RPR interactions as Sen events |
 
 `tools/gen_types.sh` regenerates the three folders. Iris uses **no compiled Sen package**: sen-gdscript parses the
 type sources when the kernel starts, and an exported Iris loads the copies bundled in its `.pck`. A host compiles the
 same STL files with Sen's code generator to talk to Iris.
+
+### Where the FOM files come from
+
+| Files | Origin | Terms |
+|---|---|---|
+| `fom/rpr`, `fom/link16` | SISO: RPR FOM 2.0 (SISO-STD-001.1-2015), Link 16 module (SISO-STD-002-2021), unmodified | Royalty-free licence for any use, with the attribution *"Reprinted with permission from SISO Inc."* |
+| `fom/netn` | NATO MSG: [NETN-FOM](https://github.com/AMSP-04/NETN-FOM), unmodified | CC BY-ND 4.0: redistributed unchanged, with attribution |
+| `fom/base`, `fom/mapping/mapping.xml` | Iris | Iris' own |
+
+Each folder's `source.txt` has the details, and release archives carry the notices in `licenses/`.
 
 ### `iris` package files
 

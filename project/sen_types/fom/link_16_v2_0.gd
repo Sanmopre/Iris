@@ -5,22 +5,13 @@ extends RefCounted
 
 const SEN_PACKAGE := "link16"
 
-# sequence OctetArray6 -> rpr.Octet, max 6
+# alias CryptoVariable -> u8
 
-## Link 16 Header Word (35 bits) for common messages, JTIDS voice, and VMF. Padded to 48 bits.
-class JTIDSHeaderStruct extends SenStruct:
-	const SEN_TYPE := "link16.JTIDSHeaderStruct"
-	## In total 48 bits, with the following fields: Bits 0-2: Time Slot Type. Bit 3: Relay Transmission Indicator. Bits 4-18: Source Track Number of Sender. Bits 19-34: Secure Data Unit Serial Number. Bits 35-47: Padding, set to 0.
-	var data: Array = []
+# alias NetworkNumber -> u8
 
-	static func from_dict(d: Dictionary) -> JTIDSHeaderStruct:
-		var s := JTIDSHeaderStruct.new()
-		if d.has("data"):
-			s.data = d["data"]
-		return s
+# alias NetworkParticipationGroupNumber -> u16
 
-	func to_dict() -> Dictionary:
-		return {"data": _plain(data)}
+# alias TimeSlotIdentifier -> u32
 
 # sequence OctetArray10 -> rpr.Octet, max 10
 
@@ -41,13 +32,39 @@ class TADILJWordStruct extends SenStruct:
 
 # sequence TADILJWordStructLengthlessArray1Plus -> link16.TADILJWordStruct
 
-# alias NetworkParticipationGroupNumber -> u16
+# sequence OctetArray6 -> rpr.Octet, max 6
 
-# alias NetworkNumber -> u8
+# sequence OctetLengthlessArray29Plus -> rpr.Octet
 
-# alias CryptoVariable -> u8
+## Link 16 Header Word (35 bits) for common messages, JTIDS voice, and VMF. Padded to 48 bits.
+class JTIDSHeaderStruct extends SenStruct:
+	const SEN_TYPE := "link16.JTIDSHeaderStruct"
+	## In total 48 bits, with the following fields: Bits 0-2: Time Slot Type. Bit 3: Relay Transmission Indicator. Bits 4-18: Source Track Number of Sender. Bits 19-34: Secure Data Unit Serial Number. Bits 35-47: Padding, set to 0.
+	var data: Array = []
 
-# alias TimeSlotIdentifier -> u32
+	static func from_dict(d: Dictionary) -> JTIDSHeaderStruct:
+		var s := JTIDSHeaderStruct.new()
+		if d.has("data"):
+			s.data = d["data"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"data": _plain(data)}
+
+## Link 16 Enhanced Throughput (LET) Header Word (40 bits). Padded to 48 bits.
+class LETHeaderStruct extends SenStruct:
+	const SEN_TYPE := "link16.LETHeaderStruct"
+	## In total 48 bits, with the following fields: Bits 0-3: LET ID Symbol. Bit 4: Relay Transmission Indicator. Bits 5-8: LET Message Packing Type. Bits 9-23: Source Track Number of Sender. Bits 24-39: Secure Data Unit Serial Number. Bits 40-47: Padding, set to 0.
+	var data: Array = []
+
+	static func from_dict(d: Dictionary) -> LETHeaderStruct:
+		var s := LETHeaderStruct.new()
+		if d.has("data"):
+			s.data = d["data"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"data": _plain(data)}
 
 ## 64-bit timestamp format according to RFC 5905. All bits set to one in both fields indicate a no statement/wildcard.
 class NTPTimestampStruct extends SenStruct:
@@ -67,6 +84,138 @@ class NTPTimestampStruct extends SenStruct:
 
 	func to_dict() -> Dictionary:
 		return {"seconds": _plain(seconds), "fraction": _plain(fraction)}
+
+## JTIDS RTT A/B word (35 bits). Padded to 48 bits.
+class RTTABStruct extends SenStruct:
+	const SEN_TYPE := "link16.RTTABStruct"
+	## In total 48 bits, with the following fields: Bits 0-2: Time Slot Type. Bit 3: RTT Interrogation Type. Bits 4-18: variable content, see MIL-STD-6016 or STANAG 5516. Bits 19-34: Secure Data Unit Serial Number. Bits 35-47: Padding, set to 0.
+	var data: Array = []
+
+	static func from_dict(d: Dictionary) -> RTTABStruct:
+		var s := RTTABStruct.new()
+		if d.has("data"):
+			s.data = d["data"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"data": _plain(data)}
+
+## JTIDS RTT Reply word (35 bits). Padded to 48 bits.
+class RTTReplyStruct extends SenStruct:
+	const SEN_TYPE := "link16.RTTReplyStruct"
+	## In total 48 bits, with the following fields: Bits 0-18: Time of Arrival. Bits 19-34: Secure Data Unit Serial Number. Bits 35-47: Padding, set to 0.
+	var data: Array = []
+
+	static func from_dict(d: Dictionary) -> RTTReplyStruct:
+		var s := RTTReplyStruct.new()
+		if d.has("data"):
+			s.data = d["data"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"data": _plain(data)}
+
+## Parent class for all TDL radio signals.
+class TDLBinaryRadioSignal extends SenStruct:
+	const SEN_TYPE := "link16.TDLBinaryRadioSignal"
+	## The object instance ID of the radio transmitting this signal.
+	var hostRadioIndex: String = ""
+	## The rate at which the data is being transmitted.
+	var dataRate: int = 0
+	## The length of the signal data.
+	var signalDataLength: int = 0
+	## The signal data.
+	var signalData: Array = []
+	## The type of tactical data link used to transmitted this signal (if any).
+	var tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16 = SenRprEnumerationsV20.TacticalDataLinkTypeEnum16.other
+	## The number of tactical data link messages contained in this signal.
+	var tDLMessageCount: int = 0
+
+	static func from_dict(d: Dictionary) -> TDLBinaryRadioSignal:
+		var s := TDLBinaryRadioSignal.new()
+		if d.has("hostRadioIndex"):
+			s.hostRadioIndex = d["hostRadioIndex"]
+		if d.has("dataRate"):
+			s.dataRate = d["dataRate"]
+		if d.has("signalDataLength"):
+			s.signalDataLength = d["signalDataLength"]
+		if d.has("signalData"):
+			s.signalData = d["signalData"]
+		if d.has("tacticalDataLinkType"):
+			s.tacticalDataLinkType = d["tacticalDataLinkType"]
+		if d.has("tDLMessageCount"):
+			s.tDLMessageCount = d["tDLMessageCount"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"hostRadioIndex": _plain(hostRadioIndex), "dataRate": _plain(dataRate), "signalDataLength": _plain(signalDataLength), "signalData": _plain(signalData), "tacticalDataLinkType": _plain(tacticalDataLinkType), "tDLMessageCount": _plain(tDLMessageCount)}
+
+## Link 16 radio signal common base class.
+class Link16RadioSignal extends SenStruct:
+	const SEN_TYPE := "link16.Link16RadioSignal"
+	## The object instance ID of the radio transmitting this signal.
+	var hostRadioIndex: String = ""
+	## The rate at which the data is being transmitted.
+	var dataRate: int = 0
+	## The length of the signal data.
+	var signalDataLength: int = 0
+	## The signal data.
+	var signalData: Array = []
+	## The type of tactical data link used to transmitted this signal (if any).
+	var tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16 = SenRprEnumerationsV20.TacticalDataLinkTypeEnum16.other
+	## The number of tactical data link messages contained in this signal.
+	var tDLMessageCount: int = 0
+	## Network/Needline Participation Group (NPG) number. Not optional.
+	var nPGNumber: int = 0
+	## Network Number. Not optional.
+	var netNumber: int = 0
+	## Transmission Security Crypto Variable Logic Label. Optional for TSA Levels 0-2; default value: all bits set to one (no statement/wildcard).
+	var tsecCvll: int = 0
+	## Message Security Crypto Variable Logic Label. Optional for TSA Levels 0-2; default value: all bits set to one (no statement/wildcard).
+	var msecCvll: int = 0
+	## Indicates which SISO-STD-002 version was used, i.e., whether byte swapping has or has not been used in the Message Data field (0 = SISO-STD-002-2006, legacy byte swapping employed; 1 = SISO-STD-002-2021, new method, bit stream, no byte swapping employed). Not optional.
+	var sISOSTD002Version: SenRprEnumerationsV20.SISOSTD002VersionEnum8 = SenRprEnumerationsV20.SISOSTD002VersionEnum8.sisoStd0022006
+	## Indicates which version of MIL-STD-6016 or STANAG 5516 is being used. Optional; default value: NoStatement.
+	var link16Version: SenRprEnumerationsV20.Link16VersionEnum8 = SenRprEnumerationsV20.Link16VersionEnum8.noStatement
+	## Time slot identification. Optional for low-fidelity TSA Levels (0, 1); default value: all bits set to one (no statement/wildcard).
+	var timeSlotID: int = 0
+	## The time at which the radio signal is transmitted. Optional for low-fidelity synchronization (TSA Levels 0-3); default value: all bits set to one (no statement/wildcard).
+	var perceivedTransmitTime: SenLink16V20.NTPTimestampStruct = SenLink16V20.NTPTimestampStruct.new()
+
+	static func from_dict(d: Dictionary) -> Link16RadioSignal:
+		var s := Link16RadioSignal.new()
+		if d.has("hostRadioIndex"):
+			s.hostRadioIndex = d["hostRadioIndex"]
+		if d.has("dataRate"):
+			s.dataRate = d["dataRate"]
+		if d.has("signalDataLength"):
+			s.signalDataLength = d["signalDataLength"]
+		if d.has("signalData"):
+			s.signalData = d["signalData"]
+		if d.has("tacticalDataLinkType"):
+			s.tacticalDataLinkType = d["tacticalDataLinkType"]
+		if d.has("tDLMessageCount"):
+			s.tDLMessageCount = d["tDLMessageCount"]
+		if d.has("nPGNumber"):
+			s.nPGNumber = d["nPGNumber"]
+		if d.has("netNumber"):
+			s.netNumber = d["netNumber"]
+		if d.has("tsecCvll"):
+			s.tsecCvll = d["tsecCvll"]
+		if d.has("msecCvll"):
+			s.msecCvll = d["msecCvll"]
+		if d.has("sISOSTD002Version"):
+			s.sISOSTD002Version = d["sISOSTD002Version"]
+		if d.has("link16Version"):
+			s.link16Version = d["link16Version"]
+		if d.has("timeSlotID"):
+			s.timeSlotID = d["timeSlotID"]
+		if d.has("perceivedTransmitTime"):
+			s.perceivedTransmitTime = SenLink16V20.NTPTimestampStruct.from_dict(SenStruct._as_dict(d["perceivedTransmitTime"]))
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"hostRadioIndex": _plain(hostRadioIndex), "dataRate": _plain(dataRate), "signalDataLength": _plain(signalDataLength), "signalData": _plain(signalData), "tacticalDataLinkType": _plain(tacticalDataLinkType), "tDLMessageCount": _plain(tDLMessageCount), "nPGNumber": _plain(nPGNumber), "netNumber": _plain(netNumber), "tsecCvll": _plain(tsecCvll), "msecCvll": _plain(msecCvll), "sISOSTD002Version": _plain(sISOSTD002Version), "link16Version": _plain(link16Version), "timeSlotID": _plain(timeSlotID), "perceivedTransmitTime": _plain(perceivedTransmitTime)}
 
 ## Link 16 radio signal containing Fixed Word Format (FWF) TADIL-J messages.
 class JTIDSMessageRadioSignal extends SenStruct:
@@ -143,21 +292,6 @@ class JTIDSMessageRadioSignal extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"hostRadioIndex": _plain(hostRadioIndex), "dataRate": _plain(dataRate), "signalDataLength": _plain(signalDataLength), "signalData": _plain(signalData), "tacticalDataLinkType": _plain(tacticalDataLinkType), "tDLMessageCount": _plain(tDLMessageCount), "nPGNumber": _plain(nPGNumber), "netNumber": _plain(netNumber), "tsecCvll": _plain(tsecCvll), "msecCvll": _plain(msecCvll), "sISOSTD002Version": _plain(sISOSTD002Version), "link16Version": _plain(link16Version), "timeSlotID": _plain(timeSlotID), "perceivedTransmitTime": _plain(perceivedTransmitTime), "jTIDSHeader": _plain(jTIDSHeader), "tADILJMessage": _plain(tADILJMessage)}
 
-## JTIDS RTT A/B word (35 bits). Padded to 48 bits.
-class RTTABStruct extends SenStruct:
-	const SEN_TYPE := "link16.RTTABStruct"
-	## In total 48 bits, with the following fields: Bits 0-2: Time Slot Type. Bit 3: RTT Interrogation Type. Bits 4-18: variable content, see MIL-STD-6016 or STANAG 5516. Bits 19-34: Secure Data Unit Serial Number. Bits 35-47: Padding, set to 0.
-	var data: Array = []
-
-	static func from_dict(d: Dictionary) -> RTTABStruct:
-		var s := RTTABStruct.new()
-		if d.has("data"):
-			s.data = d["data"]
-		return s
-
-	func to_dict() -> Dictionary:
-		return {"data": _plain(data)}
-
 ## Link 16 radio signal containing an RTT/A or RTT/B message.
 class RTTABRadioSignal extends SenStruct:
 	const SEN_TYPE := "link16.RTTABRadioSignal"
@@ -229,21 +363,6 @@ class RTTABRadioSignal extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"hostRadioIndex": _plain(hostRadioIndex), "dataRate": _plain(dataRate), "signalDataLength": _plain(signalDataLength), "signalData": _plain(signalData), "tacticalDataLinkType": _plain(tacticalDataLinkType), "tDLMessageCount": _plain(tDLMessageCount), "nPGNumber": _plain(nPGNumber), "netNumber": _plain(netNumber), "tsecCvll": _plain(tsecCvll), "msecCvll": _plain(msecCvll), "sISOSTD002Version": _plain(sISOSTD002Version), "link16Version": _plain(link16Version), "timeSlotID": _plain(timeSlotID), "perceivedTransmitTime": _plain(perceivedTransmitTime), "rttab": _plain(rttab)}
 
-## JTIDS RTT Reply word (35 bits). Padded to 48 bits.
-class RTTReplyStruct extends SenStruct:
-	const SEN_TYPE := "link16.RTTReplyStruct"
-	## In total 48 bits, with the following fields: Bits 0-18: Time of Arrival. Bits 19-34: Secure Data Unit Serial Number. Bits 35-47: Padding, set to 0.
-	var data: Array = []
-
-	static func from_dict(d: Dictionary) -> RTTReplyStruct:
-		var s := RTTReplyStruct.new()
-		if d.has("data"):
-			s.data = d["data"]
-		return s
-
-	func to_dict() -> Dictionary:
-		return {"data": _plain(data)}
-
 ## Link 16 radio signal containing an RTT Reply message.
 class RTTReplyRadioSignal extends SenStruct:
 	const SEN_TYPE := "link16.RTTReplyRadioSignal"
@@ -314,8 +433,6 @@ class RTTReplyRadioSignal extends SenStruct:
 
 	func to_dict() -> Dictionary:
 		return {"hostRadioIndex": _plain(hostRadioIndex), "dataRate": _plain(dataRate), "signalDataLength": _plain(signalDataLength), "signalData": _plain(signalData), "tacticalDataLinkType": _plain(tacticalDataLinkType), "tDLMessageCount": _plain(tDLMessageCount), "nPGNumber": _plain(nPGNumber), "netNumber": _plain(netNumber), "tsecCvll": _plain(tsecCvll), "msecCvll": _plain(msecCvll), "sISOSTD002Version": _plain(sISOSTD002Version), "link16Version": _plain(link16Version), "timeSlotID": _plain(timeSlotID), "perceivedTransmitTime": _plain(perceivedTransmitTime), "rTTReply": _plain(rTTReply)}
-
-# sequence OctetLengthlessArray29Plus -> rpr.Octet
 
 ## Link 16 radio signal containing a voice message encoded using CVSD.
 class JTIDSVoiceCVSDRadioSignal extends SenStruct:
@@ -554,21 +671,6 @@ class JTIDSVoiceLPC12RadioSignal extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"hostRadioIndex": _plain(hostRadioIndex), "dataRate": _plain(dataRate), "signalDataLength": _plain(signalDataLength), "signalData": _plain(signalData), "tacticalDataLinkType": _plain(tacticalDataLinkType), "tDLMessageCount": _plain(tDLMessageCount), "nPGNumber": _plain(nPGNumber), "netNumber": _plain(netNumber), "tsecCvll": _plain(tsecCvll), "msecCvll": _plain(msecCvll), "sISOSTD002Version": _plain(sISOSTD002Version), "link16Version": _plain(link16Version), "timeSlotID": _plain(timeSlotID), "perceivedTransmitTime": _plain(perceivedTransmitTime), "dataLength": _plain(dataLength), "jTIDSHeader": _plain(jTIDSHeader), "data": _plain(data)}
 
-## Link 16 Enhanced Throughput (LET) Header Word (40 bits). Padded to 48 bits.
-class LETHeaderStruct extends SenStruct:
-	const SEN_TYPE := "link16.LETHeaderStruct"
-	## In total 48 bits, with the following fields: Bits 0-3: LET ID Symbol. Bit 4: Relay Transmission Indicator. Bits 5-8: LET Message Packing Type. Bits 9-23: Source Track Number of Sender. Bits 24-39: Secure Data Unit Serial Number. Bits 40-47: Padding, set to 0.
-	var data: Array = []
-
-	static func from_dict(d: Dictionary) -> LETHeaderStruct:
-		var s := LETHeaderStruct.new()
-		if d.has("data"):
-			s.data = d["data"]
-		return s
-
-	func to_dict() -> Dictionary:
-		return {"data": _plain(data)}
-
 ## Link 16 radio signal containing Link 16 Enhanced Throughput (LET) encoded messages.
 class JTIDSLETRadioSignal extends SenStruct:
 	const SEN_TYPE := "link16.JTIDSLETRadioSignal"
@@ -718,106 +820,4 @@ class VMFRadioSignal extends SenStruct:
 
 	func to_dict() -> Dictionary:
 		return {"hostRadioIndex": _plain(hostRadioIndex), "dataRate": _plain(dataRate), "signalDataLength": _plain(signalDataLength), "signalData": _plain(signalData), "tacticalDataLinkType": _plain(tacticalDataLinkType), "tDLMessageCount": _plain(tDLMessageCount), "nPGNumber": _plain(nPGNumber), "netNumber": _plain(netNumber), "tsecCvll": _plain(tsecCvll), "msecCvll": _plain(msecCvll), "sISOSTD002Version": _plain(sISOSTD002Version), "link16Version": _plain(link16Version), "timeSlotID": _plain(timeSlotID), "perceivedTransmitTime": _plain(perceivedTransmitTime), "jTIDSHeader": _plain(jTIDSHeader), "messageData": _plain(messageData)}
-
-## Parent class for all TDL radio signals.
-class TDLBinaryRadioSignal extends SenStruct:
-	const SEN_TYPE := "link16.TDLBinaryRadioSignal"
-	## The object instance ID of the radio transmitting this signal.
-	var hostRadioIndex: String = ""
-	## The rate at which the data is being transmitted.
-	var dataRate: int = 0
-	## The length of the signal data.
-	var signalDataLength: int = 0
-	## The signal data.
-	var signalData: Array = []
-	## The type of tactical data link used to transmitted this signal (if any).
-	var tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16 = SenRprEnumerationsV20.TacticalDataLinkTypeEnum16.other
-	## The number of tactical data link messages contained in this signal.
-	var tDLMessageCount: int = 0
-
-	static func from_dict(d: Dictionary) -> TDLBinaryRadioSignal:
-		var s := TDLBinaryRadioSignal.new()
-		if d.has("hostRadioIndex"):
-			s.hostRadioIndex = d["hostRadioIndex"]
-		if d.has("dataRate"):
-			s.dataRate = d["dataRate"]
-		if d.has("signalDataLength"):
-			s.signalDataLength = d["signalDataLength"]
-		if d.has("signalData"):
-			s.signalData = d["signalData"]
-		if d.has("tacticalDataLinkType"):
-			s.tacticalDataLinkType = d["tacticalDataLinkType"]
-		if d.has("tDLMessageCount"):
-			s.tDLMessageCount = d["tDLMessageCount"]
-		return s
-
-	func to_dict() -> Dictionary:
-		return {"hostRadioIndex": _plain(hostRadioIndex), "dataRate": _plain(dataRate), "signalDataLength": _plain(signalDataLength), "signalData": _plain(signalData), "tacticalDataLinkType": _plain(tacticalDataLinkType), "tDLMessageCount": _plain(tDLMessageCount)}
-
-## Link 16 radio signal common base class.
-class Link16RadioSignal extends SenStruct:
-	const SEN_TYPE := "link16.Link16RadioSignal"
-	## The object instance ID of the radio transmitting this signal.
-	var hostRadioIndex: String = ""
-	## The rate at which the data is being transmitted.
-	var dataRate: int = 0
-	## The length of the signal data.
-	var signalDataLength: int = 0
-	## The signal data.
-	var signalData: Array = []
-	## The type of tactical data link used to transmitted this signal (if any).
-	var tacticalDataLinkType: SenRprEnumerationsV20.TacticalDataLinkTypeEnum16 = SenRprEnumerationsV20.TacticalDataLinkTypeEnum16.other
-	## The number of tactical data link messages contained in this signal.
-	var tDLMessageCount: int = 0
-	## Network/Needline Participation Group (NPG) number. Not optional.
-	var nPGNumber: int = 0
-	## Network Number. Not optional.
-	var netNumber: int = 0
-	## Transmission Security Crypto Variable Logic Label. Optional for TSA Levels 0-2; default value: all bits set to one (no statement/wildcard).
-	var tsecCvll: int = 0
-	## Message Security Crypto Variable Logic Label. Optional for TSA Levels 0-2; default value: all bits set to one (no statement/wildcard).
-	var msecCvll: int = 0
-	## Indicates which SISO-STD-002 version was used, i.e., whether byte swapping has or has not been used in the Message Data field (0 = SISO-STD-002-2006, legacy byte swapping employed; 1 = SISO-STD-002-2021, new method, bit stream, no byte swapping employed). Not optional.
-	var sISOSTD002Version: SenRprEnumerationsV20.SISOSTD002VersionEnum8 = SenRprEnumerationsV20.SISOSTD002VersionEnum8.sisoStd0022006
-	## Indicates which version of MIL-STD-6016 or STANAG 5516 is being used. Optional; default value: NoStatement.
-	var link16Version: SenRprEnumerationsV20.Link16VersionEnum8 = SenRprEnumerationsV20.Link16VersionEnum8.noStatement
-	## Time slot identification. Optional for low-fidelity TSA Levels (0, 1); default value: all bits set to one (no statement/wildcard).
-	var timeSlotID: int = 0
-	## The time at which the radio signal is transmitted. Optional for low-fidelity synchronization (TSA Levels 0-3); default value: all bits set to one (no statement/wildcard).
-	var perceivedTransmitTime: SenLink16V20.NTPTimestampStruct = SenLink16V20.NTPTimestampStruct.new()
-
-	static func from_dict(d: Dictionary) -> Link16RadioSignal:
-		var s := Link16RadioSignal.new()
-		if d.has("hostRadioIndex"):
-			s.hostRadioIndex = d["hostRadioIndex"]
-		if d.has("dataRate"):
-			s.dataRate = d["dataRate"]
-		if d.has("signalDataLength"):
-			s.signalDataLength = d["signalDataLength"]
-		if d.has("signalData"):
-			s.signalData = d["signalData"]
-		if d.has("tacticalDataLinkType"):
-			s.tacticalDataLinkType = d["tacticalDataLinkType"]
-		if d.has("tDLMessageCount"):
-			s.tDLMessageCount = d["tDLMessageCount"]
-		if d.has("nPGNumber"):
-			s.nPGNumber = d["nPGNumber"]
-		if d.has("netNumber"):
-			s.netNumber = d["netNumber"]
-		if d.has("tsecCvll"):
-			s.tsecCvll = d["tsecCvll"]
-		if d.has("msecCvll"):
-			s.msecCvll = d["msecCvll"]
-		if d.has("sISOSTD002Version"):
-			s.sISOSTD002Version = d["sISOSTD002Version"]
-		if d.has("link16Version"):
-			s.link16Version = d["link16Version"]
-		if d.has("timeSlotID"):
-			s.timeSlotID = d["timeSlotID"]
-		if d.has("perceivedTransmitTime"):
-			s.perceivedTransmitTime = SenLink16V20.NTPTimestampStruct.from_dict(SenStruct._as_dict(d["perceivedTransmitTime"]))
-		return s
-
-	func to_dict() -> Dictionary:
-		return {"hostRadioIndex": _plain(hostRadioIndex), "dataRate": _plain(dataRate), "signalDataLength": _plain(signalDataLength), "signalData": _plain(signalData), "tacticalDataLinkType": _plain(tacticalDataLinkType), "tDLMessageCount": _plain(tDLMessageCount), "nPGNumber": _plain(nPGNumber), "netNumber": _plain(netNumber), "tsecCvll": _plain(tsecCvll), "msecCvll": _plain(msecCvll), "sISOSTD002Version": _plain(sISOSTD002Version), "link16Version": _plain(link16Version), "timeSlotID": _plain(timeSlotID), "perceivedTransmitTime": _plain(perceivedTransmitTime)}
 

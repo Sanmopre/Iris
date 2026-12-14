@@ -5,29 +5,6 @@ extends RefCounted
 
 const SEN_PACKAGE := "rpr"
 
-## Vector in the entity coordinate system. Based on the Entity Coordinate Vector record as specified in IEEE 1278.1-1995 section 5.2.33a.
-class EntityCoordinateVectorStruct extends SenStruct:
-	const SEN_TYPE := "rpr.EntityCoordinateVectorStruct"
-	## Component along the X axis
-	var xComponent: float = 0.0
-	## Component along the Y axis
-	var yComponent: float = 0.0
-	## Component along the Z axis
-	var zComponent: float = 0.0
-
-	static func from_dict(d: Dictionary) -> EntityCoordinateVectorStruct:
-		var s := EntityCoordinateVectorStruct.new()
-		if d.has("xComponent"):
-			s.xComponent = d["xComponent"]
-		if d.has("yComponent"):
-			s.yComponent = d["yComponent"]
-		if d.has("zComponent"):
-			s.zComponent = d["zComponent"]
-		return s
-
-	func to_dict() -> Dictionary:
-		return {"xComponent": _plain(xComponent), "yComponent": _plain(yComponent), "zComponent": _plain(zComponent)}
-
 # quantity RevolutionsPerMinuteFloat32 -> f32 [rpm]
 
 # quantity VelocityDecimeterPerSecondInteger16 -> u16 [dm_per_s]
@@ -75,6 +52,29 @@ class VectoringNozzleSystemDataStruct extends SenStruct:
 		return {"horizontalDeflectionAngle": _plain(horizontalDeflectionAngle), "verticalDeflectionAngle": _plain(verticalDeflectionAngle)}
 
 # sequence VectoringNozzleSystemDataStructLengthlessArray -> rpr.VectoringNozzleSystemDataStruct
+
+## Vector in the entity coordinate system. Based on the Entity Coordinate Vector record as specified in IEEE 1278.1-1995 section 5.2.33a.
+class EntityCoordinateVectorStruct extends SenStruct:
+	const SEN_TYPE := "rpr.EntityCoordinateVectorStruct"
+	## Component along the X axis
+	var xComponent: float = 0.0
+	## Component along the Y axis
+	var yComponent: float = 0.0
+	## Component along the Z axis
+	var zComponent: float = 0.0
+
+	static func from_dict(d: Dictionary) -> EntityCoordinateVectorStruct:
+		var s := EntityCoordinateVectorStruct.new()
+		if d.has("xComponent"):
+			s.xComponent = d["xComponent"]
+		if d.has("yComponent"):
+			s.yComponent = d["yComponent"]
+		if d.has("zComponent"):
+			s.zComponent = d["zComponent"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"xComponent": _plain(xComponent), "yComponent": _plain(yComponent), "zComponent": _plain(zComponent)}
 
 ## Character set used in the marking and the string of characters to be interpreted for display.
 class MarkingStruct extends SenStruct:

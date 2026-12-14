@@ -1,5 +1,9 @@
-This folder contains a copy of NETN by NATO (https://github.com/AMSP-04/NETN-FOM)
+NETN FOM (NATO Education and Training Network), by the NATO Modelling and Simulation Group (MSG-106, MSG-134,
+MSG-163), NATO Science and Technology Organization.
+Unmodified copies of the modules from https://github.com/AMSP-04/NETN-FOM (master, modules/).
 
-Tag: master (https://github.com/AMSP-04/NETN-FOM/tree/master/modules)
+Licence: Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0),
+https://creativecommons.org/licenses/by-nd/4.0/ and https://github.com/AMSP-04/NETN-FOM/blob/master/LICENCE.md
+The files are redistributed unchanged; do not modify them here.
 
-We use these files to ensure enhanced interoperablity with other simulators.
+Iris uses these files for interoperability with other NETN simulations.
