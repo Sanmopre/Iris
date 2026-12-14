@@ -1,12 +1,17 @@
 # Iris
 
-An image generator (IG) on Godot 4.7.2, driven over [Sen](https://github.com/airbus/sen). The Godot project is in
-`project/`, with two addons from submodules:
+An image generator (IG) on Godot 4.7.2, driven over [Sen](https://github.com/airbus/sen).
+
+**Documentation: https://sanmopre.github.io/Iris/** (built from `docs/` with MkDocs Material). Downloads:
+[Releases](https://github.com/Sanmopre/Iris/releases).
+
+The Godot project is in `project/`, with addons from submodules:
 
 | Addon | Submodule | What it gives |
 |---|---|---|
 | `cesium_godot` | [godot_twin](https://github.com/Sanmopre/godot_twin) (`submodules/godot_twin`) | Georeferenced 3D Tiles, atmosphere, clouds, weather, ocean, airport lights, multi-view cameras, terrain ray queries |
 | `godot_sen` | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) (`submodules/sen_gdscript`) | Sen bus bridge: the `Sen` autoload, publishing from GDScript, objects filled from YAML, the type generator |
+| `godot_streaming` (optional) | [godot_streaming](https://github.com/Sanmopre/godot_streaming) (`submodules/godot_streaming`) | Live video streaming and recording of viewports, on FFmpeg |
 
 Contents: [Setup](#setup) · [Running](#running) · [Configuration](#configuration) · [Sen interface](#sen-interface) ·
 [External models](#external-models) · [Features](#features) · [Tests](#tests) · [Builds and releases](#builds-and-releases) ·

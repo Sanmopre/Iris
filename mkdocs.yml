@@ -1,0 +1,117 @@
+site_name: Iris
+site_description: An image generator (IG) on Godot 4, driven over Sen
+site_url: https://sanmopre.github.io/Iris/
+repo_url: https://github.com/Sanmopre/Iris
+repo_name: Sanmopre/Iris
+edit_uri: edit/main/docs/
+docs_dir: docs
+exclude_docs: |
+  src/
+copyright: Iris is developed at github.com/Sanmopre/Iris
+
+theme:
+  name: material
+  logo: images/iris_icon.svg
+  favicon: images/iris_icon.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: deep purple
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: deep purple
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - def_list
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - getting-started/index.md
+      - Install a release: getting-started/install.md
+      - Build from source: getting-started/build.md
+      - First run: getting-started/running.md
+      - Operator controls: getting-started/controls.md
+  - Configuration:
+      - configuration/index.md
+      - Global settings: configuration/global-settings.md
+      - Display and views: configuration/display.md
+  - Features:
+      - features/index.md
+      - Entities and dead reckoning: features/entities.md
+      - External 3D models: features/models.md
+      - Effects: features/effects.md
+      - Host views: features/views.md
+      - World, sky and weather: features/world.md
+      - Sensors (NVG, infrared): features/sensors.md
+      - EO camera: features/eo-camera.md
+      - Video streaming: features/streaming.md
+      - Road traffic: features/traffic.md
+      - Terrain queries (HAT/HOT): features/terrain-queries.md
+      - Debug panel: features/debug-panel.md
+  - Sen interface:
+      - sen/index.md
+      - Objects Iris publishes: sen/published.md
+      - Objects Iris consumes: sen/consumed.md
+      - Writing a host: sen/hosts.md
+  - Development:
+      - development/index.md
+      - Architecture: development/architecture.md
+      - Tests: development/tests.md
+      - CI and releases: development/ci.md
+      - Performance: development/performance.md
+      - JSBSim test host: development/test-host.md
+      - Roadmap: development/roadmap.md
+  - Reference:
+      - reference/index.md
+      - Model descriptor specification: reference/models-spec.md
+      - Road traffic design: reference/traffic-design.md
+      - Potential hosts: reference/potential-hosts.md
+  - Release notes: changelog.md

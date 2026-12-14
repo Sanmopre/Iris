@@ -24,6 +24,14 @@ if [ -d "$TRAFFIC/LICENSES/sumo" ]; then
   [ -f "$TRAFFIC/LICENSES/sumo/NOTICE.md" ] && cp "$TRAFFIC/LICENSES/sumo/NOTICE.md" "$STAGE/licenses/sumo.NOTICE.md"
   cp "$TRAFFIC/assets/cars/LICENSE" "$STAGE/licenses/traffic-cars.LICENSE.txt"
 fi
+# Video streaming (the optional godot_streaming module), when it was built: its licence and FFmpeg's (LGPL-2.1+)
+STREAMING="$ROOT/submodules/godot_streaming/project/addons/godot_streaming/bin"
+if [ -f "$STREAMING/ffmpeg.LICENSE.txt" ]; then
+  cp "$STREAMING/godot_streaming.LICENSE.txt" "$STAGE/licenses/godot_streaming.LICENSE.txt"
+  cp "$STREAMING/THIRD_PARTY_NOTICES.txt" "$STAGE/licenses/godot_streaming.THIRD_PARTY_NOTICES.txt"
+  cp "$STREAMING/ffmpeg.LICENSE.txt" "$STAGE/licenses/ffmpeg.LICENSE.txt"
+  cp "$STREAMING/ffmpeg.VERSION.txt" "$STAGE/licenses/ffmpeg.VERSION.txt"
+fi
 mkdir -p "$ROOT/dist"
 cd "$ROOT/build/package"
 if [ "$PLATFORM" = windows ]; then

@@ -21,3 +21,6 @@
 # Working documents: kept locally, not in the repository (README.md is the documentation)
 /*.md
 !/README.md
+
+# MkDocs output
+site/

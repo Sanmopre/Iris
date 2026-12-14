@@ -6,9 +6,9 @@ on:
   push:
     branches: ["**"]
     tags: ["*"]
-    paths-ignore: ["docs/**", "**/*.md"]
+    paths-ignore: ["docs/**", "**/*.md", "mkdocs.yml", ".github/workflows/docs.yml"]
   pull_request:
-    paths-ignore: ["docs/**", "**/*.md"]
+    paths-ignore: ["docs/**", "**/*.md", "mkdocs.yml", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -265,12 +265,15 @@ jobs:
       - name: GitHub Release
         run: |
           ls -la dist
+          # Notes: the version's section of docs/changelog.md ("## <tag>"), then how to run the release
+          awk -v tag="$GITHUB_REF_NAME" '$0 == "## " tag {on=1; next} on && /^## / {exit} on' docs/changelog.md > notes.md
+          cat >> notes.md <<'NOTES'
+          
+          ---
+          
+          Unpack and run `Iris.exe` (Windows) or `Iris.x86_64` (Linux). The default configuration is in `config/` next to
+          the executable. Windows needs the Microsoft Visual C++ 2015-2022 x64 runtime; Linux needs glibc 2.35+
+          (Ubuntu 22.04+) and a Vulkan driver. Documentation: https://sanmopre.github.io/Iris/
+          NOTES
           gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --title "Iris $GITHUB_REF_NAME" \
-            --generate-notes --notes "Windows x64 and Linux x86_64 builds of Iris $GITHUB_REF_NAME.
-
-          Unpack and run \`Iris.exe\` (Windows) or \`Iris.x86_64\` (Linux). The default configuration is in
-          \`config/\` next to the executable; set the tileset Iris loads with \`tileset\` in
-          \`config/sen_configuration.yaml\`.
-
-          Windows needs the Microsoft Visual C++ 2015-2022 x64 runtime. Linux needs glibc 2.35+ (Ubuntu 22.04+)
-          and a Vulkan driver."
+            --generate-notes --notes-file notes.md

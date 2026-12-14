@@ -1,0 +1,56 @@
+# Tests
+
+Iris' tests are Godot scripts in `project/tests`, run with `godot --path project -s res://tests/<test>.gd`. Each one
+prints `ok` / `FAIL` lines and exits with a non-zero code on failure.
+
+## In CI (headless)
+
+`tools/ci/run_tests.sh <names>` runs tests headless, with a copy of the configuration that has no tileset and no
+models folder, and fails on a failed check or a script error. CI runs:
+
+| Test | What it checks |
+|---|---|
+| `test_dead_reckoner` | `SenDeadReckoner`, the port of Sen's dead reckoner |
+| `test_quit_dialog` | Esc opens the quit dialog and resumes, Enter and the Quit button quit, Esc leaving a panel field does not open it |
+| `test_debug_panel` | The pages are built, F3 and the key left of 1 toggle the panel (also with a field focused), the × and Debug buttons, an editor change reaches its node |
+| `test_iris_interface` | Iris' Sen objects, acting as a host: every object and configuration value, status, extensions, an F-18 in `availableEntities` with its model, a view laid out by `viewports`, every method and its errors, remote sets of every writable property |
+| `test_models` | Model descriptors, placement, every articulation motion and Sen end to end, with a model the test writes itself |
+| `test_effects` | Entities on a test bus: effects switched by every RPR attribute, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
+| `test_traffic` | Road traffic on godot_twin's test town (`IRIS_REQUIRE_TRAFFIC=1` in CI: fails without the module) |
+| `test_eo` | The EO module: profiles, optics, stages, enable / disable restoring the camera, 1000 toggles without leaks, several cameras, the Iris glue and the `eo_*` Sen objects |
+| `test_streaming` | The streaming glue: configuration values, the configured stream starting at load, sources, a bitrate change in place and a restart on other changes, the `stream_*` Sen objects, 20 start / stop cycles freeing every stream (`IRIS_REQUIRE_STREAMING=1` in CI) |
+
+```bash
+GODOT=/path/to/godot tools/ci/run_tests.sh test_iris_interface test_models
+```
+
+## With a window and a GPU
+
+Several tests do more when they can render:
+
+| Test | Adds |
+|---|---|
+| `test_eo` | Images: EO off is bit-identical to a camera that never had it, toggles one per frame without leaking video memory, sun glare and occlusion, narrow zoom, GPU time per profile. `-- shots=<dir> iris` adds Iris' own scene |
+| `test_streaming` | Records the window and the free camera, reads them back: size, frame rate against the game's, the camera position in every frame's metadata |
+| `test_effects` | `-- <screenshots dir> <utc>`: runs the effects demo and saves screenshots |
+
+Tests that need the local tileset (and some a replay): `test_ig_interface`, `test_infrared`, `test_camera_terrain`,
+`test_ocean`, `test_airport_lights`, `test_flares` (run `replay_a400.bat` first).
+
+## Probes and benchmarks
+
+| Script | What |
+|---|---|
+| `tests/probe_entities.gd -- <seconds> <period>` | Entities on the bus, positions, distances (with a replay running) |
+| `tests/probe_buses.gd -- <seconds> <buses>` | Every object on some buses, from a second process |
+| `tests/probe_eo.gd -- <dir>` | EO screenshots of the EO test scene in set situations, with AGC state and per-pass GPU times |
+| `tests/probe_eo_iris.gd -- <dir> [profile=..] [zoom=..] [off=<stage>,..]` | EO screenshots on Iris' own scene |
+| `tests/probe_traffic.gd` | Screenshots of the configured traffic |
+| `tests/bench.gd -- [scenarios] [options]` | Frame-time benchmark ([Performance](performance.md)) |
+
+## The submodules' own tests
+
+- godot_streaming: C++ unit tests (`build/gs_unit_tests`: every working encoder to a file and back, UDP / RTP / SRT
+  loopback, the frame ring under threads) and Godot tests on Vulkan, Direct3D 12, OpenGL and headless.
+- godot_twin: a headless tile-loading smoke test and the traffic module's command-line test.
+- sen-gdscript: its own GDScript and C++ tests.

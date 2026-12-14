@@ -1,0 +1,30 @@
+# Objects Iris consumes
+
+Iris takes every object it shows from the queries in `currentQueries` (`sen_configuration.yaml`). A host can change
+them at run time with `IrisControl.addNewQuery` and `removeQuery`. An object that several queries deliver is handled
+once.
+
+| Default query | Objects | Used by |
+|---|---|---|
+| `SELECT rpr.BaseEntity FROM ig.result` | RPR entities | `BaseEntityManager`: dead reckoning, visuals, models, articulations, effects, labels ([Entities](../features/entities.md)) |
+| `SELECT base.MunitionEventSource FROM ig.result` | Munition event sources | An explosion for every `munitionDetonation` event ([Effects](../features/effects.md#explosions)) |
+| `SELECT * FROM ig.env` | `ig_interface.View`, `SensorView` | `IgViewManager` ([Host views](../features/views.md)) |
+| `SELECT * FROM iris.extensions` | `iris.EntityExtension` | `availableEntities.usingExtension` |
+| `SELECT * FROM iris.control`, `SELECT * FROM dcs.mission` | | Kept from the Unreal IG's configuration; not used yet |
+
+## Entity attributes Iris uses
+
+| RPR attribute | Use |
+|---|---|
+| `spatial` | Position, orientation, velocities and the dead-reckoning algorithm |
+| `entityType` | DIS type → model ([External models](../features/models.md)) |
+| `marking` | The label |
+| `articulatedParametersArray` | Moving parts of external models |
+| `afterburnerOn`, `engineSmokeOn`, `trailingEffectsCode`, `smokePlumePresent`, `flamesPresent`, `damageState` | [Effects](../features/effects.md) |
+
+## Known limits
+
+- **Munition fire events** are not shown (only detonations).
+- **sen-gdscript** cannot open the same query text twice in one process. Iris never does; a host in another process
+  is not affected.
+- The producer's **commit time** is not available, so dead reckoning starts when an update is received.

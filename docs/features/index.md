@@ -1,0 +1,18 @@
+# Features
+
+| Feature | What it is | Needs |
+|---|---|---|
+| [Entities and dead reckoning](entities.md) | Every RPR entity on the bus, placed on the globe, dead-reckoned and smoothed, labelled | |
+| [External 3D models](models.md) | glTF models with a YAML descriptor, chosen by DIS type, with moving parts driven by Sen | A models folder |
+| [Effects](effects.md) | Afterburners, motors, contrails, dust, smoke, fire, flares, explosions | |
+| [Host views](views.md) | Cameras the host defines over Sen, laid out on screen by the host | |
+| [World, sky and weather](world.md) | Terrain, atmosphere, sun / moon / stars, clouds, rain and snow, ocean, airport lights | A tileset |
+| [Sensors](sensors.md) | Night vision and infrared images | |
+| [EO camera](eo-camera.md) | A physically based electro-optical camera model on any camera | |
+| [Video streaming](streaming.md) | The window, the free camera and the views as live video or recordings | The `godot_streaming` module |
+| [Road traffic](traffic.md) | Visual-only cars and pedestrians on the tileset's roads | The `twin_traffic` module, a tileset with roads |
+| [Terrain queries](terrain-queries.md) | HAT/HOT answers to the host's `RequestManager` calls | A tileset |
+| [Debug panel](debug-panel.md) | Live editors for every scene setting | |
+
+The optional modules are separate native addons. Without them Iris runs as before: their configuration sections are
+ignored (with a warning), their debug panel pages and Sen objects do not appear.

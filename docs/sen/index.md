@@ -1,0 +1,54 @@
+# Sen interface
+
+Iris is driven over [Sen](https://github.com/airbus/sen), a publish/subscribe middleware: programs publish
+**objects** (typed, with properties, methods and events) on named **buses**, and others subscribe to them with
+**queries**. Iris both reads objects (entities, views) and publishes its own (control, status, requests, EO cameras,
+video streams).
+
+## Buses
+
+| Bus | Direction | Objects |
+|---|---|---|
+| `ig.result` | Host → Iris | RPR entities (`rpr.BaseEntity` and derived), `base.MunitionEventSource` |
+| `ig.env` | Host → Iris | `ig_interface.View`, `SensorView` |
+| `iris.control` (`publishBus`) | Iris → host, writable by the host | `control`, `display`, `status`, `request_manager`, `eo_*`, `stream_*` |
+| `iris.extensions` | Both | `iris.EntityExtension` |
+
+The bus names come from the [configuration](../configuration/index.md): what Iris reads is `currentQueries` (the
+host can change it at run time), and where Iris publishes is `publishBus`.
+
+- [Objects Iris publishes](published.md): everything a host can read and write on Iris.
+- [Objects Iris consumes](consumed.md): what Iris takes from the host.
+- [Writing a host](hosts.md): how to drive Iris from a simulation.
+
+## Type packages
+
+Iris uses two STL packages and the RPR FOM. Their sources are part of the project, and the GDScript Iris uses is
+generated from them:
+
+| Package | Sources | Generated into | Role |
+|---|---|---|---|
+| `ig_interface` | `project/types/stl/ig_interface/*.stl` | `project/sen_types/ig` | Shared with the Unreal IG: views, `RequestManager`, HAT/HOT and line-of-sight requests |
+| `iris` | `project/types/stl/iris/*.stl` | `project/sen_types/iris` | Iris' own interface: `IrisControl`, `DisplayConfiguration`, `IrisStatus`, `EntityExtension` (the Unreal IG's `mirror` package, renamed), and `EoCamera`, `VideoStream` |
+| RPR FOM 2.0, NETN, Link 16 | `project/types/fom/**` | `project/sen_types/fom` | Entities, munition events, weather |
+
+`tools/gen_types.sh` regenerates the three folders. Iris uses **no compiled Sen package**: sen-gdscript parses the
+type sources when the kernel starts, and an exported Iris loads the copies bundled in its `.pck`. A host compiles the
+same STL files with Sen's code generator to talk to Iris.
+
+### `iris` package files
+
+| File | Types |
+|---|---|
+| `iris.stl` | `IrisControl` |
+| `display.stl` | `DisplayConfiguration` |
+| `status.stl` | `IrisStatus` |
+| `entity_extension.stl` | `EntityExtension` |
+| `common.stl` | Shared types: configurations, quality levels, screen modes... |
+| `eo.stl` | `EoCamera`, `EoStages`, `EoStatus`, `EoGainMode` |
+| `streaming.stl` | `VideoStream`, `VideoStreamStatus`, `VideoCodec`, `VideoQuality` |
+
+!!! note "Coming from the Unreal IG"
+    The `iris` types are the Unreal IG's `mirror` types (from sen_link) with the package renamed, so the structure
+    of every type is the same but the names and hashes differ: a host written for the Unreal IG has to use the
+    `iris.*` class names and buses. `mirror.CinematicCamera` and `mirror.Database` were left out on purpose.

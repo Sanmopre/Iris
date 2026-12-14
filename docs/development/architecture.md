@@ -1,0 +1,86 @@
+# Architecture
+
+## Repository
+
+```
+Iris/
+  project/                    the Godot 4.7.2 project
+    main.tscn                 the scene Iris runs
+    config/                   the default configuration (YAML)
+    scripts/                  Iris' GDScript
+      entities/               BaseEntityManager, SenEntity, the dead reckoner, effects/
+      ig/                     IgViewManager, IgView, the sensor-view shader
+      iris/                   the Sen objects (IrisSenControl, status, global settings), the glue to the
+                              optional modules (IrisEo, IrisStreaming, IrisTraffic) and their Sen adapters
+      models/                 external models: registry, descriptor, articulation driver
+      requests/               HAT/HOT service and the RequestManager
+      sensors/                infrared (Infrared, ThermalEffect)
+      ui/                     debug panel, quit dialog, loading screen, orbit camera, entity views
+      iris_config.gd          the IrisConfig autoload
+    addons/
+      iris_eo/                the EO camera module (Iris' own)
+      cesium_godot, godot_sen, twin_traffic, godot_streaming   linked from the submodules
+    types/                    Sen type sources: fom/ (RPR, NETN, Link 16), stl/ig_interface, stl/iris
+    sen_types/                GDScript generated from types/ (tools/gen_types.sh)
+    tests/                    Godot tests, probes and benchmarks
+  submodules/                 godot_twin, sen_gdscript, godot_streaming
+  tools/                      link_addons.py, gen_types.sh, ci/ (CI scripts)
+  docs/                       this site
+```
+
+## The scene
+
+`main.tscn` holds every part of Iris as a node. Most nodes find what they need by type, so the scene wires very
+little by hand.
+
+| Node | Script / class | Role |
+|---|---|---|
+| `WorldEnvironment`, `Sun`, `Moon` | | Environment and the two celestial lights |
+| `CelestialClock`, `CelestialLights`, `Atmosphere`, `VolumetricClouds`, `Ocean` | cesium_godot | Date and time, sun and moon, sky, clouds, sea |
+| `CesiumGeoreference` / `LocalTileset` | cesium_godot | The globe and the terrain tileset |
+| `GeoCamera` | cesium_godot | The free camera; it carries the floating origin |
+| `BaseEntityManager` | `entities/base_entity_manager.gd` | Entities, models, effects, explosions |
+| `IgViewManager` | `ig/ig_view_manager.gd` | Host views and their layout |
+| `HatHotService`, `IgRequestManager` | `requests/` | Terrain queries and the `request_manager` Sen object |
+| `Infrared` | `sensors/infrared.gd` | Thermal cameras |
+| `IrisEo` | `iris/iris_eo.gd` | EO cameras (optional module) |
+| `IrisStreaming` | `iris/iris_streaming.gd` | Video streams (optional module) |
+| `IrisSenControl` | `iris/iris_sen_control.gd` | `control`, `display`, `status`, entity extensions |
+| `EntityOrbitCamera` | `ui/entity_orbit_camera.gd` | The orbit camera (F) |
+| `DebugPanel`, `QuitDialog`, `LoadingScreen` | `ui/` | Operator UI |
+
+Two autoloads come first: **`IrisConfig`** (finds and reads the configuration, sets the tileset on every tileset
+node as it enters the tree) and **`Sen`** (sen-gdscript: starts the Sen kernel with `boot.yaml`, runs the
+subscriptions).
+
+## A frame
+
+Godot processes nodes by priority (lower first). Iris orders them so that everything a camera sees is where it is
+drawn this frame:
+
+| Priority | Who | What |
+|---|---|---|
+| 40 | `IgViewManager` | The floating origin follows the main host view |
+| 45 | `EntityOrbitCamera` | Takes the entities' dead-reckoned situation for this frame, moves the free camera |
+| 50 | `GeoViews` (cesium_godot) | Moves the origin, then calls its placers: entities (`place_on_origin`), then the views attached to them |
+| 60 | `BaseEntityManager` | Entity bookkeeping (placement itself happens in the GeoViews step) |
+| 61-62 | Entity effects, flares, trails, explosions | Anchored to the entities placed this frame |
+| 900 | `IrisEo` | Scene inputs for the EO cameras (sun, exposure, height) |
+| 1000 | EO sensors | Per-camera EO state |
+| 1<<30 | godot_streaming's helper | Captures due streams after everything else moved |
+
+Rendering then draws every viewport (the window, the host views, the free camera's stream viewport) from the same
+world.
+
+## Optional modules
+
+The EO, streaming and traffic modules are reached only through `load()`, `ClassDB` and engine singletons, never by
+class name in scripts that always run. Removing their addon folder (or not building them) leaves Iris working: the
+glue nodes (`IrisEo`, `IrisStreaming`, `IrisTraffic`) check `available()` and do nothing.
+
+## Sen in GDScript
+
+sen-gdscript gives GDScript the Sen kernel: subscriptions with queries, typed proxies of remote objects generated
+from the type sources, and **publishing objects from GDScript** (`SenLocalObjectBase` subclasses of the generated
+`*Base` classes, with `property_set_remotely` signals for host writes). Iris' Sen objects are all GDScript: there is
+no compiled Iris package.

@@ -1,0 +1,70 @@
+# Objects Iris publishes
+
+All of them are on the publish bus (`publishBus`, `iris.control` in the shipped configuration), except the entity
+extensions. [writable] members can be set by a host; Iris applies the value and shows the result.
+
+## `control` (`iris.IrisControl`)
+
+| Member | Behaviour |
+|---|---|
+| `availableCameras` | Names of the views Iris renders; updated when a view is added or removed |
+| `availableEntities` | `{entity, usingExtension}` for every entity shown. `usingExtension` is true while an `iris.EntityExtension` for that entity reaches Iris through one of its queries |
+| `currentQueries` | The Sen queries Iris takes all its objects from ([Objects Iris consumes](consumed.md)) |
+| `addNewQuery(query)` | Opens the query and routes its objects. Errors: a duplicate, a query with no `FROM <bus>`, a query Sen rejects |
+| `removeQuery(query)` | Closes the query. Objects no other query delivers are removed from Iris |
+| `createEntityExtension(entity, bus)` | Publishes `<entity>_extension` on `bus`. Errors: it already exists, no bus |
+| `deleteEntityExtension(entity, bus)` | Removes an extension Iris published. Errors: not found, a different bus |
+| `globalConfiguration` [writable] | Applied at start and on every remote set ([Global settings](../configuration/global-settings.md)) |
+| `deadReckoningConfiguration` [writable] | Applied to the entity manager and every entity shown ([Entities](../features/entities.md#dead-reckoning-and-smoothing)) |
+| `entityMappings` | DIS code → model ([External models](../features/models.md)) |
+| `publishBus`, `tileset`, `modelsPath` [static] | From the configuration (`tileset` and `modelsPath` made absolute) |
+| `currentTimestamp` | Time since the Unix epoch (ns), every frame |
+| `enableStatus` [writable] | `status` is updated only while true |
+
+## `display` (`iris.DisplayConfiguration`)
+
+| Member | Behaviour |
+|---|---|
+| `viewports` [writable] | Each viewport's `camera` names a view, placed at that pixel rectangle. Scaled when the window is not `windowSize`; views in no viewport are hidden. When none of the cameras exists, the automatic layout is used |
+| `windowSize`, `windowPosition` [writable] | Applied to the window when it is windowed |
+
+See [Display and views](../configuration/display.md).
+
+## `status` (`iris.IrisStatus`)
+
+Every 0.5 s while `enableStatus` is on:
+
+| Group | Contents |
+|---|---|
+| `memory` | Physical memory (total, free, used, highest used), this process' virtual memory and what the system can still commit, a pressure level (nominal above 20 % free, warning above 10 %) |
+| `gpu` | Adapter name, rendering driver, video memory allocated by Godot |
+| `cpu` | Processor name and vendor, logical cores, and a usage figure: the share of the frame the main thread was busy |
+| `engine` | Frames per second, frame time, game, render CPU, render-thread setup and GPU times |
+
+Godot does not report everything the type has: `dedicatedVRAM`, `cpu.modelId` and `cpu.microcodeRevision` are 0,
+`physicalCores` is the logical core count, and GPU values are empty or 0 when Iris runs headless.
+
+## `request_manager` (`ig_interface.RequestManager`)
+
+HAT/HOT queries against the loaded terrain: one-off (`requestHatHot`) and persistent (`requestPersistentHatHot`,
+published response objects updated every *n* frames, `deleteRequest`). Line of sight is not implemented yet. See
+[Terrain queries](../features/terrain-queries.md).
+
+## `eo_free`, `eo_<view>` (`iris.EoCamera`)
+
+With the EO module: the EO camera of the free camera and of every host view. Writable: `enabled`, `profile`,
+`focalLengthMm` / `horizontalFovDeg`, `focusDistanceM`, `gainMode`, `manualGainDb`, `exposureTimeS`,
+`exposureCompensationEv`, `visibilityKm`, `turbulence`, `stages`. Read: `availableProfiles`, the focal length range
+and `status`. See [EO camera](../features/eo-camera.md#sen-control).
+
+## `stream_window`, `stream_free`, `stream_<view>` (`iris.VideoStream`)
+
+With the streaming module: the video stream of the window, the free camera and every host view. Writable:
+`enabled`, `url`, `codec`, `quality`, `width`, `height`, `fps`, `targetBitrateKbps`. Read: `status` once a second.
+See [Video streaming](../features/streaming.md#sen-control).
+
+## Entity extensions (`iris.EntityExtension`)
+
+The objects of `extensions.yaml` (on `iris.extensions`), and the ones made with `createEntityExtension`. Iris tracks
+them, but does not apply them to rendering yet (`skin`, `geodeticOffset`, `centerOffset` and `metadata` have no
+effect).

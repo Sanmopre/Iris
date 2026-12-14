@@ -1,0 +1,71 @@
+# World, sky and weather
+
+The world comes from the `cesium_godot` addon of [godot_twin](https://github.com/Sanmopre/godot_twin). Iris sets it
+up in `main.tscn` and exposes its settings on the [debug panel](debug-panel.md).
+
+## Terrain: 3D Tiles
+
+- **Tilesets.** Any `tileset.json` on disk (photogrammetry, CDB exports, city models; for example the output of
+  [spain_tileset_generator](https://github.com/Sanmopre/spain_tileset_generator)). `tileset` in
+  `sen_configuration.yaml` names it. Tiles load on worker threads, with level-of-detail selection for every view
+  together, vertex colours and per-feature metadata.
+- **Floating origin.** A georeference keeps the world origin at the camera, so everything stays precise anywhere on
+  Earth (engine coordinates are 32-bit; positions are kept as ECEF doubles).
+- **View distance.** The 3D Tiles maximum screen-space error sets how detailed distant terrain is. The
+  `viewDistanceQuality` level changes it ([Global settings](../configuration/global-settings.md)).
+- **Loading screen.** While the first tiles load, a loading screen with a progress bar covers the view. The progress
+  is paced by how long the last start took (kept in `user://loading.cfg`); it reaches 100 % only when no tile has
+  loaded for a while.
+
+## Atmosphere, sun, moon and stars
+
+- A **physically based sky** (Hillaire 2020): blue by day, sunsets, twilight, a moonlit sky at night.
+- **Aerial perspective**: haze over distant terrain, coloured by the sun's position.
+- The **real sun and moon** positions for any date, time and place, including the moon's phase, and about **9000
+  real stars** (Yale Bright Star Catalogue). The `CelestialClock` keeps the date and time (UTC); its `time_scale`
+  speeds it up for time-lapses.
+- **Automatic exposure**, so day, twilight and night all look right. The lights are in physical units, pre-exposed:
+  a flare or an explosion at night lights its surroundings, at noon it barely shows.
+
+## Volumetric clouds
+
+A cloud layer around the globe, lit by the sun, the moon and the sky and hazed like the terrain, drifting with the
+wind.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `cloud_floor`, `cloud_ceiling` | 1500, 6000 | Cloud base and top, metres above the ellipsoid |
+| `coverage` | 0.82 | About 0.7 scattered, 0.85 broken, 1 overcast |
+| `density`, `extinction`, `sharpness` | 1, 0.04, 1 | Cloud density and edge softness |
+| `wind` | (8, 2) | m/s towards east (x) and north (y) |
+| `resolution_divider` | 2 | Cloud buffer resolution: 1 full, 2 half, 4 quarter |
+| `max_distance` | 150000 | Clouds farther than this (m) are not drawn |
+
+## Precipitation and wind
+
+The Atmosphere's **Weather** group (precipitation type: rain, hail or snow; intensity; wind speed and direction;
+particle scale) drives particles around every camera. They follow each camera's motion in ECEF, so the floating
+origin does not drag them. Visual only: the ground does not get wet or white.
+
+## Ocean
+
+The sea of the tileset's water layer gets **FFT ocean waves**: four cascades (1500, 250, 67 and 17 m) of a
+JONSWAP/TMA spectrum, with whitecaps and foam. Each cascade fades into surface roughness where it gets finer than a
+pixel, so the sea does not sparkle from altitude. The sea state follows `sea_wind` (m/s: 5 slight, 10 moderate, 15
+rough, 20+ very rough), or the Atmosphere's wind when stronger.
+
+Near the coast, **shore waves** roll towards the coastline, break into foam and end in a swash line. Iris finds the
+coast from the sea tiles' open edges and builds a distance-to-coast field in an 8 km square around the camera.
+Rivers and lakes keep the tileset's own water material.
+
+## Airport lights
+
+Materials marked as lights in the tileset (glTF `extras`: `light`) glow with their `KHR_materials_emissive_strength`,
+and each lamp gets a sprite that keeps at least 4 px wide and stays a point at distance, so runway and approach
+light rows stay visible from far away. They fade out at 6-15 km. `light_emission_scale` makes them brighter at night.
+
+## Time of day
+
+Set the date and time on the debug panel's **Time** page (UTC, ±1 h / ±6 h steps, a time-lapse button), or through
+the `CelestialClock` node. Taking the time of day from the host (`ig_interface.CelestialSphere`) is on the
+[roadmap](../development/roadmap.md).

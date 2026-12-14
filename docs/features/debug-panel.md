@@ -1,0 +1,32 @@
+# Debug panel
+
+++f3++ (or the key left of ++1++, on any keyboard layout) opens the debug panel: **live editors for every scene
+setting**. Changes apply at once. The × in its title bar closes it; a small "Debug" button stays in the corner.
+
+The editors are built from the nodes' exported properties, so every setting a node exposes appears without extra
+work, and values that change by themselves (the clock, the camera, the lights) are re-read while the panel is open.
+
+| Page | What it has |
+|---|---|
+| **Weather** | Precipitation (rain, hail, snow), its intensity and particle scale, wind speed and direction; cloud coverage, density, floor, ceiling and wind; sea wind, its direction and whitecaps |
+| **Time** | The UTC date and time, −6 h … +12 h steps, a time-lapse button; every `CelestialClock` setting |
+| **Lights** | The celestial lights (sun, moon) and each light's colour and energy |
+| **Atmosphere** | The atmosphere and its medium parameters (scattering, absorption...) |
+| **Clouds** | Every volumetric cloud setting (layer, lighting, quality) |
+| **Water** | The ocean, its shader, and the tileset's water shader for rivers and lakes |
+| **Environment** | The WorldEnvironment: tonemapping, SSAO, SSIL, glow, fog... |
+| **Camera** | The free camera's position and settings, and its lens (field of view, near, far) |
+| **Rendering** | The viewport (3D scale, anti-aliasing...), the engine (frame cap...) and the tileset (screen-space error, loading) |
+| **Entities** | The number of entities, the orbit camera, the Sen query in use and unknown types, re-subscribe, every entity setting |
+| **Effects** | Entity effects (on / off, contrail mode and altitude, munition motors, size), detonations (on / off, scale, test explosions), and the demo: a scripted battle in front of the camera that Iris publishes itself, no host needed |
+| **Views** | The host views and the view manager's settings |
+| **Infrared** | Infrared on the free camera (F6) and every thermal setting |
+| **EO** | The [EO camera](eo-camera.md) of the free camera: on / off (F7), status, profiles, every setting and stage |
+| **Streaming** | [Video streams](streaming.md): encoders, the window's and the free camera's streams (start, stop, keyframe), the views' streams |
+| **Traffic** | [Road traffic](traffic.md): on / off, status, area (centre on the camera, radius), network, densities |
+| **Requests** | The [HAT/HOT](terrain-queries.md) service and the request manager |
+
+Pages for optional modules (EO, Streaming, Traffic) appear only when the module is installed.
+
+While the panel is open, ++w++ ++a++ ++s++ ++d++ still fly the camera: sliders, checkboxes and menus never take
+the keyboard. A number field takes it while you type and gives it back on ++enter++ or a click outside.

@@ -1,0 +1,65 @@
+# First run
+
+## 1. Point Iris at your data
+
+Edit `config/sen_configuration.yaml` (next to the executable in a release; `project/config/` in the source tree):
+
+```yaml
+# the 3D Tiles tileset.json Iris loads: absolute, or relative to the configuration folder. "" loads no terrain.
+tileset: "D:/terrain/spain/tileset.json"
+# the folder of external models (glTF + YAML descriptors). Absent: "models" in the configuration folder.
+modelsPath: "D:/iris_models"
+```
+
+Both are optional. Without a tileset the globe is empty (sky, clouds and entities, no ground); without models,
+entities are drawn with built-in shapes. See [Configuration](../configuration/index.md) for the rest.
+
+## 2. Start a Sen producer
+
+Iris shows what a *host* publishes on Sen. Any program publishing RPR entities on `ig.result` (and, optionally,
+views on `ig.env`) works: your simulator, the [JSBSim test host](../development/test-host.md), or a Sen recording
+replayed with Sen's `cli_run` and its `replayer` component.
+
+The repository has two replay launchers for Windows. Edit `SEN_RELEASE_DIR` and `RECORDING` at the top, or pass
+another recording folder as the argument:
+
+| Script | Recording | What it shows |
+|---|---|---|
+| `replay_a400.bat` | `sen-recordings/a400` | An A400M (`rpr.Aircraft`) dropping chaff and flares (`rpr.Expendables`) on `ig.result` |
+| `replay_planes.bat` | `sen-recordings/plane_recording` | Three F-18s (DIS `1:2:225:1:9:1:1`) flying over Madrid, drawn with the external `f18` model |
+
+Iris and the producer find each other through Sen's `ether` transport, configured in `config/boot.yaml` (the Sen
+kernel configuration). On one machine nothing needs changing.
+
+## 3. Run Iris
+
+Start `Iris.exe` (`Iris.x86_64` on Linux), or press ++f5++ in the Godot editor. A loading screen covers the view
+while the first tiles load, then fades out. Iris opens full screen by default (`screenMode` in
+`global_configuration.yaml`).
+
+Useful command-line options (after `--`, Godot's separator for game arguments):
+
+| Option | |
+|---|---|
+| `-- --config=<dir>` | Use another configuration folder (also: the `IRIS_CONFIG` environment variable) |
+| `--resolution 1920x1080`, `--windowed` | Godot's own window options; they override the configuration's window settings |
+| `--rendering-driver vulkan` / `d3d12` | Choose the GPU API |
+| `--verbose` | More log output (also FFmpeg's, for streaming) |
+
+## 4. Look around
+
+The free camera is the default view: hold the right mouse button and use ++w++ ++a++ ++s++ ++d++ ++q++ ++e++, turn
+the wheel to zoom. Press ++f++ to orbit the aircraft nearest the centre of the view, ++f3++ for the debug panel. All
+keys: [Operator controls](controls.md).
+
+When the host publishes views, the first one fills the window and the others are insets; ++f2++ switches between
+the host's view and the free camera.
+
+## Configuration folder lookup
+
+Iris takes the first that exists:
+
+1. `-- --config=<dir>` on the command line;
+2. the `IRIS_CONFIG` environment variable;
+3. `config/` next to the executable (every release has one);
+4. the project's `res://config` (an exported game without 3. extracts it to `user://config`).
