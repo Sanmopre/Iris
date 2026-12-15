@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://scripts/iris/iris_eo.gd" id="19_eo"]
 [ext_resource type="Script" path="res://scripts/iris/iris_streaming.gd" id="20_streaming"]
 [ext_resource type="Script" path="res://scripts/iris/iris_ir.gd" id="21_ir"]
+[ext_resource type="Script" path="res://scripts/iris/iris_gimbal.gd" id="22_gimbal"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -174,6 +175,12 @@ script = ExtResource("21_ir")
 geo_camera = NodePath("../GeoCamera")
 entity_manager = NodePath("../BaseEntityManager")
 georeference = NodePath("../CesiumGeoreference")
+
+[node name="IrisGimbal" type="Node" parent="." node_paths=PackedStringArray("geo_camera", "entity_manager", "view_manager")]
+script = ExtResource("22_gimbal")
+geo_camera = NodePath("../GeoCamera")
+entity_manager = NodePath("../BaseEntityManager")
+view_manager = NodePath("../IgViewManager")
 
 [node name="Ocean" type="Node" parent="." node_paths=PackedStringArray("tileset", "georeference", "atmosphere")]
 script = ExtResource("12_ocean")

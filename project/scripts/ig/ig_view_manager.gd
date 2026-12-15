@@ -18,6 +18,9 @@ extends CanvasLayer
 ## view attached to an entity sees the entity where it is drawn this frame: no lag, no jitter.
 
 signal views_changed
+## Every frame, once the views were placed (GeoViews' placement step, before the cameras): what turns their cameras
+## (IrisGimbal) does it here.
+signal views_placed
 
 ## Entities the views attach to (default: the first BaseEntityManager in the scene).
 @export var entity_manager: BaseEntityManager
@@ -378,13 +381,14 @@ func _sync_geo_camera(view: IgView) -> void:
 	geo_camera.set_view(rad_to_deg(atan2(f.dot(enu[0]), f.dot(enu[1]))), rad_to_deg(asin(clampf(f.dot(enu[2]), -1.0, 1.0))))
 
 
-## GeoViews.PLACERS: the entities are placed, then the views attached to them.
+## GeoViews.PLACERS: the entities are placed, then the views attached to them; then views_placed.
 func place_on_origin() -> void:
 	if entity_manager != null:
 		entity_manager.ensure_placed()
 	for id in _views:
 		var view: IgView = _views[id]
 		view.update_placement(view.visible)
+	views_placed.emit()
 
 
 func _unhandled_input(event: InputEvent) -> void:

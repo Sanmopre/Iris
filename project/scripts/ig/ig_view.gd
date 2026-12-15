@@ -55,6 +55,7 @@ var entity: SenEntity
 var viewpoint := -1 # ig_interface.ViewPoint, or -1 for a Situation
 var situation_offset := Vector3.ZERO # x forward, y right, z up (metres)
 var situation_angles := Vector3.ZERO # yaw, pitch, roll (degrees)
+var free_angles := Vector3.ZERO # FreeCamera: yaw, pitch, roll (degrees)
 var orbit := {}
 var fov = null # Dictionary or null
 var clip = null # Dictionary or null
@@ -205,7 +206,8 @@ func _parse_view_type(v: Variant) -> void:
 			var o: Dictionary = value.get("orientation", {})
 			camera.anchor = null
 			camera.set_lla(float(p.get("lat", 0.0)), float(p.get("lon", 0.0)), float(p.get("alt", 0.0)))
-			camera.set_view(float(o.get("yaw", 0.0)), float(o.get("pitch", 0.0)), float(o.get("roll", 0.0)))
+			free_angles = Vector3(float(o.get("yaw", 0.0)), float(o.get("pitch", 0.0)), float(o.get("roll", 0.0)))
+			camera.set_view(free_angles.x, free_angles.y, free_angles.z)
 		1:
 			kind = Kind.ATTACHED
 			entity_name = str(value.get("entity", ""))
@@ -416,6 +418,8 @@ func update_placement(visible_now: bool) -> void:
 		_update_orthographic_size()
 	elif reason.is_empty():
 		camera.anchor = null
+		# Every frame: a gimbal (IrisGimbal) turns the camera from here
+		camera.set_view(free_angles.x, free_angles.y, free_angles.z)
 	if not reason.is_empty():
 		camera.anchor = null
 	if reason != status:

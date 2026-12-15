@@ -1,0 +1,146 @@
+package iris;
+
+import "common.stl"
+
+// What the gimbal is doing
+enum GimbalMode : u8
+{
+  off,          // released: the camera points where its view (or the free-fly user) says
+  stow,         // parked at the profile's stow angles, relative to the mount
+  angles,       // pan / tilt held relative to the mount (body-referenced)
+  azimuthElevation, // a direction held in space: azimuth from true north, elevation from the local horizon
+  rate,         // slewed at pan / tilt rates (joystick); stabilised gimbals hold the line of sight between commands
+  point,        // locked on a geodetic point (geo-lock)
+  track,        // following an entity
+  scan          // sector scan: azimuth sweeps in bars of elevation
+}
+
+// How the tracker sees the target (mode track)
+enum GimbalTrackState : u8
+{
+  none,         // not tracking
+  acquiring,    // slewing to the target, not on it yet
+  tracking,     // on the target
+  coasting,     // target lost (hidden by terrain, gone): following its predicted motion for coastS seconds
+  lost,         // target lost for longer than coastS: holding the last direction until it is seen again
+  limits        // the target is outside the gimbal's angle limits
+}
+
+// The gimbal's mechanics, servo and tracker. Writing `profile` resets it to the profile's values.
+struct GimbalConfiguration
+{
+  // Pan (about the mount's up axis, positive right): continuous (no limits) or limited to panMinDeg..panMaxDeg
+  panContinuous     : bool,
+  panMinDeg         : f64,
+  panMaxDeg         : f64,
+  // Tilt (positive up) limits
+  tiltMinDeg        : f64,
+  tiltMaxDeg        : f64,
+  // Slew rates (degrees per second) and acceleration (degrees per second squared) of the motors
+  panRateMaxDegS    : f64,
+  tiltRateMaxDegS   : f64,
+  accelerationDegS2 : f64,
+  // Position loop bandwidth (Hz): how hard the servo closes on a demand once near it
+  bandwidthHz       : f64,
+  // Inertially stabilised (the line of sight holds in space while the mount moves) or not (moves with the mount)
+  stabilized        : bool,
+  // Image derotation: the horizon stays level. Off: the image rolls with the gimbal's axes
+  derotate          : bool,
+  // Line-of-sight jitter, microradians RMS: stabilised, and unstabilised (mount vibration)
+  jitterUrad        : f64,
+  vibrationUrad     : f64,
+  // Tracker: measurement noise (microradians RMS), latency (s), lead (predicts the target over the latency),
+  // coast time once the target is lost (s), on-target threshold (degrees)
+  trackNoiseUrad    : f64,
+  trackLatencyS     : f64,
+  trackLead         : bool,
+  coastS            : f64,
+  onTargetDeg       : f64,
+  // Stow angles relative to the mount (degrees)
+  stowPanDeg        : f64,
+  stowTiltDeg       : f64
+}
+
+// Where the gimbal looks
+struct GimbalStatus
+{
+  mode              : GimbalMode,
+  trackState        : GimbalTrackState,
+  // Gimbal angles relative to the mount (degrees) and their rates (degrees per second)
+  panDeg            : f64,
+  tiltDeg           : f64,
+  panRateDegS       : f64,
+  tiltRateDegS      : f64,
+  // Line of sight in the world: azimuth from true north and elevation from the local horizon (degrees)
+  azimuthDeg        : f64,
+  elevationDeg      : f64,
+  // Angle between the line of sight and where the gimbal is told to look (degrees)
+  errorDeg          : f64,
+  // errorDeg within the profile's on-target threshold
+  onTarget          : bool,
+  // A gimbal axis is at its limit
+  atLimit           : bool,
+  // Where the line of sight meets the terrain (or the tracked target): valid, position, distance from the camera
+  pointValid        : bool,
+  pointLat          : f64,
+  pointLon          : f64,
+  pointAlt          : f64,
+  slantRangeM       : f64
+}
+
+// Pan / tilt gimbal of one of Iris' cameras (the iris_gimbal module): the camera turns with configured rates and
+// accelerations, within angle limits, stabilised or not, to look at a point, an entity, a direction... Published as
+// "gimbal_<camera>". The mount is where the camera is (its view's position and orientation: an AttachedCamera's
+// situation on its entity, a FreeCamera's yaw / pitch / roll; for the free-fly camera, the local level frame facing
+// north). Methods return an error, or nothing when the gimbal took the command.
+class Gimbal
+{
+  // The camera: "free" (the free-fly camera) or the name of a view
+  var camera              : string        [static];
+
+  // Profile (mechanics, servo, tracker) by name, one of availableProfiles; resets the configuration
+  var profile             : string        [writable, confirmed];
+  var availableProfiles   : StringList    [confirmed];
+
+  // Mechanics, servo and tracker now (the profile's, or as the host changed them)
+  var configuration       : GimbalConfiguration [writable, confirmed];
+
+  // Entity tracked (mode track), as the host named it; empty otherwise
+  var target              : string        [confirmed];
+
+  // Updated ten times a second while the gimbal is not off
+  var status              : GimbalStatus;
+
+  // Looks at a geodetic point and holds it (geo-lock): latitude and longitude (degrees), altitude (metres above the
+  // WGS84 ellipsoid)
+  fn lookAt(latitude : f64, longitude : f64, altitude : f64) -> MaybeError;
+
+  // Looks at the ground at a latitude and longitude (degrees): the terrain height there, from the loaded tiles
+  fn lookAtGround(latitude : f64, longitude : f64) -> MaybeError;
+
+  // Follows an entity, by Sen object name or marking
+  fn track(entity : string) -> MaybeError;
+
+  // Holds the point of the terrain at the centre of the image (geo-lock)
+  fn lockPoint() -> MaybeError;
+
+  // Holds pan and tilt relative to the mount (degrees)
+  fn setAngles(panDeg : f64, tiltDeg : f64) -> MaybeError;
+
+  // Holds a direction in space: azimuth from true north, elevation from the local horizon (degrees)
+  fn setAzimuthElevation(azimuthDeg : f64, elevationDeg : f64) -> MaybeError;
+
+  // Slews at pan and tilt rates (degrees per second, within the profile's limits) until told otherwise;
+  // 0, 0 stops and holds
+  fn setRates(panRateDegS : f64, tiltRateDegS : f64) -> MaybeError;
+
+  // Sector scan: azimuth sweeps widthDeg around centerAzimuthDeg (true north) at rateDegS, in `bars` bars of
+  // elevation barSpacingDeg apart, centred on elevationDeg
+  fn scan(centerAzimuthDeg : f64, widthDeg : f64, elevationDeg : f64, bars : u32, barSpacingDeg : f64, rateDegS : f64) -> MaybeError;
+
+  // Parks at the stow angles
+  fn stow() -> MaybeError;
+
+  // Releases the camera: it points as its view says again
+  fn release() -> MaybeError;
+}

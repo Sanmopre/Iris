@@ -405,6 +405,10 @@ func _build_pages() -> void:
 	if ir != null and IrisIr.available():
 		_ir_page(ir)
 
+	var gimbal := _find("IrisGimbal")
+	if gimbal != null and IrisGimbal.available():
+		_gimbal_page(gimbal)
+
 	var streaming := _find("IrisStreaming")
 	if streaming != null and IrisStreaming.available():
 		_streaming_page(streaming)
@@ -488,6 +492,62 @@ func _ir_page(ir: Node) -> void:
 		profiles.append([n, func(): sensor.call(&"load_profile", n)])
 	_buttons(box, profiles)
 	_properties(box, sensor)
+
+
+## Gimbal of the free-fly camera (IrisGimbal, the optional iris_gimbal module): what it does, commands, profile.
+func _gimbal_page(glue: Node) -> void:
+	var box := _begin_page("Gimbal")
+	var g: RefCounted = glue.call(&"gimbal_for", IrisGimbal.FREE_CAMERA)
+	if g == null:
+		_info(box, "Not available", func(): return "no free-fly camera")
+		return
+	_info(box, "Free-fly camera", func():
+		var st: Dictionary = g.call(&"get_status")
+		var text := "%s" % st.mode_name
+		if not str(st.target).is_empty():
+			text += " %s (%s)" % [st.target, st.track_state_name]
+		return text)
+	_info(box, "Line of sight", func():
+		var st: Dictionary = g.call(&"get_status")
+		if int(st.mode) == IrisGimbal.MODE_OFF:
+			return "off"
+		var text := "pan %.2f  tilt %.2f  (%.1f, %.1f deg/s)  az %.2f  el %.2f  error %.3f deg%s%s" % [
+			st.pan, st.tilt, st.pan_rate, st.tilt_rate, st.azimuth, st.elevation, st.error_deg,
+			"  ON TARGET" if st.on_target else "", "  AT LIMIT" if st.at_limit else ""]
+		if st.point_valid:
+			text += "\n%.6f, %.6f  %.0f m  range %.0f m" % [st.lat, st.lon, st.alt, st.range]
+		return text)
+	_buttons(box, [
+		["Track next (F8)", func(): glue.call(&"track_next")],
+		["Lock point (Shift+F8)", func():
+			var err: String = g.call(&"lock_point")
+			if not err.is_empty():
+				push_warning("IrisGimbal: " + err)],
+		["Release (Ctrl+F8)", func(): g.call(&"release")],
+	])
+	_buttons(box, [
+		["Stow", func(): g.call(&"stow")],
+		["Look ahead", func(): g.call(&"set_angles", 0.0, 0.0)],
+		["Nadir", func(): g.call(&"set_az_el", 0.0, -90.0)],
+		["Scan 90 deg", func():
+			var st: Dictionary = g.call(&"get_status")
+			g.call(&"scan", st.azimuth, 90.0, minf(st.elevation, -5.0), 3, 2.0, 15.0)],
+	])
+	_section(box, "Profile")
+	var profiles := []
+	for profile_name in glue.call(&"available_profiles"):
+		var n: String = profile_name
+		profiles.append([n, func():
+			var p: RefCounted = glue.call(&"load_profile", n)
+			if p != null:
+				g.call(&"set_profile", p)])
+	_buttons(box, profiles)
+	_info(box, "Profile", func():
+		var p: RefCounted = g.get(&"profile")
+		return "%s: %.0f/%.0f deg/s, %.0f deg/s2, %.1f Hz, %s, %s" % [p.name, p.pan_rate_max_deg_s,
+			p.tilt_rate_max_deg_s, p.acceleration_deg_s2, p.bandwidth_hz,
+			"stabilised" if p.stabilized else "not stabilised", "pan continuous" if p.pan_continuous else
+			"pan %.0f..%.0f" % [p.pan_min_deg, p.pan_max_deg]])
 
 
 ## Video streams (IrisStreaming, the optional godot_streaming module): the window's and the free-fly camera's, on/off
