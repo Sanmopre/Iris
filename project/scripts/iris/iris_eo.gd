@@ -12,7 +12,7 @@ extends Node
 ##   pre-exposed units), the scene luminance scale from Atmosphere.exposure, the camera's height.
 ## - Sen: IrisEoSen publishes an iris.EoCamera object per camera (project/types/stl/iris/eo.stl).
 ## - Profiles: the module's (addons/iris_eo/profiles) and the configuration folder's eo_profiles/*.json.
-## Thermal (Infrared) and EO exclude each other on a camera: switching one on switches the other off.
+## Thermal (IrisIr, Infrared) and EO exclude each other on a camera: switching one on switches the other off.
 ## The module's classes are only reached through `load` and duck typing, so deleting addons/iris_eo leaves Iris
 ## working.
 
@@ -155,6 +155,9 @@ func set_eo(camera: Camera3D, on: bool) -> Node:
 		var infrared := Infrared.find(get_tree())
 		if infrared != null and infrared.is_thermal(camera):
 			infrared.restore(camera)
+		var ir := IrisIr.find(get_tree())
+		if ir != null:
+			ir.set_ir(camera, false)
 		_update_inputs(camera, s)
 		s.call(&"enable")
 		if camera == geo_camera:

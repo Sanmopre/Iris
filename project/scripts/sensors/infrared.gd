@@ -1,6 +1,8 @@
 class_name Infrared
 extends Node
-## Fake infrared for Iris' cameras (see ThermalEffect for how the thermal image is made).
+## Fake infrared for Iris' cameras (see ThermalEffect for how the thermal image is made). With the iris_ir module
+## installed, IrisIr makes the thermal images (physical) and takes F6 and SensorViews of type ir: this stays as
+## the fallback without it.
 ##
 ## - make_thermal(camera) turns any Camera3D into a thermal camera: its own compositor (the scene's effects
 ##   except the visible aerial perspective, then a ThermalEffect), a copy of the environment with a linear
@@ -130,6 +132,9 @@ func make_thermal(camera: Camera3D) -> ThermalEffect:
 	var eo := IrisEo.find(get_tree())
 	if eo != null:
 		eo.set_eo(camera, false) # EO and thermal exclude each other
+	var ir := IrisIr.find(get_tree())
+	if ir != null:
+		ir.set_ir(camera, false)
 	camera.set_meta(&"thermal", true)
 	camera.cull_mask = (camera.cull_mask | LAYER) & ~ANNOTATION_LAYER
 	var effect := ThermalEffect.new()

@@ -401,6 +401,10 @@ func _build_pages() -> void:
 	if eo != null and IrisEo.available():
 		_eo_page(eo)
 
+	var ir := _find("IrisIr")
+	if ir != null and IrisIr.available():
+		_ir_page(ir)
+
 	var streaming := _find("IrisStreaming")
 	if streaming != null and IrisStreaming.available():
 		_streaming_page(streaming)
@@ -449,6 +453,40 @@ func _eo_page(eo: Node) -> void:
 		["All stages on", func(): sensor.call(&"set_all_stages", true)],
 		["All stages off", func(): sensor.call(&"set_all_stages", false)],
 	])
+	_properties(box, sensor)
+
+
+## IR camera of the free-fly camera (IrisIr, the optional iris_ir module): on/off, profile, status, the thermal
+## model's state, every setting and pipeline stage.
+func _ir_page(ir: Node) -> void:
+	var box := _begin_page("IR")
+	var sensor: Node = ir.call(&"sensor_for", ir.get(&"geo_camera"))
+	if sensor == null:
+		_info(box, "Not available", func(): return "no free-fly camera")
+		return
+	_info(box, "Free-fly camera", func(): return "IR" if sensor.call(&"is_enabled") else "plain")
+	_buttons(box, [["Toggle IR (F6)", func(): _press_key(ir.get(&"toggle_key"))],
+			["NUC", func(): sensor.call(&"trigger_nuc")]])
+	_info(box, "Camera", func():
+		if not sensor.call(&"is_enabled"):
+			return "off"
+		var st: Dictionary = sensor.call(&"get_status")
+		var span: Vector2 = st.get("agc_span_c", Vector2.ZERO)
+		return "%s %.1f-%.1f um  AGC %.1f..%.1f C  %s  GPU %.2f ms" % [st.get("profile", ""),
+			(st.get("band_um", Vector2.ZERO) as Vector2).x, (st.get("band_um", Vector2.ZERO) as Vector2).y,
+			span.x, span.y, "NUC" if st.get("nuc", false) else "", st.get("gpu_ms", 0.0)])
+	_info(box, "Thermal model", func():
+		if not sensor.call(&"is_enabled"):
+			return "off"
+		var st: Dictionary = sensor.call(&"get_status")
+		return "air %.1f C  twins %d (%d queued)  model run %.0f ms" % [st.get("air_c", 0.0),
+			st.get("twins_made", 0), st.get("queued", 0), st.get("model_ms", 0.0)])
+	_section(box, "Profile")
+	var profiles := []
+	for profile_name in sensor.call(&"available_profiles"):
+		var n: String = profile_name
+		profiles.append([n, func(): sensor.call(&"load_profile", n)])
+	_buttons(box, profiles)
 	_properties(box, sensor)
 
 

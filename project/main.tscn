@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://scripts/ui/entity_orbit_camera.gd" id="18_orbit"]
 [ext_resource type="Script" path="res://scripts/iris/iris_eo.gd" id="19_eo"]
 [ext_resource type="Script" path="res://scripts/iris/iris_streaming.gd" id="20_streaming"]
+[ext_resource type="Script" path="res://scripts/iris/iris_ir.gd" id="21_ir"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -167,6 +168,12 @@ atmosphere = NodePath("../Atmosphere")
 [node name="IrisStreaming" type="Node" parent="." node_paths=PackedStringArray("geo_camera")]
 script = ExtResource("20_streaming")
 geo_camera = NodePath("../GeoCamera")
+
+[node name="IrisIr" type="Node" parent="." node_paths=PackedStringArray("geo_camera", "entity_manager", "georeference")]
+script = ExtResource("21_ir")
+geo_camera = NodePath("../GeoCamera")
+entity_manager = NodePath("../BaseEntityManager")
+georeference = NodePath("../CesiumGeoreference")
 
 [node name="Ocean" type="Node" parent="." node_paths=PackedStringArray("tileset", "georeference", "atmosphere")]
 script = ExtResource("12_ocean")

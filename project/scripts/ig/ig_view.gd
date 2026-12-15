@@ -79,6 +79,7 @@ var _material: ShaderMaterial
 var _frame: ReferenceRect
 var _thermal: ThermalEffect
 var _eo: Node # EOSensor (IrisEo), for SensorViews of type eo
+var _ir: Node # IRSensor (IrisIr), for SensorViews of type ir
 
 
 func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
@@ -255,7 +256,7 @@ func _configure_camera() -> void:
 		camera.fov = manager.default_vertical_fov
 	_update_thermal()
 	_update_eo()
-	if sensor_type >= 0 and (_thermal != null or _eo != null):
+	if sensor_type >= 0 and (_thermal != null or _eo != null or _ir != null):
 		# IR: the thermal camera makes the image (gain and level are applied there); EO: the EO camera (IrisEo)
 		if _thermal != null:
 			_thermal.gain = 1.6 * (sensor_gain if sensor_gain > 0.0 else 1.0)
@@ -276,10 +277,18 @@ func _configure_camera() -> void:
 	_update_label()
 
 
-## SensorView ir: a thermal camera (Infrared), else visible.
+## SensorView ir: an IR camera (IrisIr, the optional iris_ir module), else Iris' simple thermal look (Infrared).
 func _update_thermal() -> void:
+	var ir := IrisIr.find(manager.get_tree())
+	var wants_ir := sensor_type == SENSOR_IR and ir != null and IrisIr.available()
+	if wants_ir:
+		_ir = ir.attach_view(camera, view_name, sensor_gain, sensor_bright)
+	elif _ir != null:
+		if ir != null:
+			ir.detach_view(camera)
+		_ir = null
 	var infrared := Infrared.find(manager.get_tree())
-	var wants := sensor_type == SENSOR_IR and infrared != null
+	var wants := sensor_type == SENSOR_IR and infrared != null and _ir == null
 	if wants and _thermal == null:
 		_thermal = infrared.make_thermal(camera)
 	elif not wants and _thermal != null:
