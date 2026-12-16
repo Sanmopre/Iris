@@ -2,10 +2,11 @@ package iris;
 
 import "iris/common.stl"
 
-// Display configuration object: where the views go in Iris' window. Published by Iris on its publish bus as "display".
+// Where the views go in Iris' window. Published by Iris on its publish bus as "display"; the host writes it to change
+// the layout.
 class DisplayConfiguration
 {
-  var viewports      : Viewports      [confirmed, writable];  // List of viewports. Views in none are hidden; empty (or none of the cameras exists): Iris' automatic layout
-  var windowSize     : ScreenSize     [writable];             // Size of the window in pixels (the viewports are scaled to the real window)
-  var windowPosition : ScreenPosition [writable];             // Window position in the desktop
+  var viewports      : Viewports      [confirmed, writable];  // Rectangles of the window and the view each shows. A view in none is not drawn; empty (or none of its cameras exists): Iris' automatic layout
+  var windowSize     : ScreenSize     [writable];             // Size of the window the viewports refer to (pixels); the viewports are scaled to the real window
+  var windowPosition : ScreenPosition [writable];             // Position of the window's top left corner on the desktop (pixels)
 }

@@ -22,6 +22,11 @@ matching section below.
   its EO / IR camera's status, its gimbal's state.
 - `iris` STL files restyled and documented; `IrisControl.currentTimestamp` and the entity extensions' `skin` and
   `metadata` removed.
+- **Units and ranges**: the `iris` STLs use Sen quantities for every physical value (metres, millimetres,
+  kilometres, seconds, milliseconds, hertz, degrees, degrees per second, microradians, degrees Celsius), with ranges
+  where they make sense (angles, fields of view, fractions, gains). A host value outside its range is saturated by
+  Sen and reported as an error. `iris.ElevationDeg` is now -90 .. 90, and the gimbal feedback's `azimuthDeg` is
+  -180 .. 180 (it was 0 .. 360). Every type, field, property and function is documented.
 - **Entity mappings take any model name**: `iris.EntityMapping.model` is a string, and the `iris.EntityModel` enum is
   gone. A mapping names a model of the models folder (or a built-in visual such as `flare`) by its name, whatever it
   is, so adding a model needs no change to the interface. [External models](features/models.md)

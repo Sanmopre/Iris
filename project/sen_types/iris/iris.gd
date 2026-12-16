@@ -23,22 +23,22 @@ class IrisControl extends SenObjectProxy:
 	signal modelsPath_changed(value: String)
 	signal enableStatus_changed(value: bool)
 
-	## List of available cameras in Iris: the Sen names of the views it renders
+	## Sen names of the views Iris renders (what DisplayConfiguration.viewports can show)
 	var availableCameras: Array:
 		get:
 			return sen_object.get_property(&"availableCameras")
 
-	## List of available entities in Iris
+	## Entities Iris shows, and whether an EntityExtension reaches Iris for each
 	var availableEntities: Array:
 		get:
 			return SenStruct._as_array(sen_object.get_property(&"availableEntities")).map(func(e0): return SenCommon.EntityListElement.from_dict(SenStruct._as_dict(e0)))
 
-	## List of queries in Iris: the Sen queries it takes all its objects from
+	## Sen queries Iris takes its objects from (entities, views, sensors, extensions)
 	var currentQueries: Array:
 		get:
 			return sen_object.get_property(&"currentQueries")
 
-	## Global configuration variable
+	## Rendering and window settings, applied when written
 	var globalConfiguration: SenCommon.GlobalConfiguration:
 		get:
 			return SenCommon.GlobalConfiguration.from_dict(SenStruct._as_dict(sen_object.get_property(&"globalConfiguration")))
@@ -49,7 +49,7 @@ class IrisControl extends SenObjectProxy:
 	func set_globalConfiguration(value: SenCommon.GlobalConfiguration) -> SenCall:
 		return sen_object.set_property(&"globalConfiguration", value)
 
-	## Current dead reckoning configuration
+	## How the entities move between updates, applied when written
 	var deadReckoningConfiguration: SenCommon.DeadReckoningConfiguration:
 		get:
 			return SenCommon.DeadReckoningConfiguration.from_dict(SenStruct._as_dict(sen_object.get_property(&"deadReckoningConfiguration")))
@@ -60,27 +60,27 @@ class IrisControl extends SenObjectProxy:
 	func set_deadReckoningConfiguration(value: SenCommon.DeadReckoningConfiguration) -> SenCall:
 		return sen_object.set_property(&"deadReckoningConfiguration", value)
 
-	## Entity mappings: DIS codes to models
+	## DIS entity types to model names (entity_mappings.yaml)
 	var entityMappings: Array:
 		get:
 			return SenStruct._as_array(sen_object.get_property(&"entityMappings")).map(func(e0): return SenCommon.EntityMapping.from_dict(SenStruct._as_dict(e0)))
 
-	## Bus where the control and request manager object will be published
+	## Bus Iris publishes its own objects on: this one, display, status, the request manager, the views' feedback, the video streams
 	var publishBus: String:
 		get:
 			return sen_object.get_property(&"publishBus")
 
-	## Path of the tileset (3D Tiles tileset.json) Iris loads
+	## Path or URL of the 3D Tiles tileset (tileset.json) Iris loads
 	var tileset: String:
 		get:
 			return sen_object.get_property(&"tileset")
 
-	## Folder of the external models (glTF + model.yaml descriptors) Iris loads
+	## Folder of the external models (glTF files and their model.yaml descriptors) Iris loads
 	var modelsPath: String:
 		get:
 			return sen_object.get_property(&"modelsPath")
 
-	## Enable status reporting via iris.IrisStatus object
+	## Publish Iris' status (memory, processor, frame timing) in its IrisStatus object
 	var enableStatus: bool:
 		get:
 			return sen_object.get_property(&"enableStatus")
@@ -91,22 +91,22 @@ class IrisControl extends SenObjectProxy:
 	func set_enableStatus(value: bool) -> SenCall:
 		return sen_object.set_property(&"enableStatus", value)
 
-	## Function to add a new sen query to Iris: its objects are routed to the entities, the views and the extensions
+	## Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the views, the sensors and the extensions. Fails if the query is not valid or already there
 	## Returns a SenCall whose result is a Variant.
 	func addNewQuery(query: String) -> SenCall:
 		return _invoke(&"addNewQuery", [query])
 
-	## Function to remove an existing query in Iris: objects that no other query delivers are removed
+	## Removes a query added before; the objects no other query delivers go away. Fails if there is no such query
 	## Returns a SenCall whose result is a Variant.
 	func removeQuery(query: String) -> SenCall:
 		return _invoke(&"removeQuery", [query])
 
-	## Create an entity extension object ("<entity>_extension" on bus)
+	## Creates and publishes an EntityExtension for an entity, as "<entity>_extension" on bus. Fails if one is there
 	## Returns a SenCall whose result is a Variant.
 	func createEntityExtension(entity: String, bus: String) -> SenCall:
 		return _invoke(&"createEntityExtension", [entity, bus])
 
-	## Delete an entity extension object created with createEntityExtension
+	## Removes an EntityExtension made with createEntityExtension. Fails if there is none
 	## Returns a SenCall whose result is a Variant.
 	func deleteEntityExtension(entity: String, bus: String) -> SenCall:
 		return _invoke(&"deleteEntityExtension", [entity, bus])
@@ -136,77 +136,77 @@ class IrisControlBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "iris.IrisControl"
 
-	## List of available cameras in Iris: the Sen names of the views it renders
+	## Sen names of the views Iris renders (what DisplayConfiguration.viewports can show)
 	var availableCameras: Array:
 		get:
 			return _get_prop(&"availableCameras")
 		set(value):
 			_set_prop(&"availableCameras", value)
 
-	## List of available entities in Iris
+	## Entities Iris shows, and whether an EntityExtension reaches Iris for each
 	var availableEntities: Array:
 		get:
 			return SenStruct._as_array(_get_prop(&"availableEntities")).map(func(e0): return SenCommon.EntityListElement.from_dict(SenStruct._as_dict(e0)))
 		set(value):
 			_set_prop(&"availableEntities", value)
 
-	## List of queries in Iris: the Sen queries it takes all its objects from
+	## Sen queries Iris takes its objects from (entities, views, sensors, extensions)
 	var currentQueries: Array:
 		get:
 			return _get_prop(&"currentQueries")
 		set(value):
 			_set_prop(&"currentQueries", value)
 
-	## Global configuration variable
+	## Rendering and window settings, applied when written
 	var globalConfiguration: SenCommon.GlobalConfiguration:
 		get:
 			return SenCommon.GlobalConfiguration.from_dict(SenStruct._as_dict(_get_prop(&"globalConfiguration")))
 		set(value):
 			_set_prop(&"globalConfiguration", value)
 
-	## Current dead reckoning configuration
+	## How the entities move between updates, applied when written
 	var deadReckoningConfiguration: SenCommon.DeadReckoningConfiguration:
 		get:
 			return SenCommon.DeadReckoningConfiguration.from_dict(SenStruct._as_dict(_get_prop(&"deadReckoningConfiguration")))
 		set(value):
 			_set_prop(&"deadReckoningConfiguration", value)
 
-	## Entity mappings: DIS codes to models
+	## DIS entity types to model names (entity_mappings.yaml)
 	var entityMappings: Array:
 		get:
 			return SenStruct._as_array(_get_prop(&"entityMappings")).map(func(e0): return SenCommon.EntityMapping.from_dict(SenStruct._as_dict(e0)))
 		set(value):
 			_set_prop(&"entityMappings", value)
 
-	## Bus where the control and request manager object will be published
+	## Bus Iris publishes its own objects on: this one, display, status, the request manager, the views' feedback, the video streams
 	var publishBus: String:
 		get:
 			return _get_prop(&"publishBus")
 		set(value):
 			_set_prop(&"publishBus", value)
 
-	## Path of the tileset (3D Tiles tileset.json) Iris loads
+	## Path or URL of the 3D Tiles tileset (tileset.json) Iris loads
 	var tileset: String:
 		get:
 			return _get_prop(&"tileset")
 		set(value):
 			_set_prop(&"tileset", value)
 
-	## Folder of the external models (glTF + model.yaml descriptors) Iris loads
+	## Folder of the external models (glTF files and their model.yaml descriptors) Iris loads
 	var modelsPath: String:
 		get:
 			return _get_prop(&"modelsPath")
 		set(value):
 			_set_prop(&"modelsPath", value)
 
-	## Enable status reporting via iris.IrisStatus object
+	## Publish Iris' status (memory, processor, frame timing) in its IrisStatus object
 	var enableStatus: bool:
 		get:
 			return _get_prop(&"enableStatus")
 		set(value):
 			_set_prop(&"enableStatus", value)
 
-	## Function to add a new sen query to Iris: its objects are routed to the entities, the views and the extensions
+	## Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the views, the sensors and the extensions. Fails if the query is not valid or already there
 	## Override to implement `addNewQuery` (return a value).
 	func _addNewQuery(query: String):
 		return NOT_IMPLEMENTED
@@ -214,7 +214,7 @@ class IrisControlBase extends SenLocalObjectBase:
 	func _sen_call_addNewQuery(req: SenMethodRequest) -> void:
 		_sen_answer(req, await _addNewQuery(req.args[0]))
 
-	## Function to remove an existing query in Iris: objects that no other query delivers are removed
+	## Removes a query added before; the objects no other query delivers go away. Fails if there is no such query
 	## Override to implement `removeQuery` (return a value).
 	func _removeQuery(query: String):
 		return NOT_IMPLEMENTED
@@ -222,7 +222,7 @@ class IrisControlBase extends SenLocalObjectBase:
 	func _sen_call_removeQuery(req: SenMethodRequest) -> void:
 		_sen_answer(req, await _removeQuery(req.args[0]))
 
-	## Create an entity extension object ("<entity>_extension" on bus)
+	## Creates and publishes an EntityExtension for an entity, as "<entity>_extension" on bus. Fails if one is there
 	## Override to implement `createEntityExtension` (return a value).
 	func _createEntityExtension(entity: String, bus: String):
 		return NOT_IMPLEMENTED
@@ -230,7 +230,7 @@ class IrisControlBase extends SenLocalObjectBase:
 	func _sen_call_createEntityExtension(req: SenMethodRequest) -> void:
 		_sen_answer(req, await _createEntityExtension(req.args[0], req.args[1]))
 
-	## Delete an entity extension object created with createEntityExtension
+	## Removes an EntityExtension made with createEntityExtension. Fails if there is none
 	## Override to implement `deleteEntityExtension` (return a value).
 	func _deleteEntityExtension(entity: String, bus: String):
 		return NOT_IMPLEMENTED

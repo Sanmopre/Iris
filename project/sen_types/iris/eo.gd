@@ -5,12 +5,22 @@ extends RefCounted
 
 const SEN_PACKAGE := "iris"
 
+# quantity Decibels -> f64
+
+# quantity EoGainDb -> f64
+
+# quantity ExposureValue -> f64
+
+# quantity FNumber -> f64
+
+# quantity Turbulence -> f64
+
 ## Gain control of an EO camera
 ## Sen enum `iris.EoGainMode`
 enum EoGainMode {
 	## Shutter, gain and auto-iris follow the image
 	automatic = 0,
-	## Gain and exposure time are manualGainDb and exposureTimeS
+	## Gain and exposure time are the sensor's manualGainDb and exposureTimeS
 	manual = 1,
 }
 
@@ -21,9 +31,9 @@ class EoStages extends SenStruct:
 	var geometry: bool = false
 	## Exposure from the shutter, the gain and the aperture
 	var exposure: bool = false
-	## Haze from the visibility (visibilityKm)
+	## Haze from the visibility (the sensor's visibilityKm)
 	var haze: bool = false
-	## Shimmer of the air (turbulence)
+	## Shimmer of the air (the sensor's turbulence)
 	var turbulence: bool = false
 	## Diffraction and lens blur
 	var blur: bool = false
@@ -138,23 +148,23 @@ class EoStages extends SenStruct:
 ## What an EO camera does now (published by Iris in ViewFeedback, twice a second)
 class EoStatus extends SenStruct:
 	const SEN_TYPE := "iris.EoStatus"
-	## Gain the automatic gain control (or the manual settings) gives (dB)
+	## Gain in use, from the automatic gain control or the manual settings (decibels)
 	var gainDb: float = 0.0
-	## Exposure time in use (s)
+	## Exposure time in use (seconds)
 	var exposureTimeS: float = 0.0
-	## Aperture now, auto-iris included
+	## Aperture in use, auto-iris included (f-number)
 	var fNumber: float = 0.0
 	## Horizontal field of view (degrees)
 	var horizontalFovDeg: float = 0.0
 	## Vertical field of view (degrees)
 	var verticalFovDeg: float = 0.0
-	## How much of the sun disk is seen (0 hidden or out of view .. 1)
+	## Part of the sun's disk in the image (0: hidden or out of view, 1: all of it)
 	var sunVisibility: float = 0.0
-	## Mean video level the gain control measures (0..1)
+	## Mean video level the gain control measures (0: black, 1: white)
 	var meanLevel: float = 0.0
-	## Distance in focus (m)
+	## Distance in focus (metres)
 	var focusDistanceM: float = 0.0
-	## GPU time of the EO pipeline (ms)
+	## GPU time of the EO pipeline per frame (milliseconds)
 	var gpuMs: float = 0.0
 
 	static func from_dict(d: Dictionary) -> EoStatus:
@@ -185,9 +195,9 @@ class EoStatus extends SenStruct:
 ## What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)
 class ElectroOpticFeedback extends SenStruct:
 	const SEN_TYPE := "iris.ElectroOpticFeedback"
-	## Shortest focal length of the lens (mm)
+	## Shortest focal length of the lens (millimetres)
 	var focalLengthMinMm: float = 0.0
-	## Longest focal length of the lens (mm)
+	## Longest focal length of the lens (millimetres)
 	var focalLengthMaxMm: float = 0.0
 	## What the camera does now
 	var status: SenEo.EoStatus = SenEo.EoStatus.new()
@@ -223,52 +233,52 @@ class ElectroOpticSensor extends SenSensor.BaseSensor:
 	signal turbulence_changed(value: float)
 	signal stages_changed(value)
 
-	## Zoom: focal length (mm, clamped to the lens' range); 0: from horizontalFovDeg
+	## Zoom as a focal length (millimetres, clamped to the lens' range, see the feedback); 0: zoom from horizontalFovDeg
 	var focalLengthMm: float:
 		get:
 			return sen_object.get_property(&"focalLengthMm")
 
-	## Zoom: horizontal field of view (degrees), used while focalLengthMm is 0; both 0: the shortest focal length. Ignored while the view sets its fov
+	## Zoom as a horizontal field of view (degrees), used while focalLengthMm is 0; both 0: the shortest focal length. Ignored while the view sets its fov
 	var horizontalFovDeg: float:
 		get:
 			return sen_object.get_property(&"horizontalFovDeg")
 
-	## Focus distance (m); 0 = autofocus
+	## Distance in focus (metres); 0: autofocus
 	var focusDistanceM: float:
 		get:
 			return sen_object.get_property(&"focusDistanceM")
 
-	## Gain: automatic or manual
+	## Automatic or manual gain and exposure
 	var gainMode: SenEo.EoGainMode:
 		get:
 			return sen_object.get_property(&"gainMode")
 
-	## Gain of the manual mode (dB)
+	## Gain of the manual mode (decibels)
 	var manualGainDb: float:
 		get:
 			return sen_object.get_property(&"manualGainDb")
 
-	## Exposure time of the manual mode (s); 0: 2 ms
+	## Exposure time of the manual mode (seconds); 0: 2 ms
 	var exposureTimeS: float:
 		get:
 			return sen_object.get_property(&"exposureTimeS")
 
-	## Shifts the automatic exposure (EV)
+	## Shift of the automatic exposure (EV, +1 = twice as bright)
 	var exposureCompensationEv: float:
 		get:
 			return sen_object.get_property(&"exposureCompensationEv")
 
-	## Atmosphere: meteorological visibility (km); 0 = no haze
+	## Meteorological visibility of the air (kilometres); 0: no haze
 	var visibilityKm: float:
 		get:
 			return sen_object.get_property(&"visibilityKm")
 
-	## Atmosphere: turbulence strength (0 none .. 3 strong)
+	## Strength of the air's turbulence (0 none .. 3 strong)
 	var turbulence: float:
 		get:
 			return sen_object.get_property(&"turbulence")
 
-	## Pipeline stages on / off
+	## Stages of the image pipeline on / off; not set: all but symbology
 	var stages:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"stages"), func(o0): return SenEo.EoStages.from_dict(SenStruct._as_dict(o0)))
@@ -298,70 +308,70 @@ class ElectroOpticSensorBase extends SenSensor.BaseSensorBase:
 	func get_sen_class() -> String:
 		return "iris.ElectroOpticSensor"
 
-	## Zoom: focal length (mm, clamped to the lens' range); 0: from horizontalFovDeg
+	## Zoom as a focal length (millimetres, clamped to the lens' range, see the feedback); 0: zoom from horizontalFovDeg
 	var focalLengthMm: float:
 		get:
 			return _get_prop(&"focalLengthMm")
 		set(value):
 			_set_prop(&"focalLengthMm", value)
 
-	## Zoom: horizontal field of view (degrees), used while focalLengthMm is 0; both 0: the shortest focal length. Ignored while the view sets its fov
+	## Zoom as a horizontal field of view (degrees), used while focalLengthMm is 0; both 0: the shortest focal length. Ignored while the view sets its fov
 	var horizontalFovDeg: float:
 		get:
 			return _get_prop(&"horizontalFovDeg")
 		set(value):
 			_set_prop(&"horizontalFovDeg", value)
 
-	## Focus distance (m); 0 = autofocus
+	## Distance in focus (metres); 0: autofocus
 	var focusDistanceM: float:
 		get:
 			return _get_prop(&"focusDistanceM")
 		set(value):
 			_set_prop(&"focusDistanceM", value)
 
-	## Gain: automatic or manual
+	## Automatic or manual gain and exposure
 	var gainMode: SenEo.EoGainMode:
 		get:
 			return _get_prop(&"gainMode")
 		set(value):
 			_set_prop(&"gainMode", value)
 
-	## Gain of the manual mode (dB)
+	## Gain of the manual mode (decibels)
 	var manualGainDb: float:
 		get:
 			return _get_prop(&"manualGainDb")
 		set(value):
 			_set_prop(&"manualGainDb", value)
 
-	## Exposure time of the manual mode (s); 0: 2 ms
+	## Exposure time of the manual mode (seconds); 0: 2 ms
 	var exposureTimeS: float:
 		get:
 			return _get_prop(&"exposureTimeS")
 		set(value):
 			_set_prop(&"exposureTimeS", value)
 
-	## Shifts the automatic exposure (EV)
+	## Shift of the automatic exposure (EV, +1 = twice as bright)
 	var exposureCompensationEv: float:
 		get:
 			return _get_prop(&"exposureCompensationEv")
 		set(value):
 			_set_prop(&"exposureCompensationEv", value)
 
-	## Atmosphere: meteorological visibility (km); 0 = no haze
+	## Meteorological visibility of the air (kilometres); 0: no haze
 	var visibilityKm: float:
 		get:
 			return _get_prop(&"visibilityKm")
 		set(value):
 			_set_prop(&"visibilityKm", value)
 
-	## Atmosphere: turbulence strength (0 none .. 3 strong)
+	## Strength of the air's turbulence (0 none .. 3 strong)
 	var turbulence: float:
 		get:
 			return _get_prop(&"turbulence")
 		set(value):
 			_set_prop(&"turbulence", value)
 
-	## Pipeline stages on / off
+	## Stages of the image pipeline on / off; not set: all but symbology
 	var stages:
 		get:
 			return SenStruct._opt(_get_prop(&"stages"), func(o0): return SenEo.EoStages.from_dict(SenStruct._as_dict(o0)))

@@ -5,19 +5,21 @@ extends RefCounted
 
 const SEN_PACKAGE := "iris"
 
+# quantity IrGain -> f64
+
 ## Gain control of an IR camera
 ## Sen enum `iris.IrGainMode`
 enum IrGainMode {
-	## Histogram-based automatic gain and level
+	## Gain and level follow the image's histogram
 	automatic = 0,
-	## Gain and level are manualGain and manualLevel
+	## Gain and level are the sensor's manualGain and manualLevel
 	manual = 1,
 }
 
 ## Colour palette of the IR image
 ## Sen enum `iris.IrPalette`
 enum IrPalette {
-	## Grey scale, hot is white (black hot with blackHot)
+	## Grey scale, hot is white (hot is black with the sensor's blackHot)
 	whiteHot = 0,
 	## Black, purple, orange, yellow, white
 	ironbow = 1,
@@ -32,7 +34,7 @@ enum IrPalette {
 enum IrDisplay {
 	## The sensor's image
 	sensor = 0,
-	## The temperature of the surfaces, coloured over temperatureRangeC (a check of the thermal model)
+	## The temperature of the surfaces, coloured from temperatureMinC to temperatureMaxC (a check of the thermal model)
 	temperature = 1,
 	## The emissivity of the surfaces (a check of the materials)
 	emissivity = 2,
@@ -118,17 +120,17 @@ class IrStatus extends SenStruct:
 	var horizontalFovDeg: float = 0.0
 	## Vertical field of view (degrees)
 	var verticalFovDeg: float = 0.0
-	## Scene temperature at the black end of the gain control's span (Celsius)
+	## Scene temperature at the black end of the gain control's span (degrees Celsius)
 	var spanMinC: float = 0.0
-	## Scene temperature at the white end of the gain control's span (Celsius)
+	## Scene temperature at the white end of the gain control's span (degrees Celsius)
 	var spanMaxC: float = 0.0
-	## Air temperature of the thermal model (Celsius)
+	## Air temperature of the thermal model (degrees Celsius)
 	var airC: float = 0.0
-	## A non-uniformity correction is under way (image frozen)
+	## A non-uniformity correction is under way (the image is frozen)
 	var nuc: bool = false
-	## Non-uniformity corrections done
+	## Non-uniformity corrections done since the camera started
 	var nucCount: int = 0
-	## GPU time of the IR pipeline (ms)
+	## GPU time of the IR pipeline per frame (milliseconds)
 	var gpuMs: float = 0.0
 
 	static func from_dict(d: Dictionary) -> IrStatus:
@@ -187,12 +189,12 @@ class InfraredSensor extends SenSensor.BaseSensor:
 	signal visibilityKm_changed(value: float)
 	signal stages_changed(value)
 
-	## Gain: automatic or manual
+	## Automatic or manual gain and level
 	var gainMode: SenIr.IrGainMode:
 		get:
 			return sen_object.get_property(&"gainMode")
 
-	## Gain of the manual mode (contrast over the sensor's scene range, 1 = all of it); 0: 4
+	## Gain of the manual mode (1 = the sensor's whole scene range); 0: 4
 	var manualGain: float:
 		get:
 			return sen_object.get_property(&"manualGain")
@@ -202,37 +204,37 @@ class InfraredSensor extends SenSensor.BaseSensor:
 		get:
 			return sen_object.get_property(&"manualLevel")
 
-	## Colour palette
+	## Colour palette of the image
 	var palette: SenIr.IrPalette:
 		get:
 			return sen_object.get_property(&"palette")
 
-	## Hot is black (whiteHot palette)
+	## Hot is black (whiteHot palette only)
 	var blackHot: bool:
 		get:
 			return sen_object.get_property(&"blackHot")
 
-	## What the image shows
+	## What the image shows: the sensor's image, or a check of the model
 	var display: SenIr.IrDisplay:
 		get:
 			return sen_object.get_property(&"display")
 
-	## Temperature display: colour scale from (Celsius); min and max 0: -10 .. 60
+	## Display temperature: temperature at the cold end of the colour scale (degrees Celsius); max not above min (both 0): -10 .. 60
 	var temperatureMinC: float:
 		get:
 			return sen_object.get_property(&"temperatureMinC")
 
-	## Temperature display: colour scale to (Celsius)
+	## Display temperature: temperature at the hot end of the colour scale (degrees Celsius)
 	var temperatureMaxC: float:
 		get:
 			return sen_object.get_property(&"temperatureMaxC")
 
-	## Atmosphere: meteorological visibility (km); 0: the scene's
+	## Meteorological visibility of the air (kilometres); 0: the scene's
 	var visibilityKm: float:
 		get:
 			return sen_object.get_property(&"visibilityKm")
 
-	## Pipeline stages on / off
+	## Stages of the image pipeline on / off; not set: all but symbology
 	var stages:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"stages"), func(o0): return SenIr.IrStages.from_dict(SenStruct._as_dict(o0)))
@@ -262,14 +264,14 @@ class InfraredSensorBase extends SenSensor.BaseSensorBase:
 	func get_sen_class() -> String:
 		return "iris.InfraredSensor"
 
-	## Gain: automatic or manual
+	## Automatic or manual gain and level
 	var gainMode: SenIr.IrGainMode:
 		get:
 			return _get_prop(&"gainMode")
 		set(value):
 			_set_prop(&"gainMode", value)
 
-	## Gain of the manual mode (contrast over the sensor's scene range, 1 = all of it); 0: 4
+	## Gain of the manual mode (1 = the sensor's whole scene range); 0: 4
 	var manualGain: float:
 		get:
 			return _get_prop(&"manualGain")
@@ -283,49 +285,49 @@ class InfraredSensorBase extends SenSensor.BaseSensorBase:
 		set(value):
 			_set_prop(&"manualLevel", value)
 
-	## Colour palette
+	## Colour palette of the image
 	var palette: SenIr.IrPalette:
 		get:
 			return _get_prop(&"palette")
 		set(value):
 			_set_prop(&"palette", value)
 
-	## Hot is black (whiteHot palette)
+	## Hot is black (whiteHot palette only)
 	var blackHot: bool:
 		get:
 			return _get_prop(&"blackHot")
 		set(value):
 			_set_prop(&"blackHot", value)
 
-	## What the image shows
+	## What the image shows: the sensor's image, or a check of the model
 	var display: SenIr.IrDisplay:
 		get:
 			return _get_prop(&"display")
 		set(value):
 			_set_prop(&"display", value)
 
-	## Temperature display: colour scale from (Celsius); min and max 0: -10 .. 60
+	## Display temperature: temperature at the cold end of the colour scale (degrees Celsius); max not above min (both 0): -10 .. 60
 	var temperatureMinC: float:
 		get:
 			return _get_prop(&"temperatureMinC")
 		set(value):
 			_set_prop(&"temperatureMinC", value)
 
-	## Temperature display: colour scale to (Celsius)
+	## Display temperature: temperature at the hot end of the colour scale (degrees Celsius)
 	var temperatureMaxC: float:
 		get:
 			return _get_prop(&"temperatureMaxC")
 		set(value):
 			_set_prop(&"temperatureMaxC", value)
 
-	## Atmosphere: meteorological visibility (km); 0: the scene's
+	## Meteorological visibility of the air (kilometres); 0: the scene's
 	var visibilityKm: float:
 		get:
 			return _get_prop(&"visibilityKm")
 		set(value):
 			_set_prop(&"visibilityKm", value)
 
-	## Pipeline stages on / off
+	## Stages of the image pipeline on / off; not set: all but symbology
 	var stages:
 		get:
 			return SenStruct._opt(_get_prop(&"stages"), func(o0): return SenIr.IrStages.from_dict(SenStruct._as_dict(o0)))

@@ -24,27 +24,27 @@ class ViewFeedback extends SenObjectProxy:
 	signal infrared_changed(value)
 	signal gimbal_changed(value)
 
-	## Sen name of the view
+	## Sen name of the view it is about
 	var view: String:
 		get:
 			return sen_object.get_property(&"view")
 
-	## Why the view does not render ("" when it does): waiting for its entity, no sensor object of that name...
+	## Why the view does not render, empty when it does (waiting for its entity, no sensor object of that name...)
 	var status: String:
 		get:
 			return sen_object.get_property(&"status")
 
-	## Set while the view sees through an ElectroOpticSensor
+	## The EO camera's lens and state, twice a second; set while the view sees through an ElectroOpticSensor
 	var electroOptic:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"electroOptic"), func(o0): return SenEo.ElectroOpticFeedback.from_dict(SenStruct._as_dict(o0)))
 
-	## Set while the view sees through an InfraredSensor
+	## The IR camera's state, twice a second; set while the view sees through an InfraredSensor
 	var infrared:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"infrared"), func(o0): return SenIr.InfraredFeedback.from_dict(SenStruct._as_dict(o0)))
 
-	## Set for a GimbalView
+	## The gimbal's profile, configuration and state, ten times a second; set for a GimbalView
 	var gimbal:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"gimbal"), func(o0): return SenGimbal.GimbalFeedback.from_dict(SenStruct._as_dict(o0)))
@@ -69,35 +69,35 @@ class ViewFeedbackBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "iris.ViewFeedback"
 
-	## Sen name of the view
+	## Sen name of the view it is about
 	var view: String:
 		get:
 			return _get_prop(&"view")
 		set(value):
 			_set_prop(&"view", value)
 
-	## Why the view does not render ("" when it does): waiting for its entity, no sensor object of that name...
+	## Why the view does not render, empty when it does (waiting for its entity, no sensor object of that name...)
 	var status: String:
 		get:
 			return _get_prop(&"status")
 		set(value):
 			_set_prop(&"status", value)
 
-	## Set while the view sees through an ElectroOpticSensor
+	## The EO camera's lens and state, twice a second; set while the view sees through an ElectroOpticSensor
 	var electroOptic:
 		get:
 			return SenStruct._opt(_get_prop(&"electroOptic"), func(o0): return SenEo.ElectroOpticFeedback.from_dict(SenStruct._as_dict(o0)))
 		set(value):
 			_set_prop(&"electroOptic", value)
 
-	## Set while the view sees through an InfraredSensor
+	## The IR camera's state, twice a second; set while the view sees through an InfraredSensor
 	var infrared:
 		get:
 			return SenStruct._opt(_get_prop(&"infrared"), func(o0): return SenIr.InfraredFeedback.from_dict(SenStruct._as_dict(o0)))
 		set(value):
 			_set_prop(&"infrared", value)
 
-	## Set for a GimbalView
+	## The gimbal's profile, configuration and state, ten times a second; set for a GimbalView
 	var gimbal:
 		get:
 			return SenStruct._opt(_get_prop(&"gimbal"), func(o0): return SenGimbal.GimbalFeedback.from_dict(SenStruct._as_dict(o0)))

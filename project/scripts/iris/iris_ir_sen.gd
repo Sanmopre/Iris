@@ -77,15 +77,16 @@ static func feedback(s: Node, camera: Camera3D) -> Dictionary:
 		aspect = size.x / size.y if size.y > 0.0 else 1.0
 	var hfov := rad_to_deg(2.0 * atan(tan(deg_to_rad(vfov) * 0.5) * aspect))
 	var span: Vector2 = st.get("agc_span_c", Vector2.ZERO)
+	# Within the ranges of ir.stl's quantities (Sen reports a value out of its range as an error)
 	return {
 		"status": {
-			"horizontalFovDeg": float(hfov),
-			"verticalFovDeg": float(vfov),
-			"spanMinC": float(span.x),
-			"spanMaxC": float(span.y),
-			"airC": float(st.get("air_c", 0.0)),
+			"horizontalFovDeg": clampf(float(hfov), 0.0, 180.0),
+			"verticalFovDeg": clampf(float(vfov), 0.0, 180.0),
+			"spanMinC": maxf(float(span.x), -273.15),
+			"spanMaxC": maxf(float(span.y), -273.15),
+			"airC": maxf(float(st.get("air_c", 0.0)), -273.15),
 			"nuc": bool(st.get("nuc", false)),
 			"nucCount": int(st.get("nuc_count", 0)),
-			"gpuMs": float(st.get("gpu_ms", 0.0)),
+			"gpuMs": maxf(float(st.get("gpu_ms", 0.0)), 0.0),
 		},
 	}

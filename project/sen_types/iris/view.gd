@@ -5,25 +5,25 @@ extends RefCounted
 
 const SEN_PACKAGE := "iris"
 
-## The value of this parameter shall determine the mirroring function to be performed on the view.
+## Mirroring of a view's image
 ## Sen enum `iris.MirrorMode`
 enum MirrorMode {
-	## No mirroring
+	## Not mirrored
 	none = 0,
-	## Horizontal mirroring
+	## Flipped left to right
 	horizontal = 1,
-	## Vertical mirroring
+	## Flipped top to bottom
 	vertical = 2,
-	## Horizontal and vertical mirroring
+	## Flipped both ways (turned half a turn)
 	horizontalAndVertical = 3,
 }
 
-## Clipping values
+## Near and far planes of a view's frustum: what is closer than near or further than far is not drawn
 class Clip extends SenStruct:
 	const SEN_TYPE := "iris.Clip"
-	## Distance to the near plane of the frustum
+	## Distance from the camera to the near plane (metres, > 0)
 	var near: float = 0.0
-	## Distance to the far plane of the frustum
+	## Distance from the camera to the far plane (metres, > near)
 	var far: float = 0.0
 
 	static func from_dict(d: Dictionary) -> Clip:
@@ -39,16 +39,16 @@ class Clip extends SenStruct:
 
 # optional MaybeClip -> iris.Clip
 
-## Field of view values: each edge of the frustum, in degrees from the view axis (left and bottom negative for a centred view). When right <= left (or top <= bottom) the values are read as half-angles instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.
+## Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right <= left (or top <= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.
 class FoV extends SenStruct:
 	const SEN_TYPE := "iris.FoV"
-	## Degrees from the center of the screen to the left plane of the frustum
+	## Angle of the left edge from the view axis (degrees, positive right)
 	var left: float = 0.0
-	## Degrees from the center of the screen to the right plane of the frustum
+	## Angle of the right edge from the view axis (degrees, positive right)
 	var right: float = 0.0
-	## Degrees from the center of the screen to the top plane of the frustum
+	## Angle of the top edge from the view axis (degrees, positive up)
 	var top: float = 0.0
-	## Degrees from the center of the screen to the bottom plane of the frustum
+	## Angle of the bottom edge from the view axis (degrees, positive up)
 	var bottom: float = 0.0
 
 	static func from_dict(d: Dictionary) -> FoV:
@@ -68,7 +68,7 @@ class FoV extends SenStruct:
 
 # optional MaybeFoV -> iris.FoV
 
-## Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window.
+## Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.
 ## Proxy for Sen class `iris.BaseView`.
 ## Usage: var p := BaseView.new(sen_object)
 class BaseView extends SenObjectProxy:
@@ -80,22 +80,22 @@ class BaseView extends SenObjectProxy:
 	signal mirror_changed(value: SenView.MirrorMode)
 	signal sensorObject_changed(value: String)
 
-	## Field of view values
+	## Field of view; not set: the sensor's, else Iris' default
 	var fov:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"fov"), func(o0): return SenView.FoV.from_dict(SenStruct._as_dict(o0)))
 
-	## Clipping values
+	## Near and far planes; not set: Iris' own
 	var clip:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"clip"), func(o0): return SenView.Clip.from_dict(SenStruct._as_dict(o0)))
 
-	## Mirror settings for the view
+	## Mirroring of the image
 	var mirror: SenView.MirrorMode:
 		get:
 			return sen_object.get_property(&"mirror")
 
-	## Sen name of the sensor object the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes too); empty: the plain image
+	## Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image
 	var sensorObject: String:
 		get:
 			return sen_object.get_property(&"sensorObject")
@@ -119,28 +119,28 @@ class BaseViewBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "iris.BaseView"
 
-	## Field of view values
+	## Field of view; not set: the sensor's, else Iris' default
 	var fov:
 		get:
 			return SenStruct._opt(_get_prop(&"fov"), func(o0): return SenView.FoV.from_dict(SenStruct._as_dict(o0)))
 		set(value):
 			_set_prop(&"fov", value)
 
-	## Clipping values
+	## Near and far planes; not set: Iris' own
 	var clip:
 		get:
 			return SenStruct._opt(_get_prop(&"clip"), func(o0): return SenView.Clip.from_dict(SenStruct._as_dict(o0)))
 		set(value):
 			_set_prop(&"clip", value)
 
-	## Mirror settings for the view
+	## Mirroring of the image
 	var mirror: SenView.MirrorMode:
 		get:
 			return _get_prop(&"mirror")
 		set(value):
 			_set_prop(&"mirror", value)
 
-	## Sen name of the sensor object the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes too); empty: the plain image
+	## Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image
 	var sensorObject: String:
 		get:
 			return _get_prop(&"sensorObject")
@@ -160,12 +160,12 @@ class AttachView extends SenView.BaseView:
 	signal entity_changed(value: String)
 	signal situation_changed(value: SenCommon.Situation)
 
-	## Name of the entity that the view will attach to (Sen object name, or marking)
+	## Entity the view is attached to (its Sen object name, or its marking); the view waits while it is not there
 	var entity: String:
 		get:
 			return sen_object.get_property(&"entity")
 
-	## Position (x forward, y right, z up) and orientation (yaw, pitch, roll) of the view in the Entity Coordinate System
+	## Position (x forward, y right, z up) and orientation (yaw, pitch, roll) of the view in the entity's coordinate system
 	var situation: SenCommon.Situation:
 		get:
 			return SenCommon.Situation.from_dict(SenStruct._as_dict(sen_object.get_property(&"situation")))
@@ -187,14 +187,14 @@ class AttachViewBase extends SenView.BaseViewBase:
 	func get_sen_class() -> String:
 		return "iris.AttachView"
 
-	## Name of the entity that the view will attach to (Sen object name, or marking)
+	## Entity the view is attached to (its Sen object name, or its marking); the view waits while it is not there
 	var entity: String:
 		get:
 			return _get_prop(&"entity")
 		set(value):
 			_set_prop(&"entity", value)
 
-	## Position (x forward, y right, z up) and orientation (yaw, pitch, roll) of the view in the Entity Coordinate System
+	## Position (x forward, y right, z up) and orientation (yaw, pitch, roll) of the view in the entity's coordinate system
 	var situation: SenCommon.Situation:
 		get:
 			return SenCommon.Situation.from_dict(SenStruct._as_dict(_get_prop(&"situation")))
@@ -204,7 +204,7 @@ class AttachViewBase extends SenView.BaseViewBase:
 	func _sen_bind() -> void:
 		super()
 
-## View at a fixed place, without any physical entity dependency
+## View at a fixed place on the Earth, attached to no entity
 ## Proxy for Sen class `iris.FreeView`.
 ## Usage: var p := FreeView.new(sen_object)
 class FreeView extends SenView.BaseView:
@@ -214,12 +214,12 @@ class FreeView extends SenView.BaseView:
 	signal position_changed(value: SenCommon.GeodeticPosition)
 	signal orientation_changed(value: SenCommon.Orientation_)
 
-	## Geodetic position of the view
+	## Where the view is (WGS84)
 	var position: SenCommon.GeodeticPosition:
 		get:
 			return SenCommon.GeodeticPosition.from_dict(SenStruct._as_dict(sen_object.get_property(&"position")))
 
-	## Orientation of the view in the local north-east-down frame
+	## Where it looks, in the local north-east-down frame (yaw 0: north, pitch 0: level)
 	var orientation: SenCommon.Orientation_:
 		get:
 			return SenCommon.Orientation_.from_dict(SenStruct._as_dict(sen_object.get_property(&"orientation")))
@@ -241,14 +241,14 @@ class FreeViewBase extends SenView.BaseViewBase:
 	func get_sen_class() -> String:
 		return "iris.FreeView"
 
-	## Geodetic position of the view
+	## Where the view is (WGS84)
 	var position: SenCommon.GeodeticPosition:
 		get:
 			return SenCommon.GeodeticPosition.from_dict(SenStruct._as_dict(_get_prop(&"position")))
 		set(value):
 			_set_prop(&"position", value)
 
-	## Orientation of the view in the local north-east-down frame
+	## Where it looks, in the local north-east-down frame (yaw 0: north, pitch 0: level)
 	var orientation: SenCommon.Orientation_:
 		get:
 			return SenCommon.Orientation_.from_dict(SenStruct._as_dict(_get_prop(&"orientation")))

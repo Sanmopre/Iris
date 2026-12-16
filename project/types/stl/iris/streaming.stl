@@ -2,6 +2,9 @@ package iris;
 
 import "iris/common.stl"
 
+// Quantities of a stream
+quantity<f64, f64>       KilobitsPerSecond [min: 0.0];                  // Bitrate (kilobits per second)
+
 // Video codec of a stream
 enum VideoCodec : u8
 {
@@ -15,42 +18,42 @@ enum VideoCodec : u8
 // Encoder tuning of a stream
 enum VideoQuality : u8
 {
-  fastGood,         // Low latency, good quality (default)
-  ultraLowLatency,  // CBR, one-frame buffer, intra refresh
-  highQuality,      // Recording / review
-  lowBandwidth      // Constrained links
+  fastGood,         // Low latency, good quality (the default)
+  ultraLowLatency,  // Lowest latency: constant bitrate, one-frame buffer, intra refresh
+  highQuality,      // Best picture, for recording or review
+  lowBandwidth      // Smallest bitrate, for constrained links
 }
 
 // What a stream does now
 struct VideoStreamStatus
 {
-  running       : bool,    // Encoding (false: stopped, or waiting to start)
-  connected     : bool,    // A receiver / server is connected (listeners: a client; callers: the server; files: open)
-  encoder       : string,  // The FFmpeg encoder in use (e.g. h264_nvenc)
-  hardware      : bool,    // The encoder is a hardware one
-  width         : u32,     // Picture width (pixels)
-  height        : u32,     // Picture height (pixels)
-  fpsEncoded    : f64,     // Frames encoded per second
-  bitrateKbps   : f64,     // Bitrate (kbit/s)
-  droppedFrames : u64,     // Frames dropped
-  reconnects    : u32,     // Reconnections
-  encodeMs      : f64,     // Encode time per frame (ms, on the stream's own thread)
-  error         : string   // The last error ("" if none)
+  running       : bool,               // Encoding (false: stopped, or waiting to start)
+  connected     : bool,               // The other end is there (a listener: a client is connected; a caller: the server; a file: it is open)
+  encoder       : string,             // FFmpeg encoder in use (e.g. h264_nvenc)
+  hardware      : bool,               // The encoder runs on the GPU or a media engine
+  width         : u32,                // Width of the encoded picture (pixels)
+  height        : u32,                // Height of the encoded picture (pixels)
+  fpsEncoded    : Hertz,              // Frames encoded per second, over the last second
+  bitrateKbps   : KilobitsPerSecond,  // Bitrate over the last second (kilobits per second)
+  droppedFrames : u64,                // Frames dropped since the stream started
+  reconnects    : u32,                // Reconnections since the stream started
+  encodeMs      : Milliseconds,       // Encode time per frame, on the stream's own thread (milliseconds)
+  error         : string              // The last error; empty if none
 }
 
-// Live video of one of Iris' pictures (the godot_streaming module), published by Iris as "stream_<source>": the window
+// Live video of one of Iris' pictures (the godot_streaming module), published by Iris on its publish bus as "stream_<source>": the window
 // ("window", what the screen shows, UI included), the free-fly camera ("free", its own render without UI) or a view
 // (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).
 class VideoStream
 {
-  var source            : string            [static];             // The picture: "window", "free" or the name of a view
-  var enabled           : bool              [writable];           // Streaming on / off. Settings written while it runs restart it (targetBitrateKbps changes in place)
+  var source            : string            [static];              // The picture: "window", "free" or the name of a view
+  var enabled           : bool              [writable];            // Streaming on / off. Settings written while it runs restart it (targetBitrateKbps changes in place)
   var url               : string            [writable, confirmed]; // Where it goes: srt://0.0.0.0:9000?mode=listener, udp://239.0.0.1:5000, rtsp://server:8554/path, rtp://host:port, rtmp://..., whip+http://server:8889/path/whip, or a file path (.mkv, .mp4, .ts)
-  var codec             : VideoCodec        [writable];           // Video codec
-  var quality           : VideoQuality      [writable];           // Encoder tuning
-  var width             : u32               [writable];           // Picture width (0: the source's)
-  var height            : u32               [writable];           // Picture height (0: the source's)
-  var fps               : u32               [writable];           // Frames per second
-  var targetBitrateKbps : u32               [writable];           // Target bitrate (kbit/s; 0: from the size and frame rate)
-  var status            : VideoStreamStatus [confirmed];          // Updated once a second while enabled
+  var codec             : VideoCodec        [writable];            // Video codec
+  var quality           : VideoQuality      [writable];            // Encoder tuning
+  var width             : u32               [writable];            // Width of the encoded picture (pixels; 0: the source's)
+  var height            : u32               [writable];            // Height of the encoded picture (pixels; 0: the source's)
+  var fps               : u32               [writable];            // Frames per second
+  var targetBitrateKbps : u32               [writable];            // Target bitrate (kilobits per second; 0: from the picture size and frame rate)
+  var status            : VideoStreamStatus [confirmed];           // What the stream does now, updated once a second while enabled
 }

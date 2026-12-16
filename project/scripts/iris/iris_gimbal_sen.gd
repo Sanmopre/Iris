@@ -168,12 +168,14 @@ func feedback(view_name: String, g: RefCounted) -> Dictionary:
 		"error": st.error if st != null else "",
 		"status": {
 			"mode": int(s.mode), "trackState": int(s.track_state),
-			"panDeg": float(s.pan), "tiltDeg": float(s.tilt),
+			# Within the ranges of gimbal.stl's quantities (Sen reports a value out of its range as an error)
+			"panDeg": wrapf(float(s.pan), -180.0, 180.0), "tiltDeg": clampf(float(s.tilt), -180.0, 180.0),
 			"panRateDegS": float(s.pan_rate), "tiltRateDegS": float(s.tilt_rate),
-			"azimuthDeg": float(s.azimuth), "elevationDeg": float(s.elevation),
-			"errorDeg": float(s.error_deg), "onTarget": bool(s.on_target), "atLimit": bool(s.at_limit),
-			"point": {"lat": float(s.lat), "lon": float(s.lon), "alt": float(s.alt)} if bool(s.point_valid) else null,
-			"slantRangeM": float(s.range),
+			"azimuthDeg": wrapf(float(s.azimuth), -180.0, 180.0), "elevationDeg": clampf(float(s.elevation), -90.0, 90.0),
+			"errorDeg": clampf(float(s.error_deg), 0.0, 180.0), "onTarget": bool(s.on_target), "atLimit": bool(s.at_limit),
+			"point": {"lat": clampf(float(s.lat), -90.0, 90.0), "lon": wrapf(float(s.lon), -180.0, 180.0),
+					"alt": float(s.alt)} if bool(s.point_valid) else null,
+			"slantRangeM": maxf(float(s.range), 0.0),
 		},
 	}
 

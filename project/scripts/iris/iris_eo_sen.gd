@@ -60,19 +60,20 @@ static func feedback(s: Node) -> Dictionary:
 	var fov: Vector2 = s.call(&"get_fov_deg")
 	var st: Dictionary = s.call(&"get_status") if s.call(&"is_enabled") else {}
 	var fov_now: Vector2 = st.get("fov_deg", fov)
+	# Within the ranges of eo.stl's quantities (Sen reports a value out of its range as an error)
 	return {
-		"focalLengthMinMm": float(r.x),
-		"focalLengthMaxMm": float(r.y),
+		"focalLengthMinMm": maxf(float(r.x), 0.0),
+		"focalLengthMaxMm": maxf(float(r.y), 0.0),
 		"status": {
 			"gainDb": float(st.get("gain_db", 0.0)),
-			"exposureTimeS": float(st.get("exposure_time_s", 0.0)),
-			"fNumber": float(st.get("f_number", 0.0)),
-			"horizontalFovDeg": float(fov_now.x),
-			"verticalFovDeg": float(fov_now.y),
-			"sunVisibility": float(st.get("sun_visibility", 0.0)),
-			"meanLevel": float(st.get("mean_level", 0.0)),
-			"focusDistanceM": float(st.get("focus_m", 0.0)),
-			"gpuMs": float(st.get("gpu_ms", 0.0)),
+			"exposureTimeS": maxf(float(st.get("exposure_time_s", 0.0)), 0.0),
+			"fNumber": maxf(float(st.get("f_number", 0.0)), 0.0),
+			"horizontalFovDeg": clampf(float(fov_now.x), 0.0, 180.0),
+			"verticalFovDeg": clampf(float(fov_now.y), 0.0, 180.0),
+			"sunVisibility": clampf(float(st.get("sun_visibility", 0.0)), 0.0, 1.0),
+			"meanLevel": clampf(float(st.get("mean_level", 0.0)), 0.0, 1.0),
+			"focusDistanceM": maxf(float(st.get("focus_m", 0.0)), 0.0),
+			"gpuMs": maxf(float(st.get("gpu_ms", 0.0)), 0.0),
 		},
 	}
 

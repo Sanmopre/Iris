@@ -43,26 +43,36 @@ enum GimbalTrackState {
 	limits = 5,
 }
 
+# quantity GimbalAngleDeg -> f64 [deg]
+
+# quantity DegreesPerSecondSquared -> f64
+
+# quantity Microradians -> f64 [urad]
+
+# quantity JoystickAxis -> f64
+
+# quantity SectorWidthDeg -> f64 [deg]
+
 ## The gimbal's mechanics, servo and tracker
 class GimbalConfiguration extends SenStruct:
 	const SEN_TYPE := "iris.GimbalConfiguration"
-	## Pan (about the mount's up axis, positive right) turns without limits
+	## Pan turns without limits (panMinDeg and panMaxDeg are ignored)
 	var panContinuous: bool = false
-	## Pan limit to the left (degrees), unless panContinuous
+	## Pan limit to the left (degrees, about the mount's up axis, positive right)
 	var panMinDeg: float = 0.0
-	## Pan limit to the right (degrees), unless panContinuous
+	## Pan limit to the right (degrees)
 	var panMaxDeg: float = 0.0
-	## Tilt (positive up) lower limit (degrees)
+	## Lower tilt limit (degrees, positive up from the mount's forward axis)
 	var tiltMinDeg: float = 0.0
-	## Tilt upper limit (degrees)
+	## Upper tilt limit (degrees)
 	var tiltMaxDeg: float = 0.0
 	## Fastest pan slew (degrees per second)
 	var panRateMaxDegS: float = 0.0
 	## Fastest tilt slew (degrees per second)
 	var tiltRateMaxDegS: float = 0.0
-	## Acceleration of the motors (degrees per second squared)
+	## Acceleration of both motors (degrees per second squared)
 	var accelerationDegS2: float = 0.0
-	## Position loop bandwidth (Hz): how hard the servo closes on a demand once near it
+	## Bandwidth of the position loop (Hz): how hard the servo closes on a demand once near it
 	var bandwidthHz: float = 0.0
 	## Inertially stabilised: the line of sight holds in space while the mount moves (else it moves with the mount)
 	var stabilized: bool = false
@@ -70,21 +80,21 @@ class GimbalConfiguration extends SenStruct:
 	var derotate: bool = false
 	## Line-of-sight jitter of a stabilised gimbal (microradians RMS)
 	var jitterUrad: float = 0.0
-	## Line-of-sight jitter of an unstabilised gimbal: mount vibration (microradians RMS)
+	## Line-of-sight jitter of an unstabilised gimbal, from the mount's vibration (microradians RMS)
 	var vibrationUrad: float = 0.0
-	## Tracker measurement noise (microradians RMS)
+	## Measurement noise of the tracker (microradians RMS)
 	var trackNoiseUrad: float = 0.0
-	## Tracker latency (s)
+	## Latency of the tracker (seconds)
 	var trackLatencyS: float = 0.0
-	## The tracker predicts the target over its latency
+	## The tracker predicts the target's motion over its latency
 	var trackLead: bool = false
-	## Time the tracker follows a lost target's predicted motion (s)
+	## Time the tracker follows a lost target's predicted motion before it gives up (seconds)
 	var coastS: float = 0.0
 	## Pointing error under which the gimbal is on target (degrees)
 	var onTargetDeg: float = 0.0
-	## Stow pan angle, relative to the mount (degrees)
+	## Pan of the stow position (degrees, relative to the mount)
 	var stowPanDeg: float = 0.0
-	## Stow tilt angle, relative to the mount (degrees)
+	## Tilt of the stow position (degrees, relative to the mount)
 	var stowTiltDeg: float = 0.0
 
 	static func from_dict(d: Dictionary) -> GimbalConfiguration:
@@ -139,7 +149,7 @@ class GimbalConfiguration extends SenStruct:
 ## Function lookAt: looks at a geodetic point and holds it (geo-lock)
 class GimbalLookAt extends SenStruct:
 	const SEN_TYPE := "iris.GimbalLookAt"
-	## The point
+	## The point looked at (WGS84)
 	var position: SenCommon.GeodeticPosition = SenCommon.GeodeticPosition.new()
 
 	static func from_dict(d: Dictionary) -> GimbalLookAt:
@@ -154,7 +164,7 @@ class GimbalLookAt extends SenStruct:
 ## Function track: follows an entity, waiting for it while it is not there
 class GimbalTrack extends SenStruct:
 	const SEN_TYPE := "iris.GimbalTrack"
-	## Entity to follow (Sen object name, or marking)
+	## Entity to follow (its Sen object name, or its marking)
 	var entity: String = ""
 
 	static func from_dict(d: Dictionary) -> GimbalTrack:
@@ -180,9 +190,9 @@ class GimbalLockPoint extends SenStruct:
 ## Function angles: holds pan and tilt relative to the mount
 class GimbalAngles extends SenStruct:
 	const SEN_TYPE := "iris.GimbalAngles"
-	## Pan, positive right
+	## Pan relative to the mount (degrees, positive right)
 	var pan: float = 0.0
-	## Tilt, positive up
+	## Tilt relative to the mount (degrees, positive up)
 	var tilt: float = 0.0
 
 	static func from_dict(d: Dictionary) -> GimbalAngles:
@@ -199,9 +209,9 @@ class GimbalAngles extends SenStruct:
 ## Function azimuthElevation: holds a direction in space
 class GimbalAzimuthElevation extends SenStruct:
 	const SEN_TYPE := "iris.GimbalAzimuthElevation"
-	## Azimuth from true north, positive east
+	## Azimuth from true north (degrees, positive east)
 	var azimuth: float = 0.0
-	## Elevation from the local horizon (-90..90)
+	## Elevation from the local horizon (degrees, positive up)
 	var elevation: float = 0.0
 
 	static func from_dict(d: Dictionary) -> GimbalAzimuthElevation:
@@ -218,9 +228,9 @@ class GimbalAzimuthElevation extends SenStruct:
 ## Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight
 class GimbalRates extends SenStruct:
 	const SEN_TYPE := "iris.GimbalRates"
-	## Pan rate, positive right
+	## Pan rate (degrees per second, positive right)
 	var pan: float = 0.0
-	## Tilt rate, positive up
+	## Tilt rate (degrees per second, positive up)
 	var tilt: float = 0.0
 
 	static func from_dict(d: Dictionary) -> GimbalRates:
@@ -248,9 +258,9 @@ class GimbalStow extends SenStruct:
 ## Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it
 class GimbalLookAtGround extends SenStruct:
 	const SEN_TYPE := "iris.GimbalLookAtGround"
-	## Latitude in degrees
+	## Latitude of the point (degrees, positive north)
 	var lat: float = 0.0
-	## Longitude in degrees
+	## Longitude of the point (degrees, positive east)
 	var lon: float = 0.0
 
 	static func from_dict(d: Dictionary) -> GimbalLookAtGround:
@@ -267,17 +277,17 @@ class GimbalLookAtGround extends SenStruct:
 ## Function scan: sector scan; the azimuth sweeps `width` around `centerAzimuth` at `rate`, in `bars` bars of elevation `barSpacing` apart, centred on `elevation`
 class GimbalScan extends SenStruct:
 	const SEN_TYPE := "iris.GimbalScan"
-	## Centre of the sector, from true north, positive east
+	## Azimuth of the sector's centre, from true north (degrees, positive east)
 	var centerAzimuth: float = 0.0
-	## Width of the sector (degrees, >= 0)
+	## Width of the sector in azimuth (degrees)
 	var width: float = 0.0
-	## Elevation of the middle bar, from the local horizon
+	## Elevation of the middle bar, from the local horizon (degrees, positive up)
 	var elevation: float = 0.0
-	## Number of bars (>= 1)
+	## Number of bars of elevation (>= 1)
 	var bars: int = 0
-	## Elevation between bars (degrees)
+	## Elevation between two bars (degrees)
 	var barSpacing: float = 0.0
-	## Sweep rate (> 0, clamped to the configuration's top pan rate)
+	## Sweep rate (degrees per second, > 0; clamped to the configuration's panRateMaxDegS)
 	var rate: float = 0.0
 
 	static func from_dict(d: Dictionary) -> GimbalScan:
@@ -359,29 +369,29 @@ class GimbalStatus extends SenStruct:
 	const SEN_TYPE := "iris.GimbalStatus"
 	## What the gimbal is doing
 	var mode: SenGimbal.GimbalMode = SenGimbal.GimbalMode.off
-	## How the tracker sees the target
+	## How the tracker sees the target (mode track)
 	var trackState: SenGimbal.GimbalTrackState = SenGimbal.GimbalTrackState.none
-	## Pan relative to the mount (degrees)
+	## Pan relative to the mount (degrees, positive right)
 	var panDeg: float = 0.0
-	## Tilt relative to the mount (degrees)
+	## Tilt relative to the mount (degrees, positive up)
 	var tiltDeg: float = 0.0
-	## Pan rate (degrees per second)
+	## Pan rate (degrees per second, positive right)
 	var panRateDegS: float = 0.0
-	## Tilt rate (degrees per second)
+	## Tilt rate (degrees per second, positive up)
 	var tiltRateDegS: float = 0.0
-	## Line of sight in the world: azimuth from true north (degrees)
+	## Line of sight in the world: azimuth from true north (degrees, positive east)
 	var azimuthDeg: float = 0.0
-	## Line of sight in the world: elevation from the local horizon (degrees)
+	## Line of sight in the world: elevation from the local horizon (degrees, positive up)
 	var elevationDeg: float = 0.0
-	## Angle between the line of sight and where the gimbal is told to look
+	## Angle between the line of sight and where the gimbal is told to look (degrees; 0 when released)
 	var errorDeg: float = 0.0
-	## errorDeg within the configuration's on-target threshold
+	## errorDeg is within the configuration's onTargetDeg
 	var onTarget: bool = false
-	## A gimbal axis is at its limit
+	## An axis is held at its angle limit
 	var atLimit: bool = false
-	## Where the line of sight meets the terrain (or the tracked target)
+	## Where the line of sight meets the terrain, or the tracked target; not set when it meets neither
 	var point = null
-	## Distance from the camera to that point (m)
+	## Distance from the camera to that point (metres; 0 when there is none)
 	var slantRangeM: float = 0.0
 
 	static func from_dict(d: Dictionary) -> GimbalStatus:
@@ -420,9 +430,9 @@ class GimbalStatus extends SenStruct:
 ## What Iris makes of a GimbalView (published by Iris in ViewFeedback)
 class GimbalFeedback extends SenStruct:
 	const SEN_TYPE := "iris.GimbalFeedback"
-	## Profile the configuration starts from
+	## Name of the profile the configuration starts from
 	var profile: String = ""
-	## Profiles the view's `profile` can name
+	## Names of the profiles the view's profile can name
 	var availableProfiles: Array = []
 	## Mechanics, servo and tracker in use (the profile's, with the view's configuration over it)
 	var configuration: SenGimbal.GimbalConfiguration = SenGimbal.GimbalConfiguration.new()
@@ -466,12 +476,12 @@ class GimbalView extends SenView.BaseView:
 	signal function_changed(value: Dictionary)
 	signal joystick_changed(value: SenGimbal.GimbalJoystick)
 
-	## Name of the entity that the view will attach to (Sen object name, or marking)
+	## Entity carrying the gimbal (its Sen object name, or its marking); the view waits while it is not there
 	var entity: String:
 		get:
 			return sen_object.get_property(&"entity")
 
-	## Position of the mount in the Entity Coordinate System (x forward, y right, z up)
+	## Position of the mount in the entity's coordinate system (x forward, y right, z up)
 	var position: SenCommon.CartesianPosition:
 		get:
 			return SenCommon.CartesianPosition.from_dict(SenStruct._as_dict(sen_object.get_property(&"position")))
@@ -481,17 +491,17 @@ class GimbalView extends SenView.BaseView:
 		get:
 			return sen_object.get_property(&"profile")
 
-	## Mechanics, servo and tracker; not set: the profile's
+	## Mechanics, servo and tracker over the profile's; not set: the profile's as it is
 	var configuration:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"configuration"), func(o0): return SenGimbal.GimbalConfiguration.from_dict(SenStruct._as_dict(o0)))
 
-	## What the gimbal does
+	## What the gimbal does; changing it starts the new function at once
 	var function: Dictionary:
 		get:
 			return sen_object.get_property(&"function")
 
-	## Joystick steering, over the function
+	## Joystick steering, over the function while out of the centre
 	var joystick: SenGimbal.GimbalJoystick:
 		get:
 			return SenGimbal.GimbalJoystick.from_dict(SenStruct._as_dict(sen_object.get_property(&"joystick")))
@@ -517,14 +527,14 @@ class GimbalViewBase extends SenView.BaseViewBase:
 	func get_sen_class() -> String:
 		return "iris.GimbalView"
 
-	## Name of the entity that the view will attach to (Sen object name, or marking)
+	## Entity carrying the gimbal (its Sen object name, or its marking); the view waits while it is not there
 	var entity: String:
 		get:
 			return _get_prop(&"entity")
 		set(value):
 			_set_prop(&"entity", value)
 
-	## Position of the mount in the Entity Coordinate System (x forward, y right, z up)
+	## Position of the mount in the entity's coordinate system (x forward, y right, z up)
 	var position: SenCommon.CartesianPosition:
 		get:
 			return SenCommon.CartesianPosition.from_dict(SenStruct._as_dict(_get_prop(&"position")))
@@ -538,21 +548,21 @@ class GimbalViewBase extends SenView.BaseViewBase:
 		set(value):
 			_set_prop(&"profile", value)
 
-	## Mechanics, servo and tracker; not set: the profile's
+	## Mechanics, servo and tracker over the profile's; not set: the profile's as it is
 	var configuration:
 		get:
 			return SenStruct._opt(_get_prop(&"configuration"), func(o0): return SenGimbal.GimbalConfiguration.from_dict(SenStruct._as_dict(o0)))
 		set(value):
 			_set_prop(&"configuration", value)
 
-	## What the gimbal does
+	## What the gimbal does; changing it starts the new function at once
 	var function: Dictionary:
 		get:
 			return _get_prop(&"function")
 		set(value):
 			_set_prop(&"function", value)
 
-	## Joystick steering, over the function
+	## Joystick steering, over the function while out of the centre
 	var joystick: SenGimbal.GimbalJoystick:
 		get:
 			return SenGimbal.GimbalJoystick.from_dict(SenStruct._as_dict(_get_prop(&"joystick")))

@@ -1,12 +1,20 @@
+import "iris/common.stl"
 import "iris/sensors/sensor.stl"
 
 package iris;
+
+// Quantities of an EO camera
+quantity<f64, f64>       Decibels;                                       // Gain (decibels)
+quantity<f64, f64>       EoGainDb         [min: 0.0, max: 48.0];         // Gain of the camera's amplifier (decibels)
+quantity<f64, f64>       ExposureValue    [min: -3.0, max: 3.0];         // Exposure shift (EV: stops, +1 = twice the light)
+quantity<f64, f64>       FNumber          [min: 0.0];                    // Aperture as focal length over pupil diameter (f-number)
+quantity<f64, f64>       Turbulence       [min: 0.0, max: 3.0];          // Strength of the air's turbulence (0 none, 1 moderate, 3 strong)
 
 // Gain control of an EO camera
 enum EoGainMode : u8
 {
   automatic,  // Shutter, gain and auto-iris follow the image
-  manual      // Gain and exposure time are manualGainDb and exposureTimeS
+  manual      // Gain and exposure time are the sensor's manualGainDb and exposureTimeS
 }
 
 // The EO camera's pipeline stages, each one on or off
@@ -14,8 +22,8 @@ struct EoStages
 {
   geometry            : bool,  // Field of view from the focal length (only while the view does not set its fov)
   exposure            : bool,  // Exposure from the shutter, the gain and the aperture
-  haze                : bool,  // Haze from the visibility (visibilityKm)
-  turbulence          : bool,  // Shimmer of the air (turbulence)
+  haze                : bool,  // Haze from the visibility (the sensor's visibilityKm)
+  turbulence          : bool,  // Shimmer of the air (the sensor's turbulence)
   blur                : bool,  // Diffraction and lens blur
   depthOfField        : bool,  // Out of focus blur around the focus distance
   distortion          : bool,  // Lens distortion
@@ -41,43 +49,43 @@ struct EoStages
   symbology           : bool   // Settings readout drawn over the image
 }
 
-// If not set, every stage is on (symbology aside)
+// If not set, every stage is on but symbology
 optional<EoStages> MaybeEoStages;
 
 // What an EO camera does now (published by Iris in ViewFeedback, twice a second)
 struct EoStatus
 {
-  gainDb           : f64,  // Gain the automatic gain control (or the manual settings) gives (dB)
-  exposureTimeS    : f64,  // Exposure time in use (s)
-  fNumber          : f64,  // Aperture now, auto-iris included
-  horizontalFovDeg : f64,  // Horizontal field of view (degrees)
-  verticalFovDeg   : f64,  // Vertical field of view (degrees)
-  sunVisibility    : f64,  // How much of the sun disk is seen (0 hidden or out of view .. 1)
-  meanLevel        : f64,  // Mean video level the gain control measures (0..1)
-  focusDistanceM   : f64,  // Distance in focus (m)
-  gpuMs            : f64   // GPU time of the EO pipeline (ms)
+  gainDb           : Decibels,        // Gain in use, from the automatic gain control or the manual settings (decibels)
+  exposureTimeS    : Seconds,         // Exposure time in use (seconds)
+  fNumber          : FNumber,         // Aperture in use, auto-iris included (f-number)
+  horizontalFovDeg : FieldOfViewDeg,  // Horizontal field of view (degrees)
+  verticalFovDeg   : FieldOfViewDeg,  // Vertical field of view (degrees)
+  sunVisibility    : Fraction,        // Part of the sun's disk in the image (0: hidden or out of view, 1: all of it)
+  meanLevel        : Fraction,        // Mean video level the gain control measures (0: black, 1: white)
+  focusDistanceM   : DistanceM,       // Distance in focus (metres)
+  gpuMs            : Milliseconds     // GPU time of the EO pipeline per frame (milliseconds)
 }
 
 // What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)
 struct ElectroOpticFeedback
 {
-  focalLengthMinMm : f64,      // Shortest focal length of the lens (mm)
-  focalLengthMaxMm : f64,      // Longest focal length of the lens (mm)
-  status           : EoStatus  // What the camera does now
+  focalLengthMinMm : Millimeters,  // Shortest focal length of the lens (millimetres)
+  focalLengthMaxMm : Millimeters,  // Longest focal length of the lens (millimetres)
+  status           : EoStatus      // What the camera does now
 }
 
 // Simulated electro-optical camera (the iris_eo module): the image of the views that name it in sensorObject is made
 // as such a camera would make it (lens, sensor, gain control, video). Published by the host.
 class ElectroOpticSensor : extends BaseSensor
 {
-  var focalLengthMm          : f64;            // Zoom: focal length (mm, clamped to the lens' range); 0: from horizontalFovDeg
-  var horizontalFovDeg       : f64;            // Zoom: horizontal field of view (degrees), used while focalLengthMm is 0; both 0: the shortest focal length. Ignored while the view sets its fov
-  var focusDistanceM         : f64;            // Focus distance (m); 0 = autofocus
-  var gainMode               : EoGainMode;     // Gain: automatic or manual
-  var manualGainDb           : f64;            // Gain of the manual mode (dB)
-  var exposureTimeS          : f64;            // Exposure time of the manual mode (s); 0: 2 ms
-  var exposureCompensationEv : f64;            // Shifts the automatic exposure (EV)
-  var visibilityKm           : f64;            // Atmosphere: meteorological visibility (km); 0 = no haze
-  var turbulence             : f64;            // Atmosphere: turbulence strength (0 none .. 3 strong)
-  var stages                 : MaybeEoStages;  // Pipeline stages on / off
+  var focalLengthMm          : Millimeters;     // Zoom as a focal length (millimetres, clamped to the lens' range, see the feedback); 0: zoom from horizontalFovDeg
+  var horizontalFovDeg       : FieldOfViewDeg;  // Zoom as a horizontal field of view (degrees), used while focalLengthMm is 0; both 0: the shortest focal length. Ignored while the view sets its fov
+  var focusDistanceM         : DistanceM;       // Distance in focus (metres); 0: autofocus
+  var gainMode               : EoGainMode;      // Automatic or manual gain and exposure
+  var manualGainDb           : EoGainDb;        // Gain of the manual mode (decibels)
+  var exposureTimeS          : Seconds;         // Exposure time of the manual mode (seconds); 0: 2 ms
+  var exposureCompensationEv : ExposureValue;   // Shift of the automatic exposure (EV, +1 = twice as bright)
+  var visibilityKm           : Kilometers;      // Meteorological visibility of the air (kilometres); 0: no haze
+  var turbulence             : Turbulence;      // Strength of the air's turbulence (0 none .. 3 strong)
+  var stages                 : MaybeEoStages;   // Stages of the image pipeline on / off; not set: all but symbology
 }

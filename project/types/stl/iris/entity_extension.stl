@@ -1,15 +1,14 @@
 import "ig_interface/basic_types.stl"
+import "iris/common.stl"
 
 package iris;
 
-// Four colours
-array<ig_interface.Color, 4> PatternList;
-
 // Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see
-// IrisControl.createEntityExtension) as "<entity>_extension"
+// IrisControl.createEntityExtension) as "<entity>_extension". Iris tracks them but does not apply them to the
+// rendering yet.
 class EntityExtension
 {
   var entity         : string                               [static];    // Sen name of the entity it extends
-  var geodeticOffset : ig_interface.MaybeGeodeticSituation  [writable];  // Geodetic offset of the entity's position
-  var centerOffset   : ig_interface.CartesianPosition       [writable];  // Offset of the model's centre in the entity frame (metres)
+  var geodeticOffset : ig_interface.MaybeGeodeticSituation  [writable];  // Offset of the entity's position (latitude, longitude, height) and orientation (yaw, pitch, roll) from the ones its RPR object gives; not set: none
+  var centerOffset   : CartesianPosition                    [writable];  // Offset of the model's centre from the entity's reference point, in the entity's coordinate system (x forward, y right, z up; metres)
 }

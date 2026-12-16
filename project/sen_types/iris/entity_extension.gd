@@ -5,9 +5,7 @@ extends RefCounted
 
 const SEN_PACKAGE := "iris"
 
-# sequence PatternList -> ig_interface.Color, size 4
-
-## Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see IrisControl.createEntityExtension) as "<entity>_extension"
+## Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see IrisControl.createEntityExtension) as "<entity>_extension". Iris tracks them but does not apply them to the rendering yet.
 ## Proxy for Sen class `iris.EntityExtension`.
 ## Usage: var p := EntityExtension.new(sen_object)
 class EntityExtension extends SenObjectProxy:
@@ -16,14 +14,14 @@ class EntityExtension extends SenObjectProxy:
 
 	signal entity_changed(value: String)
 	signal geodeticOffset_changed(value)
-	signal centerOffset_changed(value: SenBasicTypes.CartesianPosition)
+	signal centerOffset_changed(value: SenCommon.CartesianPosition)
 
 	## Sen name of the entity it extends
 	var entity: String:
 		get:
 			return sen_object.get_property(&"entity")
 
-	## Geodetic offset of the entity's position
+	## Offset of the entity's position (latitude, longitude, height) and orientation (yaw, pitch, roll) from the ones its RPR object gives; not set: none
 	var geodeticOffset:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"geodeticOffset"), func(o0): return SenBasicTypes.GeodeticSituation.from_dict(SenStruct._as_dict(o0)))
@@ -34,22 +32,22 @@ class EntityExtension extends SenObjectProxy:
 	func set_geodeticOffset(value) -> SenCall:
 		return sen_object.set_property(&"geodeticOffset", value)
 
-	## Offset of the model's centre in the entity frame (metres)
-	var centerOffset: SenBasicTypes.CartesianPosition:
+	## Offset of the model's centre from the entity's reference point, in the entity's coordinate system (x forward, y right, z up; metres)
+	var centerOffset: SenCommon.CartesianPosition:
 		get:
-			return SenBasicTypes.CartesianPosition.from_dict(SenStruct._as_dict(sen_object.get_property(&"centerOffset")))
+			return SenCommon.CartesianPosition.from_dict(SenStruct._as_dict(sen_object.get_property(&"centerOffset")))
 		set(value):
 			sen_object.set_property(&"centerOffset", value)
 
 	## Sets `centerOffset` on the remote object; returns the pending call.
-	func set_centerOffset(value: SenBasicTypes.CartesianPosition) -> SenCall:
+	func set_centerOffset(value: SenCommon.CartesianPosition) -> SenCall:
 		return sen_object.set_property(&"centerOffset", value)
 
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"entity": entity_changed.emit(value)
 			&"geodeticOffset": geodeticOffset_changed.emit(SenStruct._opt(value, func(o0): return SenBasicTypes.GeodeticSituation.from_dict(SenStruct._as_dict(o0))))
-			&"centerOffset": centerOffset_changed.emit(SenBasicTypes.CartesianPosition.from_dict(SenStruct._as_dict(value)))
+			&"centerOffset": centerOffset_changed.emit(SenCommon.CartesianPosition.from_dict(SenStruct._as_dict(value)))
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -70,17 +68,17 @@ class EntityExtensionBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"entity", value)
 
-	## Geodetic offset of the entity's position
+	## Offset of the entity's position (latitude, longitude, height) and orientation (yaw, pitch, roll) from the ones its RPR object gives; not set: none
 	var geodeticOffset:
 		get:
 			return SenStruct._opt(_get_prop(&"geodeticOffset"), func(o0): return SenBasicTypes.GeodeticSituation.from_dict(SenStruct._as_dict(o0)))
 		set(value):
 			_set_prop(&"geodeticOffset", value)
 
-	## Offset of the model's centre in the entity frame (metres)
-	var centerOffset: SenBasicTypes.CartesianPosition:
+	## Offset of the model's centre from the entity's reference point, in the entity's coordinate system (x forward, y right, z up; metres)
+	var centerOffset: SenCommon.CartesianPosition:
 		get:
-			return SenBasicTypes.CartesianPosition.from_dict(SenStruct._as_dict(_get_prop(&"centerOffset")))
+			return SenCommon.CartesianPosition.from_dict(SenStruct._as_dict(_get_prop(&"centerOffset")))
 		set(value):
 			_set_prop(&"centerOffset", value)
 

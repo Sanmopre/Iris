@@ -5,13 +5,25 @@ extends RefCounted
 
 const SEN_PACKAGE := "iris"
 
-# quantity PixelLength -> u16
-
-# quantity PixelPosition -> u16
-
-# quantity MetersF32 -> f32 [m]
-
 # quantity MetersF64 -> f64 [m]
+
+# quantity DistanceF32 -> f32 [m]
+
+# quantity DistanceM -> f64 [m]
+
+# quantity Millimeters -> f64 [mm]
+
+# quantity Kilometers -> f64 [km]
+
+# quantity Seconds -> f64 [s]
+
+# quantity Milliseconds -> f64 [ms]
+
+# quantity MillisecondsU64 -> u64 [ms]
+
+# quantity Hertz -> f64 [hz]
+
+# quantity DegreesF64 -> f64 [deg]
 
 # quantity RollDeg -> f64 [deg]
 
@@ -19,30 +31,38 @@ const SEN_PACKAGE := "iris"
 
 # quantity YawDeg -> f64 [deg]
 
-# quantity DegreesPerSecond -> f64 [deg_per_s]
-
-# quantity MetersPerSecond -> f64 [m_per_s]
-
-# quantity DegreesF64 -> f64 [deg]
-
-# quantity Degrees32 -> f32 [deg]
+# quantity LatitudeDeg -> f64 [deg]
 
 # quantity LongitudeDeg -> f64 [deg]
-
-# quantity LatitudeDeg -> f64 [deg]
 
 # quantity AzimuthDeg -> f64 [deg]
 
 # quantity ElevationDeg -> f64 [deg]
 
-## Position in Cartesian Coordinates
+# quantity FrustumAngleDeg -> f64 [deg]
+
+# quantity FieldOfViewDeg -> f64 [deg]
+
+# quantity AngleErrorDeg -> f64 [deg]
+
+# quantity DegreesPerSecond -> f64 [deg_per_s]
+
+# quantity MaxDegreesPerSecond -> f64 [deg_per_s]
+
+# quantity Celsius -> f64 [degC]
+
+# quantity Fraction -> f64
+
+# quantity Percentage -> f64
+
+## Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)
 class CartesianPosition extends SenStruct:
 	const SEN_TYPE := "iris.CartesianPosition"
-	## X offset position in relation to the attached entity (forward)
+	## Forward of the entity's origin (metres)
 	var x: float = 0.0
-	## Y offset position in relation to the attached entity (right)
+	## Right of the entity's origin (metres)
 	var y: float = 0.0
-	## Z offset position in relation to the attached entity (up)
+	## Above the entity's origin (metres)
 	var z: float = 0.0
 
 	static func from_dict(d: Dictionary) -> CartesianPosition:
@@ -58,16 +78,14 @@ class CartesianPosition extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"x": _plain(x), "y": _plain(y), "z": _plain(z)}
 
-# optional MaybeCartesianPosition -> iris.CartesianPosition
-
-## Position in Geodetic Coordinates
+## Position on the Earth (WGS84)
 class GeodeticPosition extends SenStruct:
 	const SEN_TYPE := "iris.GeodeticPosition"
-	## Latitude in degrees
+	## Latitude (degrees, positive north)
 	var lat: float = 0.0
-	## Longitude in degrees
+	## Longitude (degrees, positive east)
 	var lon: float = 0.0
-	## Altitude above the WGS84 ellipsoid (metres)
+	## Height above the WGS84 ellipsoid (metres)
 	var alt: float = 0.0
 
 	static func from_dict(d: Dictionary) -> GeodeticPosition:
@@ -85,14 +103,14 @@ class GeodeticPosition extends SenStruct:
 
 # optional MaybeGeodeticPosition -> iris.GeodeticPosition
 
-## Orientation
+## Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame
 class Orientation_ extends SenStruct:
 	const SEN_TYPE := "iris.Orientation"
-	## Yaw value in NED coordinate system (from north, positive right)
+	## Turn about the down axis (degrees, positive right)
 	var yaw: float = 0.0
-	## Pitch value in NED coordinate system (positive up)
+	## Turn about the new right axis (degrees, positive nose up)
 	var pitch: float = 0.0
-	## Roll value in NED coordinate system (positive right side down)
+	## Turn about the new forward axis (degrees, positive right side down)
 	var roll: float = 0.0
 
 	static func from_dict(d: Dictionary) -> Orientation_:
@@ -108,14 +126,12 @@ class Orientation_ extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"yaw": _plain(yaw), "pitch": _plain(pitch), "roll": _plain(roll)}
 
-# optional MaybeOrientation -> iris.Orientation
-
-## Position and Orientation struct
+## Position and orientation in the Entity Coordinate System
 class Situation extends SenStruct:
 	const SEN_TYPE := "iris.Situation"
-	## Position in Cartesian Coordinates
+	## Position relative to the entity's origin
 	var position: SenCommon.CartesianPosition = SenCommon.CartesianPosition.new()
-	## Orientation, relative to the entity
+	## Orientation relative to the entity's axes (0, 0, 0: looking forward, level)
 	var orientation: SenCommon.Orientation_ = SenCommon.Orientation_.new()
 
 	static func from_dict(d: Dictionary) -> Situation:
@@ -129,7 +145,11 @@ class Situation extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"position": _plain(position), "orientation": _plain(orientation)}
 
-## Screen size in pixels
+# quantity PixelLength -> u16
+
+# quantity PixelPosition -> u16
+
+## Size of a rectangle on the screen
 class ScreenSize extends SenStruct:
 	const SEN_TYPE := "iris.ScreenSize"
 	## Width (pixels)
@@ -148,7 +168,7 @@ class ScreenSize extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"width": _plain(width), "height": _plain(height)}
 
-## Screen position in pixels
+## Position of a rectangle's top left corner on the screen
 class ScreenPosition extends SenStruct:
 	const SEN_TYPE := "iris.ScreenPosition"
 	## From the left edge (pixels)
@@ -167,14 +187,14 @@ class ScreenPosition extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"x": _plain(x), "y": _plain(y)}
 
-## Viewport structure
+## A rectangle of Iris' window that shows one view
 class Viewport_ extends SenStruct:
 	const SEN_TYPE := "iris.Viewport"
-	## Current camera visible in the viewport: the Sen name of a view
+	## Sen name of the view shown (one of IrisControl.availableCameras)
 	var camera: String = ""
-	## Position of the viewport inside the window
+	## Top left corner of the viewport in the window (pixels)
 	var position: SenCommon.ScreenPosition = SenCommon.ScreenPosition.new()
-	## Size of the viewport inside the window
+	## Size of the viewport (pixels)
 	var size: SenCommon.ScreenSize = SenCommon.ScreenSize.new()
 
 	static func from_dict(d: Dictionary) -> Viewport_:
@@ -196,7 +216,7 @@ class Viewport_ extends SenStruct:
 
 # sequence StringList -> string
 
-## Scalability enumerator
+## Quality level of a rendering feature
 ## Sen enum `iris.ScalabilityValue`
 enum ScalabilityValue {
 	## Lowest quality, fastest
@@ -211,7 +231,7 @@ enum ScalabilityValue {
 	cinematic = 4,
 }
 
-## Super resolution modes enumerator
+## Upscaling method of the 3D image
 ## Sen enum `iris.SuperResolutionValue`
 enum SuperResolutionValue {
 	## Temporal super resolution
@@ -224,7 +244,7 @@ enum SuperResolutionValue {
 	xess = 3,
 }
 
-## Screen mode enumerator
+## How Iris' window covers the screen
 ## Sen enum `iris.ScreenMode`
 enum ScreenMode {
 	## A window
@@ -235,12 +255,12 @@ enum ScreenMode {
 	windowedFullscreen = 2,
 }
 
-## Resolution configuration
+## Window settings
 class ResolutionConfiguration extends SenStruct:
 	const SEN_TYPE := "iris.ResolutionConfiguration"
-	## Window mode
+	## How the window covers the screen
 	var screenMode: SenCommon.ScreenMode = SenCommon.ScreenMode.windowed
-	## Window size (windowed only)
+	## Size of the window (pixels; windowed mode only)
 	var resolution: SenCommon.ScreenSize = SenCommon.ScreenSize.new()
 
 	static func from_dict(d: Dictionary) -> ResolutionConfiguration:
@@ -254,14 +274,18 @@ class ResolutionConfiguration extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"screenMode": _plain(screenMode), "resolution": _plain(resolution)}
 
-## Super resolution configuration
+# quantity ScreenPercentage -> f64
+
+# quantity TimeScale -> f64
+
+## Upscaling settings
 class SuperResolutionConfiguration extends SenStruct:
 	const SEN_TYPE := "iris.SuperResolutionConfiguration"
 	## Upscaling method
 	var method: SenCommon.SuperResolutionValue = SenCommon.SuperResolutionValue.tsr
-	## 3D rendering resolution, percentage of the window's
+	## 3D rendering resolution, percent of the window's (100 = native)
 	var screenPercentage: float = 0.0
-	## Use the method's best screen percentage instead
+	## Use the method's own best resolution instead of screenPercentage
 	var optimalScreenPercentage: bool = false
 
 	static func from_dict(d: Dictionary) -> SuperResolutionConfiguration:
@@ -277,7 +301,7 @@ class SuperResolutionConfiguration extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"method": _plain(method), "screenPercentage": _plain(screenPercentage), "optimalScreenPercentage": _plain(optimalScreenPercentage)}
 
-## Scalability configuration
+## Quality of each rendering feature
 class ScalabilityConfiguration extends SenStruct:
 	const SEN_TYPE := "iris.ScalabilityConfiguration"
 	## Quality of everything at once
@@ -332,16 +356,16 @@ class ScalabilityConfiguration extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"overallQuality": _plain(overallQuality), "viewDistanceQuality": _plain(viewDistanceQuality), "antiAliasingQuality": _plain(antiAliasingQuality), "postProcessingQuality": _plain(postProcessingQuality), "shadowQuality": _plain(shadowQuality), "globalIlluminationQuality": _plain(globalIlluminationQuality), "reflectionQuality": _plain(reflectionQuality), "textureQuality": _plain(textureQuality), "visualEffectQuality": _plain(visualEffectQuality), "foliageQuality": _plain(foliageQuality), "shadingQuality": _plain(shadingQuality)}
 
-## General configuration struct
+## General settings
 class GeneralConfiguration extends SenStruct:
 	const SEN_TYPE := "iris.GeneralConfiguration"
-	## Speed of the simulation time (1 = real time)
+	## Speed of Iris' simulation time: effects, animations (1 = real time, 0 = frozen)
 	var timeDilation: float = 0.0
-	## Frame rate cap (0 = none)
+	## Frame rate cap (frames per second; 0 = none)
 	var maxFPS: int = 0
-	## HDR output to the display
+	## High dynamic range output to the display
 	var outputHDR: bool = false
-	## Vertical synchronisation
+	## Vertical synchronisation with the display
 	var vsync: bool = false
 
 	static func from_dict(d: Dictionary) -> GeneralConfiguration:
@@ -359,7 +383,7 @@ class GeneralConfiguration extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"timeDilation": _plain(timeDilation), "maxFPS": _plain(maxFPS), "outputHDR": _plain(outputHDR), "vsync": _plain(vsync)}
 
-## Global configuration struct
+## Iris' rendering and window settings
 class GlobalConfiguration extends SenStruct:
 	const SEN_TYPE := "iris.GlobalConfiguration"
 	## General settings
@@ -409,28 +433,30 @@ enum SpatialAlgorithm {
 	drFVB = 8,
 }
 
-## Dead reckoning configuration struct
+# quantity Damping -> f32
+
+## How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections
 class DeadReckoningConfiguration extends SenStruct:
 	const SEN_TYPE := "iris.DeadReckoningConfiguration"
-	## If true, the position and orientation of the input data is smoothed removing noise
+	## Smooth the corrections of each update instead of jumping to them (removes the noise of the input data)
 	var smoothing: bool = false
-	## No smoothing is performed for displacements bigger than this distance
+	## Corrections longer than this jump instead of being smoothed (metres)
 	var maxDistance: float = 0.0
-	## No smoothing is performed for time deltas bigger than this duration
+	## Updates further apart than this jump instead of being smoothed (ms)
 	var maxDeltaTimeMilliseconds: int = 0
-	## Maximum time interval used to update the smoothed solution. It is used to prevent the smoothed solution from becoming unstable
+	## Longest step of the smoothing solution, which keeps it stable (ms)
 	var smoothingIntervalMilliseconds: int = 0
-	## Convergence time for the smoothed position to match the updated position
+	## Time the smoothed position takes to reach the updated one (ms)
 	var positionConvergenceTimeMilliseconds: int = 0
-	## Damping coefficient for the smoothed position solution
+	## Damping of the smoothed position
 	var positionDamping: float = 0.0
-	## Convergence time for the smoothed orientation to match the updated orientation
+	## Time the smoothed orientation takes to reach the updated one (ms)
 	var orientationConvergenceTimeMilliseconds: int = 0
-	## Damping coefficient for the smoothed orientation solution
+	## Damping of the smoothed orientation
 	var orientationDamping: float = 0.0
-	## Measure the extrapolation from the instant the producer committed the data rather than from the instant it was first read. Set to false when the producer's clock is not the caller's
+	## Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris'
 	var useCommitTimeAsOrigin: bool = false
-	## Which algorithm DeadReckonerBase applies. A Situation does not carry one, so it has to be told; the classes taking an RPR Spatial read it from the data and ignore this. Leave the fields the chosen algorithm does not own at zero: world position always applies the acceleration term
+	## Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero
 	var algorithm: SenCommon.SpatialAlgorithm = SenCommon.SpatialAlgorithm.drStatic
 
 	static func from_dict(d: Dictionary) -> DeadReckoningConfiguration:
@@ -460,12 +486,12 @@ class DeadReckoningConfiguration extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"smoothing": _plain(smoothing), "maxDistance": _plain(maxDistance), "maxDeltaTimeMilliseconds": _plain(maxDeltaTimeMilliseconds), "smoothingIntervalMilliseconds": _plain(smoothingIntervalMilliseconds), "positionConvergenceTimeMilliseconds": _plain(positionConvergenceTimeMilliseconds), "positionDamping": _plain(positionDamping), "orientationConvergenceTimeMilliseconds": _plain(orientationConvergenceTimeMilliseconds), "orientationDamping": _plain(orientationDamping), "useCommitTimeAsOrigin": _plain(useCommitTimeAsOrigin), "algorithm": _plain(algorithm)}
 
-## Mapping from DIS entity types to a model of Iris
+## DIS entity types shown with one model of Iris
 class EntityMapping extends SenStruct:
 	const SEN_TYPE := "iris.EntityMapping"
-	## List of DIS codes to map ("kind:domain:country:category:subcategory:specific:extra"; zeroed trailing fields match a whole family)
+	## DIS entity types, "kind:domain:country:category:subcategory:specific:extra"; an entity not listed tries its type with the trailing fields zeroed, so zeros match a whole family
 	var disCodeList: Array = []
-	## Name of the model they map to: any name, the one of a model in the models folder (its folder or descriptor name, or the descriptor's name:) or of a built-in visual ("flare"). An unknown name shows the entity's placeholder
+	## Name of the model: any name, the one of a model in the models folder (its folder or descriptor name, or the descriptor's name:) or of a built-in visual ("flare"). A name that matches nothing shows the entity's placeholder
 	var model: String = ""
 
 	static func from_dict(d: Dictionary) -> EntityMapping:

@@ -5,7 +5,7 @@ extends RefCounted
 
 const SEN_PACKAGE := "iris"
 
-## Display configuration object: where the views go in Iris' window. Published by Iris on its publish bus as "display".
+## Where the views go in Iris' window. Published by Iris on its publish bus as "display"; the host writes it to change the layout.
 ## Proxy for Sen class `iris.DisplayConfiguration`.
 ## Usage: var p := DisplayConfiguration.new(sen_object)
 class DisplayConfiguration extends SenObjectProxy:
@@ -16,7 +16,7 @@ class DisplayConfiguration extends SenObjectProxy:
 	signal windowSize_changed(value: SenCommon.ScreenSize)
 	signal windowPosition_changed(value: SenCommon.ScreenPosition)
 
-	## List of viewports. Views in none are hidden; empty (or none of the cameras exists): Iris' automatic layout
+	## Rectangles of the window and the view each shows. A view in none is not drawn; empty (or none of its cameras exists): Iris' automatic layout
 	var viewports: Array:
 		get:
 			return SenStruct._as_array(sen_object.get_property(&"viewports")).map(func(e0): return SenCommon.Viewport_.from_dict(SenStruct._as_dict(e0)))
@@ -27,7 +27,7 @@ class DisplayConfiguration extends SenObjectProxy:
 	func set_viewports(value: Array) -> SenCall:
 		return sen_object.set_property(&"viewports", value)
 
-	## Size of the window in pixels (the viewports are scaled to the real window)
+	## Size of the window the viewports refer to (pixels); the viewports are scaled to the real window
 	var windowSize: SenCommon.ScreenSize:
 		get:
 			return SenCommon.ScreenSize.from_dict(SenStruct._as_dict(sen_object.get_property(&"windowSize")))
@@ -38,7 +38,7 @@ class DisplayConfiguration extends SenObjectProxy:
 	func set_windowSize(value: SenCommon.ScreenSize) -> SenCall:
 		return sen_object.set_property(&"windowSize", value)
 
-	## Window position in the desktop
+	## Position of the window's top left corner on the desktop (pixels)
 	var windowPosition: SenCommon.ScreenPosition:
 		get:
 			return SenCommon.ScreenPosition.from_dict(SenStruct._as_dict(sen_object.get_property(&"windowPosition")))
@@ -67,21 +67,21 @@ class DisplayConfigurationBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "iris.DisplayConfiguration"
 
-	## List of viewports. Views in none are hidden; empty (or none of the cameras exists): Iris' automatic layout
+	## Rectangles of the window and the view each shows. A view in none is not drawn; empty (or none of its cameras exists): Iris' automatic layout
 	var viewports: Array:
 		get:
 			return SenStruct._as_array(_get_prop(&"viewports")).map(func(e0): return SenCommon.Viewport_.from_dict(SenStruct._as_dict(e0)))
 		set(value):
 			_set_prop(&"viewports", value)
 
-	## Size of the window in pixels (the viewports are scaled to the real window)
+	## Size of the window the viewports refer to (pixels); the viewports are scaled to the real window
 	var windowSize: SenCommon.ScreenSize:
 		get:
 			return SenCommon.ScreenSize.from_dict(SenStruct._as_dict(_get_prop(&"windowSize")))
 		set(value):
 			_set_prop(&"windowSize", value)
 
-	## Window position in the desktop
+	## Position of the window's top left corner on the desktop (pixels)
 	var windowPosition: SenCommon.ScreenPosition:
 		get:
 			return SenCommon.ScreenPosition.from_dict(SenStruct._as_dict(_get_prop(&"windowPosition")))

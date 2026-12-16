@@ -5,7 +5,7 @@ extends RefCounted
 
 const SEN_PACKAGE := "iris"
 
-## Base Sensor object. Interface from which ElectroOpticSensor and InfraredSensor inherit. A sensor is what a view sees through: the host publishes a sensor object and names it in a view's sensorObject; Iris then renders that view as the sensor would see it. A sensor object holds the sensor's settings only: what Iris makes of them is published by Iris in the view's ViewFeedback.
+## Base Sensor object. Interface from which ElectroOpticSensor and InfraredSensor inherit. A sensor is what a view sees through: the host publishes a sensor object and names it in a view's sensorObject, and Iris renders that view as the sensor would see it. Several views can share one sensor. A sensor object holds the sensor's settings only: what Iris makes of them is published by Iris in each view's ViewFeedback.
 ## Proxy for Sen class `iris.BaseSensor`.
 ## Usage: var p := BaseSensor.new(sen_object)
 class BaseSensor extends SenObjectProxy:

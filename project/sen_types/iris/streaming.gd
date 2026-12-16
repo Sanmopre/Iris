@@ -5,6 +5,8 @@ extends RefCounted
 
 const SEN_PACKAGE := "iris"
 
+# quantity KilobitsPerSecond -> f64
+
 ## Video codec of a stream
 ## Sen enum `iris.VideoCodec`
 enum VideoCodec {
@@ -23,13 +25,13 @@ enum VideoCodec {
 ## Encoder tuning of a stream
 ## Sen enum `iris.VideoQuality`
 enum VideoQuality {
-	## Low latency, good quality (default)
+	## Low latency, good quality (the default)
 	fastGood = 0,
-	## CBR, one-frame buffer, intra refresh
+	## Lowest latency: constant bitrate, one-frame buffer, intra refresh
 	ultraLowLatency = 1,
-	## Recording / review
+	## Best picture, for recording or review
 	highQuality = 2,
-	## Constrained links
+	## Smallest bitrate, for constrained links
 	lowBandwidth = 3,
 }
 
@@ -38,27 +40,27 @@ class VideoStreamStatus extends SenStruct:
 	const SEN_TYPE := "iris.VideoStreamStatus"
 	## Encoding (false: stopped, or waiting to start)
 	var running: bool = false
-	## A receiver / server is connected (listeners: a client; callers: the server; files: open)
+	## The other end is there (a listener: a client is connected; a caller: the server; a file: it is open)
 	var connected: bool = false
-	## The FFmpeg encoder in use (e.g. h264_nvenc)
+	## FFmpeg encoder in use (e.g. h264_nvenc)
 	var encoder: String = ""
-	## The encoder is a hardware one
+	## The encoder runs on the GPU or a media engine
 	var hardware: bool = false
-	## Picture width (pixels)
+	## Width of the encoded picture (pixels)
 	var width: int = 0
-	## Picture height (pixels)
+	## Height of the encoded picture (pixels)
 	var height: int = 0
-	## Frames encoded per second
+	## Frames encoded per second, over the last second
 	var fpsEncoded: float = 0.0
-	## Bitrate (kbit/s)
+	## Bitrate over the last second (kilobits per second)
 	var bitrateKbps: float = 0.0
-	## Frames dropped
+	## Frames dropped since the stream started
 	var droppedFrames: int = 0
-	## Reconnections
+	## Reconnections since the stream started
 	var reconnects: int = 0
-	## Encode time per frame (ms, on the stream's own thread)
+	## Encode time per frame, on the stream's own thread (milliseconds)
 	var encodeMs: float = 0.0
-	## The last error ("" if none)
+	## The last error; empty if none
 	var error: String = ""
 
 	static func from_dict(d: Dictionary) -> VideoStreamStatus:
@@ -92,7 +94,7 @@ class VideoStreamStatus extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"running": _plain(running), "connected": _plain(connected), "encoder": _plain(encoder), "hardware": _plain(hardware), "width": _plain(width), "height": _plain(height), "fpsEncoded": _plain(fpsEncoded), "bitrateKbps": _plain(bitrateKbps), "droppedFrames": _plain(droppedFrames), "reconnects": _plain(reconnects), "encodeMs": _plain(encodeMs), "error": _plain(error)}
 
-## Live video of one of Iris' pictures (the godot_streaming module), published by Iris as "stream_<source>": the window ("window", what the screen shows, UI included), the free-fly camera ("free", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).
+## Live video of one of Iris' pictures (the godot_streaming module), published by Iris on its publish bus as "stream_<source>": the window ("window", what the screen shows, UI included), the free-fly camera ("free", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).
 ## Proxy for Sen class `iris.VideoStream`.
 ## Usage: var p := VideoStream_.new(sen_object)
 class VideoStream_ extends SenObjectProxy:
@@ -159,7 +161,7 @@ class VideoStream_ extends SenObjectProxy:
 	func set_quality(value: SenStreaming.VideoQuality) -> SenCall:
 		return sen_object.set_property(&"quality", value)
 
-	## Picture width (0: the source's)
+	## Width of the encoded picture (pixels; 0: the source's)
 	var width: int:
 		get:
 			return sen_object.get_property(&"width")
@@ -170,7 +172,7 @@ class VideoStream_ extends SenObjectProxy:
 	func set_width(value: int) -> SenCall:
 		return sen_object.set_property(&"width", value)
 
-	## Picture height (0: the source's)
+	## Height of the encoded picture (pixels; 0: the source's)
 	var height: int:
 		get:
 			return sen_object.get_property(&"height")
@@ -192,7 +194,7 @@ class VideoStream_ extends SenObjectProxy:
 	func set_fps(value: int) -> SenCall:
 		return sen_object.set_property(&"fps", value)
 
-	## Target bitrate (kbit/s; 0: from the size and frame rate)
+	## Target bitrate (kilobits per second; 0: from the picture size and frame rate)
 	var targetBitrateKbps: int:
 		get:
 			return sen_object.get_property(&"targetBitrateKbps")
@@ -203,7 +205,7 @@ class VideoStream_ extends SenObjectProxy:
 	func set_targetBitrateKbps(value: int) -> SenCall:
 		return sen_object.set_property(&"targetBitrateKbps", value)
 
-	## Updated once a second while enabled
+	## What the stream does now, updated once a second while enabled
 	var status: SenStreaming.VideoStreamStatus:
 		get:
 			return SenStreaming.VideoStreamStatus.from_dict(SenStruct._as_dict(sen_object.get_property(&"status")))
@@ -268,14 +270,14 @@ class VideoStream_Base extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"quality", value)
 
-	## Picture width (0: the source's)
+	## Width of the encoded picture (pixels; 0: the source's)
 	var width: int:
 		get:
 			return _get_prop(&"width")
 		set(value):
 			_set_prop(&"width", value)
 
-	## Picture height (0: the source's)
+	## Height of the encoded picture (pixels; 0: the source's)
 	var height: int:
 		get:
 			return _get_prop(&"height")
@@ -289,14 +291,14 @@ class VideoStream_Base extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"fps", value)
 
-	## Target bitrate (kbit/s; 0: from the size and frame rate)
+	## Target bitrate (kilobits per second; 0: from the picture size and frame rate)
 	var targetBitrateKbps: int:
 		get:
 			return _get_prop(&"targetBitrateKbps")
 		set(value):
 			_set_prop(&"targetBitrateKbps", value)
 
-	## Updated once a second while enabled
+	## What the stream does now, updated once a second while enabled
 	var status: SenStreaming.VideoStreamStatus:
 		get:
 			return SenStreaming.VideoStreamStatus.from_dict(SenStruct._as_dict(_get_prop(&"status")))
