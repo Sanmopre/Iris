@@ -191,7 +191,7 @@ UUID `godot_streaming1`):
 
 | Field | Meaning |
 |---|---|
-| `t` | Capture time, Unix epoch in nanoseconds (the same clock as `IrisControl.currentTimestamp`) |
+| `t` | Capture time, Unix epoch in nanoseconds (the system clock) |
 | `frame` | Capture number of the stream (consecutive: gaps mean dropped frames) |
 | `source` | The stream's source |
 | `latitude`, `longitude`, `height`, `heading`, `pitch`, `roll` | The camera's geodetic position (degrees, metres above the ellipsoid) and attitude (degrees), when the camera has them |

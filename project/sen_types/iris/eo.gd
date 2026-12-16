@@ -8,39 +8,68 @@ const SEN_PACKAGE := "iris"
 ## Gain control of an EO camera
 ## Sen enum `iris.EoGainMode`
 enum EoGainMode {
+	## Shutter, gain and auto-iris follow the image
 	automatic = 0,
+	## Gain and exposure time are manualGainDb and exposureTimeS
 	manual = 1,
 }
 
 ## The EO camera's pipeline stages, each one on or off
 class EoStages extends SenStruct:
 	const SEN_TYPE := "iris.EoStages"
+	## Field of view from the focal length (only while the view does not set its fov)
 	var geometry: bool = false
+	## Exposure from the shutter, the gain and the aperture
 	var exposure: bool = false
+	## Haze from the visibility (visibilityKm)
 	var haze: bool = false
+	## Shimmer of the air (turbulence)
 	var turbulence: bool = false
+	## Diffraction and lens blur
 	var blur: bool = false
+	## Out of focus blur around the focus distance
 	var depthOfField: bool = false
+	## Lens distortion
 	var distortion: bool = false
+	## Darker corners
 	var vignetting: bool = false
+	## Colour fringes
 	var chromaticAberration: bool = false
+	## Stray light over the image
 	var veilingGlare: bool = false
+	## Glow around bright light
 	var bloom: bool = false
+	## Diffraction spikes of bright points
 	var starburst: bool = false
+	## Lens flare reflections
 	var ghosts: bool = false
+	## Charge spilling from saturated pixels
 	var blooming: bool = false
+	## Vertical smear of bright light
 	var smear: bool = false
+	## The sensor's spectral response
 	var spectral: bool = false
+	## Colour filter mosaic and demosaicing
 	var bayer: bool = false
+	## Shot and read noise
 	var noise: bool = false
+	## Fixed-pattern noise
 	var fixedPattern: bool = false
+	## Dead and hot pixels
 	var defects: bool = false
+	## Automatic gain control
 	var agc: bool = false
+	## Camera response curve
 	var response: bool = false
+	## Digitisation
 	var quantization: bool = false
+	## Edge enhancement
 	var sharpening: bool = false
+	## Video compression artefacts
 	var compression: bool = false
+	## Interlaced video
 	var interlacing: bool = false
+	## Settings readout drawn over the image
 	var symbology: bool = false
 
 	static func from_dict(d: Dictionary) -> EoStages:
@@ -104,16 +133,20 @@ class EoStages extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"geometry": _plain(geometry), "exposure": _plain(exposure), "haze": _plain(haze), "turbulence": _plain(turbulence), "blur": _plain(blur), "depthOfField": _plain(depthOfField), "distortion": _plain(distortion), "vignetting": _plain(vignetting), "chromaticAberration": _plain(chromaticAberration), "veilingGlare": _plain(veilingGlare), "bloom": _plain(bloom), "starburst": _plain(starburst), "ghosts": _plain(ghosts), "blooming": _plain(blooming), "smear": _plain(smear), "spectral": _plain(spectral), "bayer": _plain(bayer), "noise": _plain(noise), "fixedPattern": _plain(fixedPattern), "defects": _plain(defects), "agc": _plain(agc), "response": _plain(response), "quantization": _plain(quantization), "sharpening": _plain(sharpening), "compression": _plain(compression), "interlacing": _plain(interlacing), "symbology": _plain(symbology)}
 
-## What the camera does now
+# optional MaybeEoStages -> iris.EoStages
+
+## What an EO camera does now (published by Iris in ViewFeedback, twice a second)
 class EoStatus extends SenStruct:
 	const SEN_TYPE := "iris.EoStatus"
-	## Gain (dB) and exposure time (s) the automatic gain control (or the manual settings) gives
+	## Gain the automatic gain control (or the manual settings) gives (dB)
 	var gainDb: float = 0.0
+	## Exposure time in use (s)
 	var exposureTimeS: float = 0.0
-	## Aperture now (auto-iris included)
+	## Aperture now, auto-iris included
 	var fNumber: float = 0.0
-	## Horizontal and vertical field of view (degrees)
+	## Horizontal field of view (degrees)
 	var horizontalFovDeg: float = 0.0
+	## Vertical field of view (degrees)
 	var verticalFovDeg: float = 0.0
 	## How much of the sun disk is seen (0 hidden or out of view .. 1)
 	var sunVisibility: float = 0.0
@@ -149,21 +182,38 @@ class EoStatus extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"gainDb": _plain(gainDb), "exposureTimeS": _plain(exposureTimeS), "fNumber": _plain(fNumber), "horizontalFovDeg": _plain(horizontalFovDeg), "verticalFovDeg": _plain(verticalFovDeg), "sunVisibility": _plain(sunVisibility), "meanLevel": _plain(meanLevel), "focusDistanceM": _plain(focusDistanceM), "gpuMs": _plain(gpuMs)}
 
-## Simulated electro-optical camera on one of Iris' cameras (the iris_eo module). Published as "eo_<camera>"
-## Proxy for Sen class `iris.EoCamera`.
-## Usage: var p := EoCamera.new(sen_object)
-class EoCamera extends SenObjectProxy:
-	func get_sen_class() -> String:
-		return "iris.EoCamera"
+## What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)
+class ElectroOpticFeedback extends SenStruct:
+	const SEN_TYPE := "iris.ElectroOpticFeedback"
+	## Shortest focal length of the lens (mm)
+	var focalLengthMinMm: float = 0.0
+	## Longest focal length of the lens (mm)
+	var focalLengthMaxMm: float = 0.0
+	## What the camera does now
+	var status: SenEo.EoStatus = SenEo.EoStatus.new()
 
-	signal camera_changed(value: String)
-	signal enabled_changed(value: bool)
-	signal profile_changed(value: String)
-	signal availableProfiles_changed(value: Array)
+	static func from_dict(d: Dictionary) -> ElectroOpticFeedback:
+		var s := ElectroOpticFeedback.new()
+		if d.has("focalLengthMinMm"):
+			s.focalLengthMinMm = d["focalLengthMinMm"]
+		if d.has("focalLengthMaxMm"):
+			s.focalLengthMaxMm = d["focalLengthMaxMm"]
+		if d.has("status"):
+			s.status = SenEo.EoStatus.from_dict(SenStruct._as_dict(d["status"]))
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"focalLengthMinMm": _plain(focalLengthMinMm), "focalLengthMaxMm": _plain(focalLengthMaxMm), "status": _plain(status)}
+
+## Simulated electro-optical camera (the iris_eo module): the image of the views that name it in sensorObject is made as such a camera would make it (lens, sensor, gain control, video). Published by the host.
+## Proxy for Sen class `iris.ElectroOpticSensor`.
+## Usage: var p := ElectroOpticSensor.new(sen_object)
+class ElectroOpticSensor extends SenSensor.BaseSensor:
+	func get_sen_class() -> String:
+		return "iris.ElectroOpticSensor"
+
 	signal focalLengthMm_changed(value: float)
 	signal horizontalFovDeg_changed(value: float)
-	signal focalLengthMinMm_changed(value: float)
-	signal focalLengthMaxMm_changed(value: float)
 	signal focusDistanceM_changed(value: float)
 	signal gainMode_changed(value: SenEo.EoGainMode)
 	signal manualGainDb_changed(value: float)
@@ -171,169 +221,62 @@ class EoCamera extends SenObjectProxy:
 	signal exposureCompensationEv_changed(value: float)
 	signal visibilityKm_changed(value: float)
 	signal turbulence_changed(value: float)
-	signal stages_changed(value: SenEo.EoStages)
-	signal status_changed(value: SenEo.EoStatus)
+	signal stages_changed(value)
 
-	## The camera: "free" (the free-fly camera) or the name of a view
-	var camera: String:
-		get:
-			return sen_object.get_property(&"camera")
-
-	## EO image on / off (off: the camera's plain image)
-	var enabled: bool:
-		get:
-			return sen_object.get_property(&"enabled")
-		set(value):
-			sen_object.set_property(&"enabled", value)
-
-	## Sets `enabled` on the remote object; returns the pending call.
-	func set_enabled(value: bool) -> SenCall:
-		return sen_object.set_property(&"enabled", value)
-
-	## Profile (sensor, lens, video) by name, one of availableProfiles
-	var profile: String:
-		get:
-			return sen_object.get_property(&"profile")
-		set(value):
-			sen_object.set_property(&"profile", value)
-
-	## Sets `profile` on the remote object; returns the pending call.
-	func set_profile(value: String) -> SenCall:
-		return sen_object.set_property(&"profile", value)
-
-	var availableProfiles: Array:
-		get:
-			return sen_object.get_property(&"availableProfiles")
-
-	## Zoom: focal length (mm, within the profile's range) or horizontal field of view (degrees); setting one changes the other. Ignored on host views while their field of view comes from the view (stages.geometry off)
+	## Zoom: focal length (mm, clamped to the lens' range); 0: from horizontalFovDeg
 	var focalLengthMm: float:
 		get:
 			return sen_object.get_property(&"focalLengthMm")
-		set(value):
-			sen_object.set_property(&"focalLengthMm", value)
 
-	## Sets `focalLengthMm` on the remote object; returns the pending call.
-	func set_focalLengthMm(value: float) -> SenCall:
-		return sen_object.set_property(&"focalLengthMm", value)
-
+	## Zoom: horizontal field of view (degrees), used while focalLengthMm is 0; both 0: the shortest focal length. Ignored while the view sets its fov
 	var horizontalFovDeg: float:
 		get:
 			return sen_object.get_property(&"horizontalFovDeg")
-		set(value):
-			sen_object.set_property(&"horizontalFovDeg", value)
-
-	## Sets `horizontalFovDeg` on the remote object; returns the pending call.
-	func set_horizontalFovDeg(value: float) -> SenCall:
-		return sen_object.set_property(&"horizontalFovDeg", value)
-
-	var focalLengthMinMm: float:
-		get:
-			return sen_object.get_property(&"focalLengthMinMm")
-
-	var focalLengthMaxMm: float:
-		get:
-			return sen_object.get_property(&"focalLengthMaxMm")
 
 	## Focus distance (m); 0 = autofocus
 	var focusDistanceM: float:
 		get:
 			return sen_object.get_property(&"focusDistanceM")
-		set(value):
-			sen_object.set_property(&"focusDistanceM", value)
 
-	## Sets `focusDistanceM` on the remote object; returns the pending call.
-	func set_focusDistanceM(value: float) -> SenCall:
-		return sen_object.set_property(&"focusDistanceM", value)
-
-	## Gain: automatic (shutter, gain and auto-iris from the image) or manual (manualGainDb, exposureTimeS)
+	## Gain: automatic or manual
 	var gainMode: SenEo.EoGainMode:
 		get:
 			return sen_object.get_property(&"gainMode")
-		set(value):
-			sen_object.set_property(&"gainMode", value)
 
-	## Sets `gainMode` on the remote object; returns the pending call.
-	func set_gainMode(value: SenEo.EoGainMode) -> SenCall:
-		return sen_object.set_property(&"gainMode", value)
-
+	## Gain of the manual mode (dB)
 	var manualGainDb: float:
 		get:
 			return sen_object.get_property(&"manualGainDb")
-		set(value):
-			sen_object.set_property(&"manualGainDb", value)
 
-	## Sets `manualGainDb` on the remote object; returns the pending call.
-	func set_manualGainDb(value: float) -> SenCall:
-		return sen_object.set_property(&"manualGainDb", value)
-
+	## Exposure time of the manual mode (s); 0: 2 ms
 	var exposureTimeS: float:
 		get:
 			return sen_object.get_property(&"exposureTimeS")
-		set(value):
-			sen_object.set_property(&"exposureTimeS", value)
-
-	## Sets `exposureTimeS` on the remote object; returns the pending call.
-	func set_exposureTimeS(value: float) -> SenCall:
-		return sen_object.set_property(&"exposureTimeS", value)
 
 	## Shifts the automatic exposure (EV)
 	var exposureCompensationEv: float:
 		get:
 			return sen_object.get_property(&"exposureCompensationEv")
-		set(value):
-			sen_object.set_property(&"exposureCompensationEv", value)
 
-	## Sets `exposureCompensationEv` on the remote object; returns the pending call.
-	func set_exposureCompensationEv(value: float) -> SenCall:
-		return sen_object.set_property(&"exposureCompensationEv", value)
-
-	## Atmosphere: meteorological visibility (km; 0 = no haze) and turbulence strength (0 none .. 3 strong)
+	## Atmosphere: meteorological visibility (km); 0 = no haze
 	var visibilityKm: float:
 		get:
 			return sen_object.get_property(&"visibilityKm")
-		set(value):
-			sen_object.set_property(&"visibilityKm", value)
 
-	## Sets `visibilityKm` on the remote object; returns the pending call.
-	func set_visibilityKm(value: float) -> SenCall:
-		return sen_object.set_property(&"visibilityKm", value)
-
+	## Atmosphere: turbulence strength (0 none .. 3 strong)
 	var turbulence: float:
 		get:
 			return sen_object.get_property(&"turbulence")
-		set(value):
-			sen_object.set_property(&"turbulence", value)
-
-	## Sets `turbulence` on the remote object; returns the pending call.
-	func set_turbulence(value: float) -> SenCall:
-		return sen_object.set_property(&"turbulence", value)
 
 	## Pipeline stages on / off
-	var stages: SenEo.EoStages:
+	var stages:
 		get:
-			return SenEo.EoStages.from_dict(SenStruct._as_dict(sen_object.get_property(&"stages")))
-		set(value):
-			sen_object.set_property(&"stages", value)
-
-	## Sets `stages` on the remote object; returns the pending call.
-	func set_stages(value: SenEo.EoStages) -> SenCall:
-		return sen_object.set_property(&"stages", value)
-
-	## Updated twice a second while enabled
-	var status: SenEo.EoStatus:
-		get:
-			return SenEo.EoStatus.from_dict(SenStruct._as_dict(sen_object.get_property(&"status")))
+			return SenStruct._opt(sen_object.get_property(&"stages"), func(o0): return SenEo.EoStages.from_dict(SenStruct._as_dict(o0)))
 
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
-			&"camera": camera_changed.emit(value)
-			&"enabled": enabled_changed.emit(value)
-			&"profile": profile_changed.emit(value)
-			&"availableProfiles": availableProfiles_changed.emit(value)
 			&"focalLengthMm": focalLengthMm_changed.emit(value)
 			&"horizontalFovDeg": horizontalFovDeg_changed.emit(value)
-			&"focalLengthMinMm": focalLengthMinMm_changed.emit(value)
-			&"focalLengthMaxMm": focalLengthMaxMm_changed.emit(value)
 			&"focusDistanceM": focusDistanceM_changed.emit(value)
 			&"gainMode": gainMode_changed.emit(value)
 			&"manualGainDb": manualGainDb_changed.emit(value)
@@ -341,72 +284,33 @@ class EoCamera extends SenObjectProxy:
 			&"exposureCompensationEv": exposureCompensationEv_changed.emit(value)
 			&"visibilityKm": visibilityKm_changed.emit(value)
 			&"turbulence": turbulence_changed.emit(value)
-			&"stages": stages_changed.emit(SenEo.EoStages.from_dict(SenStruct._as_dict(value)))
-			&"status": status_changed.emit(SenEo.EoStatus.from_dict(SenStruct._as_dict(value)))
+			&"stages": stages_changed.emit(SenStruct._opt(value, func(o0): return SenEo.EoStages.from_dict(SenStruct._as_dict(o0))))
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
 		match name:
 			_: super(name, args)
 
-## Base for implementing Sen class `iris.EoCamera` in GDScript and publishing it.
+## Base for implementing Sen class `iris.ElectroOpticSensor` in GDScript and publishing it.
 ## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
 ## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
-class EoCameraBase extends SenLocalObjectBase:
+class ElectroOpticSensorBase extends SenSensor.BaseSensorBase:
 	func get_sen_class() -> String:
-		return "iris.EoCamera"
+		return "iris.ElectroOpticSensor"
 
-	## The camera: "free" (the free-fly camera) or the name of a view
-	var camera: String:
-		get:
-			return _get_prop(&"camera")
-		set(value):
-			_set_prop(&"camera", value)
-
-	## EO image on / off (off: the camera's plain image)
-	var enabled: bool:
-		get:
-			return _get_prop(&"enabled")
-		set(value):
-			_set_prop(&"enabled", value)
-
-	## Profile (sensor, lens, video) by name, one of availableProfiles
-	var profile: String:
-		get:
-			return _get_prop(&"profile")
-		set(value):
-			_set_prop(&"profile", value)
-
-	var availableProfiles: Array:
-		get:
-			return _get_prop(&"availableProfiles")
-		set(value):
-			_set_prop(&"availableProfiles", value)
-
-	## Zoom: focal length (mm, within the profile's range) or horizontal field of view (degrees); setting one changes the other. Ignored on host views while their field of view comes from the view (stages.geometry off)
+	## Zoom: focal length (mm, clamped to the lens' range); 0: from horizontalFovDeg
 	var focalLengthMm: float:
 		get:
 			return _get_prop(&"focalLengthMm")
 		set(value):
 			_set_prop(&"focalLengthMm", value)
 
+	## Zoom: horizontal field of view (degrees), used while focalLengthMm is 0; both 0: the shortest focal length. Ignored while the view sets its fov
 	var horizontalFovDeg: float:
 		get:
 			return _get_prop(&"horizontalFovDeg")
 		set(value):
 			_set_prop(&"horizontalFovDeg", value)
-
-	var focalLengthMinMm: float:
-		get:
-			return _get_prop(&"focalLengthMinMm")
-		set(value):
-			_set_prop(&"focalLengthMinMm", value)
-
-	var focalLengthMaxMm: float:
-		get:
-			return _get_prop(&"focalLengthMaxMm")
-		set(value):
-			_set_prop(&"focalLengthMaxMm", value)
 
 	## Focus distance (m); 0 = autofocus
 	var focusDistanceM: float:
@@ -415,19 +319,21 @@ class EoCameraBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"focusDistanceM", value)
 
-	## Gain: automatic (shutter, gain and auto-iris from the image) or manual (manualGainDb, exposureTimeS)
+	## Gain: automatic or manual
 	var gainMode: SenEo.EoGainMode:
 		get:
 			return _get_prop(&"gainMode")
 		set(value):
 			_set_prop(&"gainMode", value)
 
+	## Gain of the manual mode (dB)
 	var manualGainDb: float:
 		get:
 			return _get_prop(&"manualGainDb")
 		set(value):
 			_set_prop(&"manualGainDb", value)
 
+	## Exposure time of the manual mode (s); 0: 2 ms
 	var exposureTimeS: float:
 		get:
 			return _get_prop(&"exposureTimeS")
@@ -441,13 +347,14 @@ class EoCameraBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"exposureCompensationEv", value)
 
-	## Atmosphere: meteorological visibility (km; 0 = no haze) and turbulence strength (0 none .. 3 strong)
+	## Atmosphere: meteorological visibility (km); 0 = no haze
 	var visibilityKm: float:
 		get:
 			return _get_prop(&"visibilityKm")
 		set(value):
 			_set_prop(&"visibilityKm", value)
 
+	## Atmosphere: turbulence strength (0 none .. 3 strong)
 	var turbulence: float:
 		get:
 			return _get_prop(&"turbulence")
@@ -455,18 +362,11 @@ class EoCameraBase extends SenLocalObjectBase:
 			_set_prop(&"turbulence", value)
 
 	## Pipeline stages on / off
-	var stages: SenEo.EoStages:
+	var stages:
 		get:
-			return SenEo.EoStages.from_dict(SenStruct._as_dict(_get_prop(&"stages")))
+			return SenStruct._opt(_get_prop(&"stages"), func(o0): return SenEo.EoStages.from_dict(SenStruct._as_dict(o0)))
 		set(value):
 			_set_prop(&"stages", value)
-
-	## Updated twice a second while enabled
-	var status: SenEo.EoStatus:
-		get:
-			return SenEo.EoStatus.from_dict(SenStruct._as_dict(_get_prop(&"status")))
-		set(value):
-			_set_prop(&"status", value)
 
 	func _sen_bind() -> void:
 		super()

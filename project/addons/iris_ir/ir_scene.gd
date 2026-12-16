@@ -93,6 +93,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_restore_sun()
+	if model != null:
+		model.finish()
 
 
 # --- Activation (by IR cameras) ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@ once.
 |---|---|---|
 | `SELECT rpr.BaseEntity FROM ig.result` | RPR entities | `BaseEntityManager`: dead reckoning, visuals, models, articulations, effects, labels ([Entities](../features/entities.md)) |
 | `SELECT base.MunitionEventSource FROM ig.result` | Munition event sources | An explosion for every `munitionDetonation` event ([Effects](../features/effects.md#explosions)) |
-| `SELECT * FROM ig.env` | `ig_interface.View`, `SensorView` | `IgViewManager` ([Host views](../features/views.md)) |
+| `SELECT * FROM ig.env` | `iris.BaseView` (`FreeView`, `AttachView`, `GimbalView`) and `iris.BaseSensor` (`ElectroOpticSensor`, `InfraredSensor`) | `IgViewManager` ([Host views](../features/views.md)) |
 | `SELECT * FROM iris.extensions` | `iris.EntityExtension` | `availableEntities.usingExtension` |
 | `SELECT * FROM iris.control`, `SELECT * FROM dcs.mission` | | Kept from the Unreal IG's configuration; not used yet |
 

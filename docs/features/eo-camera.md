@@ -24,8 +24,7 @@ stage adds a contrast curve, saturation and sharpening.
 | How | What |
 |---|---|
 | ++f7++ | EO camera on / off on the free camera. While on, the mouse wheel drives the focal length (wide end at zoom 1, long end at the largest zoom) |
-| `SensorView` with `sensorType: eo` | The host's view gets an EO camera. The field of view stays the host's; the view's `gain` and `bright` become an exposure compensation (log₂ gain + 2 × bright EV) |
-| `eo_free`, `eo_<view>` Sen objects | A host switches and tunes every EO camera ([below](#sen-control)) |
+| A host view whose `sensorObject` is an `iris.ElectroOpticSensor` | The view gets an EO camera, set up by the sensor object ([below](#sen-control)). If the view sets its `fov`, that field of view wins over the lens |
 | The debug panel's **EO** page | On / off, profile, status, every setting and stage of the free camera's EO camera |
 
 A camera is either EO or thermal: switching one on switches the other off. Off, the camera is exactly what it was:
@@ -127,21 +126,21 @@ The comments in `addons/iris_eo/eo_profile.gd` give each value's meaning and uni
 
 ## Sen control
 
-`IrisEoSen` publishes one `iris.EoCamera` object per camera on the publish bus: `eo_free` for the free camera and
-`eo_<view>` for every host view. Iris writes back what the camera really uses (clamped values), so the host reads the
-result of its writes.
+The host publishes an `iris.ElectroOpticSensor` (`project/types/stl/iris/sensors/eo.stl`) on `ig.env` and names it
+in a view's `sensorObject`; `IrisEoSen` applies it to that view's EO camera whenever it changes. Several views can
+share one sensor.
 
 | Member | Meaning |
 |---|---|
-| `camera` [static] | `free` or the view's name |
-| `enabled` [writable] | EO image on / off |
-| `profile` [writable], `availableProfiles` | The profile, by name |
-| `focalLengthMm`, `horizontalFovDeg` [writable]; `focalLengthMinMm`, `focalLengthMaxMm` | Zoom: setting one changes the other |
-| `focusDistanceM` [writable] | 0 = autofocus |
-| `gainMode` (`automatic` / `manual`), `manualGainDb`, `exposureTimeS`, `exposureCompensationEv` [writable] | Exposure |
-| `visibilityKm`, `turbulence` [writable] | Atmosphere (0 = none) |
-| `stages` [writable] | One boolean per pipeline stage (camelCase: `depthOfField`, `veilingGlare`...) |
-| `status` | Twice a second while enabled: gain, exposure time, f-number, horizontal and vertical FOV, sun visibility, mean level, focus distance, GPU time |
+| `focalLengthMm`, `horizontalFovDeg` | Zoom: a focal length (clamped to the lens' range) if > 0, else a horizontal field of view if > 0, else the widest |
+| `focusDistanceM` | 0 = autofocus |
+| `gainMode` (`automatic` / `manual`), `manualGainDb`, `exposureTimeS` (0: 2 ms), `exposureCompensationEv` | Exposure |
+| `visibilityKm`, `turbulence` | Atmosphere (0 = none) |
+| `stages` | Unset: every stage on. Set: one boolean per pipeline stage (camelCase: `depthOfField`, `veilingGlare`...) |
+
+What the camera really uses comes back in the view's feedback (`<view>_feedback.electroOptic`, on the publish bus):
+the lens' focal length range and, twice a second, the status: gain, exposure time, f-number, horizontal and vertical
+FOV, sun visibility, mean level, focus distance, GPU time.
 
 ## Performance
 

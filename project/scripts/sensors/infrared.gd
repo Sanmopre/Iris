@@ -1,13 +1,13 @@
 class_name Infrared
 extends Node
 ## Fake infrared for Iris' cameras (see ThermalEffect for how the thermal image is made). With the iris_ir module
-## installed, IrisIr makes the thermal images (physical) and takes F6 and SensorViews of type ir: this stays as
+## installed, IrisIr makes the thermal images (physical) and takes F6 and the views with an iris.InfraredSensor: this stays as
 ## the fallback without it.
 ##
 ## - make_thermal(camera) turns any Camera3D into a thermal camera: its own compositor (the scene's effects
 ##   except the visible aerial perspective, then a ThermalEffect), a copy of the environment with a linear
-##   tonemap, and the heat markers' layer. restore(camera) undoes it. IgView does this for SensorViews whose
-##   sensorType is ir; `toggle_key` (F6) does it for the free-fly GeoCamera. An EO camera (IrisEo) on the same
+##   tonemap, and the heat markers' layer. restore(camera) undoes it. IgView does this for views whose
+##   sensorObject is an iris.InfraredSensor; `toggle_key` (F6) does it for the free-fly GeoCamera. An EO camera (IrisEo) on the same
 ##   camera is switched off first.
 ## - Every entity gets heat markers by class (`signatures`): meshes drawn only by thermal cameras (LAYER, taken
 ##   out of every other camera's cull mask), unshaded, carrying their temperature: the skin, a hot engine

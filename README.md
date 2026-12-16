@@ -105,8 +105,8 @@ The type sources are part of the project, in `project/types/`, and `project.godo
 | Sources | Generated into | What |
 |---|---|---|
 | `types/fom/{base,rpr,netn,link16}`, `types/fom/mapping/*.xml` | `sen_types/fom` | HLA FOMs (RPR 2.0, NETN, Link 16) and their Sen mappings: entities, weather |
-| `types/stl/ig_interface/*.stl`, `types/stl/codegen_settings.json` | `sen_types/ig` | `ig_interface` (shared with the Unreal IG): views, RequestManager, HAT/HOT and line-of-sight requests |
-| `types/stl/iris/*.stl` | `sen_types/iris` | `iris`: Iris' control interface (the Unreal IG's `mirror` package from sen_link, renamed): IrisControl, DisplayConfiguration, IrisStatus, EntityExtension; and Iris' own EoCamera |
+| `types/stl/ig_interface/*.stl`, `types/stl/codegen_settings.json` | `sen_types/ig` | `ig_interface` (shared with the Unreal IG): RequestManager, HAT/HOT and line-of-sight requests |
+| `types/stl/iris/*.stl`, `types/stl/iris/sensors/*.stl` | `sen_types/iris` | `iris`: Iris' control interface (the Unreal IG's `mirror` package from sen_link, renamed): IrisControl, DisplayConfiguration, IrisStatus, EntityExtension; the host's views (FreeView, AttachView, GimbalView) and sensors (ElectroOpticSensor, InfraredSensor); ViewFeedback |
 
 `tools/gen_types.sh` regenerates the three folders. The generated GDScript is in git; the copies of the sources the
 generator writes to `sen_types/*/sen_sources/` are build output, which exported games load at startup to publish
@@ -127,7 +127,6 @@ Iris' own objects. CI regenerates the types and fails if the GDScript in git is 
 | `globalConfiguration`, `deadReckoningConfiguration` [writable] | Applied at start and on every remote set |
 | `entityMappings` | DIS code -> model (`BaseEntityManager.entity_models`); an unmapped code falls back to the same code with its trailing fields set to 0 |
 | `publishBus`, `tileset`, `modelsPath` [static] | From the configuration (`tileset` and `modelsPath` are Iris-only, made absolute) |
-| `currentTimestamp` | Time since the Unix epoch, every frame |
 | `enableStatus` [writable] | `status` is updated only while true |
 
 `display` (`iris.DisplayConfiguration`): `viewports` [writable] place each named view at a pixel rectangle (scaled
@@ -143,12 +142,10 @@ frame, game, render CPU, GPU). Godot does not report dedicated VRAM, CPU model/m
 entity extended). Line of sight answers "not implemented". It moved from `ig.control` to the publish bus; hosts that
 look for it on `ig.control` need `publishBus: "ig.control"`.
 
-`eo_free`, `eo_<view>` (`iris.EoCamera`, with the EO module): the EO camera of the free-fly camera and of every host
-view. Writable: `enabled`, `profile`, `focalLengthMm` / `horizontalFovDeg`, `focusDistanceM`, `gainMode`,
-`manualGainDb`, `exposureTimeS`, `exposureCompensationEv`, `visibilityKm`, `turbulence`, `stages` (one switch per
-pipeline stage); read: `availableProfiles`, the focal length range and `status` (gain, exposure time, f-number, FOV,
-sun visibility, level, focus, GPU time). Iris writes back the values it applied. See
-`project/addons/iris_eo/README.md`.
+`<view>_feedback` (`iris.ViewFeedback`): what Iris does with each host view: why it does not render yet (an entity
+or sensor not there), its EO camera (focal length range, status: gain, exposure time, f-number, FOV, sun visibility,
+level, focus, GPU time), its IR camera (FOV, span, air temperature, NUC) and its gimbal (profile, configuration,
+target, error, mode, angles, rates, the point looked at). Written only when values change.
 
 `stream_window`, `stream_free`, `stream_<view>` (`iris.VideoStream`, with the streaming module): live video of the
 window (UI included), of the free-fly camera (rendered again, no UI) and of every view. Writable: `enabled`, `url`
@@ -158,7 +155,7 @@ window (UI included), of the free-fly camera (rendered again, no UI) and of ever
 Unix time in ns, frame number, the camera's latitude, longitude, height, heading, pitch, FOV).
 
 The entity extensions of `extensions.yaml` (on `iris.extensions`) are published and tracked, but not applied to
-rendering yet (`skin`, offsets, `metadata`).
+rendering yet (the offsets).
 
 ### Objects Iris consumes (`currentQueries`)
 
@@ -166,7 +163,7 @@ rendering yet (`skin`, offsets, `metadata`).
 |---|---|---|
 | `SELECT rpr.BaseEntity FROM ig.result` | RPR entities | `BaseEntityManager`: dead reckoning (every RPR algorithm, port of Sen's `DeadReckoner`) and smoothing, visuals, labels, articulated parts |
 | `SELECT base.MunitionEventSource FROM ig.result` | `base.MunitionEventSource` | `BaseEntityManager`: an explosion for every `munitionDetonation` event (air, ground or water burst, sized from the result code) |
-| `SELECT * FROM ig.env` | `ig_interface.View`, `SensorView` | `IgViewManager`: attached, orbit and free views; fov, clip, mirror, insets; NVG and IR sensor views |
+| `SELECT * FROM ig.env` | `iris.BaseView` (`FreeView`, `AttachView`, `GimbalView`), `iris.BaseSensor` (`ElectroOpticSensor`, `InfraredSensor`) | `IgViewManager`: free, attached and gimbal views; fov, clip, mirror, insets; each view through the sensor its `sensorObject` names |
 | `SELECT * FROM iris.extensions` | `iris.EntityExtension` | `availableEntities.usingExtension` |
 | `SELECT * FROM iris.control`, `SELECT * FROM dcs.mission` | Kept from the Unreal configuration | Not used yet |
 
@@ -255,9 +252,9 @@ textures at 2K or below (runtime textures are not GPU-compressed).
 
 ## Features
 
-- IG over Sen (`ig_interface`): host views (`View`, `SensorView` on `ig.env`) and the `RequestManager` answering
-  HAT/HOT.
-- Iris' own objects (`iris` package): control, display, status, entity extensions.
+- IG over Sen: host views and sensors (`iris.FreeView`, `AttachView`, `GimbalView`, `ElectroOpticSensor`,
+  `InfraredSensor` on `ig.env`) and the `RequestManager` (`ig_interface`) answering HAT/HOT.
+- Iris' own objects (`iris` package): control, display, status, view feedback, entity extensions.
 - Entities: every RPR `BaseEntity`, dead-reckoned and smoothed, with labels; external glTF models with articulated
   parts; expendables drawn as flares.
 - Effects: afterburner flames, contrails, missile motor trails, damage smoke and fire, vehicle dust, and explosions
@@ -266,12 +263,12 @@ textures at 2K or below (runtime textures are not GPU-compressed).
   wreck, a tank) on a local bus. Effect points per model: `effects` in the descriptor (`models_extensions.md` 9.2).
 - World: 3D Tiles terrain, sky and lighting for any date and time, volumetric clouds, rain/hail/snow, FFT ocean and
   shore waves, airport lights.
-- Sensors: NVG image effect and a fake infrared (white/black hot; `SensorView` with `sensorType: ir`, or F6).
+- Sensors: a fake infrared (white/black hot; F6, or the fallback of an `iris.InfraredSensor` without the IR module).
 - EO camera simulation (optional module `project/addons/iris_eo`, see its README): sensor, zoom lens, haze and
   turbulence, sun glare (veil, bloom, diffraction spikes, ghosts, blooming, CCD smear, occlusion by buildings),
   noise and fixed pattern, AGC, video artifacts; data-driven camera profiles (`addons/iris_eo/profiles`, and the
-  configuration folder's `eo_profiles/`). F7 on the free camera, `SensorView` with `sensorType: eo`, the debug
-  panel's EO page (every setting and stage), and `iris.EoCamera` objects for the host. About 1 ms per frame at 1080p
+  configuration folder's `eo_profiles/`). F7 on the free camera, `iris.ElectroOpticSensor` objects for host views,
+  the debug panel's EO page (every setting and stage). About 1 ms per frame at 1080p
   on an RTX 2080 Ti. Without the folder Iris runs as before, with no EO camera.
 - Video streaming (optional submodule `godot_streaming`, see its README): the window, the free-fly camera and the
   views as H.264 / HEVC / AV1 / MJPEG over SRT, UDP multicast, RTP, RTSP, RTMP or WebRTC (WHIP), or recorded to a

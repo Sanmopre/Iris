@@ -1,0 +1,62 @@
+import "iris/common.stl"
+
+package iris;
+
+// The value of this parameter shall determine the mirroring function to be performed on the view.
+enum MirrorMode : u8
+{
+  none,                     // No mirroring
+  horizontal,               // Horizontal mirroring
+  vertical,                 // Vertical mirroring
+  horizontalAndVertical     // Horizontal and vertical mirroring
+}
+
+// Clipping values
+struct Clip
+{
+  near : MetersF32,  // Distance to the near plane of the frustum
+  far  : MetersF32   // Distance to the far plane of the frustum
+}
+
+// If not set, the clipping settings will be defined by the IG settings (near and far planes from the height)
+optional<Clip> MaybeClip;
+
+// Field of view values: each edge of the frustum, in degrees from the view axis (left and bottom negative for a
+// centred view). When right <= left (or top <= bottom) the values are read as half-angles instead. The image is
+// letterboxed to the frustum's aspect, so the four angles are exact.
+struct FoV
+{
+  left   : DegreesF64,  // Degrees from the center of the screen to the left plane of the frustum
+  right  : DegreesF64,  // Degrees from the center of the screen to the right plane of the frustum
+  top    : DegreesF64,  // Degrees from the center of the screen to the top plane of the frustum
+  bottom : DegreesF64   // Degrees from the center of the screen to the bottom plane of the frustum
+}
+
+// If not set, the field of view will be defined by the IG settings: the sensor's own (the focal length of an
+// ElectroOpticSensor, the optics of an InfraredSensor), else Iris' default vertical field of view
+optional<FoV> MaybeFoV;
+
+// Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris
+// renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and
+// DisplayConfiguration.viewports places them in the window.
+class BaseView
+{
+  var fov          : MaybeFoV;              // Field of view values
+  var clip         : MaybeClip;             // Clipping values
+  var mirror       : MirrorMode;            // Mirror settings for the view
+  var sensorObject : string    [confirmed]; // Sen name of the sensor object the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes too); empty: the plain image
+}
+
+// View attached to an entity: it moves and turns with it
+class AttachView : extends BaseView
+{
+  var entity    : string    [confirmed];  // Name of the entity that the view will attach to (Sen object name, or marking)
+  var situation : Situation;              // Position (x forward, y right, z up) and orientation (yaw, pitch, roll) of the view in the Entity Coordinate System
+}
+
+// View at a fixed place, without any physical entity dependency
+class FreeView : extends BaseView
+{
+  var position    : GeodeticPosition;  // Geodetic position of the view
+  var orientation : Orientation;       // Orientation of the view in the local north-east-down frame
+}

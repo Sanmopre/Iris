@@ -104,11 +104,8 @@ objects:
   - name: F-18_1_extension
     class: iris.EntityExtension
     entity: "F-18_1"
-    metadata:
-      classType: ""
-      superClassType: ""
     bus: iris.extensions
 ```
 
 Iris tracks them (`IrisControl.availableEntities` shows `usingExtension` for the entity), but does not apply them
-to rendering yet: `skin`, offsets and `metadata` have no visible effect.
+to rendering yet: the offsets have no visible effect.

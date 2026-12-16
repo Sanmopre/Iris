@@ -5,7 +5,7 @@ extends RefCounted
 
 const SEN_PACKAGE := "iris"
 
-## Class to control
+## Iris' control object: what Iris shows, where it takes its objects from, and its configuration. Published by Iris on its publish bus as "control".
 ## Proxy for Sen class `iris.IrisControl`.
 ## Usage: var p := IrisControl.new(sen_object)
 class IrisControl extends SenObjectProxy:
@@ -21,10 +21,9 @@ class IrisControl extends SenObjectProxy:
 	signal publishBus_changed(value: String)
 	signal tileset_changed(value: String)
 	signal modelsPath_changed(value: String)
-	signal currentTimestamp_changed(value: int)
 	signal enableStatus_changed(value: bool)
 
-	## List of available cameras in Iris
+	## List of available cameras in Iris: the Sen names of the views it renders
 	var availableCameras: Array:
 		get:
 			return sen_object.get_property(&"availableCameras")
@@ -34,7 +33,7 @@ class IrisControl extends SenObjectProxy:
 		get:
 			return SenStruct._as_array(sen_object.get_property(&"availableEntities")).map(func(e0): return SenCommon.EntityListElement.from_dict(SenStruct._as_dict(e0)))
 
-	## List of queries in Iris
+	## List of queries in Iris: the Sen queries it takes all its objects from
 	var currentQueries: Array:
 		get:
 			return sen_object.get_property(&"currentQueries")
@@ -61,7 +60,7 @@ class IrisControl extends SenObjectProxy:
 	func set_deadReckoningConfiguration(value: SenCommon.DeadReckoningConfiguration) -> SenCall:
 		return sen_object.set_property(&"deadReckoningConfiguration", value)
 
-	## Entity mappings
+	## Entity mappings: DIS codes to models
 	var entityMappings: Array:
 		get:
 			return SenStruct._as_array(sen_object.get_property(&"entityMappings")).map(func(e0): return SenCommon.EntityMapping.from_dict(SenStruct._as_dict(e0)))
@@ -81,11 +80,6 @@ class IrisControl extends SenObjectProxy:
 		get:
 			return sen_object.get_property(&"modelsPath")
 
-	## Timestamp of the current Iris execution
-	var currentTimestamp: int:
-		get:
-			return sen_object.get_property(&"currentTimestamp")
-
 	## Enable status reporting via iris.IrisStatus object
 	var enableStatus: bool:
 		get:
@@ -97,22 +91,22 @@ class IrisControl extends SenObjectProxy:
 	func set_enableStatus(value: bool) -> SenCall:
 		return sen_object.set_property(&"enableStatus", value)
 
-	## Function to add a new sen query to Iris
+	## Function to add a new sen query to Iris: its objects are routed to the entities, the views and the extensions
 	## Returns a SenCall whose result is a Variant.
 	func addNewQuery(query: String) -> SenCall:
 		return _invoke(&"addNewQuery", [query])
 
-	## Function to remove an existing query in Iris
+	## Function to remove an existing query in Iris: objects that no other query delivers are removed
 	## Returns a SenCall whose result is a Variant.
 	func removeQuery(query: String) -> SenCall:
 		return _invoke(&"removeQuery", [query])
 
-	## Create an entity extension object
+	## Create an entity extension object ("<entity>_extension" on bus)
 	## Returns a SenCall whose result is a Variant.
 	func createEntityExtension(entity: String, bus: String) -> SenCall:
 		return _invoke(&"createEntityExtension", [entity, bus])
 
-	## Delete an entity extension object
+	## Delete an entity extension object created with createEntityExtension
 	## Returns a SenCall whose result is a Variant.
 	func deleteEntityExtension(entity: String, bus: String) -> SenCall:
 		return _invoke(&"deleteEntityExtension", [entity, bus])
@@ -128,7 +122,6 @@ class IrisControl extends SenObjectProxy:
 			&"publishBus": publishBus_changed.emit(value)
 			&"tileset": tileset_changed.emit(value)
 			&"modelsPath": modelsPath_changed.emit(value)
-			&"currentTimestamp": currentTimestamp_changed.emit(value)
 			&"enableStatus": enableStatus_changed.emit(value)
 			_: super(name, value)
 
@@ -143,7 +136,7 @@ class IrisControlBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "iris.IrisControl"
 
-	## List of available cameras in Iris
+	## List of available cameras in Iris: the Sen names of the views it renders
 	var availableCameras: Array:
 		get:
 			return _get_prop(&"availableCameras")
@@ -157,7 +150,7 @@ class IrisControlBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"availableEntities", value)
 
-	## List of queries in Iris
+	## List of queries in Iris: the Sen queries it takes all its objects from
 	var currentQueries: Array:
 		get:
 			return _get_prop(&"currentQueries")
@@ -178,7 +171,7 @@ class IrisControlBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"deadReckoningConfiguration", value)
 
-	## Entity mappings
+	## Entity mappings: DIS codes to models
 	var entityMappings: Array:
 		get:
 			return SenStruct._as_array(_get_prop(&"entityMappings")).map(func(e0): return SenCommon.EntityMapping.from_dict(SenStruct._as_dict(e0)))
@@ -206,13 +199,6 @@ class IrisControlBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"modelsPath", value)
 
-	## Timestamp of the current Iris execution
-	var currentTimestamp: int:
-		get:
-			return _get_prop(&"currentTimestamp")
-		set(value):
-			_set_prop(&"currentTimestamp", value)
-
 	## Enable status reporting via iris.IrisStatus object
 	var enableStatus: bool:
 		get:
@@ -220,7 +206,7 @@ class IrisControlBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"enableStatus", value)
 
-	## Function to add a new sen query to Iris
+	## Function to add a new sen query to Iris: its objects are routed to the entities, the views and the extensions
 	## Override to implement `addNewQuery` (return a value).
 	func _addNewQuery(query: String):
 		return NOT_IMPLEMENTED
@@ -228,7 +214,7 @@ class IrisControlBase extends SenLocalObjectBase:
 	func _sen_call_addNewQuery(req: SenMethodRequest) -> void:
 		_sen_answer(req, await _addNewQuery(req.args[0]))
 
-	## Function to remove an existing query in Iris
+	## Function to remove an existing query in Iris: objects that no other query delivers are removed
 	## Override to implement `removeQuery` (return a value).
 	func _removeQuery(query: String):
 		return NOT_IMPLEMENTED
@@ -236,7 +222,7 @@ class IrisControlBase extends SenLocalObjectBase:
 	func _sen_call_removeQuery(req: SenMethodRequest) -> void:
 		_sen_answer(req, await _removeQuery(req.args[0]))
 
-	## Create an entity extension object
+	## Create an entity extension object ("<entity>_extension" on bus)
 	## Override to implement `createEntityExtension` (return a value).
 	func _createEntityExtension(entity: String, bus: String):
 		return NOT_IMPLEMENTED
@@ -244,7 +230,7 @@ class IrisControlBase extends SenLocalObjectBase:
 	func _sen_call_createEntityExtension(req: SenMethodRequest) -> void:
 		_sen_answer(req, await _createEntityExtension(req.args[0], req.args[1]))
 
-	## Delete an entity extension object
+	## Delete an entity extension object created with createEntityExtension
 	## Override to implement `deleteEntityExtension` (return a value).
 	func _deleteEntityExtension(entity: String, bus: String):
 		return NOT_IMPLEMENTED

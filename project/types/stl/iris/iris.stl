@@ -1,52 +1,31 @@
 package iris;
 
-import "common.stl"
+import "iris/common.stl"
 
-// Class to control
+// Iris' control object: what Iris shows, where it takes its objects from, and its configuration. Published by Iris on
+// its publish bus as "control".
 class IrisControl
 {
-  // List of available cameras in Iris
-  var availableCameras          : StringList [confirmed];
+  var availableCameras           : StringList                 [confirmed];  // List of available cameras in Iris: the Sen names of the views it renders
+  var availableEntities          : EntityList                 [confirmed];  // List of available entities in Iris
+  var currentQueries             : StringList                 [confirmed];  // List of queries in Iris: the Sen queries it takes all its objects from
+  var globalConfiguration        : GlobalConfiguration        [writable];   // Global configuration variable
+  var deadReckoningConfiguration : DeadReckoningConfiguration [writable];   // Current dead reckoning configuration
+  var entityMappings             : EntityMappings             [confirmed];  // Entity mappings: DIS codes to models
+  var publishBus                 : string                     [static];     // Bus where the control and request manager object will be published
+  var tileset                    : string                     [static];     // Path of the tileset (3D Tiles tileset.json) Iris loads
+  var modelsPath                 : string                     [static];     // Folder of the external models (glTF + model.yaml descriptors) Iris loads
+  var enableStatus               : bool                       [writable];   // Enable status reporting via iris.IrisStatus object
 
-  // List of available entities in Iris
-  var availableEntities         : EntityList [confirmed];
-
-  // List of queries in Iris
-  var currentQueries            : StringList [confirmed];
-
-  // Function to add a new sen query to Iris
+  // Function to add a new sen query to Iris: its objects are routed to the entities, the views and the extensions
   fn addNewQuery(query : string) -> MaybeError;
 
-  // Function to remove an existing query in Iris
+  // Function to remove an existing query in Iris: objects that no other query delivers are removed
   fn removeQuery(query : string) -> MaybeError;
 
-  // Create an entity extension object
+  // Create an entity extension object ("<entity>_extension" on bus)
   fn createEntityExtension(entity : string, bus : string) -> MaybeError;
 
-  // Delete an entity extension object
+  // Delete an entity extension object created with createEntityExtension
   fn deleteEntityExtension(entity : string, bus : string) -> MaybeError;
-
-  // Global configuration variable
-  var globalConfiguration        : GlobalConfiguration [writable];
-
-  // Current dead reckoning configuration
-  var deadReckoningConfiguration : DeadReckoningConfiguration [writable];
-
-  // Entity mappings
-  var entityMappings : EntityMappings [confirmed];
-
-  // Bus where the control and request manager object will be published
-  var publishBus     : string [static];
-
-  // Path of the tileset (3D Tiles tileset.json) Iris loads
-  var tileset        : string [static];
-
-  // Folder of the external models (glTF + model.yaml descriptors) Iris loads
-  var modelsPath     : string [static];
-
-  // Timestamp of the current Iris execution
-  var currentTimestamp : Duration;
-
-  // Enable status reporting via iris.IrisStatus object
-  var enableStatus     : bool [writable];
 }

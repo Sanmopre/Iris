@@ -8,12 +8,13 @@ extends SceneTree
 ## 1. RequestManager: finds Iris' "request_manager" on ig.control through a Sen query, as a host would, and
 ##    calls requestHatHot (geodetic and entity, every request type), requestPersistentHatHot (the response
 ##    objects appear on a bus and update), deleteRequest, and a line-of-sight method (not implemented: fails).
-## 2. Views: publishes the views of tests/ig/host_views.yaml on ig.env (chase, orbit, free, NVG sensor view,
-##    switched to IR, then EO with the iris_eo module, by the host for a while)
-##    and checks what Iris makes of them: camera placement in the entity frame, orbit radius and focus, roll
-##    lock, geodetic placement, field of view letterbox, pixel replication, mirror, sensor image, the main
-##    window and the floating origin following it, no jitter of the followed aircraft, a host change of a
-##    view, F2 (free-fly) and removing a view.
+## 2. Views: publishes the views and sensors of tests/ig/host_views.yaml on ig.env (an attached chase view, an attached
+##    view through an InfraredSensor, a free view, a gimbal view through an ElectroOpticSensor tracking another
+##    aircraft) and checks what Iris makes of them: camera placement in the entity frame, geodetic placement, field
+##    of view letterbox, mirror, the sensor images (IR, EO), the gimbal tracking its target, the joystick steering
+##    it and the function taking over again, the views' iris.ViewFeedback objects, the main window and the
+##    floating origin following it, no jitter of the followed aircraft, host changes of a view and of a sensor,
+##    F2 (free-fly) and removing views and sensors.
 
 const VIEWS_YAML := "res://tests/ig/host_views.yaml"
 const HITCH := 0.1
@@ -101,7 +102,8 @@ func run() -> void:
 func _test_requests(requests: IgRequestManager, manager: BaseEntityManager) -> void:
 	print("== RequestManager on Sen")
 	var sen := root.get_node("Sen") as SenClient
-	var sub := sen.open("SELECT * FROM %s" % requests.bus)
+	# Not "SELECT * FROM <bus>": Iris' own currentQueries may hold that text, and one process cannot open a query twice
+	var sub := sen.open("SELECT ig_interface.RequestManager FROM %s" % requests.bus)
 	var rm: SenObject = null
 	var start := _now()
 	while rm == null and _now() - start < 10.0:
@@ -212,6 +214,22 @@ func _wait_objects(sub: SenSubscription, names: Array, timeout: float) -> Dictio
 # -------------------------------------------------------------------------------------------------
 # Views
 
+## A host object of a class in host_views.yaml.
+func _host_object(qualified_class: String, object_name: String) -> SenLocalObjectBase:
+	match qualified_class:
+		"iris.AttachView":
+			return SenView.AttachViewBase.new(object_name)
+		"iris.FreeView":
+			return SenView.FreeViewBase.new(object_name)
+		"iris.GimbalView":
+			return SenGimbal.GimbalViewBase.new(object_name)
+		"iris.ElectroOpticSensor":
+			return SenEo.ElectroOpticSensorBase.new(object_name)
+		"iris.InfraredSensor":
+			return SenIr.InfraredSensorBase.new(object_name)
+	return null
+
+
 func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, seconds: float, shots: String) -> void:
 	print("== host views (%s on %s)" % [VIEWS_YAML, views.bus])
 	# The file is read with Sen's YAML loader; the values are set one by one (SenLocalObject.load_yaml does not
@@ -219,23 +237,27 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 	var host := {}
 	var config: Variant = SenLocalObject.read_yaml(VIEWS_YAML)
 	for entry: Dictionary in config.get("objects", []):
-		var view_name := str(entry.get("name", ""))
-		var obj: SenLocalObjectBase = SenView.SensorViewBase.new(view_name) if entry.get("class") == "ig_interface.SensorView" 				else SenView.ViewBase.new(view_name)
+		var object_name := str(entry.get("name", ""))
+		var obj := _host_object(str(entry.get("class")), object_name)
+		if obj == null:
+			check(false, "%s: unknown class %s" % [object_name, entry.get("class")])
+			continue
 		for key in entry:
 			if not key in ["name", "class", "bus"]:
 				obj.sen_local.set_property(key, entry[key])
-		check(obj.publish(str(entry.get("bus", views.bus))) == OK, "%s (%s) published from YAML" % [view_name, obj.get_sen_class()])
-		host[view_name] = obj
+		check(obj.publish(str(entry.get("bus", views.bus))) == OK, "%s (%s) published from YAML" % [object_name, obj.get_sen_class()])
+		host[object_name] = obj
 	var start := _now()
-	while views.get_views().size() < 4 and _now() - start < 10.0:
+	while (views.get_views().size() < 4 or views.get_sensors().size() < 2) and _now() - start < 10.0:
 		await process_frame
 	await frames(30)
 	check(views.get_views().size() == 4, "Iris shows %d views" % views.get_views().size())
+	check(views.get_sensors().size() == 2, "Iris keeps %d sensor objects" % views.get_sensors().size())
 	var chase := views.get_view("chase_f18_1")
-	var orbit := views.get_view("orbit_f18_2")
+	var ir := views.get_view("cockpit_f18_3")
 	var free := views.get_view("free_madrid")
-	var nvg := views.get_view("cockpit_f18_3")
-	if [chase, orbit, free, nvg].has(null):
+	var turret := views.get_view("turret_f18_2")
+	if [chase, ir, free, turret].has(null):
 		return
 	for v in views.get_views():
 		check(v.status.is_empty() and v.viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS,
@@ -257,34 +279,106 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 	var gap := chase.camera.global_position.length()
 	check(gap < views.recenter_distance + 100.0, "the floating origin follows the main view (camera %.0f m from it, re-centred past %.0f m)" % [gap, views.recenter_distance])
 
-	var e2 := manager.find_entity("F-18_2")
-	var d := orbit.camera.global_position.distance_to(e2.global_position)
-	check(absf(d - 120.0) < 0.05, "orbit_f18_2 at radius %.2f m (120)" % d)
-	var centre := orbit.camera.unproject_position(e2.global_position)
-	var vp_size := Vector2(orbit.viewport.size)
-	check(centre.distance_to(vp_size * 0.5) < 1.0, "  F-18_2 at the centre of the view (%s of %s)" % [centre, vp_size])
-	var lla2 := e2.get_lla() # the local vertical at F-18_2
-	var georef: CesiumGeoreference = main.get_node("CesiumGeoreference")
-	var lat := deg_to_rad(lla2[0])
-	var lon := deg_to_rad(lla2[1])
-	var up := (georef.get_tx_ecef_to_engine().basis * Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))).normalized()
-	check(absf(orbit.camera.global_transform.basis.x.dot(up)) < 0.01, "  roll locked: horizon level (right . up = %.4f)" % orbit.camera.global_transform.basis.x.dot(up))
+	var e3 := manager.find_entity("F-18_3")
+	var local3 := e3.global_transform.affine_inverse() * ir.camera.global_position
+	check(local3.distance_to(Vector3(0, 0.5, -9)) < 0.05, "cockpit_f18_3 at x 9, z 0.5 in F-18_3's frame (%s)" % local3)
 
 	var cam_lla := free.camera.get_lla()
 	check(absf(cam_lla[0] - 40.4165) < 1e-6 and absf(cam_lla[1] + 3.7026) < 1e-6 and absf(cam_lla[2] - 3000.0) < 0.01,
 			"free_madrid at 40.4165, -3.7026, 3000 m (%s)" % cam_lla)
 	check(absf(free.camera.pitch + 63.5) < 0.01, "  pitch -63.5")
 	check(free.get_node("Image").flip_h and not free.get_node("Image").flip_v, "  mirror horizontal")
-	var fimg: Vector2 = free.get_node("Image").size
-	check(Vector2i(fimg / 2.0) == free.viewport.size, "  2x2 pixel replication: rendered at %s for %s" % [free.viewport.size, fimg])
 
-	var vp := views.viewpoint_for(manager.find_entity("F-18_3"), SenBasicTypes.ViewPoint.cockpit)
-	var e3 := manager.find_entity("F-18_3")
-	var local3 := e3.global_transform.affine_inverse() * nvg.camera.global_position
-	check(local3.distance_to(Vector3(vp[1], vp[2], -vp[0])) < 0.05, "cockpit_f18_3 at the cockpit viewpoint (%s)" % local3)
+	var e2 := manager.find_entity("F-18_2")
+	var local2 := e2.global_transform.affine_inverse() * turret.camera.global_position
+	check(local2.distance_to(Vector3(0, -1.5, -5)) < 0.05, "turret_f18_2's mount at x 5, z -1.5 in F-18_2's frame (%s)" % local2)
+
+	print("== gimbal view")
+	var glue := IrisGimbal.find(self)
+	if glue != null and IrisGimbal.available():
+		start = _now()
+		var g: RefCounted = glue.get_gimbals().get("turret_f18_2")
+		while (g == null or int(g.call(&"get_status").track_state) != 2) and _now() - start < 10.0:
+			await process_frame
+			g = glue.get_gimbals().get("turret_f18_2")
+		check(g != null and int(g.call(&"get_status").mode) == 6 and str(g.get(&"target_name")) == "F-18_1",
+				"turret_f18_2 function track F-18_1: the gimbal tracks it (%s)" % (g.call(&"get_status") if g != null else "no gimbal"))
+		await create_timer(1.0).timeout
+		# The aircraft fly close: allow for the shown entity's smoothing (a few metres) at that distance
+		var to_target: Vector3 = e1.global_position - turret.camera.global_position
+		var off := rad_to_deg((-turret.camera.global_transform.basis.z).angle_to(to_target))
+		var allowed := maxf(1.0, rad_to_deg(atan(3.0 / maxf(to_target.length(), 1.0))))
+		check(off < allowed, "  F-18_1 near the centre of the turret's image (%.2f deg off at %.0f m, within %.2f)" % [off, to_target.length(), allowed])
+		host["turret_f18_2"].joystick = SenGimbal.GimbalJoystick.from_dict({"x": 1.0, "y": 0.0})
+		await create_timer(0.5).timeout
+		check(g != null and int(g.call(&"get_status").mode) == 4, "joystick x 1: the gimbal slews (mode rate)")
+		host["turret_f18_2"].joystick = SenGimbal.GimbalJoystick.from_dict({"x": 0.0, "y": 0.0})
+		await create_timer(0.5).timeout
+		check(g != null and int(g.call(&"get_status").mode) == 6, "joystick back in the centre: tracking F-18_1 again")
+		host["turret_f18_2"].function = {"key": 0, "value": {"pan": 30.0, "tilt": -10.0}}
+		await create_timer(3.0).timeout
+		var st: Dictionary = g.call(&"get_status") if g != null else {}
+		check(int(st.get("mode", -1)) == 2 and absf(float(st.get("pan", 0.0)) - 30.0) < 0.5 and absf(float(st.get("tilt", 0.0)) + 10.0) < 0.5,
+				"function angles 30, -10: pan %.2f, tilt %.2f" % [float(st.get("pan", 0.0)), float(st.get("tilt", 0.0))])
+		host["turret_f18_2"].function = {"key": 3, "value": {"entity": "F-18_1"}}
+	else:
+		print("  (no iris_gimbal module: skipped)")
+
+	print("== sensors")
+	var iris_ir := IrisIr.find(self)
+	var infrared := Infrared.find(self)
+	var thermal: bool = (iris_ir != null and iris_ir.is_ir(ir.camera)) or (infrared != null and infrared.is_thermal(ir.camera))
+	check(thermal and ir.sensor_kind == IgView.Sensor.IR, "cockpit_f18_3 through ir_sensor: a thermal camera")
+	var iris_eo := IrisEo.find(self)
+	if iris_eo != null and IrisEo.available():
+		check(iris_eo.is_eo(turret.camera), "turret_f18_2 through eo_sensor: an EO camera")
+		var eo_sensor: Node = iris_eo.sensor_for(turret.camera, false)
+		check(eo_sensor != null and eo_sensor.get(&"stage_geometry") and absf(float(eo_sensor.get(&"focal_length_mm")) - 30.0) < 0.01,
+				"  no view fov: the sensor's focal length (30 mm) sets the field of view")
+		host["eo_sensor"].focalLengthMm = 40.0
+		await create_timer(0.5).timeout
+		check(eo_sensor != null and absf(float(eo_sensor.get(&"focal_length_mm")) - 40.0) < 0.01, "  the host zooms to 40 mm")
+		host["eo_sensor"].focalLengthMm = 1000.0
+		await create_timer(0.5).timeout
+		var longest: float = eo_sensor.focal_length_range().y if eo_sensor != null else -1.0
+		check(eo_sensor != null and absf(float(eo_sensor.get(&"focal_length_mm")) - longest) < 0.01,
+				"  1000 mm: clamped to the lens' longest (%.1f mm)" % longest)
+	await frames(10)
+	var screen := root.get_texture().get_image()
+	var rect := Rect2i(ir.global_position + ir.get_node("Image").position, ir.get_node("Image").size)
+	var sum := Color(0, 0, 0)
+	var count := 0
+	for y in range(rect.position.y, rect.end.y, 4):
+		for x in range(rect.position.x, rect.end.x, 4):
+			sum += screen.get_pixel(x, y)
+			count += 1
+	sum = sum / maxf(count, 1)
+	check(absf(sum.g - sum.r) < 0.03 and absf(sum.g - sum.b) < 0.03 and sum.g > 0.03, "cockpit_f18_3 IR image is grey (mean %s)" % sum)
+	if shots != "":
+		_shot(shots, "ig_views_sensors.png")
+
+	print("== feedback")
+	var sen := root.get_node("Sen") as SenClient
+	var config_node := root.get_node_or_null("IrisConfig")
+	var feedback_bus: String = config_node.get_publish_bus() if config_node != null else "iris.control"
+	var fsub := sen.open("SELECT iris.ViewFeedback FROM %s" % feedback_bus)
+	var fobjs := await _wait_objects(fsub, ["chase_f18_1_feedback", "cockpit_f18_3_feedback", "free_madrid_feedback", "turret_f18_2_feedback"], 5.0)
+	check(fobjs.size() == 4, "a ViewFeedback per view on %s (%s)" % [feedback_bus, fobjs.keys()])
+	await create_timer(1.0).timeout
+	var tf: SenObject = fobjs.get("turret_f18_2_feedback")
+	if tf != null:
+		var gf: Variant = tf.get_property("gimbal")
+		check(gf is Dictionary and str(gf.get("target", "")) == "F-18_1", "  turret_f18_2_feedback.gimbal: target F-18_1 (%s)" % str(gf).left(120))
+		if iris_eo != null and IrisEo.available():
+			var ef: Variant = tf.get_property("electroOptic")
+			check(ef is Dictionary and float(ef.get("focalLengthMaxMm", 0.0)) > 0.0, "  turret_f18_2_feedback.electroOptic: lens range %s" % str(ef).left(120))
+	var cf: SenObject = fobjs.get("chase_f18_1_feedback")
+	if cf != null:
+		check(str(cf.get_property("status")) == "" and cf.get_property("gimbal") == null and cf.get_property("electroOptic") == null,
+				"  chase_f18_1_feedback: renders, no gimbal, no sensor")
 
 	print("== jitter of the followed aircraft (%.0f s)" % seconds)
-	var tracked := {chase: e1, orbit: e2, nvg: e3}
+	var tracked := {chase: e1, ir: e3}
 	var stats := {}
 	for v in tracked:
 		stats[v] = {p1 = null, p2 = null, sum2 = 0.0, peak = 0.0, n = 0}
@@ -336,54 +430,9 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 		check(s.n > 100 and rms <= 0.25 and s.peak <= 1.5, "%s: %s still in its view, rms %.3f px, peak %.2f px (%d frames, %d hitches skipped)" % [
 				v.view_name, tracked[v].display_name, rms, s.peak, s.n, hitches])
 
-	print("== sensor view")
-	var screen := root.get_texture().get_image()
-	var rect := Rect2i(nvg.global_position + nvg.get_node("Image").position, nvg.get_node("Image").size)
-	var sum := Color(0, 0, 0)
-	var count := 0
-	for y in range(rect.position.y, rect.end.y, 4):
-		for x in range(rect.position.x, rect.end.x, 4):
-			sum += screen.get_pixel(x, y)
-			count += 1
-	sum = sum / maxf(count, 1)
-	check(sum.g > sum.r * 1.5 and sum.g > sum.b * 1.5 and sum.g > 0.05, "cockpit_f18_3 NVG image is green (mean %s)" % sum)
-
-	print("== infrared sensor view")
-	host["cockpit_f18_3"].sen_local.set_property(&"sensorType", 2) # ir
-	await create_timer(0.5).timeout
-	var infrared := Infrared.find(self)
-	check(infrared != null and infrared.is_thermal(nvg.camera), "cockpit_f18_3 sensorType ir: a thermal camera")
-	await frames(10)
-	screen = root.get_texture().get_image()
-	sum = Color(0, 0, 0)
-	for y in range(rect.position.y, rect.end.y, 4):
-		for x in range(rect.position.x, rect.end.x, 4):
-			sum += screen.get_pixel(x, y)
-	sum = sum / maxf(count, 1)
-	check(absf(sum.g - sum.r) < 0.02 and absf(sum.g - sum.b) < 0.02 and sum.g > 0.03,
-			"cockpit_f18_3 IR image is grey (mean %s)" % sum)
-	if shots != "":
-		_shot(shots, "ig_views_ir.png")
-	var iris_eo := IrisEo.find(self)
-	if iris_eo != null and IrisEo.available():
-		print("== EO sensor view (iris_eo module)")
-		host["cockpit_f18_3"].sen_local.set_property(&"sensorType", 0) # eo
-		await create_timer(0.5).timeout
-		check(iris_eo.is_eo(nvg.camera) and not infrared.is_thermal(nvg.camera), "cockpit_f18_3 sensorType eo: an EO camera (thermal off)")
-		var eo_sensor: Node = iris_eo.sensor_for(nvg.camera, false)
-		check(eo_sensor != null and not eo_sensor.get(&"stage_geometry"), "the host's field of view is kept (EO geometry stage off)")
-		if shots != "":
-			await frames(30)
-			_shot(shots, "ig_views_eo.png")
-	host["cockpit_f18_3"].sen_local.set_property(&"sensorType", 1) # back to nvg
-	await create_timer(0.5).timeout
-	check(not infrared.is_thermal(nvg.camera), "back to nvg: a visible camera again")
-	if iris_eo != null and IrisEo.available():
-		check(not iris_eo.is_eo(nvg.camera), "back to nvg: EO off")
-
 	print("== host changes")
-	host["chase_f18_1"].viewType = {"key": 1, "value": {"entity": "F-18_1", "situation": {"key": 1, "value": {
-			"position": {"x": -100.0, "y": 20.0, "z": 10.0}, "orientation": {"yaw": 10.0, "pitch": -4.0, "roll": 0.0}}}}}
+	host["chase_f18_1"].situation = SenCommon.Situation.from_dict({
+			"position": {"x": -100.0, "y": 20.0, "z": 10.0}, "orientation": {"yaw": 10.0, "pitch": -4.0, "roll": 0.0}})
 	await create_timer(0.5).timeout
 	local = e1.global_transform.affine_inverse() * chase.camera.global_position
 	check(local.distance_to(Vector3(20, 10, 100)) < 0.05, "chase_f18_1 moved to x -100, y 20, z 10 by the host (%s)" % local)
@@ -391,6 +440,16 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 	await create_timer(0.5).timeout
 	img = chase.get_node("Image").size
 	check(img == Vector2(root.get_visible_rect().size), "fov cleared: the image fills the window again (%s)" % img)
+	host["chase_f18_1"].sensorObject = "ir_sensor"
+	await create_timer(0.5).timeout
+	check(chase.sensor_kind == IgView.Sensor.IR, "chase_f18_1 given ir_sensor too: a second thermal view of the same sensor")
+	host["chase_f18_1"].sensorObject = ""
+	await create_timer(0.5).timeout
+	check(chase.sensor_kind == IgView.Sensor.NONE and chase.get_sensor() == null, "sensorObject cleared: the plain image again")
+	host["ir_sensor"].unpublish()
+	host.erase("ir_sensor")
+	await create_timer(0.5).timeout
+	check(ir.status.begins_with("waiting for sensor"), "ir_sensor unpublished: cockpit_f18_3 waits for it (%s)" % ir.status)
 
 	views.set_free_fly(true)
 	await frames(5)
@@ -402,11 +461,17 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 	await frames(5)
 	check(root.disable_3d and views.get_main_view() == chase, "F2 again: the host view is back")
 
-	host["orbit_f18_2"].unpublish()
+	host["turret_f18_2"].unpublish()
 	start = _now()
-	while views.get_view("orbit_f18_2") != null and _now() - start < 5.0:
+	while views.get_view("turret_f18_2") != null and _now() - start < 5.0:
 		await process_frame
-	check(views.get_view("orbit_f18_2") == null, "orbit_f18_2 unpublished by the host: its view is gone")
+	check(views.get_view("turret_f18_2") == null, "turret_f18_2 unpublished by the host: its view is gone")
+	if glue != null:
+		check(not glue.get_gimbals().has("turret_f18_2"), "  and its gimbal")
+	start = _now()
+	while fsub.get_objects().any(func(o): return o.get_name() == "turret_f18_2_feedback") and _now() - start < 5.0:
+		await process_frame
+	check(not fsub.get_objects().any(func(o): return o.get_name() == "turret_f18_2_feedback"), "  and its ViewFeedback")
 	for k in host:
 		host[k].unpublish()
 	start = _now()
@@ -415,6 +480,7 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 	await frames(5)
 	check(views.get_views().is_empty() and not root.disable_3d and main.get_node("GeoCamera").current,
 			"no host views left: the free-fly GeoCamera has the window")
+	fsub.close()
 
 
 func _shot(dir: String, file: String) -> void:

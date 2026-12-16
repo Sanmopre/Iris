@@ -12,7 +12,7 @@ displayConfiguration:
     x: 0
     y: 0
   viewports:
-    - camera: camera_1          # the name of a host view (ig_interface.View object)
+    - camera: camera_1          # the name of a host view (iris.BaseView object)
       position: { x: 0, y: 0 }
       size: { width: 960, height: 540 }
     - camera: camera_2
@@ -41,4 +41,4 @@ right. ++f4++ puts the next view in the main window, ++f2++ switches the main wi
 
 A host can write `viewports`, `windowSize` and `windowPosition` over Sen at any time; Iris applies them at once
 (see [Objects Iris publishes](../sen/published.md#display-irisdisplayconfiguration)). The views themselves (where
-they look, their field of view) come from `ig_interface.View` objects: see [Host views](../features/views.md).
+they look, their field of view) come from the host's view objects (`iris.FreeView`, `AttachView`, `GimbalView`): see [Host views](../features/views.md).

@@ -138,26 +138,22 @@ Signals: `enabled_changed(enabled)`, `profile_changed(profile)`.
 ## External control (Iris and Sen)
 
 The module has no network code; a host adapter sets the properties above. In Iris, `IrisEo`
-(`scripts/iris/iris_eo.gd`) is that glue and `IrisEoSen` (`scripts/iris/iris_eo_sen.gd`) publishes one
-`iris.EoCamera` object (`project/types/stl/iris/eo.stl`) per camera on the publish bus: `eo_free` for the free-fly
-camera and `eo_<view>` for every host view.
+(`scripts/iris/iris_eo.gd`) is that glue. A host view whose `sensorObject` names an `iris.ElectroOpticSensor`
+(`project/types/stl/iris/sensors/eo.stl`, published by the host on `ig.env`) gets an EO camera, and `IrisEoSen`
+(`scripts/iris/iris_eo_sen.gd`) applies the sensor to it whenever the sensor changes:
 
-| `iris.EoCamera` member | EOSensor |
+| `iris.ElectroOpticSensor` member | EOSensor |
 |---|---|
-| `camera` [static] | "free" or the view's name |
-| `enabled` [writable] | `enabled` (EO and thermal exclude each other on a camera) |
-| `profile` [writable], `availableProfiles` | `load_profile()`, `available_profiles()` |
-| `focalLengthMm`, `horizontalFovDeg` [writable]; `focalLengthMinMm`, `focalLengthMaxMm` | `focal_length_mm`, `set_horizontal_fov_deg()`, `focal_length_range()` |
-| `focusDistanceM` [writable] | `focus_distance_m` (0 = auto) |
-| `gainMode` (`automatic` / `manual`), `manualGainDb`, `exposureTimeS`, `exposureCompensationEv` [writable] | the exposure properties |
-| `visibilityKm`, `turbulence` [writable] | the atmosphere properties |
-| `stages` [writable] (`EoStages`: one bool per stage, camelCase) | `set_stage()` |
-| `status` (`EoStatus`, every 0.5 s while enabled) | `get_status()`: gain, exposure time, f-number, FOV, sun visibility, mean level, focus, GPU time |
+| `focalLengthMm`, `horizontalFovDeg` | `focal_length_mm` (clamped to the lens) if > 0, else `set_horizontal_fov_deg()` if > 0, else the widest |
+| `focusDistanceM` | `focus_distance_m` (0 = auto) |
+| `gainMode` (`automatic` / `manual`), `manualGainDb`, `exposureTimeS` (0: 2 ms), `exposureCompensationEv` | the exposure properties |
+| `visibilityKm`, `turbulence` | the atmosphere properties |
+| `stages` (`MaybeEoStages`: unset all on; else one bool per stage, camelCase) | `set_stage()` |
 
-Iris writes back what the camera really uses (clamped values), so the host reads the result of its writes. Host
-views (`SensorView` with `sensorType: eo`) get an EO camera automatically, keeping the host's field of view
-(`stages.geometry` off; the focal length follows the view); the SensorView's `gain` and `bright` become an exposure
-compensation (log2 gain + 2 x bright EV).
+If the view sets its own `fov`, it wins: `stages.geometry` is off and the focal length follows the view. Iris
+publishes what the camera really uses in the view's `<view>_feedback` (`iris.ViewFeedback.electroOptic`): the focal
+length range and, every 0.5 s, `get_status()` (gain, exposure time, f-number, FOV, sun visibility, mean level, focus,
+GPU time).
 
 ## Performance
 

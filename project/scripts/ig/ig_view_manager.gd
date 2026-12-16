@@ -1,8 +1,11 @@
 class_name IgViewManager
 extends CanvasLayer
-## Renders the views the host defines on Sen (ig_interface.View and derived classes such as SensorView, or the
-## Unreal IG's mirror.CinematicCamera) on `bus`. Each View becomes an IgView: a GeoViewCamera in a SubViewport
-## that applies everything the View says (see ig_view.gd).
+## Renders the views the host defines on Sen (iris.AttachView, iris.FreeView and iris.GimbalView: the classes derived
+## from iris.BaseView, project/types/stl/iris/view.stl) on `bus`. Each view becomes an IgView: a GeoViewCamera in a
+## SubViewport that applies everything the view says (see ig_view.gd). The sensor objects the host publishes with them
+## (iris.ElectroOpticSensor, iris.InfraredSensor: classes derived from iris.BaseSensor) are kept by name for the views
+## that name them in sensorObject (find_sensor). With Sen running, IrisViewFeedback publishes an iris.ViewFeedback
+## ("<view>_feedback") per view.
 ##
 ## Screen: one view (`main_view`, else the first by name) fills the window; the others are insets in a column
 ## on the right. While a host view fills the window, the free-fly GeoCamera does not render: it only follows that
@@ -18,6 +21,8 @@ extends CanvasLayer
 ## view attached to an entity sees the entity where it is drawn this frame: no lag, no jitter.
 
 signal views_changed
+## A sensor object came or went.
+signal sensors_changed
 ## Every frame, once the views were placed (GeoViews' placement step, before the cameras): what turns their cameras
 ## (IrisGimbal) does it here.
 signal views_placed
@@ -29,7 +34,9 @@ signal views_placed
 ## Sen bus the host publishes its views on.
 @export var bus := "ig.env"
 ## Classes rendered as views (and the classes derived from them).
-@export var view_classes := PackedStringArray(["ig_interface.View", "sen_ig_gateway.View"])
+@export var view_classes := PackedStringArray(["iris.BaseView"])
+## Classes kept as sensor objects (and the classes derived from them).
+@export var sensor_classes := PackedStringArray(["iris.BaseSensor"])
 ## Only these views (object names); empty = every View on the bus.
 @export var view_names := PackedStringArray()
 ## View shown in the main window ("" = the first by name).
@@ -51,29 +58,12 @@ signal views_placed
 @export var margin := 8.0
 
 @export_group("Defaults")
-## Vertical field of view (degrees) of views without `fov`.
+## Vertical field of view (degrees) of views without `fov` and without a sensor that sets it.
 @export var default_vertical_fov := 50.0
-## Distance (metres) that sets the extent of orthographic views that are not orbit views.
-@export var orthographic_distance := 1000.0
-## Viewpoints of the entity models (AttachedCamera with a ViewPoint), by class, most specific first:
-## class -> {viewpoint name (otw, cockpit, backView, flc, payload, tipLeftWing, tipRightWing) ->
-## [x forward, y right, z up (metres), yaw, pitch, roll (degrees)]}. Missing ones come from
-## `default_viewpoints`, scaled by the size of the entity's visual.
-@export var class_viewpoints: Dictionary[String, Dictionary] = {}
-## Viewpoints of any model, positions in units of the entity's size: [x, y, z, yaw, pitch, roll]. The defaults
-## stay outside the placeholder cubes (half a size from the centre), e.g. otw / cockpit just ahead of the nose.
-@export var default_viewpoints: Dictionary[String, PackedFloat64Array] = {
-	"otw": PackedFloat64Array([0.55, 0.0, 0.1, 0.0, 0.0, 0.0]),
-	"cockpit": PackedFloat64Array([0.55, 0.0, 0.1, 0.0, -3.0, 0.0]),
-	"backView": PackedFloat64Array([-1.5, 0.0, 0.35, 0.0, -8.0, 0.0]),
-	"flc": PackedFloat64Array([0.52, 0.0, -0.05, 0.0, -3.0, 0.0]),
-	"payload": PackedFloat64Array([0.0, 0.0, -0.3, 0.0, -90.0, 0.0]),
-	"tipLeftWing": PackedFloat64Array([0.0, -0.55, 0.0, 0.0, 0.0, 0.0]),
-	"tipRightWing": PackedFloat64Array([0.0, 0.55, 0.0, 0.0, 0.0, 0.0]),
-}
-
 var _subscription: SenSubscription
 var _views := {} # SenObject id -> IgView
+var _sensors := {} # SenObject id -> SenObject (sensor objects)
+var _feedback: RefCounted # IrisViewFeedback
 var _free_fly := false
 ## While true, the free-fly GeoCamera's own controls stay off (another node drives it, e.g. EntityOrbitCamera).
 var camera_controls_blocked := false:
@@ -107,6 +97,9 @@ func _ready() -> void:
 		entity_manager.entity_added.connect(func(_e): request_layout())
 	if not _external:
 		_open()
+	var sen := get_node_or_null(^"/root/Sen")
+	if sen != null and sen.has_method(&"is_running") and sen.is_running():
+		_feedback = IrisViewFeedback.new(self)
 
 
 func _open() -> void:
@@ -125,6 +118,9 @@ func _open() -> void:
 func _exit_tree() -> void:
 	_close()
 	_set_root_3d(true)
+	if _feedback != null:
+		_feedback.call(&"close")
+		_feedback = null
 
 
 func _close() -> void:
@@ -149,7 +145,7 @@ func set_external_feed(on: bool) -> void:
 		_open()
 
 
-## An object from an external feed (ignored unless it is a view).
+## An object from an external feed (ignored unless it is a view or a sensor).
 func add_object(obj: SenObject) -> void:
 	_on_object_added(obj)
 
@@ -229,22 +225,33 @@ func request_layout() -> void:
 		_layout.call_deferred()
 
 
-## Viewpoint `viewpoint` (ig_interface.ViewPoint) of the entity's model: [x forward, y right, z up, yaw, pitch,
-## roll], metres and degrees.
-func viewpoint_for(entity: SenEntity, viewpoint: int) -> PackedFloat64Array:
-	var key: String = str(SenBasicTypes.ViewPoint.find_key(viewpoint)) if SenBasicTypes.ViewPoint.values().has(viewpoint) else "otw"
-	for qualified_class in entity.lineage:
-		if class_viewpoints.has(qualified_class) and class_viewpoints[qualified_class].has(key):
-			return PackedFloat64Array(class_viewpoints[qualified_class][key])
-	var v: PackedFloat64Array = default_viewpoints.get(key, PackedFloat64Array([0, 0, 0, 0, 0, 0])).duplicate()
-	var scale := entity_manager.get_entity_size(entity) if entity_manager != null else 10.0
-	for i in 3:
-		v[i] *= scale
-	return v
+## The sensor object named `sensor_name` (its Sen name or local name), or null.
+func find_sensor(sensor_name: String) -> SenObject:
+	if sensor_name.is_empty():
+		return null
+	for id in _sensors:
+		var obj: SenObject = _sensors[id]
+		if obj.get_name() == sensor_name or obj.get_local_name() == sensor_name:
+			return obj
+	return null
+
+
+## The sensor objects now.
+func get_sensors() -> Array[SenObject]:
+	var out: Array[SenObject] = []
+	for id in _sensors:
+		out.append(_sensors[id])
+	return out
 
 
 func _on_object_added(obj: SenObject) -> void:
-	if _views.has(obj.get_id()) or not _is_view(obj):
+	if not _sensors.has(obj.get_id()) and _is_a(obj, sensor_classes):
+		_sensors[obj.get_id()] = obj
+		if verbose:
+			print("[IgViewManager] + sensor %s (%s)" % [obj.get_name(), obj.get_sen_class()])
+		sensors_changed.emit()
+		return
+	if _views.has(obj.get_id()) or not _is_a(obj, view_classes):
 		return
 	if not view_names.is_empty() and not (obj.get_local_name() in view_names or obj.get_name() in view_names):
 		return
@@ -258,14 +265,20 @@ func _on_object_added(obj: SenObject) -> void:
 	views_changed.emit()
 
 
-func _is_view(obj: SenObject) -> bool:
-	for qualified_class in view_classes:
+static func _is_a(obj: SenObject, classes: PackedStringArray) -> bool:
+	for qualified_class in classes:
 		if obj.is_a(qualified_class):
 			return true
 	return false
 
 
 func _on_object_removed(obj: SenObject) -> void:
+	if _sensors.has(obj.get_id()):
+		_sensors.erase(obj.get_id())
+		if verbose:
+			print("[IgViewManager] - sensor %s" % obj.get_name())
+		sensors_changed.emit()
+		return
 	var view: IgView = _views.get(obj.get_id())
 	if view == null:
 		return
@@ -302,11 +315,6 @@ func _layout() -> void:
 	for view in views:
 		if view != _main or not _host_owns_window():
 			insets.append(view)
-	# bringToTop first (top of the column, drawn above the others)
-	insets.sort_custom(func(a, b):
-		if a.reorder != b.reorder:
-			return a.reorder > b.reorder
-		return a.view_name.naturalnocasecmp_to(b.view_name) < 0)
 	if _host_owns_window():
 		_main.visible = true
 		_main.set_slot(Rect2(Vector2.ZERO, window), true)
@@ -320,7 +328,7 @@ func _layout() -> void:
 		if fits:
 			view.set_slot(Rect2(Vector2(window.x - w - margin, y), Vector2(w, h)), false)
 			y += h + margin
-	# Drawing order: the main view first, then the insets, bringToTop ones last (on top)
+	# Drawing order: the main view first, then the insets
 	for i in range(insets.size() - 1, -1, -1):
 		move_child(insets[i], -1)
 	_set_root_3d(not _host_owns_window())
@@ -363,7 +371,9 @@ func _set_root_3d(on: bool) -> void:
 		geo_camera.current = on
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _feedback != null:
+		_feedback.call(&"update", delta)
 	# The floating origin (GeoCamera) follows the host's main view, from where the view was placed last frame
 	# (all placement is relative to the origin, in double precision, so the origin need not be exactly there).
 	if not _host_owns_window() or geo_camera == null or not _main.status.is_empty():

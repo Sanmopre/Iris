@@ -1,35 +1,84 @@
 package iris;
 
 // Quantities
-quantity<u16, u16> PixelLength [min: 1, max: 65535];
-quantity<u16, u16> PixelPosition;
-quantity<f64, m> MetersF64;
+quantity<u16, u16>       PixelLength      [min: 1, max: 65535];   // Length on the screen (pixels)
+quantity<u16, u16>       PixelPosition;                           // Position on the screen (pixels)
+quantity<f32, m>         MetersF32;                               // Distance (metres), single precision
+quantity<f64, m>         MetersF64;                               // Distance (metres)
+quantity<f64, deg>       RollDeg          [min: -180.0, max: 180.0];  // Roll angle (degrees)
+quantity<f64, deg>       PitchDeg         [min: -90.0,  max: 90.0];   // Pitch angle (degrees)
+quantity<f64, deg>       YawDeg           [min: -180.0, max: 180.0];  // Yaw angle (degrees)
+quantity<f64, deg_per_s> DegreesPerSecond;                        // Angular rate (degrees per second)
+quantity<f64, m_per_s>   MetersPerSecond;                         // Speed (metres per second)
+
+// TODO define maximum and minimum ranges for Fov
+quantity<f64, deg>       DegreesF64;                              // Angle (degrees)
+quantity<f32, deg>       Degrees32;                               // Angle (degrees), single precision
+quantity<f64, deg>       LongitudeDeg     [min: -180.0, max: 180.0];  // Longitude (degrees, positive east)
+quantity<f64, deg>       LatitudeDeg      [min: -90.0,  max: 90.0];   // Latitude (degrees, positive north)
+quantity<f64, deg>       AzimuthDeg       [min: -180.0, max: 180.0];  // Azimuth from true north (degrees, positive east)
+quantity<f64, deg>       ElevationDeg     [min: -180.0, max: 180.0];  // Elevation from the local horizon (degrees, positive up)
+
+// Position in Cartesian Coordinates
+struct CartesianPosition
+{
+  x : MetersF64,  // X offset position in relation to the attached entity (forward)
+  y : MetersF64,  // Y offset position in relation to the attached entity (right)
+  z : MetersF64   // Z offset position in relation to the attached entity (up)
+}
+
+// Optional for CartesianPosition
+optional<CartesianPosition> MaybeCartesianPosition;
+
+// Position in Geodetic Coordinates
+struct GeodeticPosition
+{
+  lat : LatitudeDeg,   // Latitude in degrees
+  lon : LongitudeDeg,  // Longitude in degrees
+  alt : MetersF64      // Altitude above the WGS84 ellipsoid (metres)
+}
+
+// Optional for GeodeticPosition
+optional<GeodeticPosition> MaybeGeodeticPosition;
+
+// Orientation
+struct Orientation
+{
+  yaw   : YawDeg,    // Yaw value in NED coordinate system (from north, positive right)
+  pitch : PitchDeg,  // Pitch value in NED coordinate system (positive up)
+  roll  : RollDeg    // Roll value in NED coordinate system (positive right side down)
+}
+
+// Optional for orientation
+optional<Orientation> MaybeOrientation;
+
+// Position and Orientation struct
+struct Situation
+{
+  position    : CartesianPosition,  // Position in Cartesian Coordinates
+  orientation : Orientation         // Orientation, relative to the entity
+}
 
 // Screen size in pixels
 struct ScreenSize
 {
-  width  : PixelLength,
-  height : PixelLength
+  width  : PixelLength,  // Width (pixels)
+  height : PixelLength   // Height (pixels)
 }
 
 // Screen position in pixels
 struct ScreenPosition
 {
-  x : PixelPosition,
-  y : PixelPosition
+  x : PixelPosition,  // From the left edge (pixels)
+  y : PixelPosition   // From the top edge (pixels)
 }
 
 // Viewport structure
 struct Viewport
 {
-  // Current camera visible in the viewport
-  camera   : string,
-
-  // Position of the viewport inside the window
-  position : ScreenPosition,
-
-  // Size of the viewport inside the window
-  size     : ScreenSize
+  camera   : string,          // Current camera visible in the viewport: the Sen name of a view
+  position : ScreenPosition,  // Position of the viewport inside the window
+  size     : ScreenSize       // Size of the viewport inside the window
 }
 
 // List of viewports
@@ -44,165 +93,124 @@ sequence<string> StringList;
 // Scalability enumerator
 enum ScalabilityValue : u8
 {
-  low,
-  medium,
-  high,
-  epic,
-  cinematic
+  low,        // Lowest quality, fastest
+  medium,     // Medium quality
+  high,       // High quality
+  epic,       // Iris' own settings
+  cinematic   // Highest quality, slowest
 }
 
 // Super resolution modes enumerator
 enum SuperResolutionValue : u8
 {
-  tsr,
-  dlss,
-  fsr,
-  xess
+  tsr,   // Temporal super resolution
+  dlss,  // NVIDIA DLSS
+  fsr,   // AMD FSR
+  xess   // Intel XeSS
 }
 
 // Screen mode enumerator
 enum ScreenMode : u8
 {
-  windowed,
-  fullscreen,
-  windowedFullscreen
+  windowed,           // A window
+  fullscreen,         // Exclusive full screen
+  windowedFullscreen  // A borderless window covering the screen
 }
 
 // Resolution configuration
 struct ResolutionConfiguration
 {
-  screenMode : ScreenMode,
-  resolution : ScreenSize
+  screenMode : ScreenMode,  // Window mode
+  resolution : ScreenSize   // Window size (windowed only)
 }
 
 // Super resolution configuration
 struct SuperResolutionConfiguration
 {
-  method                  : SuperResolutionValue,
-  screenPercentage        : f64,
-  optimalScreenPercentage : bool
+  method                  : SuperResolutionValue,  // Upscaling method
+  screenPercentage        : f64,                   // 3D rendering resolution, percentage of the window's
+  optimalScreenPercentage : bool                   // Use the method's best screen percentage instead
 }
 
 // Scalability configuration
 struct ScalabilityConfiguration
 {
-  overallQuality            : ScalabilityValue,
-  viewDistanceQuality       : ScalabilityValue,
-  antiAliasingQuality       : ScalabilityValue,
-  postProcessingQuality     : ScalabilityValue,
-  shadowQuality             : ScalabilityValue,
-  globalIlluminationQuality : ScalabilityValue,
-  reflectionQuality         : ScalabilityValue,
-  textureQuality            : ScalabilityValue,
-  visualEffectQuality       : ScalabilityValue,
-  foliageQuality            : ScalabilityValue,
-  shadingQuality            : ScalabilityValue
+  overallQuality            : ScalabilityValue,  // Quality of everything at once
+  viewDistanceQuality       : ScalabilityValue,  // Detail of distant terrain
+  antiAliasingQuality       : ScalabilityValue,  // Anti-aliasing
+  postProcessingQuality     : ScalabilityValue,  // Post-processing (ambient occlusion)
+  shadowQuality             : ScalabilityValue,  // Shadows
+  globalIlluminationQuality : ScalabilityValue,  // Indirect lighting
+  reflectionQuality         : ScalabilityValue,  // Reflections
+  textureQuality            : ScalabilityValue,  // Texture filtering
+  visualEffectQuality       : ScalabilityValue,  // Visual effects
+  foliageQuality            : ScalabilityValue,  // Vegetation
+  shadingQuality            : ScalabilityValue   // Shading
 }
 
 // General configuration struct
 struct GeneralConfiguration
 {
-  timeDilation : f64,
-  maxFPS       : u16,
-  outputHDR    : bool,
-  vsync        : bool
+  timeDilation : f64,   // Speed of the simulation time (1 = real time)
+  maxFPS       : u16,   // Frame rate cap (0 = none)
+  outputHDR    : bool,  // HDR output to the display
+  vsync        : bool   // Vertical synchronisation
 }
 
 // Global configuration struct
 struct GlobalConfiguration
 {
-  general     : GeneralConfiguration,
-  scalability : ScalabilityConfiguration,
-  resolution  : ResolutionConfiguration,
-  superResolution : SuperResolutionConfiguration
+  general         : GeneralConfiguration,         // General settings
+  scalability     : ScalabilityConfiguration,     // Quality settings
+  resolution      : ResolutionConfiguration,      // Window settings
+  superResolution : SuperResolutionConfiguration  // Upscaling settings
 }
 
+// Dead reckoning algorithm (DIS / RPR)
 enum SpatialAlgorithm : u8
 {
-    drStatic,
-    drFPW,
-    drRPW,
-    drRVW,
-    drFVW,
-    drFPB,
-    drRPB,
-    drRVB,
-    drFVB
+  drStatic,  // Static: the entity does not move
+  drFPW,     // Fixed orientation, constant velocity, world coordinates
+  drRPW,     // Rotating, constant velocity, world coordinates
+  drRVW,     // Rotating, varying velocity, world coordinates
+  drFVW,     // Fixed orientation, varying velocity, world coordinates
+  drFPB,     // Fixed orientation, constant velocity, body coordinates
+  drRPB,     // Rotating, constant velocity, body coordinates
+  drRVB,     // Rotating, varying velocity, body coordinates
+  drFVB      // Fixed orientation, varying velocity, body coordinates
 }
 
 // Dead reckoning configuration struct
 struct DeadReckoningConfiguration
 {
-  smoothing                              : bool,            /// If true, the position and orientation of the input data is smoothed removing noise
-  maxDistance                            : MetersF64,       /// No smoothing is performed for displacements bigger than this distance.
-  maxDeltaTimeMilliseconds               : u64,             /// No smoothing is performed for time deltas bigger than this duration
-  smoothingIntervalMilliseconds          : u64,             /// Maximum time interval used to update the smoothed solution. It is used to prevent the smoothed solution from becoming unstable.
-  positionConvergenceTimeMilliseconds    : u64,             /// Convergence time for the smoothed position to match the updated position
-  positionDamping                        : f32,             /// Damping coefficient for the smoothed position solution.
-  orientationConvergenceTimeMilliseconds : u64,             /// Convergence time for the smoothed orientation to match the updated orientation
-  orientationDamping                     : f32,             /// Damping coefficient for the smoothed orientation solution.
-  useCommitTimeAsOrigin                  : bool,            /// Measure the extrapolation from the instant the producer committed the data rather than from the instant it was first read. Set to false when the producer's clock is not the caller's.
-  algorithm                              : SpatialAlgorithm /// Which algorithm DeadReckonerBase applies. A Situation does not carry one, so it has to be told the classes taking an RPR Spatial read it from the data and ignore this. Leave the fields the chosen algorithm does not own at zero: world position always applies the acceleration term.
+  smoothing                              : bool,             // If true, the position and orientation of the input data is smoothed removing noise
+  maxDistance                            : MetersF64,        // No smoothing is performed for displacements bigger than this distance
+  maxDeltaTimeMilliseconds               : u64,              // No smoothing is performed for time deltas bigger than this duration
+  smoothingIntervalMilliseconds          : u64,              // Maximum time interval used to update the smoothed solution. It is used to prevent the smoothed solution from becoming unstable
+  positionConvergenceTimeMilliseconds    : u64,              // Convergence time for the smoothed position to match the updated position
+  positionDamping                        : f32,              // Damping coefficient for the smoothed position solution
+  orientationConvergenceTimeMilliseconds : u64,              // Convergence time for the smoothed orientation to match the updated orientation
+  orientationDamping                     : f32,              // Damping coefficient for the smoothed orientation solution
+  useCommitTimeAsOrigin                  : bool,             // Measure the extrapolation from the instant the producer committed the data rather than from the instant it was first read. Set to false when the producer's clock is not the caller's
+  algorithm                              : SpatialAlgorithm  // Which algorithm DeadReckonerBase applies. A Situation does not carry one, so it has to be told; the classes taking an RPR Spatial read it from the data and ignore this. Leave the fields the chosen algorithm does not own at zero: world position always applies the acceleration term
 }
 
-// Entity models available in Iris
-enum EntityModel : u16
-{
-  unknown,
-
-  // Aircrafts
-  f18,
-  f16,
-  f35,
-  a400m,
-  mrtt,
-  sirtap,
-  f15,
-  e2,
-  mig29a,
-  su33,
-
-  // Munitions
-  p27p,
-  aim9,
-  aim7,
-  aim120c,
-
-  // Expendables
-  flare,
-  chaff,
-
-  // Ground vehicles
-  atz10,
-
-  // Surface vessels
-  cvn74,
-  cvn1143,
-
-  // Generics
-  genericGroundVehicle,
-  genericSurfaceVessel,
-  genericSubsurfaceVessel,
-  genericSpacecraft,
-  genericMunition,
-  genericAircraft,
-  genericHuman
-}
-
-// Mapping from dis entity type to Iris model
+// Mapping from DIS entity types to a model of Iris
 struct EntityMapping
 {
-  disCodeList : StringList, // List of dis codes to map
-  model       : EntityModel // Entity model to map
+  disCodeList : StringList,  // List of DIS codes to map ("kind:domain:country:category:subcategory:specific:extra"; zeroed trailing fields match a whole family)
+  model       : string       // Name of the model they map to: any name, the one of a model in the models folder (its folder or descriptor name, or the descriptor's name:) or of a built-in visual ("flare"). An unknown name shows the entity's placeholder
 }
 
 // List of entity mappings
 sequence<EntityMapping> EntityMappings;
 
+// An entity Iris shows
 struct EntityListElement
 {
-  entity         : string,
-  usingExtension : bool
+  entity         : string,  // Sen name of the entity
+  usingExtension : bool     // An EntityExtension for it reaches Iris
 }
 
+// List of entities
 sequence<EntityListElement> EntityList;

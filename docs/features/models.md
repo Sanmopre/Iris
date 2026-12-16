@@ -27,6 +27,11 @@ entityMappings:
 An entity whose exact code is not listed tries the same code with its trailing fields zeroed (extra, then specific,
 subcategory, category), so a zeroed code works as a wildcard for a whole family.
 
+`model` is a free string (`iris.EntityMapping.model`): name your models whatever you like (`my_tanker`,
+`f18_low_vis`, ...) and map DIS codes to those names; there is no fixed list. The name is looked up in the models
+folder (below), then among Iris' built-in visuals (`flare`). An entity whose model name matches nothing shows its
+placeholder.
+
 ## The models folder
 
 `modelsPath` in `sen_configuration.yaml` (absolute, or relative to the configuration folder; default `models/` in

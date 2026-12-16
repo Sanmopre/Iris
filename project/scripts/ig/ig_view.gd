@@ -1,71 +1,54 @@
 class_name IgView
 extends Control
-## One ig_interface.View (or SensorView; or the same classes of the earlier sen_ig_gateway package) defined by the
-## host on Sen, rendered by Iris: a GeoViewCamera in its own
-## SubViewport, shown in the screen area (slot) IgViewManager gives it. All of View is applied:
+## One view the host defines on Sen (iris.AttachView, iris.FreeView or iris.GimbalView, project/types/stl/iris/view.stl
+## and gimbal.stl), rendered by Iris: a GeoViewCamera in its own SubViewport, shown in the screen area (slot)
+## IgViewManager gives it. All of the view is applied:
 ##
-##   viewType  FreeCamera      geodetic position (lat, lon, alt: metres above the WGS84 ellipsoid) and
-##                             orientation (yaw from north, pitch up, roll right side down, degrees).
-##             AttachedCamera  follows the entity named `entity` (Sen object name, or marking):
-##                             Situation: position in the entity frame (x forward, y right, z up, metres) and
-##                                        yaw / pitch / roll relative to the entity;
-##                             ViewPoint: a viewpoint of the entity's model (IgViewManager.viewpoint_for()).
-##             OrbitCamera     on a sphere around the entity (azimuth clockwise from the nose, elevation up,
-##                             radius), looking at `pointToFocus` (entity frame, as Situation). lockYaw /
-##                             lockPitch / lockRoll: the orbit ignores that angle of the entity (lockYaw keeps
-##                             it north-referenced, lockPitch and lockRoll keep it level).
-##   fov       null = the IG default (IgViewManager.default_vertical_fov). Set: left / right / bottom / top
-##             are the edge positions in degrees from the view axis, as CIGI (left and bottom negative for a
-##             centred view); if right <= left (or top <= bottom) they are read as half-angles instead. The
-##             image is letterboxed to the frustum's aspect, so all four angles are exact.
-##   clip      null = automatic near / far (from the height); set = those distances.
-##   projection           perspective or orthographicParallel (vertical extent: the vertical field of view
-##                        at the orbit radius, or IgViewManager.orthographic_distance).
-##   pixelReplicationMode none, 1x2, 2x1, 2x2 (horizontal x vertical): rendered at 1/n and enlarged.
-##   mirror               horizontal / vertical flips of the image.
-##   reorder              bringToTop: drawn above the other insets (IgViewManager).
-##   SensorView           sensorType ir: a thermal camera (Infrared / ThermalEffect: a fake but plausible
-##                        thermal image), params gain / bright its gain and level. eo / nvg / sar / blank:
-##                        image effects on the visible scene (sensor_view.gdshader).
+##   FreeView     position (lat, lon, alt: metres above the WGS84 ellipsoid) and orientation (yaw from north, pitch up,
+##                roll right side down, degrees).
+##   AttachView   follows the entity named `entity` (Sen object name, or marking): situation is the position in the
+##                entity frame (x forward, y right, z up, metres) and yaw / pitch / roll relative to the entity.
+##   GimbalView   the mount follows the entity at `position` (entity frame), its axes the entity's; IrisGimbal turns
+##                the camera from there (function, joystick, configuration).
+##   fov          null = the sensor's own field of view (EO focal length, IR optics), else
+##                IgViewManager.default_vertical_fov. Set: left / right / bottom / top are the edge positions in
+##                degrees from the view axis, as CIGI (left and bottom negative for a centred view); if right <= left
+##                (or top <= bottom) they are read as half-angles instead. The image is letterboxed to the frustum's
+##                aspect, so all four angles are exact.
+##   clip         null = automatic near / far (from the height); set = those distances.
+##   mirror       horizontal / vertical flips of the image.
+##   sensorObject the Sen name of a sensor object (IgViewManager.find_sensor): an iris.ElectroOpticSensor makes the
+##                image an EO camera's (IrisEo, IrisEoSen applies its settings), an iris.InfraredSensor a thermal
+##                camera's (IrisIr and IrisIrSen; without the iris_ir module, Infrared's simple thermal look).
 ##
-## While the entity of an attached or orbit view is missing, the view shows why and does not render.
+## While the entity of an attached or gimbal view, or the named sensor object, is missing, the view shows why and does
+## not render (`status`).
 
-enum Kind { NONE = -1, FREE = 0, ATTACHED = 1, ORBIT = 2 }
-const REPLICATION := [Vector2i(1, 1), Vector2i(1, 2), Vector2i(2, 1), Vector2i(2, 2)]
-const SENSOR_SHADER := preload("res://scripts/ig/sensor_view.gdshader")
-## SensorType (eo, nvg, ir, sar, blank) -> shader mode
-const SENSOR_MODES := [0, 1, 2, 3, 4]
-const SENSOR_LABELS := ["EO", "NVG", "IR", "SAR", "blank"]
-const SENSOR_IR := 2
-const SENSOR_EO := 0
+enum Kind { NONE = -1, FREE = 0, ATTACHED = 1, GIMBAL = 2 }
+## Sensor kinds (`sensor_kind`)
+enum Sensor { NONE, EO, IR }
+const SENSOR_LABELS := ["", "EO", "IR"]
 
-## The host's View object.
+## The host's view object.
 var sen_object: SenObject
 var view_name := ""
 var manager: IgViewManager
 var camera: GeoViewCamera
 var viewport: SubViewport
-## Placed every frame for orbit views; the camera follows it.
-var rig: Node3D
 
 ## What the view shows (parsed from the properties)
 var kind := Kind.NONE
 var entity_name := ""
 var entity: SenEntity
-var viewpoint := -1 # ig_interface.ViewPoint, or -1 for a Situation
-var situation_offset := Vector3.ZERO # x forward, y right, z up (metres)
-var situation_angles := Vector3.ZERO # yaw, pitch, roll (degrees)
-var free_angles := Vector3.ZERO # FreeCamera: yaw, pitch, roll (degrees)
-var orbit := {}
+var offset := Vector3.ZERO # AttachView / GimbalView: x forward, y right, z up (metres) in the entity frame
+var angles := Vector3.ZERO # AttachView: yaw, pitch, roll relative to the entity; FreeView: in the local level frame
 var fov = null # Dictionary or null
 var clip = null # Dictionary or null
-var replication := 0
-var projection := 0
-var reorder := 0
 var mirror := 0
-var sensor_type := -1 # -1: not a SensorView
-var sensor_gain := 1.0
-var sensor_bright := 0.0
+## Sen name of the sensor object, and the object once found (null while missing)
+var sensor_name := ""
+var sensor_object: SenObject
+var sensor_kind := Sensor.NONE
 
 ## Screen area given by IgViewManager; is_main: the main window.
 var slot := Rect2()
@@ -76,11 +59,10 @@ var status := ""
 var _image: TextureRect
 var _background: ColorRect
 var _label: Label
-var _material: ShaderMaterial
 var _frame: ReferenceRect
-var _thermal: ThermalEffect
-var _eo: Node # EOSensor (IrisEo), for SensorViews of type eo
-var _ir: Node # IRSensor (IrisIr), for SensorViews of type ir
+var _thermal: ThermalEffect # Infrared's simple thermal look (no iris_ir module)
+var _eo: Node # EOSensor (IrisEo)
+var _ir: Node # IRSensor (IrisIr)
 
 
 func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
@@ -90,6 +72,12 @@ func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
 	name = view_name.validate_node_name()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
+	if obj.is_a("iris.GimbalView"):
+		kind = Kind.GIMBAL
+	elif obj.is_a("iris.AttachView"):
+		kind = Kind.ATTACHED
+	elif obj.is_a("iris.FreeView"):
+		kind = Kind.FREE
 
 	_background = ColorRect.new()
 	_background.name = "Background"
@@ -113,9 +101,6 @@ func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
 	camera.fov = manager.default_vertical_fov
 	viewport.add_child(camera)
 	camera.current = true
-	rig = Node3D.new()
-	rig.name = "OrbitRig"
-	viewport.add_child(rig)
 
 	_image = TextureRect.new()
 	_image.name = "Image"
@@ -123,9 +108,6 @@ func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
 	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_image.stretch_mode = TextureRect.STRETCH_SCALE
 	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_material = ShaderMaterial.new()
-	_material.shader = SENSOR_SHADER
-	_image.material = _material
 	add_child(_image)
 
 	_frame = ReferenceRect.new()
@@ -147,96 +129,155 @@ func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
 	for property in obj.get_property_names():
 		_apply(property, obj.get_property(property))
 	obj.property_changed.connect(_on_property_changed)
+	manager.sensors_changed.connect(_resolve_sensor)
+	_resolve_sensor()
 	_configure_camera()
+
+
+func _exit_tree() -> void:
+	_set_sensor(null)
 
 
 func _on_property_changed(property: StringName, value: Variant) -> void:
 	_apply(property, value)
+	if property == &"sensorObject":
+		_resolve_sensor()
 	_configure_camera()
 	_layout_image()
-	if property == &"reorder":
-		manager.request_layout()
 
 
 func _apply(property: StringName, value: Variant) -> void:
+	var v: Variant = SenStruct._as_dict(value) if value is SenStruct else value
 	match property:
-		&"viewType":
-			_parse_view_type(value)
 		&"fov":
-			fov = _enabled(value)
+			fov = v if v is Dictionary else null
 		&"clip":
-			clip = _enabled(value)
-		&"pixelReplicationMode":
-			replication = clampi(int(value), 0, REPLICATION.size() - 1)
-		&"projection":
-			projection = int(value)
-		&"reorder":
-			reorder = int(value)
+			clip = v if v is Dictionary else null
 		&"mirror":
-			mirror = int(value)
-		&"sensorType":
-			sensor_type = clampi(int(value), 0, SENSOR_MODES.size() - 1)
-		&"params":
-			if value is Dictionary:
-				sensor_gain = float(value.get("gain", 1.0))
-				sensor_bright = float(value.get("bright", 0.0))
+			mirror = int(v)
+		&"sensorObject":
+			sensor_name = str(v)
+		&"entity":
+			if str(v) != entity_name:
+				entity_name = str(v)
+				entity = null
+		&"situation":
+			if v is Dictionary:
+				var p: Dictionary = _dict(v.get("position"))
+				var o: Dictionary = _dict(v.get("orientation"))
+				offset = Vector3(float(p.get("x", 0.0)), float(p.get("y", 0.0)), float(p.get("z", 0.0)))
+				angles = Vector3(float(o.get("yaw", 0.0)), float(o.get("pitch", 0.0)), float(o.get("roll", 0.0)))
+		&"position":
+			if not v is Dictionary:
+				return
+			if kind == Kind.FREE:
+				camera.anchor = null
+				camera.set_lla(float(v.get("lat", 0.0)), float(v.get("lon", 0.0)), float(v.get("alt", 0.0)))
+			else:
+				offset = Vector3(float(v.get("x", 0.0)), float(v.get("y", 0.0)), float(v.get("z", 0.0)))
+		&"orientation":
+			if v is Dictionary and kind == Kind.FREE:
+				angles = Vector3(float(v.get("yaw", 0.0)), float(v.get("pitch", 0.0)), float(v.get("roll", 0.0)))
+				camera.set_view(angles.x, angles.y, angles.z)
 
 
-## An optional struct: the value or null. The earlier sen_ig_gateway interface has the struct always, with an
-## `enable` flag instead.
-static func _enabled(value: Variant) -> Variant:
-	if not value is Dictionary:
-		return null
-	if value.has("enable") and not bool(value["enable"]):
-		return null
-	return value
+static func _dict(v: Variant) -> Dictionary:
+	if v is SenStruct:
+		return SenStruct._as_dict(v)
+	return v if v is Dictionary else {}
 
 
-func _parse_view_type(v: Variant) -> void:
-	kind = Kind.NONE
-	entity = null
-	entity_name = ""
-	if not v is Dictionary:
+## Finds the sensor object the view names (again when sensors come and go) and puts its camera on the view.
+func _resolve_sensor() -> void:
+	var obj: SenObject = manager.find_sensor(sensor_name) if not sensor_name.is_empty() else null
+	if obj != sensor_object:
+		_set_sensor(obj)
+		_configure_camera()
+
+
+func _set_sensor(obj: SenObject) -> void:
+	if sensor_object != null and is_instance_valid(sensor_object) \
+			and sensor_object.property_changed.is_connected(_on_sensor_changed):
+		sensor_object.property_changed.disconnect(_on_sensor_changed)
+	sensor_object = obj
+	var wanted := Sensor.NONE
+	if obj != null:
+		if obj.is_a("iris.ElectroOpticSensor"):
+			wanted = Sensor.EO
+		elif obj.is_a("iris.InfraredSensor"):
+			wanted = Sensor.IR
+		obj.property_changed.connect(_on_sensor_changed)
+	if wanted != sensor_kind:
+		_detach_sensor()
+		sensor_kind = wanted
+	if is_inside_tree():
+		_attach_sensor()
+	_update_label()
+
+
+func _on_sensor_changed(_property: StringName, _value: Variant) -> void:
+	_apply_sensor_settings()
+
+
+## Puts the sensor's camera on this view (IrisEo, IrisIr, else Infrared) and applies its settings.
+func _attach_sensor() -> void:
+	var tree := manager.get_tree()
+	match sensor_kind:
+		Sensor.EO:
+			var eo := IrisEo.find(tree)
+			if eo != null and IrisEo.available():
+				_eo = eo.attach_view(camera, view_name)
+		Sensor.IR:
+			var ir := IrisIr.find(tree)
+			if ir != null and IrisIr.available():
+				_ir = ir.attach_view(camera, view_name)
+			else:
+				var infrared := Infrared.find(tree)
+				if infrared != null and _thermal == null:
+					_thermal = infrared.make_thermal(camera)
+	_apply_sensor_settings()
+
+
+func _detach_sensor() -> void:
+	var tree := manager.get_tree() if manager != null and manager.is_inside_tree() else null
+	if _eo != null:
+		var eo := IrisEo.find(tree) if tree != null else null
+		if eo != null:
+			eo.detach_view(camera)
+		_eo = null
+	if _ir != null:
+		var ir := IrisIr.find(tree) if tree != null else null
+		if ir != null:
+			ir.detach_view(camera)
+		_ir = null
+	if _thermal != null:
+		var infrared := Infrared.find(tree) if tree != null else null
+		if infrared != null:
+			infrared.restore(camera)
+		_thermal = null
+
+
+func _apply_sensor_settings() -> void:
+	if sensor_object == null:
 		return
-	var value: Dictionary = v.get("value", {}) if v.get("value") is Dictionary else {}
-	match int(v.get("key", -1)):
-		0:
-			kind = Kind.FREE
-			var p: Dictionary = value.get("position", {})
-			var o: Dictionary = value.get("orientation", {})
-			camera.anchor = null
-			camera.set_lla(float(p.get("lat", 0.0)), float(p.get("lon", 0.0)), float(p.get("alt", 0.0)))
-			free_angles = Vector3(float(o.get("yaw", 0.0)), float(o.get("pitch", 0.0)), float(o.get("roll", 0.0)))
-			camera.set_view(free_angles.x, free_angles.y, free_angles.z)
-		1:
-			kind = Kind.ATTACHED
-			entity_name = str(value.get("entity", ""))
-			var s: Variant = value.get("situation", {})
-			viewpoint = -1
-			situation_offset = Vector3.ZERO
-			situation_angles = Vector3.ZERO
-			if s is Dictionary and int(s.get("key", -1)) == 0:
-				viewpoint = int(s.get("value", 0))
-			elif s is Dictionary and s.get("value") is Dictionary:
-				var p: Dictionary = s.value.get("position", {})
-				var o: Dictionary = s.value.get("orientation", {})
-				situation_offset = Vector3(p.get("x", 0.0), p.get("y", 0.0), p.get("z", 0.0))
-				situation_angles = Vector3(o.get("yaw", 0.0), o.get("pitch", 0.0), o.get("roll", 0.0))
-		2:
-			kind = Kind.ORBIT
-			entity_name = str(value.get("entity", ""))
-			var p: Dictionary = value.get("position", {})
-			var f: Dictionary = value.get("pointToFocus", {})
-			orbit = {
-				azimuth = float(p.get("azimuth", 0.0)), elevation = float(p.get("elevation", 0.0)),
-				radius = float(p.get("radius", 100.0)),
-				focus = Vector3(f.get("x", 0.0), f.get("y", 0.0), f.get("z", 0.0)),
-				lock_roll = bool(value.get("lockRoll", false)), lock_pitch = bool(value.get("lockPitch", false)),
-				lock_yaw = bool(value.get("lockYaw", false)),
-			}
+	if _eo != null and is_instance_valid(_eo):
+		IrisEoSen.apply(_eo, sensor_object, fov is Dictionary)
+	elif _ir != null and is_instance_valid(_ir):
+		IrisIrSen.apply(_ir, sensor_object, fov is Dictionary)
+	elif _thermal != null:
+		IrisIrSen.apply_thermal(_thermal, sensor_object)
 
 
-## Camera projection, frustum, clip planes and sensor effect from the properties.
+## The EO or IR camera (EOSensor / IRSensor) of this view, or null.
+func get_sensor() -> Node:
+	if _eo != null and is_instance_valid(_eo):
+		return _eo
+	if _ir != null and is_instance_valid(_ir):
+		return _ir
+	return null
+
+
+## Camera frustum and clip planes from the properties.
 func _configure_camera() -> void:
 	if clip is Dictionary:
 		camera.auto_clip_planes = false
@@ -245,70 +286,16 @@ func _configure_camera() -> void:
 	else:
 		camera.auto_clip_planes = true
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
-	var angles := frustum_angles()
-	if projection == 1: # orthographicParallel
-		camera.frustum_mode = GeoViewCamera.FrustumMode.SYMMETRIC
-		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-		_update_orthographic_size()
-	elif fov is Dictionary and angles != Vector4.ZERO and slot.size != Vector2.ZERO: # off-axis once sized
-		camera.set_frustum_angles(angles.x, angles.y, angles.z, angles.w)
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	var a := frustum_angles()
+	if fov is Dictionary and a != Vector4.ZERO and slot.size != Vector2.ZERO: # off-axis once sized
+		camera.set_frustum_angles(a.x, a.y, a.z, a.w)
 	else:
 		camera.frustum_mode = GeoViewCamera.FrustumMode.SYMMETRIC
-		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-		camera.fov = manager.default_vertical_fov
-	_update_thermal()
-	_update_eo()
-	if sensor_type >= 0 and (_thermal != null or _eo != null or _ir != null):
-		# IR: the thermal camera makes the image (gain and level are applied there); EO: the EO camera (IrisEo)
-		if _thermal != null:
-			_thermal.gain = 1.6 * (sensor_gain if sensor_gain > 0.0 else 1.0)
-			_thermal.level = sensor_bright
-		_material.set_shader_parameter(&"mode", 0)
-		_material.set_shader_parameter(&"gain", 1.0)
-		_material.set_shader_parameter(&"level", 0.0)
-		_material.set_shader_parameter(&"noise", 0.0)
-	elif sensor_type >= 0:
-		_material.set_shader_parameter(&"mode", SENSOR_MODES[sensor_type])
-		_material.set_shader_parameter(&"gain", maxf(sensor_gain, 0.0) if sensor_gain != 0.0 else 1.0)
-		_material.set_shader_parameter(&"level", sensor_bright)
-		_material.set_shader_parameter(&"noise", 0.12 if SENSOR_MODES[sensor_type] == 1 else 0.0)
-	else:
-		_material.set_shader_parameter(&"mode", 0)
-		_material.set_shader_parameter(&"gain", 1.0)
-		_material.set_shader_parameter(&"level", 0.0)
+		if get_sensor() == null: # else the sensor's optics set it
+			camera.fov = manager.default_vertical_fov
+	_apply_sensor_settings()
 	_update_label()
-
-
-## SensorView ir: an IR camera (IrisIr, the optional iris_ir module), else Iris' simple thermal look (Infrared).
-func _update_thermal() -> void:
-	var ir := IrisIr.find(manager.get_tree())
-	var wants_ir := sensor_type == SENSOR_IR and ir != null and IrisIr.available()
-	if wants_ir:
-		_ir = ir.attach_view(camera, view_name, sensor_gain, sensor_bright)
-	elif _ir != null:
-		if ir != null:
-			ir.detach_view(camera)
-		_ir = null
-	var infrared := Infrared.find(manager.get_tree())
-	var wants := sensor_type == SENSOR_IR and infrared != null and _ir == null
-	if wants and _thermal == null:
-		_thermal = infrared.make_thermal(camera)
-	elif not wants and _thermal != null:
-		if infrared != null:
-			infrared.restore(camera)
-		_thermal = null
-
-
-## SensorView eo: an EO camera (IrisEo, the optional iris_eo module), else the plain image.
-func _update_eo() -> void:
-	var eo := IrisEo.find(manager.get_tree())
-	var wants := sensor_type == SENSOR_EO and eo != null and IrisEo.available()
-	if wants:
-		_eo = eo.attach_view(camera, view_name, sensor_gain, sensor_bright)
-	elif _eo != null:
-		if eo != null:
-			eo.detach_view(camera)
-		_eo = null
 
 
 ## Edge angles in GeoViewCamera's convention (left, right, bottom, top: degrees from the axis to each edge,
@@ -334,16 +321,6 @@ func wanted_aspect() -> float:
 	if a == Vector4.ZERO:
 		return 0.0
 	return (tan(deg_to_rad(a.x)) + tan(deg_to_rad(a.y))) / (tan(deg_to_rad(a.z)) + tan(deg_to_rad(a.w)))
-
-
-func _update_orthographic_size() -> void:
-	if projection != 1:
-		return
-	var a := frustum_angles()
-	var vertical := tan(deg_to_rad(a.z)) + tan(deg_to_rad(a.w)) if a != Vector4.ZERO \
-			else 2.0 * tan(deg_to_rad(manager.default_vertical_fov * 0.5))
-	var distance: float = orbit.get("radius", manager.orthographic_distance) if kind == Kind.ORBIT else manager.orthographic_distance
-	camera.size = maxf(absf(distance) * vertical, 1.0)
 
 
 ## Gives the view its screen area (and whether it fills the main window).
@@ -372,11 +349,9 @@ func _layout_image() -> void:
 	img = img.floor()
 	_image.position = ((area - img) * 0.5).floor()
 	_image.size = img
-	var rep: Vector2i = REPLICATION[replication]
-	var target := Vector2i(maxi(int(img.x) / rep.x, 1), maxi(int(img.y) / rep.y, 1))
+	var target := Vector2i(maxi(int(img.x), 1), maxi(int(img.y), 1))
 	if viewport.size != target:
 		viewport.size = target
-	_image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if rep != Vector2i.ONE else CanvasItem.TEXTURE_FILTER_LINEAR
 	_image.flip_h = mirror == 1 or mirror == 3
 	_image.flip_v = mirror == 2 or mirror == 3
 
@@ -392,7 +367,7 @@ func set_rendering(on: bool) -> void:
 func update_placement(visible_now: bool) -> void:
 	var reason := ""
 	if kind == Kind.NONE:
-		reason = "no viewType"
+		reason = "not a view class"
 	elif kind != Kind.FREE:
 		if entity == null or not is_instance_valid(entity) or entity.is_queued_for_deletion():
 			entity = manager.entity_manager.find_entity(entity_name) if manager.entity_manager != null else null
@@ -400,85 +375,36 @@ func update_placement(visible_now: bool) -> void:
 			reason = "waiting for entity '%s'" % entity_name
 		elif not entity.has_spatial or not entity.visible:
 			reason = "entity '%s' has no position yet" % entity_name
-	if reason.is_empty() and kind == Kind.ATTACHED:
-		var offset := situation_offset
-		var angles := situation_angles
-		if viewpoint >= 0:
-			var vp: PackedFloat64Array = manager.viewpoint_for(entity, viewpoint)
-			offset = Vector3(vp[0], vp[1], vp[2])
-			angles = Vector3(vp[3], vp[4], vp[5])
+	if reason.is_empty() and not sensor_name.is_empty() and sensor_object == null:
+		reason = "waiting for sensor '%s'" % sensor_name
+	if reason.is_empty() and kind != Kind.FREE:
 		camera.anchor = entity
 		camera.anchor_offset = Vector3(offset.y, offset.z, offset.x) # GeoViewCamera: x right, y up, z forward
-		camera.set_view(angles.x, angles.y, angles.z)
-	elif reason.is_empty() and kind == Kind.ORBIT:
-		_place_rig()
-		camera.anchor = rig
-		camera.anchor_offset = Vector3.ZERO
-		camera.set_view(0.0, 0.0, 0.0)
-		_update_orthographic_size()
+		# A gimbal's mount has the entity's axes: IrisGimbal turns the camera from there
+		if kind == Kind.GIMBAL:
+			camera.set_view(0.0, 0.0, 0.0)
+		else:
+			camera.set_view(angles.x, angles.y, angles.z)
 	elif reason.is_empty():
 		camera.anchor = null
 		# Every frame: a gimbal (IrisGimbal) turns the camera from here
-		camera.set_view(free_angles.x, free_angles.y, free_angles.z)
+		camera.set_view(angles.x, angles.y, angles.z)
 	if not reason.is_empty():
 		camera.anchor = null
 	if reason != status:
 		status = reason
 		_update_label()
-	set_rendering(visible_now and status.is_empty() and not (sensor_type >= 0 and SENSOR_MODES[sensor_type] == 4))
-	if sensor_type >= 0:
-		_material.set_shader_parameter(&"time", Time.get_ticks_msec() * 0.001)
-
-
-## Orbit: the rig at the camera's place, looking at the focus point.
-func _place_rig() -> void:
-	var georeference := camera.georeference
-	if georeference == null:
-		return
-	var lla := entity.get_lla()
-	var lat := deg_to_rad(lla[0])
-	var lon := deg_to_rad(lla[1])
-	var b := georeference.get_tx_ecef_to_engine().basis
-	var east := (b * Vector3(-sin(lon), cos(lon), 0.0)).normalized()
-	var north := (b * Vector3(-sin(lat) * cos(lon), -sin(lat) * sin(lon), cos(lat))).normalized()
-	var up := (b * Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))).normalized()
-	var e := entity.global_transform.orthonormalized()
-	# The entity's yaw / pitch / roll in the local level frame (NED angles)
-	var f := -e.basis.z
-	var yaw := atan2(f.dot(east), f.dot(north))
-	var pitch := asin(clampf(f.dot(up), -1.0, 1.0))
-	var side := f.cross(up)
-	side = side.normalized() if side.length() > 1e-6 else e.basis.x
-	var level_up := side.cross(f).normalized()
-	var roll := atan2(e.basis.y.dot(side), e.basis.y.dot(level_up))
-	# Reference frame: the entity's, without the locked angles
-	if orbit.lock_yaw: yaw = 0.0
-	if orbit.lock_pitch: pitch = 0.0
-	if orbit.lock_roll: roll = 0.0
-	var fr := (east * sin(yaw) + north * cos(yaw)) * cos(pitch) + up * sin(pitch)
-	var hr := fr.cross(up)
-	hr = hr.normalized() if hr.length() > 1e-6 else (east * cos(yaw) - north * sin(yaw))
-	var u0 := hr.cross(fr).normalized()
-	var rr := hr * cos(roll) - u0 * sin(roll)
-	var ur := u0 * cos(roll) + hr * sin(roll)
-	var az := deg_to_rad(orbit.azimuth)
-	var el := deg_to_rad(orbit.elevation)
-	var pos := e.origin + (fr * cos(el) * cos(az) + rr * cos(el) * sin(az) + ur * sin(el)) * float(orbit.radius)
-	var focus: Vector3 = orbit.focus
-	var target := e.origin + fr * focus.x + rr * focus.y + ur * focus.z
-	var dir := target - pos
-	if dir.length() < 1e-3:
-		dir = fr
-	var cam_up := ur if absf(dir.normalized().dot(ur)) < 0.999 else fr
-	rig.global_transform = Transform3D(Basis.looking_at(dir, cam_up), pos)
+	set_rendering(visible_now and status.is_empty())
 
 
 func _update_label() -> void:
 	if _label == null:
 		return
 	var text := view_name
-	if sensor_type >= 0:
-		text += "  [%s]" % SENSOR_LABELS[sensor_type]
+	if sensor_kind != Sensor.NONE:
+		text += "  [%s]" % SENSOR_LABELS[sensor_kind]
+	if kind == Kind.GIMBAL:
+		text += "  (gimbal)"
 	if not status.is_empty():
 		text += "\n" + status
 	_label.text = text

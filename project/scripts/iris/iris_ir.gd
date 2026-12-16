@@ -7,8 +7,9 @@ extends Node
 ## With the module:
 ## - `toggle_key` (F6, taken from Infrared) switches the free-fly GeoCamera between its plain image and an IR
 ##   camera; the mouse wheel zoom is the sensor's zoom. `profile_key` (Shift+F6) steps through the profiles.
-## - IgView SensorViews with sensorType ir get an IR camera (attach_view): gain and bright become a manual gain
-##   and level when given (0: automatic gain), the field of view stays the host's.
+## - Host views whose sensorObject is an iris.InfraredSensor get an IR camera (attach_view); IrisIrSen gives it the
+##   sensor object's settings (gain, level, palette, display, stages) and IrisViewFeedback reports what it does. The
+##   view's fov, when set, stays the host's; else the sensor's optics set it.
 ## - Entities get a physical signature by class (`signatures`): the material of their surfaces (their temperature
 ##   then comes from the same model as the terrain: sun, shade, wind), a warm-up above it (hulls, bodies),
 ##   aerodynamic heating from their speed (recovery temperature), hot parts at set temperatures (engines,
@@ -207,18 +208,12 @@ func _on_geo_profile(_p) -> void:
 		_geo_zoom_range(s)
 
 
-## An IgView's SensorView asks for a thermal image (sensorType ir). gain > 0: manual gain (x the profile's) and
-## bright (-1..1) the level; gain 0: the automatic gain.
-func attach_view(camera: Camera3D, view_name: String, gain: float, bright: float) -> Node:
+## An IgView asks for a thermal image (its sensorObject is an iris.InfraredSensor): the IR camera, on. IrisIrSen.apply
+## gives it the sensor object's settings.
+func attach_view(camera: Camera3D, view_name: String) -> Node:
 	var s := sensor_for(camera, true, view_name)
 	if s == null:
 		return null
-	if gain > 0.0:
-		s.set(&"gain_mode", 1)
-		s.set(&"manual_gain", 4.0 * gain)
-		s.set(&"manual_level", clampf(0.35 - 0.25 * bright, 0.0, 1.0))
-	else:
-		s.set(&"gain_mode", 0)
 	set_ir(camera, true)
 	return s
 

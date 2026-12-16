@@ -2,22 +2,23 @@ class_name IrisEo
 extends Node
 ## EO (electro-optical) camera simulation on Iris' cameras: the glue to the optional iris_eo module
 ## (res://addons/iris_eo, EOSensor; see its README). Without the module this node does nothing: no EO page in the
-## debug panel, SensorViews of type eo keep the simple sensor shader, no iris.EoCamera objects.
+## debug panel, views that name an iris.ElectroOpticSensor show the plain image.
 ##
 ## - `toggle_key` (F7) switches the free-fly GeoCamera between its plain image and the EO camera. The mouse wheel
 ##   zoom then drives the focal length (wide end at zoom 1, long end at the GeoCamera's largest zoom).
-## - IgView SensorViews with sensorType eo get an EO camera (attach_view); gain and bright of the SensorView
-##   become an exposure compensation, the field of view stays the host's.
+## - Host views whose sensorObject is an iris.ElectroOpticSensor get an EO camera (attach_view); IrisEoSen gives it the
+##   sensor object's settings. The view's fov, when set, stays the host's.
 ## - Every EO camera gets Iris' scene inputs each frame: the Sun light (its colour and energy are in Iris'
 ##   pre-exposed units), the scene luminance scale from Atmosphere.exposure, the camera's height.
-## - Sen: IrisEoSen publishes an iris.EoCamera object per camera (project/types/stl/iris/eo.stl).
+## - Sen: the host's iris.ElectroOpticSensor objects (project/types/stl/iris/sensors/eo.stl), applied by IrisEoSen; what
+##   the cameras do goes back in iris.ViewFeedback (IrisViewFeedback).
 ## - Profiles: the module's (addons/iris_eo/profiles) and the configuration folder's eo_profiles/*.json.
 ## Thermal (IrisIr, Infrared) and EO exclude each other on a camera: switching one on switches the other off.
 ## The module's classes are only reached through `load` and duck typing, so deleting addons/iris_eo leaves Iris
 ## working.
 
 const MODULE := "res://addons/iris_eo/eo_sensor.gd"
-## Name of the free-fly camera's EO camera (Sen object "eo_free").
+## Name of the free-fly camera's EO camera.
 const FREE_CAMERA := "free"
 
 signal sensors_changed
@@ -30,8 +31,8 @@ signal sensors_changed
 ## Profile of new EO cameras ("" = the module's first one). Iris: the drone gimbal look.
 @export var default_profile := "Drone gimbal camera (colour)"
 ## Haze visibility of new EO cameras (km). 0 = no EO haze: Iris' own atmosphere (aerial perspective) already
-## draws the air, and the EO haze on top of it would count it twice. The host adds haze with iris.EoCamera
-## visibilityKm (a hazy day: 5-20 km).
+## draws the air, and the EO haze on top of it would count it twice. The host adds haze with
+## iris.ElectroOpticSensor visibilityKm (a hazy day: 5-20 km).
 @export var default_visibility_km := 0.0
 ## Show the sensor's symbology (settings readout) on the free-fly camera: off, a clean drone-camera image.
 @export var symbology := false
@@ -42,7 +43,6 @@ signal sensors_changed
 var _sensors := {} # Camera3D -> EOSensor
 var _names := {} # Camera3D -> name (FREE_CAMERA or the view's)
 var _geo_saved := {}
-var _sen: RefCounted
 
 
 ## True when the iris_eo module is installed.
@@ -67,11 +67,6 @@ func _ready() -> void:
 		var lights = atmosphere.get(&"celestial_lights")
 		if lights is Node and lights.get(&"sun_light") is DirectionalLight3D:
 			sun_light = lights.sun_light
-	var sen := get_node_or_null(^"/root/Sen")
-	if sen != null and sen.has_method(&"is_running") and sen.is_running():
-		if geo_camera != null:
-			sensor_for(geo_camera) # off; its values for "eo_free"
-		_sen = IrisEoSen.new(self)
 
 
 ## The EO camera driving `camera` (made, off, when `create`), or null (or without the module).
@@ -171,14 +166,12 @@ func set_eo(camera: Camera3D, on: bool) -> Node:
 	return s
 
 
-## An IgView's SensorView asks for an EO image (sensorType eo): gain multiplies the exposure (1 = the automatic
-## one), bright adds up to +-2 EV.
-func attach_view(camera: Camera3D, view_name: String, gain: float, bright: float) -> Node:
+## An IgView asks for an EO image (its sensorObject is an iris.ElectroOpticSensor): the EO camera, on. IrisEoSen.apply
+## gives it the sensor object's settings.
+func attach_view(camera: Camera3D, view_name: String) -> Node:
 	var s := sensor_for(camera, true, view_name)
 	if s == null:
 		return null
-	var ev := (log(gain) / log(2.0) if gain > 0.0 else 0.0) + 2.0 * clampf(bright, -1.0, 1.0)
-	s.set(&"exposure_compensation_ev", clampf(ev, -6.0, 6.0))
 	set_eo(camera, true)
 	return s
 
@@ -188,9 +181,7 @@ func detach_view(camera: Camera3D) -> void:
 		set_eo(camera, false)
 
 
-func _process(delta: float) -> void:
-	if _sen != null:
-		_sen.call(&"update", delta)
+func _process(_delta: float) -> void:
 	for camera in _sensors.keys():
 		var s: Node = _sensors[camera]
 		if not is_instance_valid(camera) or not is_instance_valid(s):
@@ -280,12 +271,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	set_eo(geo_camera, not is_eo(geo_camera))
 	get_viewport().set_input_as_handled()
-
-
-func _exit_tree() -> void:
-	if _sen != null:
-		_sen.call(&"close")
-		_sen = null
 
 
 static func _find_type(node: Node, type_name: String) -> Node:

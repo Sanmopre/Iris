@@ -12,8 +12,8 @@ the way a real turret does:
 - line-of-sight jitter (stabilisation residual or mount vibration);
 - a tracker with measurement latency, noise, lead, coasting through occlusions and losses, re-acquisition.
 
-Iris uses it through `scripts/iris/iris_gimbal.gd` (IrisGimbal) and exposes it on Sen as `iris.Gimbal`
-(`types/stl/iris/gimbal.stl`, IrisGimbalSen). The module does not depend on Iris: delete the folder and Iris works
+Iris uses it through `scripts/iris/iris_gimbal.gd` (IrisGimbal) and drives it from the host's `iris.GimbalView`
+objects (`types/stl/iris/gimbal.stl`, IrisGimbalSen). The module does not depend on Iris: delete the folder and Iris works
 without gimbals.
 
 ## Use
@@ -60,23 +60,30 @@ nothing. A `GeoCamera` the user turns with the mouse while the gimbal is on: the
 
 ## Sen (Iris)
 
-`iris.Gimbal`, one object per camera on Iris' publish bus: `gimbal_free` for the free-fly camera and
-`gimbal_<view>` for each host view. Methods: `lookAt(latitude, longitude, altitude)`,
-`lookAtGround(latitude, longitude)`, `track(entity)` (Sen object name or marking), `lockPoint()`,
-`setAngles(panDeg, tiltDeg)`, `setAzimuthElevation(azimuthDeg, elevationDeg)`, `setRates(panRateDegS, tiltRateDegS)`,
-`scan(centerAzimuthDeg, widthDeg, elevationDeg, bars, barSpacingDeg, rateDegS)`, `stow()`, `release()`. Each returns
-an error, or nothing when the gimbal took the command. Properties: `profile` and `configuration` (writable: rates,
-acceleration, limits, bandwidth, stabilisation, tracker...), `availableProfiles`, `target`, and `status` ten times a
-second while the gimbal is on (mode, track state, pan / tilt and rates, azimuth / elevation, error, on target, at
-limit, the point looked at and its slant range).
+A host publishes an `iris.GimbalView` (a view: `fov`, `clip`, `mirror`, `sensorObject`) on `ig.env`, with the mount
+at `position` on the entity `entity`. Iris makes a gimbal for it and, every frame, applies:
 
-On a host view the mount is the view's own placement: an `AttachedCamera`'s situation on its entity, a
-`FreeCamera`'s yaw / pitch / roll. Keys on the free-fly camera: F8 tracks the next entity, Shift+F8 locks the point at
+- `profile` (empty: the default, an airborne turret) and `configuration` (unset: the profile's values; set: rates,
+  acceleration, limits, bandwidth, stabilisation, tracker... over the profile);
+- `function`, a variant: `GimbalAngles`, `GimbalAzimuthElevation`, `GimbalLookAt` (a geodetic point),
+  `GimbalLookAtGround` (latitude, longitude on the terrain), `GimbalTrack` (an entity: Sen object name or marking),
+  `GimbalLockPoint`, `GimbalRates`, `GimbalScan` (sector scan), `GimbalStow`, `GimbalRelease`. Applied when it changes;
+  one that cannot be done yet (an entity not there, no terrain on the line of sight) is retried;
+- `joystick` (`x`, `y` in -1..1): out of the centre the gimbal slews at the deflection times the top rates, over the
+  function; back in the centre the function applies again.
+
+Iris publishes what the gimbal does in the view's `<view>_feedback` (`iris.ViewFeedback.gimbal`): the profile and
+`availableProfiles`, the configuration in use, the target, why the function cannot be done (if so), and ten times a
+second the status (mode, track state, pan / tilt and rates, azimuth / elevation, error, on target, at limit, the point
+looked at and its slant range).
+
+Keys on the free-fly camera: F8 tracks the next entity, Shift+F8 locks the point at
 the centre of the image, Ctrl+F8 releases.
 
 ## Tests
 
 `tests/test_gimbal.gd` (windowed, Iris' scene) checks the slew limits, settling, geodetic pointing, tracking with
 and without lead, coasting and loss, limits, rates, scan, ground lock while the camera moves, the user taking over,
-and a turret on a banking aircraft (stabilised against not, derotated against not). `tests/test_iris_interface.gd`
-calls `iris.Gimbal` through Sen as a host would.
+and a turret on a banking aircraft (stabilised against not, derotated against not), and IrisGimbalSen with a
+host's view (profile, configuration, every function, the joystick, the feedback). `tests/test_iris_interface.gd`
+publishes an `iris.GimbalView` through Sen as a host would and reads its feedback.

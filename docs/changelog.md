@@ -4,6 +4,30 @@ Downloads: [GitHub Releases](https://github.com/Sanmopre/Iris/releases). Each re
 Linux x86_64 tar.gz ([Install a release](getting-started/install.md)). The release page takes its notes from the
 matching section below.
 
+## Unreleased
+
+**New host interface for views and sensors** (breaking for hosts).
+
+- **Views** are `iris` classes (`types/stl/iris/view.stl`, `gimbal.stl`) derived from `iris.BaseView` (`fov`, `clip`,
+  `mirror`, `sensorObject`): `iris.FreeView`, `iris.AttachView` and `iris.GimbalView`. `ig_interface.View` and
+  `SensorView` are gone, and so are orbit views, model viewpoints, the orthographic projection, pixel replication,
+  `reorder`, and the NVG / SAR / blank sensor images. [Host views](features/views.md)
+- **Sensors** are host objects too (`types/stl/iris/sensors/`): `iris.ElectroOpticSensor` and `iris.InfraredSensor`,
+  derived from `iris.BaseSensor`, named by a view's `sensorObject`; several views can share one. They replace the
+  `eo_<view>` objects (`iris.EoCamera`).
+- **Gimbal views**: the host gives a `function` (angles, azimuth / elevation, look at a point or the ground, track an
+  entity, lock the ground point, rates, scan, stow, release), a `profile` and `configuration`, and may steer with a
+  `joystick` (x, y). They replace the `gimbal_<view>` objects (`iris.Gimbal`) and their methods.
+- **Feedback**: Iris publishes `<view>_feedback` (`iris.ViewFeedback`) for every view: why it does not render yet,
+  its EO / IR camera's status, its gimbal's state.
+- `iris` STL files restyled and documented; `IrisControl.currentTimestamp` and the entity extensions' `skin` and
+  `metadata` removed.
+- **Entity mappings take any model name**: `iris.EntityMapping.model` is a string, and the `iris.EntityModel` enum is
+  gone. A mapping names a model of the models folder (or a built-in visual such as `flare`) by its name, whatever it
+  is, so adding a model needs no change to the interface. [External models](features/models.md)
+- The physical IR module no longer crashes Godot on quit: the thermal model's worker-thread run is waited for when
+  the IR scene leaves the tree.
+
 ## 0.0.7
 
 **Effects, an EO camera simulation, live video streaming, and this documentation site.**

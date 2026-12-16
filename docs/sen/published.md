@@ -16,9 +16,8 @@ extensions. [writable] members can be set by a host; Iris applies the value and 
 | `deleteEntityExtension(entity, bus)` | Removes an extension Iris published. Errors: not found, a different bus |
 | `globalConfiguration` [writable] | Applied at start and on every remote set ([Global settings](../configuration/global-settings.md)) |
 | `deadReckoningConfiguration` [writable] | Applied to the entity manager and every entity shown ([Entities](../features/entities.md#dead-reckoning-and-smoothing)) |
-| `entityMappings` | DIS code → model ([External models](../features/models.md)) |
+| `entityMappings` | DIS code → model name, any string ([External models](../features/models.md)) |
 | `publishBus`, `tileset`, `modelsPath` [static] | From the configuration (`tileset` and `modelsPath` made absolute) |
-| `currentTimestamp` | Time since the Unix epoch (ns), every frame |
 | `enableStatus` [writable] | `status` is updated only while true |
 
 ## `display` (`iris.DisplayConfiguration`)
@@ -50,12 +49,13 @@ HAT/HOT queries against the loaded terrain: one-off (`requestHatHot`) and persis
 published response objects updated every *n* frames, `deleteRequest`). Line of sight is not implemented yet. See
 [Terrain queries](../features/terrain-queries.md).
 
-## `eo_free`, `eo_<view>` (`iris.EoCamera`)
+## `<view>_feedback` (`iris.ViewFeedback`)
 
-With the EO module: the EO camera of the free camera and of every host view. Writable: `enabled`, `profile`,
-`focalLengthMm` / `horizontalFovDeg`, `focusDistanceM`, `gainMode`, `manualGainDb`, `exposureTimeS`,
-`exposureCompensationEv`, `visibilityKm`, `turbulence`, `stages`. Read: `availableProfiles`, the focal length range
-and `status`. See [EO camera](../features/eo-camera.md#sen-control).
+One per host view: what Iris does with it. `status` (empty while it renders, else why not: an entity or a sensor not
+there yet); with an EO sensor `electroOptic` (focal length range, camera status twice a second); with an IR sensor
+`infrared` (field of view, temperature span, air temperature, NUC); for a gimbal view `gimbal` (configuration in use,
+target, last error, mode, angles, rates, the point it looks at, track state; ten times a second). Values are written
+only when they change. See [Host views](../features/views.md#feedback).
 
 ## `stream_window`, `stream_free`, `stream_<view>` (`iris.VideoStream`)
 
@@ -66,5 +66,4 @@ See [Video streaming](../features/streaming.md#sen-control).
 ## Entity extensions (`iris.EntityExtension`)
 
 The objects of `extensions.yaml` (on `iris.extensions`), and the ones made with `createEntityExtension`. Iris tracks
-them, but does not apply them to rendering yet (`skin`, `geodeticOffset`, `centerOffset` and `metadata` have no
-effect).
+them, but does not apply them to rendering yet (`geodeticOffset` and `centerOffset` have no effect).

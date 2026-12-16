@@ -6,7 +6,7 @@ extends SceneTree
 ## Headless: profiles (files, JSON round trip, unknown keys), optics (FOV = 2 atan(s / 2f), zoom limits, very narrow
 ## fields of view), stages, enable / disable restoring every camera and viewport setting, 1000 toggles without
 ## leaking objects, several cameras with their own sensor, IrisEo on main.tscn (F7, thermal / EO exclusion,
-## wheel zoom = focal length, Sen adapter).
+## wheel zoom = focal length, a host's iris.ElectroOpticSensor applied by IrisEoSen).
 ## Windowed, with a GPU: the image with EO off is the image of a camera that never had it; EO changes it; 1000
 ## toggles (one per frame) without leaking objects or video memory; sun glare (visibility in view, behind the tower,
 ## AGC darker with the sun in view); narrow zoom keeps detail; GPU time at the window's resolution for each profile
@@ -305,31 +305,26 @@ func test_iris() -> void:
 	await frames(2)
 	check(eo.is_eo(cam) and not infrared.is_thermal(cam), "EO on: thermal off")
 
-	# Sen adapter
-	var sen: RefCounted = eo._sen
-	if sen != null:
-		var obj = sen._objects.get(IrisEo.FREE_CAMERA)
-		check(obj != null and obj.get_object_name() == "eo_free", "Sen object eo_free")
-		await frames(40)
-		if obj != null:
-			check(bool(obj.sen_local.get_property(&"enabled")), "eo_free.enabled follows the camera")
-			check(str(obj.sen_local.get_property(&"profile")) == s.profile_name, "eo_free.profile")
-			var status = obj.sen_local.get_property(&"status")
-			check(status is Dictionary and status.has("gainDb"), "eo_free.status published")
-			sen._on_set(&"profile", "Generic long-range EO (mono, narrow FOV)", obj)
-			check(s.profile_name == "Generic long-range EO (mono, narrow FOV)", "host sets the profile")
-			sen._on_set(&"horizontalFovDeg", 1.0, obj)
-			check(absf(s.get_fov_deg().x - 1.0) < 1e-3, "host sets the horizontal FOV")
-			sen._on_set(&"stages", {"bloom": false, "noise": false}, obj)
-			check(not s.stage_bloom and not s.stage_noise and s.stage_haze, "host sets stages")
-			sen._on_set(&"gainMode", 1, obj)
-			sen._on_set(&"manualGainDb", 12.0, obj)
-			check(s.gain_mode == 1 and is_equal_approx(s.manual_gain_db, 12.0), "host sets manual gain")
-			sen._on_set(&"enabled", false, obj)
-			check(not eo.is_eo(cam) and not bool(obj.sen_local.get_property(&"enabled")), "host switches EO off")
-			eo.set_eo(cam, true)
-	else:
-		print("  (Sen not running: adapter not tested)")
+	# Sen: a host's iris.ElectroOpticSensor applied to the camera (IrisEoSen), and its feedback
+	s.load_profile("Generic long-range EO (mono, narrow FOV)") # a lens that reaches 1 degree
+	var host := _SensorStub.new()
+	host.values = {"focalLengthMm": 0.0, "horizontalFovDeg": 1.0, "stages": {"bloom": false, "noise": false},
+			"gainMode": 1, "manualGainDb": 12.0}
+	IrisEoSen.apply(s, host, false)
+	check(absf(s.get_fov_deg().x - 1.0) < 1e-3, "host sets the horizontal FOV")
+	check(not s.stage_bloom and not s.stage_noise and s.stage_haze and s.stage_geometry, "host sets stages (the others on)")
+	check(s.gain_mode == 1 and is_equal_approx(s.manual_gain_db, 12.0), "host sets manual gain")
+	host.values.focalLengthMm = 1.0e6
+	IrisEoSen.apply(s, host, true)
+	check(is_equal_approx(s.focal_length_mm, s.focal_length_range().y) and not s.stage_geometry,
+			"focal length clamped to the lens; the view's fov set: geometry stage off")
+	host.values = {}
+	IrisEoSen.apply(s, host, false)
+	check(is_equal_approx(s.focal_length_mm, s.focal_length_range().x) and s.stage_bloom and s.gain_mode == 0,
+			"nothing set: shortest focal length, every stage, automatic gain")
+	await frames(40)
+	var fb := IrisEoSen.feedback(s)
+	check(fb.focalLengthMaxMm > fb.focalLengthMinMm and fb.status.has("gainDb"), "feedback: lens range and status")
 
 	_press(eo.toggle_key)
 	await frames(3)
@@ -551,3 +546,11 @@ func test_iris_images() -> void:
 	_save(await _grab(), "iris_off_after")
 	main.queue_free()
 	await frames(3)
+
+
+## A host's iris.ElectroOpticSensor as IrisEoSen reads it (get_property).
+class _SensorStub extends RefCounted:
+	var values := {}
+
+	func get_property(property: StringName) -> Variant:
+		return values.get(String(property))

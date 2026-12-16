@@ -5,23 +5,14 @@ objects:
   - name: F-18_1_extension
     class: iris.EntityExtension
     entity: "F-18_1"
-    metadata:
-      classType: ""
-      superClassType: ""
     bus: iris.extensions
 
   - name: F-18_2_extension
     class: iris.EntityExtension
     entity: "F-18_2"
-    metadata:
-      classType: ""
-      superClassType: ""
     bus: iris.extensions
 
   - name: F-18_3_extension
     class: iris.EntityExtension
     entity: "F-18_3"
-    metadata:
-      classType: ""
-      superClassType: ""
     bus: iris.extensions

@@ -52,7 +52,7 @@ folder and the libraries it needs. You don't need a Godot editor to run it.
 
     ---
 
-    The host defines cameras on Sen (`ig_interface.View`): free, attached to an entity, orbiting it, with exact
+    The host defines cameras on Sen (`iris.FreeView`, `AttachView`, `GimbalView`): free, attached to an entity, on a gimbal that tracks, with exact
     CIGI-style frustums, pixel replication and mirroring, laid out on screen by the host.
 
     [:octicons-arrow-right-24: Host views](features/views.md)

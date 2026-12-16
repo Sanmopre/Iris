@@ -1,10 +1,16 @@
 class_name IrisGimbalSen
 extends RefCounted
-## Sen side of the gimbals (IrisGimbal): one iris.Gimbal object (project/types/stl/iris/gimbal.stl) per camera, on the
-## publish bus: "gimbal_free" for the free-fly camera and "gimbal_<view>" for every host view. The host calls its
-## methods (lookAt, lookAtGround, track, lockPoint, setAngles, setAzimuthElevation, setRates, scan, stow, release)
-## and writes profile and configuration; Iris writes back the configuration in use, the target and, while the gimbal
-## is on, `status`. The gimbal module itself knows nothing of Sen: everything goes through Gimbal's methods.
+## Sen side of the gimbals (IrisGimbal): the host publishes iris.GimbalView objects (project/types/stl/iris/gimbal.stl)
+## and Iris moves a gimbal for each of them. Every frame, before the gimbal steps, update() reads the view object:
+## - profile and configuration: the mechanics, servo and tracker: the profile (empty: IrisGimbal's default) with the
+##   configuration's values over it (null: the profile's), applied when either changes;
+## - function: what the gimbal does (angles, azimuthElevation, lookAt, track, lockPoint, rates, stow, lookAtGround,
+##   scan, release), applied when it changes, and retried while it cannot be done (an entity not there yet, no terrain
+##   on the line of sight);
+## - joystick: while out of the centre the gimbal slews at the deflection times the top rates, over the function;
+##   back in the centre the function applies again.
+## feedback() gives what the gimbal does for the view's iris.ViewFeedback (IrisViewFeedback). The gimbal module itself
+## knows nothing of Sen: everything goes through Gimbal's methods.
 
 ## GimbalConfiguration field -> GimbalProfile property.
 const CONFIG_FIELDS := {
@@ -16,267 +22,183 @@ const CONFIG_FIELDS := {
 	"trackLead": "track_lead", "coastS": "coast_s", "onTargetDeg": "on_target_deg", "stowPanDeg": "stow_pan_deg",
 	"stowTiltDeg": "stow_tilt_deg",
 }
-const STATUS_PERIOD := 0.1
+## GimbalFunction keys (the variant's order in gimbal.stl)
+enum Function { ANGLES, AZIMUTH_ELEVATION, LOOK_AT, TRACK, LOCK_POINT, RATES, STOW, LOOK_AT_GROUND, SCAN, RELEASE }
+## Joystick dead zone (each axis, of -1..1)
+const DEAD_ZONE := 0.02
+## How often a function that cannot be done is tried again (s)
+const RETRY_PERIOD := 0.25
 
-var bus := ""
 var _glue: WeakRef # IrisGimbal
-var _objects := {} # camera name -> _Gimbal
-var _status_wait := 0.0
-var _views_ref: WeakRef
+var _states := {} # view name -> _State
+
+
+class _State:
+	var function: Variant = null # the function last applied (a {key, value} Dictionary)
+	var configuration: Variant = false # the configuration last applied (false: none yet)
+	var profile := "" # the profile last applied
+	var steering := false # the joystick is out of the centre
+	var error := ""
+	var retry_wait := 0.0
 
 
 func _init(glue: IrisGimbal) -> void:
 	_glue = weakref(glue)
-	var config := glue.get_node_or_null(^"/root/IrisConfig")
-	bus = config.get_publish_bus() if config != null else "ig.control"
-	if glue.geo_camera != null:
-		_add(IrisGimbal.FREE_CAMERA)
-	var views := glue.view_manager
-	if views != null:
-		_views_ref = weakref(views)
-		views.connect(&"views_changed", _on_views_changed)
-		_on_views_changed()
 
 
-func close() -> void:
-	for camera_name in _objects:
-		_objects[camera_name].unpublish()
-	_objects.clear()
+## Forgets the views that are gone.
+func prune(names: Dictionary) -> void:
+	for view_name in _states.keys():
+		if not names.has(view_name):
+			_states.erase(view_name)
 
 
-func _on_views_changed() -> void:
-	var views = _views_ref.get_ref() if _views_ref != null else null
-	var glue: IrisGimbal = _glue.get_ref()
-	if views == null or glue == null:
-		return
-	var names := {}
-	for view in views.call(&"get_views"):
-		names[str(view.view_name)] = true
-		if not _objects.has(str(view.view_name)):
-			_add(str(view.view_name))
-	for camera_name in _objects.keys():
-		if camera_name != IrisGimbal.FREE_CAMERA and not names.has(camera_name):
-			_objects[camera_name].unpublish()
-			_objects.erase(camera_name)
-	glue.prune()
-
-
-func _add(camera_name: String) -> void:
-	var object := _Gimbal.new("gimbal_" + camera_name)
-	object.camera_name = camera_name
-	object.adapter = weakref(self)
-	_fill(object, true)
-	# Bound by name: the object's own signals must not hold the object (a reference cycle)
-	object.property_set_remotely.connect(_on_remote_set.bind(camera_name))
-	object.publish_failed.connect(_on_publish_failed.bind("gimbal_" + camera_name))
-	if object.publish(bus, {"camera": camera_name}) != OK:
-		push_error("IrisGimbalSen: cannot publish %s on %s" % [object.get_object_name(), bus])
-	_objects[camera_name] = object
-
-
-## Called by IrisGimbal every frame: the objects follow their gimbals.
-func update(delta: float) -> void:
-	_status_wait -= delta
-	var with_status := _status_wait <= 0.0
-	if with_status:
-		_status_wait = STATUS_PERIOD
-	for camera_name in _objects:
-		_fill(_objects[camera_name], with_status)
-
-
-## The gimbal of an object's camera (made when `create`), or null.
-func gimbal_of(object: _Gimbal, create: bool) -> RefCounted:
-	var glue: IrisGimbal = _glue.get_ref()
-	return glue.gimbal_for(object.camera_name, create) if glue != null else null
-
-
-## Writes what the gimbal uses into the object (only values that changed, so nothing is sent otherwise).
-func _fill(object: _Gimbal, with_status: bool) -> void:
+## Applies the view object's configuration, function and joystick to its gimbal `g`. Called by IrisGimbal once the
+## view placed its camera this frame, before the gimbal steps.
+func update(view_name: String, obj: Object, g: RefCounted, delta: float) -> void:
 	var glue: IrisGimbal = _glue.get_ref()
 	if glue == null:
 		return
-	_put(object, &"availableProfiles", Array(glue.available_profiles()))
-	var g := gimbal_of(object, false)
-	if g == null:
-		# No gimbal on this camera yet (made when the host first commands it): the default profile's values
-		_put(object, &"profile", glue.default_profile)
-		if not object.config_filled:
-			var p := glue.load_profile(glue.default_profile)
-			if p != null:
-				_put(object, &"configuration", _config_of(p))
-				object.config_filled = true
-		return
-	var p: RefCounted = g.get(&"profile")
-	_put(object, &"profile", str(p.get(&"name")))
-	_put(object, &"configuration", _config_of(p))
-	_put(object, &"target", str(g.get(&"target_name")))
-	if with_status:
-		var st: Dictionary = g.call(&"get_status")
-		var on := int(st.mode) != IrisGimbal.MODE_OFF
-		if on or not object.off_sent:
-			object.off_sent = not on
-			_put(object, &"status", {
-				"mode": int(st.mode), "trackState": int(st.track_state),
-				"panDeg": float(st.pan), "tiltDeg": float(st.tilt),
-				"panRateDegS": float(st.pan_rate), "tiltRateDegS": float(st.tilt_rate),
-				"azimuthDeg": float(st.azimuth), "elevationDeg": float(st.elevation),
-				"errorDeg": float(st.error_deg), "onTarget": bool(st.on_target), "atLimit": bool(st.at_limit),
-				"pointValid": bool(st.point_valid), "pointLat": float(st.lat), "pointLon": float(st.lon),
-				"pointAlt": float(st.alt), "slantRangeM": float(st.range),
-			})
-
-
-static func _config_of(p: RefCounted) -> Dictionary:
-	var c := {}
-	for field in CONFIG_FIELDS:
-		c[field] = p.get(CONFIG_FIELDS[field])
-	return c
-
-
-static func _put(object: _Gimbal, property: StringName, value: Variant) -> void:
-	var old = object.sen_local.get_property(property)
-	if old is SenStruct:
-		old = SenStruct._as_dict(old)
-	if old != null and typeof(old) == typeof(value):
-		if value is float and is_equal_approx(old, value):
-			return
-		if value is Dictionary and _same_dict(old, value):
-			return
-		if not value is float and not value is Dictionary and old == value:
-			return
-	elif value is float and (old is int or old is float) and is_equal_approx(float(old), value):
-		return
-	object.sen_local.set_property(property, value)
-
-
-static func _same_dict(a: Dictionary, b: Dictionary) -> bool:
-	for k in b:
-		if not a.has(k):
-			return false
-		var x = a[k]
-		var y = b[k]
-		if (x is float or x is int) and (y is float or y is int):
-			if not is_equal_approx(float(x), float(y)):
-				return false
-		elif x != y:
-			return false
-	return true
-
-
-func _on_publish_failed(error: String, object_name: String) -> void:
-	push_error("IrisGimbalSen: cannot publish %s on %s: %s" % [object_name, bus, error])
-
-
-func _on_remote_set(property: StringName, value: Variant, camera_name: String) -> void:
-	if _objects.has(camera_name):
-		_on_set(property, value, _objects[camera_name])
-
-
-## The host wrote a property: applied to the gimbal (made if needed); the object then shows what was applied.
-func _on_set(property: StringName, value: Variant, object: _Gimbal) -> void:
-	var glue: IrisGimbal = _glue.get_ref()
-	var g := gimbal_of(object, true)
-	if glue == null or g == null:
-		return
-	match property:
-		&"profile":
-			var p := glue.load_profile(str(value))
-			if p != null:
-				g.call(&"set_profile", p)
-			else:
-				push_warning("IrisGimbalSen: %s: no profile '%s'" % [object.get_object_name(), value])
-		&"configuration":
-			var c: Dictionary = SenStruct._as_dict(value)
-			var p: RefCounted = g.get(&"profile")
+	var st: _State = _states.get(view_name)
+	if st == null:
+		st = _State.new()
+		_states[view_name] = st
+	# Profile and configuration
+	var config: Variant = IrisEoSen._value(obj, &"configuration")
+	var profile_name := str(IrisEoSen._value(obj, &"profile", ""))
+	if not _same(config, st.configuration) or profile_name != st.profile:
+		st.configuration = config.duplicate(true) if config is Dictionary else config
+		st.profile = profile_name
+		var p := glue.load_profile(profile_name if not profile_name.is_empty() else glue.default_profile)
+		if p == null:
+			if not profile_name.is_empty():
+				push_warning("IrisGimbalSen: %s: no profile '%s'" % [view_name, profile_name])
+			p = glue.load_profile(glue.default_profile)
+		if p == null:
+			p = g.get(&"profile")
+		if config is Dictionary:
 			for field in CONFIG_FIELDS:
-				if c.has(field):
-					var current = p.get(CONFIG_FIELDS[field])
-					p.set(CONFIG_FIELDS[field], bool(c[field]) if current is bool else float(c[field]))
-			g.call(&"set_profile", p)
-	_fill(object, true)
+				if config.has(field):
+					var current: Variant = p.get(CONFIG_FIELDS[field])
+					p.set(CONFIG_FIELDS[field], bool(config[field]) if current is bool else float(config[field]))
+		g.call(&"set_profile", p)
+	# Joystick
+	var stick: Dictionary = IrisEoSen._value(obj, &"joystick", {})
+	var x := clampf(float(stick.get("x", 0.0)), -1.0, 1.0)
+	var y := clampf(float(stick.get("y", 0.0)), -1.0, 1.0)
+	if absf(x) > DEAD_ZONE or absf(y) > DEAD_ZONE:
+		var profile: RefCounted = g.get(&"profile")
+		g.call(&"set_rates", x * float(profile.get(&"pan_rate_max_deg_s")), y * float(profile.get(&"tilt_rate_max_deg_s")))
+		st.steering = true
+		st.error = ""
+		return
+	# Function: when it changes, when the joystick lets go, and again while it cannot be done
+	var function: Variant = IrisEoSen._value(obj, &"function", {})
+	var changed := not _same(function, st.function)
+	st.retry_wait -= delta
+	if changed or st.steering or (not st.error.is_empty() and st.retry_wait <= 0.0):
+		st.steering = false
+		st.function = function.duplicate(true) if function is Dictionary else function
+		st.error = run(g, function)
+		st.retry_wait = RETRY_PERIOD
 
 
-## A host command: runs `action` on the object's gimbal (made if needed). Returns null (done) or the error.
-func command(object: _Gimbal, action: Callable) -> Variant:
-	var g := gimbal_of(object, true)
-	if g == null:
-		var glue: IrisGimbal = _glue.get_ref()
-		if glue == null:
-			return "Iris is shutting down"
-		if not IrisGimbal.available():
-			return "the gimbal module is not installed"
-		return "no camera '%s'" % object.camera_name
-	var err = action.call(g)
-	_fill(object, true)
-	return err if err is String and not err.is_empty() else null
-
-
-static func _valid_lat_lon(lat: float, lon: float) -> String:
-	if is_nan(lat) or is_nan(lon) or absf(lat) > 90.0 or absf(lon) > 360.0:
-		return "latitude must be within -90..90 and longitude within -180..180 (degrees)"
+## Runs a GimbalFunction ({key, value}) on the gimbal. Returns an error ("" = done).
+static func run(g: RefCounted, function: Variant) -> String:
+	var key := Function.ANGLES
+	var v := {}
+	if function is Dictionary:
+		key = int(function.get("key", Function.ANGLES)) as Function
+		v = _dict(function.get("value"))
+	match key:
+		Function.ANGLES:
+			g.call(&"set_angles", _finite(v.get("pan", 0.0)), _finite(v.get("tilt", 0.0)))
+		Function.AZIMUTH_ELEVATION:
+			g.call(&"set_az_el", _finite(v.get("azimuth", 0.0)), clampf(_finite(v.get("elevation", 0.0)), -90.0, 90.0))
+		Function.LOOK_AT:
+			var p := _dict(v.get("position"))
+			var lat := _finite(p.get("lat", 0.0))
+			var lon := _finite(p.get("lon", 0.0))
+			if absf(lat) > 90.0 or absf(lon) > 360.0:
+				return "latitude must be within -90..90 and longitude within -180..180 (degrees)"
+			g.call(&"look_at", lat, lon, _finite(p.get("alt", 0.0)))
+		Function.TRACK:
+			var target := str(v.get("entity", ""))
+			if str(g.get(&"target_name")) == target and int(g.get(&"mode")) == 6: # CameraGimbal.Mode.TRACK
+				return ""
+			return str(g.call(&"track", target))
+		Function.LOCK_POINT:
+			return str(g.call(&"lock_point"))
+		Function.RATES:
+			g.call(&"set_rates", _finite(v.get("pan", 0.0)), _finite(v.get("tilt", 0.0)))
+		Function.STOW:
+			g.call(&"stow")
+		Function.LOOK_AT_GROUND:
+			var lat := _finite(v.get("lat", 0.0))
+			var lon := _finite(v.get("lon", 0.0))
+			if absf(lat) > 90.0 or absf(lon) > 360.0:
+				return "latitude must be within -90..90 and longitude within -180..180 (degrees)"
+			g.call(&"look_at_ground", lat, lon)
+		Function.SCAN:
+			return str(g.call(&"scan", _finite(v.get("centerAzimuth", 0.0)), _finite(v.get("width", 0.0)),
+					_finite(v.get("elevation", 0.0)), int(v.get("bars", 1)), _finite(v.get("barSpacing", 0.0)),
+					_finite(v.get("rate", 0.0))))
+		Function.RELEASE:
+			g.call(&"release")
+		_:
+			return "unknown function %d" % key
 	return ""
 
 
-static func _finite(values: Array) -> bool:
-	for v in values:
-		if is_nan(float(v)) or is_inf(float(v)):
+## iris.GimbalFeedback of a view's gimbal (a Dictionary for ViewFeedback.gimbal).
+func feedback(view_name: String, g: RefCounted) -> Dictionary:
+	var st: _State = _states.get(view_name)
+	var s: Dictionary = g.call(&"get_status")
+	var p: RefCounted = g.get(&"profile")
+	var config := {}
+	for field in CONFIG_FIELDS:
+		var value: Variant = p.get(CONFIG_FIELDS[field])
+		config[field] = bool(value) if value is bool else float(value)
+	var glue: IrisGimbal = _glue.get_ref()
+	return {
+		"profile": str(p.get(&"name")),
+		"availableProfiles": Array(glue.available_profiles()) if glue != null else [],
+		"configuration": config,
+		"target": str(g.get(&"target_name")),
+		"error": st.error if st != null else "",
+		"status": {
+			"mode": int(s.mode), "trackState": int(s.track_state),
+			"panDeg": float(s.pan), "tiltDeg": float(s.tilt),
+			"panRateDegS": float(s.pan_rate), "tiltRateDegS": float(s.tilt_rate),
+			"azimuthDeg": float(s.azimuth), "elevationDeg": float(s.elevation),
+			"errorDeg": float(s.error_deg), "onTarget": bool(s.on_target), "atLimit": bool(s.at_limit),
+			"point": {"lat": float(s.lat), "lon": float(s.lon), "alt": float(s.alt)} if bool(s.point_valid) else null,
+			"slantRangeM": float(s.range),
+		},
+	}
+
+
+static func _dict(v: Variant) -> Dictionary:
+	if v is SenStruct:
+		return SenStruct._as_dict(v)
+	return v if v is Dictionary else {}
+
+
+static func _finite(v: Variant) -> float:
+	var f := float(v)
+	return 0.0 if is_nan(f) or is_inf(f) else f
+
+
+static func _same(a: Variant, b: Variant) -> bool:
+	if a is Dictionary and b is Dictionary:
+		if a.size() != b.size():
 			return false
-	return true
-
-
-## The Sen object: forwards the calls to the adapter (weak reference: no cycle).
-class _Gimbal extends SenGimbal.GimbalBase:
-	var camera_name := ""
-	var adapter: WeakRef
-	var config_filled := false
-	var off_sent := false
-
-	func _run(action: Callable) -> Variant:
-		var a: IrisGimbalSen = adapter.get_ref() if adapter != null else null
-		return a.command(self, action) if a != null else "Iris is shutting down"
-
-	func _lookAt(latitude: float, longitude: float, altitude: float):
-		var err := IrisGimbalSen._valid_lat_lon(latitude, longitude)
-		if err.is_empty() and not IrisGimbalSen._finite([altitude]):
-			err = "altitude is not a number"
-		if not err.is_empty():
-			return err
-		return _run(func(g): g.call(&"look_at", latitude, longitude, altitude))
-
-	func _lookAtGround(latitude: float, longitude: float):
-		var err := IrisGimbalSen._valid_lat_lon(latitude, longitude)
-		if not err.is_empty():
-			return err
-		return _run(func(g): g.call(&"look_at_ground", latitude, longitude))
-
-	func _track(entity: String):
-		return _run(func(g): return g.call(&"track", entity))
-
-	func _lockPoint():
-		return _run(func(g): return g.call(&"lock_point"))
-
-	func _setAngles(panDeg: float, tiltDeg: float):
-		if not IrisGimbalSen._finite([panDeg, tiltDeg]):
-			return "angles are not numbers"
-		return _run(func(g): g.call(&"set_angles", panDeg, tiltDeg))
-
-	func _setAzimuthElevation(azimuthDeg: float, elevationDeg: float):
-		if not IrisGimbalSen._finite([azimuthDeg, elevationDeg]) or absf(elevationDeg) > 90.0:
-			return "elevation must be within -90..90 (degrees)"
-		return _run(func(g): g.call(&"set_az_el", azimuthDeg, elevationDeg))
-
-	func _setRates(panRateDegS: float, tiltRateDegS: float):
-		if not IrisGimbalSen._finite([panRateDegS, tiltRateDegS]):
-			return "rates are not numbers"
-		return _run(func(g): g.call(&"set_rates", panRateDegS, tiltRateDegS))
-
-	func _scan(centerAzimuthDeg: float, widthDeg: float, elevationDeg: float, bars: int, barSpacingDeg: float, rateDegS: float):
-		if not IrisGimbalSen._finite([centerAzimuthDeg, widthDeg, elevationDeg, barSpacingDeg, rateDegS]):
-			return "scan values are not numbers"
-		return _run(func(g): return g.call(&"scan", centerAzimuthDeg, widthDeg, elevationDeg, bars, barSpacingDeg, rateDegS))
-
-	func _stow():
-		return _run(func(g): g.call(&"stow"))
-
-	func _release():
-		return _run(func(g): g.call(&"release"))
+		for k in a:
+			if not b.has(k) or not _same(a[k], b[k]):
+				return false
+		return true
+	if (a is float or a is int) and (b is float or b is int):
+		return is_equal_approx(float(a), float(b))
+	if typeof(a) != typeof(b):
+		return false
+	return a == b

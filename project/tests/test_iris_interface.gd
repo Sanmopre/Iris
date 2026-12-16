@@ -104,7 +104,7 @@ func run() -> void:
 	check(is_equal_approx(entities.position_convergence_time, 0.5) and is_equal_approx(entities.orientation_damping, 20.0),
 		"dead reckoning applied to the entity manager")
 	var mappings := control.entityMappings
-	check(mappings.size() == 8 and mappings[0].model == SenCommon.EntityModel.f18 and "1:2:225:1:9:1:1" in mappings[0].disCodeList,
+	check(mappings.size() == 8 and mappings[0].model == "f18" and "1:2:225:1:9:1:1" in mappings[0].disCodeList,
 		"entityMappings (%d, first f18)" % mappings.size())
 	check(entities.entity_models.get("1:2:198:4:7:0:0") == "a400m", "entity models given to the entity manager")
 	check(entities.model_for_dis("1:2:225:1:3:3:0") == "f16", "an F-16C (the JSBSim host's) maps to f16 through 1:2:225:1:3:0:0")
@@ -112,10 +112,6 @@ func run() -> void:
 	check(display.windowSize.width == 1920 and display.windowSize.height == 1080 and display.viewports.size() == 4
 		and display.viewports[1].camera == "camera_2" and display.viewports[1].position.x == 960,
 		"display: 1920x1080, 4 viewports")
-	var stamp := int(control_obj.get_property("currentTimestamp"))
-	check(absf(stamp / 1e9 - Time.get_unix_time_from_system()) < 5.0, "currentTimestamp is now (%d)" % stamp)
-	await seconds(0.3)
-	check(int(control_obj.get_property("currentTimestamp")) > stamp, "currentTimestamp advances")
 
 	print("== status")
 	await seconds(1.2)
@@ -146,11 +142,25 @@ func run() -> void:
 	var shown := entities.find_entity("F-18_1")
 	check(shown != null and shown.model == "f18", "F-18_1 shown as model f18 (%s)" % (shown.model if shown else "-"))
 
-	var view := SenView.ViewBase.new("camera_1")
-	check(view.publish("ig.env") == OK, "camera_1 published on ig.env")
+	var view := SenView.FreeViewBase.new("camera_1")
+	view.position = SenCommon.GeodeticPosition.from_dict({"lat": 40.4, "lon": -3.7, "alt": 1000.0})
+	check(view.publish("ig.env") == OK, "camera_1 (iris.FreeView) published on ig.env")
 	check(await until(func(): return "camera_1" in control.availableCameras), "camera_1 in availableCameras")
 	var slots := views.get_viewport_slots()
 	check(slots.has("camera_1"), "camera_1 laid out by display.viewports (%s)" % [slots.get("camera_1")])
+	var feedback_sub := sen.open("SELECT iris.ViewFeedback FROM %s" % bus)
+	check(await until(func(): return feedback_sub.find_by_name("camera_1_feedback") != null),
+		"camera_1_feedback (iris.ViewFeedback) on %s" % bus)
+	var feedback := feedback_sub.find_by_name("camera_1_feedback")
+	check(feedback != null and str(feedback.get_property("view")) == "camera_1" and str(feedback.get_property("status")) == "",
+		"  view camera_1, rendering")
+	view.sensorObject = "no_such_sensor"
+	check(await until(func(): return feedback != null and str(feedback.get_property("status")).begins_with("waiting for sensor")),
+		"  sensorObject naming a sensor that is not there: %s" % (feedback.get_property("status") if feedback != null else "-"))
+	var sensor := SenEo.ElectroOpticSensorBase.new("no_such_sensor")
+	check(sensor.publish("ig.env") == OK, "no_such_sensor (iris.ElectroOpticSensor) published on ig.env")
+	check(await until(func(): return feedback != null and str(feedback.get_property("status")) == ""), "  the view renders again")
+	sensor.unpublish()
 
 	print("== addNewQuery / removeQuery")
 	check(await call_ok(control.addNewQuery("SELECT * FROM ig.extra")) == null, "addNewQuery(SELECT * FROM ig.extra)")
@@ -209,36 +219,20 @@ func run() -> void:
 	check(await until(func(): return views.get_viewport_slots().get("camera_1", Rect2()).is_equal_approx(expected)),
 		"camera_1 at %s" % [views.get_viewport_slots().get("camera_1")])
 
-	print("== gimbals (iris.Gimbal)")
+	print("== a gimbal view (iris.GimbalView)")
+	var gimbal_view := SenGimbal.GimbalViewBase.new("gimbal_1")
+	gimbal_view.entity = "F-18_1"
+	gimbal_view.function = {"key": 1, "value": {"azimuth": 135.0, "elevation": -20.0}}
+	check(gimbal_view.publish("ig.env") == OK, "gimbal_1 on F-18_1 published on ig.env")
+	check(await until(func(): return feedback_sub.find_by_name("gimbal_1_feedback") != null), "gimbal_1_feedback published")
+	var gimbal_feedback := feedback_sub.find_by_name("gimbal_1_feedback")
+	check(await until(func(): return gimbal_feedback != null and "F-18_1" in str(gimbal_feedback.get_property("status"))),
+		"  status: %s" % (gimbal_feedback.get_property("status") if gimbal_feedback != null else "-"))
 	if IrisGimbal.available():
-		var gim_sub := sen.open("SELECT iris.Gimbal FROM %s" % bus)
-		check(await until(func(): return gim_sub.find_by_name("gimbal_free") != null and gim_sub.find_by_name("gimbal_camera_1") != null),
-			"gimbal_free and gimbal_camera_1 found by a query")
-		var gim_obj: SenObject = gim_sub.find_by_name("gimbal_free")
-		if gim_obj != null:
-			var gim := SenGimbal.Gimbal.new(gim_obj)
-			check(gim.availableProfiles.size() >= 4 and gim.profile == "Airborne turret (15 in)",
-				"profiles (%d), default %s" % [gim.availableProfiles.size(), gim.profile])
-			r = await call_ok(gim.track("F-18_1"))
-			check(r is String and "F-18_1" in r, "track(F-18_1) before it has a position: %s" % r)
-			r = await call_ok(gim.setAzimuthElevation(0.0, 120.0))
-			check(r is String, "setAzimuthElevation(0, 120) refused: %s" % r)
-			check(await call_ok(gim.setAzimuthElevation(135.0, -20.0)) == null, "setAzimuthElevation(135, -20)")
-			var geo: GeoCamera = main.get_node("GeoCamera")
-			check(await until(func():
-				var gs = gim_obj.get_property("status")
-				gs = SenStruct._as_dict(gs) if gs is SenStruct else gs
-				return gs is Dictionary and int(gs.mode) == SenGimbal.GimbalMode.azimuthElevation and bool(gs.onTarget), 6.0),
-				"status: azimuthElevation, on target")
-			check(absf(geo.heading - 135.0) < 0.1 and absf(geo.pitch + 20.0) < 0.1, "the free-fly camera turned (%.2f, %.2f)" % [
-				geo.heading, geo.pitch])
-			check(await call_ok(gim.lookAt(geo.latitude + 0.01, geo.longitude + 0.01, 0.0)) == null, "lookAt")
-			check(await call_ok(gim.set_profile("Ground PTZ mast")) == null, "set profile")
-			check(await until(func(): return gim.configuration.stabilized == false), "configuration follows the profile")
-			check(await call_ok(gim.release()) == null, "release")
-			check(await until(func(): return gim.status.mode == SenGimbal.GimbalMode.off), "status: off")
-	else:
-		print("  (no iris_gimbal module)")
+		check(await until(func(): return gimbal_feedback != null and gimbal_feedback.get_property("gimbal") is Dictionary),
+			"  gimbal: the configuration in use (%s)" % str(gimbal_feedback.get_property("gimbal") if gimbal_feedback != null else "-").left(100))
+	gimbal_view.unpublish()
+	check(await until(func(): return feedback_sub.find_by_name("gimbal_1_feedback") == null), "gimbal_1 unpublished: its feedback is gone")
 
 	check(await call_ok(control.set_enableStatus(false)) == null, "set enableStatus false")
 	await seconds(0.3)

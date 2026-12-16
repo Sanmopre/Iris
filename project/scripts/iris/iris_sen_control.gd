@@ -18,7 +18,6 @@ extends Node
 ##            publishBus          [static]
 ##            tileset             [static] the tileset Iris loads (sen_configuration.yaml: tileset)
 ##            modelsPath          [static] the folder of external models (sen_configuration.yaml: modelsPath)
-##            currentTimestamp    wall-clock time of this frame (since the Unix epoch), every frame
 ##            enableStatus        [writable] whether `status` is updated
 ##   display  iris.DisplayConfiguration
 ##            viewports           [writable] the views' layout in the window (IgViewManager.set_viewports)
@@ -90,7 +89,6 @@ func _ready() -> void:
 	if config_node != null and display_config is Dictionary \
 			and config_node.fill_object(display, display_config, DISPLAY_PROPERTIES) != OK:
 		push_error("IrisSenControl: displayConfiguration does not fit iris.DisplayConfiguration (see the error above)")
-	control.currentTimestamp = int(Time.get_unix_time_from_system() * 1e9)
 	status = SenStatus.IrisStatusBase.new(status_name)
 	_sample_status(0.0, true)
 
@@ -143,7 +141,6 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if control == null:
 		return
-	control.currentTimestamp = int(Time.get_unix_time_from_system() * 1e9)
 	_status_wait -= delta
 	if control.enableStatus and _status_wait <= 0.0:
 		_status_wait = status_period
@@ -196,7 +193,7 @@ func create_entity_extension(entity: String, bus: String) -> String:
 	if bus.strip_edges().is_empty():
 		return "No bus given"
 	var extension := SenEntityExtension.EntityExtensionBase.new(entity + "_extension")
-	var err := extension.publish(bus, {"entity": entity, "metadata": null})
+	var err := extension.publish(bus, {"entity": entity})
 	if err != OK:
 		return "Cannot publish %s_extension on %s (error %d)" % [entity, bus, err]
 	_local_extensions[entity] = {object = extension, bus = bus}
@@ -409,10 +406,11 @@ func _apply_entity_mappings() -> void:
 		return
 	var models: Dictionary[String, String] = {}
 	for mapping in _value(control, &"entityMappings", []):
-		var model = mapping.get("model", 0)
-		var model_name := str(SenCommon.EntityModel.find_key(model)) if model is int else str(model)
+		var model_name := str(mapping.get("model", "")).strip_edges()
+		if model_name.is_empty():
+			continue
 		for code in mapping.get("disCodeList", []):
-			models[str(code)] = model_name
+			models[str(code).strip_edges()] = model_name
 	entity_manager.entity_models = models
 
 

@@ -12,17 +12,26 @@ const SEN_PACKAGE := "iris"
 ## Memory pressure states, useful for platforms in which the available memory estimate may not take in to account memory reclaimable from closing inactive processes or resorting to swap.
 ## Sen enum `iris.MemoryPressureStatus`
 enum MemoryPressureStatus {
+	## Not known
 	unknown = 0,
+	## More than 20 % free
 	nominal = 1,
+	## More than 10 % free
 	warning = 2,
+	## Less than that
 	critical = 3,
 }
 
+## Use of one kind of memory
 class MemoryStatus extends SenStruct:
 	const SEN_TYPE := "iris.MemoryStatus"
+	## Free
 	var available: float = 0.0
+	## In use
 	var used: float = 0.0
+	## Highest use seen
 	var peaked: float = 0.0
+	## Total
 	var total: float = 0.0
 
 	static func from_dict(d: Dictionary) -> MemoryStatus:
@@ -40,10 +49,14 @@ class MemoryStatus extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"available": _plain(available), "used": _plain(used), "peaked": _plain(peaked), "total": _plain(total)}
 
+## Memory of the machine and of Iris
 class MemoryInfo extends SenStruct:
 	const SEN_TYPE := "iris.MemoryInfo"
+	## Pressure, from the free fraction
 	var memoryPressureStatus: SenStatus.MemoryPressureStatus = SenStatus.MemoryPressureStatus.unknown
+	## Physical memory, from the OS
 	var physicalMemory: SenStatus.MemoryStatus = SenStatus.MemoryStatus.new()
+	## Iris' memory and what the system can still commit
 	var virtualMemory: SenStatus.MemoryStatus = SenStatus.MemoryStatus.new()
 
 	static func from_dict(d: Dictionary) -> MemoryInfo:
@@ -59,11 +72,16 @@ class MemoryInfo extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"memoryPressureStatus": _plain(memoryPressureStatus), "physicalMemory": _plain(physicalMemory), "virtualMemory": _plain(virtualMemory)}
 
+## Graphics adapter
 class GPUInfo extends SenStruct:
 	const SEN_TYPE := "iris.GPUInfo"
+	## Adapter name
 	var brand: String = ""
+	## Rendering driver
 	var rhi: String = ""
+	## Video memory of the adapter
 	var dedicatedVRAM: float = 0.0
+	## Video memory Iris allocated
 	var allocatedVRAM: float = 0.0
 
 	static func from_dict(d: Dictionary) -> GPUInfo:
@@ -81,15 +99,24 @@ class GPUInfo extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"brand": _plain(brand), "rhi": _plain(rhi), "dedicatedVRAM": _plain(dedicatedVRAM), "allocatedVRAM": _plain(allocatedVRAM)}
 
+## Processor
 class CPUInfo extends SenStruct:
 	const SEN_TYPE := "iris.CPUInfo"
+	## Processor name
 	var brand: String = ""
+	## Vendor
 	var vendor: String = ""
+	## Model
 	var modelId: int = 0
+	## Microcode revision
 	var microcodeRevision: int = 0
+	## Physical cores
 	var physicalCores: int = 0
+	## Logical cores
 	var logicalCores: int = 0
+	## Usage (percent of the frame the main thread was busy)
 	var usage: float = 0.0
+	## Usage relative to the logical cores
 	var usageRelative: float = 0.0
 
 	static func from_dict(d: Dictionary) -> CPUInfo:
@@ -115,11 +142,16 @@ class CPUInfo extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"brand": _plain(brand), "vendor": _plain(vendor), "modelId": _plain(modelId), "microcodeRevision": _plain(microcodeRevision), "physicalCores": _plain(physicalCores), "logicalCores": _plain(logicalCores), "usage": _plain(usage), "usageRelative": _plain(usageRelative)}
 
+## Time of each thread in a frame
 class ThreadTime extends SenStruct:
 	const SEN_TYPE := "iris.ThreadTime"
+	## Main thread
 	var game: float = 0.0
+	## Rendering, CPU side
 	var render: float = 0.0
+	## Render-thread setup
 	var rhi: float = 0.0
+	## GPU
 	var gpu: float = 0.0
 
 	static func from_dict(d: Dictionary) -> ThreadTime:
@@ -137,10 +169,14 @@ class ThreadTime extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"game": _plain(game), "render": _plain(render), "rhi": _plain(rhi), "gpu": _plain(gpu)}
 
+## Engine timing
 class EngineInfo extends SenStruct:
 	const SEN_TYPE := "iris.EngineInfo"
+	## Frames per second
 	var framesPerSecond: int = 0
+	## Frame time
 	var deltaTime: float = 0.0
+	## Thread times
 	var threadTime: SenStatus.ThreadTime = SenStatus.ThreadTime.new()
 
 	static func from_dict(d: Dictionary) -> EngineInfo:
@@ -156,6 +192,7 @@ class EngineInfo extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"framesPerSecond": _plain(framesPerSecond), "deltaTime": _plain(deltaTime), "threadTime": _plain(threadTime)}
 
+## How Iris runs. Published by Iris on its publish bus as "status", updated while IrisControl.enableStatus is on.
 ## Proxy for Sen class `iris.IrisStatus`.
 ## Usage: var p := IrisStatus.new(sen_object)
 class IrisStatus extends SenObjectProxy:
@@ -167,18 +204,22 @@ class IrisStatus extends SenObjectProxy:
 	signal cpu_changed(value: SenStatus.CPUInfo)
 	signal engine_changed(value: SenStatus.EngineInfo)
 
+	## Memory
 	var memory: SenStatus.MemoryInfo:
 		get:
 			return SenStatus.MemoryInfo.from_dict(SenStruct._as_dict(sen_object.get_property(&"memory")))
 
+	## Graphics adapter
 	var gpu: SenStatus.GPUInfo:
 		get:
 			return SenStatus.GPUInfo.from_dict(SenStruct._as_dict(sen_object.get_property(&"gpu")))
 
+	## Processor
 	var cpu: SenStatus.CPUInfo:
 		get:
 			return SenStatus.CPUInfo.from_dict(SenStruct._as_dict(sen_object.get_property(&"cpu")))
 
+	## Engine timing
 	var engine: SenStatus.EngineInfo:
 		get:
 			return SenStatus.EngineInfo.from_dict(SenStruct._as_dict(sen_object.get_property(&"engine")))
@@ -202,24 +243,28 @@ class IrisStatusBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "iris.IrisStatus"
 
+	## Memory
 	var memory: SenStatus.MemoryInfo:
 		get:
 			return SenStatus.MemoryInfo.from_dict(SenStruct._as_dict(_get_prop(&"memory")))
 		set(value):
 			_set_prop(&"memory", value)
 
+	## Graphics adapter
 	var gpu: SenStatus.GPUInfo:
 		get:
 			return SenStatus.GPUInfo.from_dict(SenStruct._as_dict(_get_prop(&"gpu")))
 		set(value):
 			_set_prop(&"gpu", value)
 
+	## Processor
 	var cpu: SenStatus.CPUInfo:
 		get:
 			return SenStatus.CPUInfo.from_dict(SenStruct._as_dict(_get_prop(&"cpu")))
 		set(value):
 			_set_prop(&"cpu", value)
 
+	## Engine timing
 	var engine: SenStatus.EngineInfo:
 		get:
 			return SenStatus.EngineInfo.from_dict(SenStruct._as_dict(_get_prop(&"engine")))

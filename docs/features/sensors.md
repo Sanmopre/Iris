@@ -1,8 +1,8 @@
-# Sensors: night vision and infrared
+# Sensors: infrared and EO
 
-Iris has three sensor images: an image-effect **night vision** (and SAR / blank modes) for `SensorView`s, a
-plausible **infrared** camera, and a full **[EO camera](eo-camera.md)** simulation. They are image effects on the
-rendered scene, not radiometric simulations: they look right for training, quickly.
+Iris has two sensor images, set for a host view by the sensor object its `sensorObject` names
+([Host views](views.md#sensors)): **infrared** (`iris.InfraredSensor`) and a full **[EO camera](eo-camera.md)**
+simulation (`iris.ElectroOpticSensor`).
 
 ## Infrared
 
@@ -11,7 +11,9 @@ rendered scene, not radiometric simulations: they look right for training, quick
 `Infrared` (`project/scripts/sensors/infrared.gd`) turns any camera into a thermal camera:
 
 - ++f6++ on the free camera;
-- a `SensorView` with `sensorType: ir` from the host (its `gain` and `bright` set the image's gain and level).
+- a host view whose `sensorObject` is an `iris.InfraredSensor`. With the physical IR module (`addons/iris_ir`, see
+  `IR.md`) the sensor's gain, level, palette, polarity, span, visibility and stages drive its sensor chain; without it
+  this image-effect camera is the fallback (gain, level and black hot from the sensor).
 
 How the image is made (`ThermalEffect`), in two GPU passes:
 
@@ -29,19 +31,7 @@ How the image is made (`ThermalEffect`), in two GPU passes:
 Entity labels are not drawn in thermal views. A camera is either thermal or EO, never both: switching one on
 switches the other off.
 
-## Night vision, SAR, blank
-
-For `SensorView`s with `sensorType` `nvg`, `sar` or `blank`, the view's image goes through a screen shader
-(`sensor_view.gdshader`):
-
-| Mode | Image |
-|---|---|
-| `nvg` | An intensified green image with grain |
-| `sar` | A grey image |
-| `blank` | Nothing |
-
-`gain` multiplies the contrast and `bright` offsets the level, in every mode.
-
 ## EO
 
-`sensorType: eo` gives the view a complete EO camera simulation: see [EO camera](eo-camera.md).
+A view whose `sensorObject` is an `iris.ElectroOpticSensor` gets a complete EO camera simulation: see
+[EO camera](eo-camera.md).

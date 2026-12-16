@@ -1,27 +1,30 @@
 class_name IrisGimbal
 extends Node
 ## Gimbals on Iris' cameras: the glue to the optional iris_gimbal module (res://addons/iris_gimbal, Gimbal; see its
-## README). Without the module this node does nothing: no Gimbal page in the debug panel, no iris.Gimbal objects.
+## README). Without the module this node does nothing: no Gimbal page in the debug panel, iris.GimbalView objects
+## look along their mount.
 ##
-## - Every camera can get a gimbal: the free-fly GeoCamera ("free") and every host view (by its name). The mount is
-##   where the camera is: a view's own placement (an AttachedCamera's situation on its entity, a FreeCamera's
-##   yaw / pitch / roll), and for the free-fly camera the local level frame facing north. While the gimbal is off
-##   the camera is its view's (or the user's) again.
+## - Every host iris.GimbalView gets a gimbal (by the view's name), driven by the view object (IrisGimbalSen: function,
+##   joystick, configuration). Its mount is where IgView places it: `position` on the entity, the entity's axes.
+## - The free-fly GeoCamera ("free") can get one too, from the keys and the debug panel: its mount is the local level
+##   frame facing north. While that gimbal is off the camera is the user's again. (Other host views can get one from
+##   code with gimbal_for(); their mount is their own placement.)
 ## - Gimbals step in GeoViews' placement step, after the entities and the views were placed
 ##   (IgViewManager.views_placed), so a tracked entity is seen where it is drawn this frame.
 ## - Targets are entities by Sen object name or marking (BaseEntityManager.find_entity), followed while placed.
 ## - Keys (free-fly camera): `track_key` (F8) tracks the next entity (the focus candidates, by name); Shift+F8 holds the
 ##   ground point at the centre of the image; Ctrl+F8 releases the camera. Looking around with the mouse while the
 ##   gimbal is on holds the new direction.
-## - Sen: IrisGimbalSen publishes an iris.Gimbal object per camera (project/types/stl/iris/gimbal.stl): lookAt,
-##   lookAtGround, track, lockPoint, setAngles, setAzimuthElevation, setRates, scan, stow, release.
-## - Profiles: the module's (addons/iris_gimbal/profiles) and the configuration folder's gimbal_profiles/*.json.
+## - Sen: the host's iris.GimbalView objects (project/types/stl/iris/gimbal.stl); what each gimbal does goes back in
+##   the view's iris.ViewFeedback (IrisViewFeedback, IrisGimbalSen.feedback()).
+## - Profiles: the module's (addons/iris_gimbal/profiles) and the configuration folder's gimbal_profiles/*.json. A
+##   GimbalView without a configuration gets `default_profile`; with one, that profile with the view's values.
 ## The module's classes are only reached through `load` and duck typing, so deleting addons/iris_gimbal leaves Iris
 ## working.
 
 const MODULE := "res://addons/iris_gimbal/camera_gimbal.gd"
 const PROFILE_MODULE := "res://addons/iris_gimbal/gimbal_profile.gd"
-## Name of the free-fly camera's gimbal (Sen object "gimbal_free").
+## Name of the free-fly camera's gimbal.
 const FREE_CAMERA := "free"
 ## CameraGimbal.Mode.OFF
 const MODE_OFF := 0
@@ -39,7 +42,7 @@ signal gimbals_changed
 
 var _gimbals := {} # camera name -> Gimbal
 var _profiles := {} # profile name -> path
-var _sen: RefCounted
+var _sen: IrisGimbalSen
 var _placed_frame := -1
 var _track_index := -1
 
@@ -69,11 +72,11 @@ func _ready() -> void:
 			view_manager = IrisEo._find_type(get_tree().root, "IgViewManager")
 	if view_manager != null and view_manager.has_signal(&"views_placed"):
 		view_manager.connect(&"views_placed", _step_all)
+	if view_manager != null and view_manager.has_signal(&"views_changed"):
+		view_manager.connect(&"views_changed", prune)
 	add_to_group(GeoViews.PLACERS)
 	scan_profiles()
-	var sen := get_node_or_null(^"/root/Sen")
-	if sen != null and sen.has_method(&"is_running") and sen.is_running():
-		_sen = IrisGimbalSen.new(self)
+	_sen = IrisGimbalSen.new(self)
 
 
 ## Finds the profiles again: the module's and <configuration folder>/gimbal_profiles.
@@ -166,6 +169,8 @@ func prune() -> void:
 	var names := {}
 	for n in camera_names():
 		names[n] = true
+	if _sen != null:
+		_sen.prune(names)
 	for camera_name in _gimbals.keys():
 		if not names.has(camera_name):
 			_gimbals[camera_name].call(&"release")
@@ -211,9 +216,14 @@ func _step_all() -> void:
 		return
 	_placed_frame = frame
 	var delta := get_process_delta_time()
+	# Every GimbalView has a gimbal
+	if view_manager != null:
+		for view in view_manager.call(&"get_views"):
+			if int(view.get(&"kind")) == IgView.Kind.GIMBAL and not _gimbals.has(str(view.view_name)):
+				gimbal_for(str(view.view_name))
 	for camera_name in _gimbals:
 		var g: RefCounted = _gimbals[camera_name]
-		if int(g.get(&"mode")) == MODE_OFF:
+		if int(g.get(&"mode")) == MODE_OFF and not _is_gimbal_view(camera_name):
 			continue
 		var camera := camera_of(camera_name)
 		if camera == null:
@@ -226,12 +236,22 @@ func _step_all() -> void:
 				continue # waiting for its entity: nothing to point
 			# The view placed its camera this frame: its angles are the mount's
 			g.set(&"mount_angles", Vector3(camera.get(&"heading"), camera.get(&"pitch"), camera.get(&"roll")))
+			if int(view.get(&"kind")) == IgView.Kind.GIMBAL and _sen != null:
+				_sen.update(camera_name, view.get(&"sen_object"), g, delta)
 		g.call(&"step", delta)
 
 
-func _process(delta: float) -> void:
-	if _sen != null:
-		_sen.call(&"update", delta)
+func _is_gimbal_view(camera_name: String) -> bool:
+	var view := _view(camera_name)
+	return view != null and int(view.get(&"kind")) == IgView.Kind.GIMBAL
+
+
+## What the gimbal of a GimbalView does (iris.GimbalFeedback as a Dictionary), or {} without one.
+func feedback(view_name: String) -> Dictionary:
+	var g: RefCounted = _gimbals.get(view_name)
+	if g == null or _sen == null:
+		return {}
+	return _sen.feedback(view_name, g)
 
 
 # ---------------------------------------------------------------------------------------------------- keys
@@ -273,6 +293,4 @@ func track_next(g: RefCounted = null) -> String:
 
 
 func _exit_tree() -> void:
-	if _sen != null:
-		_sen.call(&"close")
-		_sen = null
+	_sen = null

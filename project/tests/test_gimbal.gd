@@ -3,7 +3,8 @@ extends SceneTree
 ## slews within the rate limits, settles on azimuth / elevation and geodetic points, tracks a moving target (lead
 ## against lag), coasts and loses it, respects angle limits, scans, slews at rates, locks a ground point and holds it
 ## while the camera moves, gives way to the user's mouse look, releases the camera. Then a gimbal on a GeoViewCamera
-## carried by a banking, turning aircraft: stabilised against not stabilised, derotated video. Then the Sen object.
+## carried by a banking, turning aircraft: stabilised against not stabilised, derotated video. Then IrisGimbalSen, as it
+## drives a host's iris.GimbalView: configuration, functions (and their errors), joystick steering, feedback.
 ##   godot --path project -s res://tests/test_gimbal.gd --resolution 1280x720
 
 var _failures := 0
@@ -299,40 +300,97 @@ func _test_view_camera(glue: IrisGimbal) -> void:
 	aircraft.queue_free()
 
 
+## A host's iris.GimbalView as IrisGimbalSen reads it (get_property).
+class _ViewStub extends RefCounted:
+	var values := {"profile": "", "configuration": null, "function": {"key": 0, "value": {"pan": 0.0, "tilt": 0.0}},
+			"joystick": {"x": 0.0, "y": 0.0}}
+
+	func get_property(property: StringName) -> Variant:
+		return values.get(String(property))
+
+
+## Steps the free camera's gimbal for `t` seconds with IrisGimbalSen driving it from `view`.
+func drive(sen: IrisGimbalSen, view: _ViewStub, t: float) -> void:
+	var end := Time.get_ticks_msec() + int(t * 1000.0)
+	while Time.get_ticks_msec() < end:
+		sen.update("free", view, _g, 1.0 / 60.0)
+		await process_frame
+
+
 func _test_sen(glue: IrisGimbal) -> void:
 	var sen: IrisGimbalSen = glue._sen
-	if sen == null:
-		print("  (Sen not running: adapter not tested)")
-		return
-	var obj = sen._objects.get(IrisGimbal.FREE_CAMERA)
-	check(obj != null and obj.get_object_name() == "gimbal_free", "Sen object gimbal_free")
-	if obj == null:
-		return
-	check(obj._lookAt(91.0, 0.0, 0.0) is String, "lookAt: bad latitude refused")
-	check(obj._setAzimuthElevation(0.0, 100.0) is String, "setAzimuthElevation: bad elevation refused")
-	check(obj._track("no such entity") is String, "track: unknown entity refused")
-	check(obj._setAzimuthElevation(45.0, -15.0) == null, "setAzimuthElevation accepted")
-	await run_for(3.0)
-	var st = obj.sen_local.get_property(&"status")
-	if st is SenStruct:
-		st = SenStruct._as_dict(st)
-	check(st is Dictionary and int(st.mode) == CameraGimbal.Mode.AZ_EL and absf(float(st.azimuthDeg) - 45.0) < 0.1,
-			"status published: mode azimuthElevation, az 45")
-	var lla := [_cam.latitude + 0.01, _cam.longitude, 0.0]
-	check(obj._lookAtGround(lla[0], lla[1]) == null, "lookAtGround accepted")
-	await run_for(0.3)
-	check(_g.mode == CameraGimbal.Mode.POINT, "lookAtGround: point mode")
-	sen._on_set(&"configuration", {"panRateMaxDegS": 12.0}, obj)
-	check(is_equal_approx(_g.profile.pan_rate_max_deg_s, 12.0), "host sets the pan rate")
-	sen._on_set(&"profile", "Naval EO director", obj)
-	check(_g.profile.name == "Naval EO director", "host sets the profile")
-	await run_for(0.3)
-	var c = obj.sen_local.get_property(&"configuration")
-	if c is SenStruct:
-		c = SenStruct._as_dict(c)
-	check(c is Dictionary and is_equal_approx(float(c.tiltMinDeg), -30.0), "configuration follows the profile")
-	check(obj._stow() == null and _g.mode == CameraGimbal.Mode.STOW, "stow")
-	check(obj._release() == null and _g.mode == CameraGimbal.Mode.OFF, "release")
+	var view := _ViewStub.new()
+	print("== IrisGimbalSen (a host's GimbalView)")
+	view.values.configuration = {"panRateMaxDegS": 12.0}
+	await drive(sen, view, 0.1)
+	check(is_equal_approx(_g.profile.pan_rate_max_deg_s, 12.0), "configuration: the host sets the pan rate")
+	check(_g.profile.tilt_rate_max_deg_s > 12.0, "  the other values stay the default profile's")
+	view.values.configuration = null
+	await drive(sen, view, 0.1)
+	check(not is_equal_approx(_g.profile.pan_rate_max_deg_s, 12.0), "configuration not set: the default profile")
+	view.values.profile = "Ground PTZ mast"
+	view.values.configuration = {"panRateMaxDegS": 7.0}
+	await drive(sen, view, 0.1)
+	check(_g.profile.name == "Ground PTZ mast" and is_equal_approx(_g.profile.pan_rate_max_deg_s, 7.0),
+			"profile Ground PTZ mast, with the configuration over it")
+	var fb := sen.feedback("free", _g)
+	check(fb.profile == "Ground PTZ mast" and "Ground PTZ mast" in fb.availableProfiles, "feedback: profile and availableProfiles")
+	view.values.profile = ""
+	view.values.configuration = null
+	await drive(sen, view, 0.1)
+	check(_g.profile.name == glue.default_profile, "profile empty: the default profile (%s)" % _g.profile.name)
+	view.values.function = {"key": IrisGimbalSen.Function.AZIMUTH_ELEVATION, "value": {"azimuth": 45.0, "elevation": -15.0}}
+	await drive(sen, view, 3.0)
+	var st: Dictionary = _g.get_status()
+	check(_g.mode == CameraGimbal.Mode.AZ_EL and absf(float(st.azimuth) - 45.0) < 0.2 and absf(float(st.elevation) + 15.0) < 0.2,
+			"function azimuthElevation 45, -15 (az %.2f, el %.2f)" % [st.azimuth, st.elevation])
+	view.values.function = {"key": IrisGimbalSen.Function.TRACK, "value": {"entity": "no such entity"}}
+	await drive(sen, view, 0.3)
+	var f := sen.feedback("free", _g)
+	check(_g.mode == CameraGimbal.Mode.AZ_EL and "no target" in str(f.error), "function track of a missing entity: error '%s', kept retrying" % f.error)
+	view.values.function = {"key": IrisGimbalSen.Function.LOOK_AT, "value": {"position": {"lat": 91.0, "lon": 0.0, "alt": 0.0}}}
+	await drive(sen, view, 0.1)
+	check("latitude" in str(sen.feedback("free", _g).error), "function lookAt: bad latitude refused")
+	view.values.function = {"key": IrisGimbalSen.Function.LOOK_AT, "value": {"position": {"lat": _cam.latitude + 0.01, "lon": _cam.longitude, "alt": 0.0}}}
+	await drive(sen, view, 0.3)
+	check(_g.mode == CameraGimbal.Mode.POINT and str(sen.feedback("free", _g).error).is_empty(), "function lookAt: point mode")
+	view.values.function = {"key": IrisGimbalSen.Function.ANGLES, "value": {"pan": 20.0, "tilt": -30.0}}
+	await drive(sen, view, 3.0)
+	check(_g.mode == CameraGimbal.Mode.ANGLES and absf(_g.pan - 20.0) < 0.3 and absf(_g.tilt + 30.0) < 0.3,
+			"function angles 20, -30 (pan %.2f, tilt %.2f)" % [_g.pan, _g.tilt])
+	view.values.joystick = {"x": 0.5, "y": 0.0}
+	await drive(sen, view, 1.0)
+	check(_g.mode == CameraGimbal.Mode.RATE and _g.pan_rate > 0.0, "joystick x 0.5: slews right (%.1f deg/s)" % _g.pan_rate)
+	view.values.joystick = {"x": 0.0, "y": 0.0}
+	await drive(sen, view, 3.0)
+	check(_g.mode == CameraGimbal.Mode.ANGLES and absf(_g.pan - 20.0) < 0.3, "joystick released: the function's angles again")
+	view.values.function = {"key": IrisGimbalSen.Function.RATES, "value": {"pan": -5.0, "tilt": 0.0}}
+	await drive(sen, view, 1.0)
+	check(_g.mode == CameraGimbal.Mode.RATE and _g.pan_rate < -4.0, "function rates -5, 0 (%.1f deg/s)" % _g.pan_rate)
+	view.values.function = {"key": IrisGimbalSen.Function.STOW, "value": {}}
+	await drive(sen, view, 0.1)
+	check(_g.mode == CameraGimbal.Mode.STOW, "function stow")
+	view.values.function = {"key": IrisGimbalSen.Function.LOCK_POINT, "value": {}}
+	await drive(sen, view, 0.3)
+	f = sen.feedback("free", _g)
+	check(_g.mode == CameraGimbal.Mode.POINT or not str(f.error).is_empty(), "function lockPoint: locked, or why not ('%s')" % f.error)
+	check(f.has("configuration") and f.has("status") and f.status.has("trackState"), "feedback: configuration, target, error, status")
+	view.values.function = {"key": IrisGimbalSen.Function.LOOK_AT_GROUND, "value": {"lat": _cam.latitude + 0.01, "lon": _cam.longitude}}
+	await drive(sen, view, 0.3)
+	f = sen.feedback("free", _g)
+	check(_g.mode == CameraGimbal.Mode.POINT and str(f.error).is_empty(), "function lookAtGround: point mode")
+	view.values.function = {"key": IrisGimbalSen.Function.SCAN, "value": {"centerAzimuth": 90.0, "width": 40.0,
+			"elevation": -10.0, "bars": 2, "barSpacing": 3.0, "rate": 10.0}}
+	await drive(sen, view, 0.3)
+	check(_g.mode == CameraGimbal.Mode.SCAN, "function scan")
+	view.values.function = {"key": IrisGimbalSen.Function.SCAN, "value": {"centerAzimuth": 90.0, "width": 40.0,
+			"elevation": -10.0, "bars": 0, "barSpacing": 3.0, "rate": 10.0}}
+	await drive(sen, view, 0.1)
+	check("bars" in str(sen.feedback("free", _g).error), "function scan: bad values refused ('%s')" % sen.feedback("free", _g).error)
+	view.values.function = {"key": IrisGimbalSen.Function.RELEASE, "value": {}}
+	await drive(sen, view, 0.1)
+	check(_g.mode == CameraGimbal.Mode.OFF, "function release")
+	_g.release()
 
 
 static func _mean(a: Array) -> float:

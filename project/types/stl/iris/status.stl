@@ -1,71 +1,79 @@
 package iris;
 
-quantity<f64, f64> GigaBytes;
-quantity<f64, f64> Milliseconds;
+quantity<f64, f64> GigaBytes;     // Memory size (GB)
+quantity<f64, f64> Milliseconds;  // Time (ms)
 
-// Memory pressure states, useful for platforms in which the available memory estimate may not take in to account memory reclaimable from closing inactive processes or resorting to swap.
+// Memory pressure states, useful for platforms in which the available memory estimate may not take in to account
+// memory reclaimable from closing inactive processes or resorting to swap.
 enum MemoryPressureStatus : u8
 {
-  unknown,
-  nominal,
-  warning,
-  critical,
+  unknown,   // Not known
+  nominal,   // More than 20 % free
+  warning,   // More than 10 % free
+  critical,  // Less than that
 }
 
+// Use of one kind of memory
 struct MemoryStatus
 {
-  available : GigaBytes,
-  used      : GigaBytes,
-  peaked    : GigaBytes,
-  total     : GigaBytes
+  available : GigaBytes,  // Free
+  used      : GigaBytes,  // In use
+  peaked    : GigaBytes,  // Highest use seen
+  total     : GigaBytes   // Total
 }
 
+// Memory of the machine and of Iris
 struct MemoryInfo
 {
-  memoryPressureStatus : MemoryPressureStatus,
-  physicalMemory       : MemoryStatus,
-  virtualMemory        : MemoryStatus
+  memoryPressureStatus : MemoryPressureStatus,  // Pressure, from the free fraction
+  physicalMemory       : MemoryStatus,          // Physical memory, from the OS
+  virtualMemory        : MemoryStatus           // Iris' memory and what the system can still commit
 }
 
+// Graphics adapter
 struct GPUInfo
 {
-  brand : string,
-  rhi   : string,
-  dedicatedVRAM : GigaBytes,
-  allocatedVRAM : GigaBytes
+  brand         : string,     // Adapter name
+  rhi           : string,     // Rendering driver
+  dedicatedVRAM : GigaBytes,  // Video memory of the adapter
+  allocatedVRAM : GigaBytes   // Video memory Iris allocated
 }
 
+// Processor
 struct CPUInfo
 {
-  brand             : string,
-  vendor            : string,
-  modelId           : u32,
-  microcodeRevision : u32,
-  physicalCores     : u32,
-  logicalCores      : u32,
-  usage             : f64,
-  usageRelative     : f64
+  brand             : string,  // Processor name
+  vendor            : string,  // Vendor
+  modelId           : u32,     // Model
+  microcodeRevision : u32,     // Microcode revision
+  physicalCores     : u32,     // Physical cores
+  logicalCores      : u32,     // Logical cores
+  usage             : f64,     // Usage (percent of the frame the main thread was busy)
+  usageRelative     : f64      // Usage relative to the logical cores
 }
 
+// Time of each thread in a frame
 struct ThreadTime
 {
-  game   : Milliseconds,
-  render : Milliseconds,
-  rhi    : Milliseconds,
-  gpu    : Milliseconds
+  game   : Milliseconds,  // Main thread
+  render : Milliseconds,  // Rendering, CPU side
+  rhi    : Milliseconds,  // Render-thread setup
+  gpu    : Milliseconds   // GPU
 }
 
+// Engine timing
 struct EngineInfo
 {
-  framesPerSecond : u16,
-  deltaTime       : Milliseconds,
-  threadTime      : ThreadTime
+  framesPerSecond : u16,           // Frames per second
+  deltaTime       : Milliseconds,  // Frame time
+  threadTime      : ThreadTime     // Thread times
 }
 
+// How Iris runs. Published by Iris on its publish bus as "status", updated while IrisControl.enableStatus is on.
 class IrisStatus
 {
-  var memory : MemoryInfo;
-  var gpu    : GPUInfo [confirmed];
-  var cpu    : CPUInfo [confirmed];
-  var engine : EngineInfo;
+  var memory : MemoryInfo;               // Memory
+  var gpu    : GPUInfo     [confirmed];  // Graphics adapter
+  var cpu    : CPUInfo     [confirmed];  // Processor
+  var engine : EngineInfo;               // Engine timing
 }
