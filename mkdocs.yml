@@ -94,7 +94,7 @@ nav:
       - EO camera: features/eo-camera.md
       - Video streaming: features/streaming.md
       - Road traffic: features/traffic.md
-      - Terrain queries (HAT/HOT): features/terrain-queries.md
+      - Terrain queries (HAT/HOT, line of sight): features/terrain-queries.md
       - Debug panel: features/debug-panel.md
   - Sen interface:
       - sen/index.md

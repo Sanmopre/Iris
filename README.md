@@ -42,11 +42,14 @@ and run `link_addons.py` again (it links `godot_streaming` once it is built).
 
    | Script | Recording | What it shows |
    |---|---|---|
-   | `replay_a400.bat` | `sen-recordings/a400` | An A400M (`rpr.Aircraft`) dropping chaff and flares (`rpr.Expendables`) on `ig.result` |
+   | `tests\replay_a400.bat` | `sen-recordings/a400` | An A400M (`rpr.Aircraft`) dropping chaff and flares (`rpr.Expendables`) on `ig.result` |
+
+   The launchers in `tests\` are local (every `.bat` is ignored by git); see `docs/getting-started/running.md`.
 
 3. Run Iris (Play in the editor, or the exported `Iris.exe` / `Iris.x86_64`).
 
-Operator keys: F3 debug panel (every scene setting), Esc quit dialog (Enter quits, Esc resumes), F2 free camera (right
+Operator keys: F3 debug mode (labels, debug panel with every scene setting, hints; off by default, then the screen
+shows only the viewports and the entities), Esc quit dialog (Enter quits, Esc resumes), F2 free camera (right
 mouse + WASD/QE, wheel zoom; slower near the ground, never below the terrain), F6 infrared and F7 EO camera on the
 free camera (with EO the wheel zoom drives the lens' focal length).
 
@@ -276,12 +279,14 @@ textures at 2K or below (runtime textures are not GPU-compressed).
   Set up in `sen_configuration.yaml` (`streaming`), by the host (`iris.VideoStream`) or on the debug panel's
   Streaming page. Watch with e.g. `ffplay -fflags nobuffer "srt://<iris host>:9000"`. Without the module Iris runs as
   before.
-- Operator UI: loading screen, debug panel, quit dialog, free camera.
+- Operator UI: loading screen, debug panel, quit dialog, labels, HAT/HOT and line-of-sight drawing, shown only in
+  debug mode (`debugMode`, F3); free camera.
 
 ## Tests
 
 Godot tests are in `project/tests`. Headless ones run in CI through `tools/ci/run_tests.sh <names>` (a copy of the
-configuration with no tileset and no models folder): `test_dead_reckoner`, `test_quit_dialog`, `test_debug_panel`,
+configuration with no tileset and no models folder): `test_dead_reckoner`, `test_quit_dialog`, `test_debug_panel`, `test_hat_hot`, `test_line_of_sight` (terrain queries
+on synthetic terrain),
 `test_iris_interface` (Iris' Sen objects, acting as a host), `test_models` (descriptor, placement, every motion and
 Sen end to end, with a model the test writes itself; it also checks the `f18` when the configured models folder has
 one), `test_effects` (effect points, detonation classification, every attribute and event path; run with a window
@@ -290,7 +295,7 @@ streaming glue and its Sen objects; with a window it records the window and the 
 skipped without the module unless `IRIS_REQUIRE_STREAMING=1`, as in CI), `test_traffic` (road traffic on godot_twin's test town; skipped without the module unless
 `IRIS_REQUIRE_TRAFFIC=1`, as in CI) and `test_eo` (the EO camera module and its Iris glue; with a window it also
 checks the images, sun glare and GPU time, `-- shots=<dir> iris` adds Iris' own scene). `tests/probe_eo.gd` takes EO
-screenshots of its test scene. `tests/probe_traffic.gd` takes screenshots of the configured traffic. The others need a window and the local tileset, some a replay (`test_flares`: run `replay_a400.bat` first), e.g.
+screenshots of its test scene. `tests/probe_traffic.gd` takes screenshots of the configured traffic. The others need a window and the local tileset, some a replay (`test_flares`: run `tests\replay_a400.bat` first), e.g.
 `test_ig_interface`, `test_infrared`, `test_camera_terrain`, `test_ocean`, `test_airport_lights`.
 Probes: `tests/probe_entities.gd` (entities on the bus, positions, distances) and `tests/probe_buses.gd`.
 
@@ -361,15 +366,21 @@ flying and turning (from 19-25 ms at the first measurement). `tests/profile_tria
 `docs/Iris_IG_Architecture_and_Roadmap.pdf` (built by `docs/src/make_roadmap_pdf.py`) has the architecture and the
 phases. Next steps, in order:
 
-1. **Release 0.1.0**: logs to file, operator UI (debug panel, Esc quit) off by default in releases, licences and
+1. **Release 0.1.0**: logs to file, warnings for ignored configuration values, a configuration check, licences and
    attributions, a run on a clean Windows PC and a Linux desktop.
-2. **IG control over Sen**: commit-time dead reckoning, time of day from
-   `ig_interface.CelestialSphere`, IG modes and status (to agree with the hosts).
-3. **What the trainee sees**: external models for the common entity types, entity state (damage, lights,
-   afterburner, attached parts), ground clamping, weather from NETN-METOC, a performance budget checked per release.
-4. Later: terrain queries independent of the views, weapon effects and lighting, multi-channel (sync, warping,
-   blending), sensors, hardening and delivery.
+2. **IG control over Sen**: IG modes and status (to agree with the hosts), commit-time dead reckoning, time of day
+   from `ig_interface.CelestialSphere`, MSL heights in requests.
+3. **Scale**: an entity-count benchmark, dead reckoning in C++, compressed textures on the GPU, a performance budget
+   checked per release.
+4. **What the trainee sees**: external models for the common entity types, entity state (damage, lights,
+   afterburner, attached parts), ground clamping, weather from NETN-METOC, visibility and several cloud layers, night
+   lighting.
+5. Later: terrain queries independent of the views, model hot parts in IR, KLV video metadata, weapon fire effects,
+   multi-channel (sync, warping, blending), hardening and delivery.
+
+Done recently: debug mode (all operator UI off by default), the physical thermal IR camera, host views with gimbals
+and sensors, persistent HAT/HOT requests, line of sight, HAT/HOT and line of sight drawn in debug mode.
 
 Open decisions: IG control/status in the shared `ig_interface` or an Iris-only package; Windows first or Linux too
-for the first release; the operator UI in production. Models need a licence that allows the intended use; Iris never
+for the first release. Models need a licence that allows the intended use; Iris never
 bundles them.

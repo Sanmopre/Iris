@@ -10,7 +10,7 @@ sensor toggles and a debug panel.
 | ++f2++ | Switch the window between the host's main view and the free camera (host views then become insets) |
 | ++f4++ | Put the next host view in the main window |
 | ++f++ | Orbit camera: attach the free camera to the aircraft nearest the centre of the view; ++f++ again returns to free flight |
-| ++f3++ or the key left of ++1++ | Open / close the [debug panel](../features/debug-panel.md) |
+| ++f3++ or the key left of ++1++ | Debug mode on / off: labels, the [debug panel](../features/debug-panel.md), hints, HAT/HOT and line-of-sight drawing (off: only the viewports and the entities) |
 | ++f6++ | Infrared on the free camera ([Sensors](../features/sensors.md)) |
 | ++f7++ | EO camera on the free camera ([EO camera](../features/eo-camera.md)) |
 | ++esc++ | Quit dialog: ++enter++ quits, ++esc++ resumes |

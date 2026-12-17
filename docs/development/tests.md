@@ -14,6 +14,8 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_quit_dialog` | Esc opens the quit dialog and resumes, Enter and the Quit button quit, Esc leaving a panel field does not open it |
 | `test_debug_panel` | The pages are built, F3 and the key left of 1 toggle the panel (also with a field focused), the × and Debug buttons, an editor change reaches its node |
 | `test_iris_interface` | Iris' Sen objects, acting as a host: every object and configuration value, status, extensions, an F-18 in `availableEntities` with its model, a view laid out by `viewports`, every method and its errors, remote sets of every writable property |
+| `test_hat_hot` | HAT/HOT on synthetic terrain: geodetic and entity requests, every type, model points, persistent requests, the debug drawing's signal |
+| `test_line_of_sight` | Line of sight on synthetic terrain: vectors and segments, ranges, the material mask (water), entity boxes (the source's own skipped), entity coordinates, extended answers, errors, the debug drawing's signal |
 | `test_models` | Model descriptors, placement, every articulation motion and Sen end to end, with a model the test writes itself |
 | `test_effects` | Entities on a test bus: effects switched by every RPR attribute, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
 | `test_traffic` | Road traffic on godot_twin's test town (`IRIS_REQUIRE_TRAFFIC=1` in CI: fails without the module) |
