@@ -1,5 +1,5 @@
 extends SceneTree
-## Lists what the loaded tiles say they are made of (meta "spain_material" and "landcover_class_texture" that
+## Lists what the loaded tiles say they are made of (meta "surface_material" and "landcover_class_texture" that
 ## cesium_godot keeps from the glTF material extras), over the configured tileset at the main scene's start view:
 ##   godot --path project -s res://tests/probe_tile_materials.gd -- [seconds]
 
@@ -45,8 +45,8 @@ func run() -> void:
 				var id := "<none: %s>" % (m.get_class() if m else "null")
 				if m is ShaderMaterial and m.shader != null:
 					id = "<shader %s>" % (m.shader.resource_path.get_file() if m.shader.resource_path != "" else str(m.shader.get_instance_id()))
-				if m != null and m.has_meta(&"spain_material"):
-					id = str(m.get_meta(&"spain_material"))
+				if m != null and m.has_meta(&"surface_material"):
+					id = str(m.get_meta(&"surface_material"))
 				counts[id] = int(counts.get(id, 0)) + 1
 				if m != null and m.has_meta(&"landcover_class_texture"):
 					class_maps += 1
@@ -68,8 +68,8 @@ func run() -> void:
 			for s in mesh.get_surface_count():
 				var m: Material = n.material_override if n.material_override else mesh.surface_get_material(s)
 				var id := "<%s>" % (m.get_class() if m else "null")
-				if m != null and m.has_meta(&"spain_material"):
-					id = str(m.get_meta(&"spain_material"))
+				if m != null and m.has_meta(&"surface_material"):
+					id = str(m.get_meta(&"surface_material"))
 				if m is BaseMaterial3D:
 					id += " scissor" if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else ""
 					id += " tex" if m.albedo_texture != null else ""
@@ -80,6 +80,6 @@ func run() -> void:
 	print("  parents: ", mm_parents)
 	print("  surface materials: ", mm_materials)
 	print("tiles %d, instanced batches %d, surfaces with a class map %d" % [tiles, batches, class_maps])
-	print("surfaces by spain_material: ", counts)
+	print("surfaces by surface_material: ", counts)
 	print("class ids sampled in the first class maps: ", class_hist)
 	quit(0)

@@ -187,8 +187,8 @@ def architecture_diagram():
 
     # tileset pipeline
     _box(d, 0, 120, 150, 98, "spain_tileset_generator",
-         ["spain-fetch (Python): IGN MDT05,", "PNOA, OSM, SIOSE, WorldCover,", "geoid → workspace",
-          "spain-tiler (C++): terrain,", "buildings, trees, water, roads,", "furniture → 3D Tiles 1.1"],
+         ["fetch-core + spain-fetch (Python):", "IGN MDT05, PNOA, OSM, SIOSE,", "WorldCover, geoid → workspace",
+          "tiler (C++): terrain,", "buildings, trees, water, roads,", "furniture → 3D Tiles 1.1"],
          fill=sand, stroke=PARTIAL)
     _arrow(d, 75, 120, 75, 72, None)
     _box(d, 0, 22, 150, 50, "tiles/world/tileset.json",
@@ -439,9 +439,10 @@ def build():
               ], [0.30, 0.70]),
 
               p("2.3 spain_tileset_generator — the database pipeline", "h2"),
-              p("Two offline command-line apps separated by a <i>workspace</i> contract. <b>spain-fetch</b> "
-                "(Python) downloads, validates and normalises the sources for an area of interest and "
-                "resumes where it stopped. <b>spain-tiler</b> (C++23) writes one 3D Tiles 1.1 folder per "
+              p("Two offline command-line apps separated by a <i>workspace</i> contract. A fetcher "
+                "(Python: <b>fetch-core</b> plus one package per country, <b>spain-fetch</b> today) downloads, "
+                "validates and normalises the sources for an area of interest and resumes where it stopped. "
+                "<b>tiler</b> (C++23, country-independent: the workspace states its CRS and regional facts) writes one 3D Tiles 1.1 folder per "
                 "layer (terrain with baked PNOA and land-cover class map; textured buildings with pitched "
                 "roofs; instanced trees with billboards; water; draped roads with markings and bridges; "
                 "street furniture) and a root tileset. Heights are ellipsoidal (EGM08-REDNAP geoid applied). "
@@ -800,7 +801,7 @@ def build():
                   ["Iris/submodules/sen_gdscript", "Submodule: C++ extension (src/), addon (project/addons/godot_sen), "
                    "tests and tools"],
                   ["Iris/submodules/godot_streaming", "Submodule: video streaming GDExtension (FFmpeg)"],
-                  ["spain_tileset_generator", "spain-fetch/, spain-tiler/, assets/, contract/, tiles/ "
+                  ["spain_tileset_generator", "fetch-core/, spain-fetch/, tiler/, regions/, assets/, contract/, tiles/ "
                    "(output), journal.md (decisions)"],
               ], [0.32, 0.68]),
               PageBreak(), p("9. Progress since the first edition, and next steps", "h1"),

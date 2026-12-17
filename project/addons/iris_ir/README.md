@@ -41,6 +41,6 @@ The first sensor enabled creates the shared `IRScene` under the root.
 ## Scene requirements
 
 - The sun is a `DirectionalLight3D` with shadows; its `layers` gain bit 24 while an IR camera is on.
-- Materials are read from the meta `spain_material` and `landcover_class_texture`, which cesium_godot sets
+- Materials are read from the meta `surface_material` and `landcover_class_texture`, which cesium_godot sets
   from the glTF extras. Water shaders are recognised by their path. Entities set the meta `ir_signature`.
 - Twins are internal children, so `get_children()` does not show them.

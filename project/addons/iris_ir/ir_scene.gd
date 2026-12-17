@@ -5,7 +5,7 @@ extends Node
 ## - Twins: each MeshInstance3D / MultiMeshInstance3D of the scene (3D Tiles, the ocean, models of entities...)
 ##   gets an internal child that shares its mesh, on TWIN_LAYER (above the editor's 20 layers: no other camera
 ##   draws it) with a thermal material per surface (IRTwinShader). The material says what the surface is made of:
-##   the tileset's material id (meta "spain_material" kept by cesium_godot), the land-cover class map of terrain
+##   the tileset's material id (meta "surface_material" kept by cesium_godot), the land-cover class map of terrain
 ##   (meta "landcover_class_texture"), water shaders, the signature of an entity (meta "ir_signature" on any
 ##   ancestor), else "generic". A twin follows its source everywhere (transform, visibility, the tile being
 ##   detached and freed): no work per frame. Created through a queue, a few milliseconds a frame, once an IR
@@ -363,15 +363,15 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	if src != null and src.has_meta(&"landcover_class_texture"):
 		class_map = src.get_meta(&"landcover_class_texture")
 		row = -1
-	elif src != null and src.has_meta(&"spain_material"):
-		row = materials.row(str(src.get_meta(&"spain_material")))
+	elif src != null and src.has_meta(&"surface_material"):
+		row = materials.row(str(src.get_meta(&"surface_material")))
 	elif signature.has("material"):
 		row = materials.row(str(signature.material))
 	elif src is ShaderMaterial and (src as ShaderMaterial).shader != null:
 		var path := (src as ShaderMaterial).shader.resource_path.to_lower()
 		if "water" in path or "ocean" in path:
 			row = materials.row("water")
-	if signature.has("material") and row >= 0 and not (src != null and src.has_meta(&"spain_material")):
+	if signature.has("material") and row >= 0 and not (src != null and src.has_meta(&"surface_material")):
 		row = materials.row(str(signature.material))
 	var m := ShaderMaterial.new()
 	if src is BaseMaterial3D:

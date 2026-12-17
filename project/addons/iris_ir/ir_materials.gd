@@ -1,7 +1,7 @@
 class_name IRMaterials
 extends RefCounted
 ## Physical surface materials for the thermal model: what each surface is made of, by the ids of the tileset's
-## materials.json (spain_tileset_generator: every glTF material names one in extras.spain_material; terrain pixels
+## materials.json (spain_tileset_generator: every glTF material names one in extras.surface_material; terrain pixels
 ## through landcover_classes.json). The built-in table below is the same catalogue (version 2, with the thermal
 ## properties); a tileset's own materials.json and landcover_classes.json override it when loaded.
 ##
