@@ -1,6 +1,7 @@
 class_name IgRequestManager
 extends Node
-## Publishes Iris' ig_interface.RequestManager on Sen and answers the host's HAT/HOT queries with a HatHotService:
+## Publishes Iris' ig_interface.RequestManager on Sen and answers the host's HAT/HOT and line of sight queries with
+## a HatHotService (and its LineOfSightService):
 ##
 ##   requestHatHot(request) -> HatHotResponseBody
 ##       answered at once, from the terrain loaded now (see HatHotService).
@@ -14,14 +15,22 @@ extends Node
 ##       frames of the IG (as CIGI's update period). When the host changes the request, the response answers the new
 ##       one at once (published again when its class or the model points change); when the host removes it, the
 ##       response is unpublished.
-## The line-of-sight methods are not implemented yet: calls to them fail with "not implemented", and line-of-sight
-## request objects are not answered.
+##   requestSegmentLineOfSight(source, destination, materialMask, responseCoordinateSystem) and
+##   requestVectorLineOfSight(source, azimuth, elevation, minRange, maxRange, materialMask, responseCoordinateSystem)
+##       -> LineOfSightResponseList, answered at once (see LineOfSightService); fail for an unknown entity.
+##   ig_interface.LineOfSightSegmentRequest and LineOfSightVectorRequest objects the host publishes (same feed)
+##       each answered by a LineOfSightResponse "<request>_response" on `responses_bus`, whose latestResponse is
+##       set (and newResponse emitted) every `updatePeriod` frames, from the request as it is then; unpublished
+##       with the request.
 ##
 ## The object name is the one the Unreal IG (SenPlugin) uses, "request_manager". As there, it is published on the
 ## configurable publish bus (config/sen_configuration.yaml: publishBus, iris.control), next to iris.IrisControl.
 ## Heights are ellipsoid heights (as HatHotService and the entity positions use).
 
 const REQUEST_CLASS := "ig_interface.PersistentHatHotRequest"
+const LOS_CLASS := "ig_interface.BaseLineOfSightRequest"
+const LOS_SEGMENT_CLASS := "ig_interface.LineOfSightSegmentRequest"
+const LOS_VECTOR_CLASS := "ig_interface.LineOfSightVectorRequest"
 const RESPONSE_SUFFIX := "_response"
 
 ## Answers the queries.
@@ -43,12 +52,15 @@ signal ready_on_bus
 signal publish_failed(error: String)
 
 var _impl: _Impl
-var _subscription: SenSubscription
+var _subscriptions: Array[SenSubscription] = []
 var _external := false
 ## SenObject id of a host request -> {source: SenObject, name: String, object: SenLocalObjectBase or null,
 ##   request: Dictionary, period: int, kind: String, entity: String, points: Array, point_type: int, next_frame: int,
 ##   error: String}
 var _persistent := {}
+## SenObject id of a host line of sight request -> {source: SenObject, name, object: LineOfSightResponseBase,
+##   period: int, next_frame: int, error: String}
+var _los := {}
 
 
 func _ready() -> void:
@@ -83,6 +95,8 @@ func _exit_tree() -> void:
 	_close()
 	for id in _persistent.keys():
 		_forget(id)
+	for id in _los.keys():
+		_forget_los(id)
 	if _impl != null:
 		_impl.unpublish()
 
@@ -90,6 +104,14 @@ func _exit_tree() -> void:
 ## The RequestManager object (to call its methods locally, e.g. from tests).
 func get_object() -> SenLocalObjectBase:
 	return _impl
+
+
+## Persistent line of sight requests answered now: their object names.
+func get_line_of_sight_requests() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in _los:
+		out.append(_los[id].name)
+	return out
 
 
 ## Persistent requests answered now: request object name -> request variant dictionary.
@@ -107,6 +129,11 @@ func _process(_delta: float) -> void:
 		if p.object != null and frame >= p.next_frame:
 			p.next_frame = frame + p.period
 			_update_persistent(p)
+	for id in _los:
+		var l: Dictionary = _los[id]
+		if l.object != null and frame >= l.next_frame:
+			l.next_frame = frame + l.period
+			_update_los(l)
 
 
 # -------------------------------------------------------------------------------------------------
@@ -136,28 +163,32 @@ func _open() -> void:
 	var sen := get_node_or_null(^"/root/Sen") as SenClient
 	if sen == null or requests_bus.is_empty():
 		return
-	_subscription = sen.open("SELECT %s FROM %s" % [REQUEST_CLASS, requests_bus])
-	_subscription.object_added.connect(_on_object_added)
-	_subscription.object_removed.connect(_on_object_removed)
-	_subscription.error.connect(func(message): push_error("IgRequestManager: %s" % message))
-	for obj in _subscription.get_objects():
-		_on_object_added(obj)
+	for request_class in [REQUEST_CLASS, LOS_CLASS]:
+		var subscription := sen.open("SELECT %s FROM %s" % [request_class, requests_bus])
+		subscription.object_added.connect(_on_object_added)
+		subscription.object_removed.connect(_on_object_removed)
+		subscription.error.connect(func(message): push_error("IgRequestManager: %s" % message))
+		_subscriptions.append(subscription)
+		for obj in subscription.get_objects():
+			_on_object_added(obj)
 
 
 func _close() -> void:
-	if _subscription == null:
-		return
-	_subscription.object_added.disconnect(_on_object_added)
-	_subscription.object_removed.disconnect(_on_object_removed)
-	for obj in _subscription.get_objects():
-		_on_object_removed(obj)
-	if _subscription.is_open():
-		_subscription.close()
-	_subscription = null
+	for subscription in _subscriptions:
+		subscription.object_added.disconnect(_on_object_added)
+		subscription.object_removed.disconnect(_on_object_removed)
+		for obj in subscription.get_objects():
+			_on_object_removed(obj)
+		if subscription.is_open():
+			subscription.close()
+	_subscriptions.clear()
 
 
 func _on_object_added(obj: SenObject) -> void:
 	var id := obj.get_id()
+	if obj.is_a(LOS_SEGMENT_CLASS) or obj.is_a(LOS_VECTOR_CLASS):
+		_add_los(obj)
+		return
 	if _persistent.has(id) or not obj.is_a(REQUEST_CLASS):
 		return
 	var request_name := obj.get_name() if not obj.get_name().is_empty() else obj.get_local_name()
@@ -170,6 +201,7 @@ func _on_object_added(obj: SenObject) -> void:
 
 func _on_object_removed(obj: SenObject) -> void:
 	_forget(obj.get_id())
+	_forget_los(obj.get_id())
 
 
 func _forget(id: int) -> void:
@@ -267,6 +299,80 @@ func _unpublish_response(p: Dictionary) -> void:
 
 
 # -------------------------------------------------------------------------------------------------
+# Host line of sight request objects
+
+func _add_los(obj: SenObject) -> void:
+	var id := obj.get_id()
+	if _los.has(id):
+		return
+	var request_name := obj.get_name() if not obj.get_name().is_empty() else obj.get_local_name()
+	var l := {source = obj, name = request_name, object = null, period = 1, next_frame = 0, error = ""}
+	_los[id] = l
+	obj.property_changed.connect(_on_los_changed.bind(id))
+	var response_name: String = request_name + RESPONSE_SUFFIX
+	l.object = SenLineOfSightRequests.LineOfSightResponseBase.new(response_name)
+	l.period = maxi(int(obj.get_property(&"updatePeriod")), 1)
+	_update_los(l, false)  # the first answer goes out with the object
+	var err: Error = l.object.publish(responses_bus, {"requestName": request_name})
+	if err != OK:
+		push_error("IgRequestManager: cannot publish %s on %s (error %d)" % [response_name, responses_bus, err])
+		l.object = null
+		return
+	l.next_frame = Engine.get_process_frames() + l.period
+	if verbose:
+		print("[IgRequestManager] persistent line of sight %s: %s on %s every %d frames" % [request_name, response_name, responses_bus, l.period])
+
+
+func _forget_los(id: int) -> void:
+	if not _los.has(id):
+		return
+	var l: Dictionary = _los[id]
+	if is_instance_valid(l.source) and l.source.property_changed.is_connected(_on_los_changed):
+		l.source.property_changed.disconnect(_on_los_changed)
+	if l.object != null:
+		l.object.unpublish()
+	_los.erase(id)
+	if verbose:
+		print("[IgRequestManager] persistent line of sight %s removed" % l.name)
+
+
+## The host changed its request: answered again at once.
+func _on_los_changed(_property: StringName, _value: Variant, id: int) -> void:
+	if not _los.has(id):
+		return
+	var l: Dictionary = _los[id]
+	l.period = maxi(int(l.source.get_property(&"updatePeriod")), 1)
+	if l.object != null:
+		_update_los(l)
+		l.next_frame = Engine.get_process_frames() + l.period
+
+
+## Answers the request as it is now: latestResponse, and newResponse (`emit`).
+func _update_los(l: Dictionary, emit := true) -> void:
+	var src: SenObject = l.source
+	var mask: Dictionary = _plain(src.get_property(&"materialMask"))
+	var coordinates := int(src.get_property(&"responseCoordinateSystem"))
+	var extended := bool(src.get_property(&"extended"))
+	var source: Dictionary = _plain(src.get_property(&"source"))
+	var answer: Dictionary
+	if src.is_a(LOS_SEGMENT_CLASS):
+		answer = hat_hot_service.line_of_sight.segment(source, _plain(src.get_property(&"destination")), mask,
+			coordinates, extended, l.name)
+	else:
+		answer = hat_hot_service.line_of_sight.vector(source, float(src.get_property(&"azimuth")),
+			float(src.get_property(&"elevation")), float(src.get_property(&"minRange")),
+			float(src.get_property(&"maxRange")), mask, coordinates, extended, l.name)
+	var error := str(answer.get("error", ""))
+	if error != l.error and not error.is_empty():
+		push_warning("IgRequestManager: line of sight %s: %s" % [l.name, error])
+	l.error = error
+	var response: Array = answer.get("response", [])
+	l.object.sen_local.set_property(&"latestResponse", response)
+	if emit:
+		l.object.emit_newResponse(response)
+
+
+# -------------------------------------------------------------------------------------------------
 # Methods
 
 ## requestHatHot: one answer, now.
@@ -275,6 +381,18 @@ func request_hat_hot(request: Dictionary) -> Dictionary:
 	if verbose and not result.valid:
 		print("[IgRequestManager] requestHatHot: %s" % result.error)
 	return result.to_response_body()
+
+
+## requestSegmentLineOfSight / requestVectorLineOfSight: one answer, now. {"response": Array} or {"error": String}.
+func request_segment_line_of_sight(source: Dictionary, destination: Dictionary, mask: Dictionary,
+		coordinates: int) -> Dictionary:
+	return hat_hot_service.line_of_sight.segment(_plain(source), _plain(destination), _plain(mask), coordinates)
+
+
+func request_vector_line_of_sight(source: Dictionary, azimuth: float, elevation: float, min_range: float,
+		max_range: float, mask: Dictionary, coordinates: int) -> Dictionary:
+	return hat_hot_service.line_of_sight.vector(_plain(source), azimuth, elevation, min_range, max_range, _plain(mask),
+		coordinates)
 
 
 func _update_persistent(p: Dictionary) -> void:
@@ -324,3 +442,17 @@ class _Impl extends SenRequestManager.RequestManagerBase:
 		if node == null:
 			return fail("the IG request manager is gone")
 		return node.request_hat_hot(request)
+
+	func _requestSegmentLineOfSight(source: Dictionary, destination: Dictionary, materialMask: SenLineOfSightRequests.MaterialMask, responseCoordinateSystem: SenBasicTypes.CoordinateSystemType):
+		var node := _node()
+		if node == null:
+			return fail("the IG request manager is gone")
+		var answer := node.request_segment_line_of_sight(source, destination, materialMask.to_dict(), responseCoordinateSystem)
+		return fail(answer.error) if answer.has("error") else answer.response
+
+	func _requestVectorLineOfSight(source: Dictionary, azimuth: float, elevation: float, minRange: float, maxRange: float, materialMask: SenLineOfSightRequests.MaterialMask, responseCoordinateSystem: SenBasicTypes.CoordinateSystemType):
+		var node := _node()
+		if node == null:
+			return fail("the IG request manager is gone")
+		var answer := node.request_vector_line_of_sight(source, azimuth, elevation, minRange, maxRange, materialMask.to_dict(), responseCoordinateSystem)
+		return fail(answer.error) if answer.has("error") else answer.response

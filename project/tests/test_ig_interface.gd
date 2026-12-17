@@ -2,13 +2,13 @@ extends SceneTree
 ## Windowed end-to-end test of Iris' side of ig_interface on Sen, with the three F-18s over Madrid
 ## (sen-recordings/simple_planes), this script acting as the host:
 ##   godot --path project -s res://tests/test_ig_interface.gd --resolution 1600x900 -- [options]
-## Options: replay=<recording dir> (starts it with replay_a400.bat once the tiles are loaded, stops it at the
+## Options: replay=<recording dir> (starts it with tests\replay_a400.bat once the tiles are loaded, stops it at the
 ## end; without it, start the replay yourself), shots=<dir> (screenshots), seconds=<jitter measurement, 15>.
 ##
 ## 1. RequestManager: finds Iris' "request_manager" on ig.control through a Sen query, as a host would, and
-##    calls requestHatHot (geodetic and entity, every request type) and a line-of-sight method (not implemented:
-##    fails); publishes PersistentHatHotRequest objects on ig.env (their "<request>_response" objects appear on
-##    requestsResponsesBus and update), changes them and removes them.
+##    calls requestHatHot (geodetic and entity, every request type), requestVectorLineOfSight and
+##    requestSegmentLineOfSight; publishes PersistentHatHotRequest objects and a LineOfSightVectorRequest on ig.env
+##    (their "<request>_response" objects appear on requestsResponsesBus and update), changes them and removes them.
 ## 2. Views: publishes the views and sensors of tests/ig/host_views.yaml on ig.env (an attached chase view, an attached
 ##    view through an InfraredSensor, a free view, a gimbal view through an ElectroOpticSensor tracking another
 ##    aircraft) and checks what Iris makes of them: camera placement in the entity frame, geodetic placement, field
@@ -223,8 +223,60 @@ func _test_requests(requests: IgRequestManager, manager: BaseEntityManager) -> v
 		await process_frame
 	check(out_entity.size() == 0 and out_geodetic.size() == 0, "  host requests removed: response objects gone from %s" % out_bus)
 	var source := {"key": 0, "value": {"position": {"lat": lla[0], "lon": lla[1], "alt": 3000.0}, "orientation": {"yaw": 0.0, "pitch": 0.0, "roll": 0.0}}}
-	r = await _call(rm, "requestVectorLineOfSight", [source, 0.0, -10.0, 0.0, 5000.0, SenLineOfSightRequests.MaterialMask.new().to_dict(), 0])
-	check(not r.ok and "not implemented" in r.error, "requestVectorLineOfSight not implemented yet: fails (%s)" % r.error)
+	var all_mask := {"object": true, "building": true, "biomeTree": true, "biomeBush": true, "solidGround": true,
+		"water": true, "particle": true, "dynamicObject": true, "streamedObject": true, "softGround": true}
+	# One-off line of sight: straight down from 3000 m, then from F-18_1 to F-18_2 (entity positions)
+	r = await _call(rm, "requestVectorLineOfSight", [source, 0.0, -90.0, 0.0, 10000.0, all_mask, 0])
+	check(r.ok and r.result is Array and r.result.size() >= 1 and r.result[0].has("visible"),
+			"requestVectorLineOfSight down from 3000 m: %s" % [_los(r)])
+	var f18_1 := {"key": 1, "value": {"name": "F-18_1", "offset": {"x": 0.0, "y": 0.0, "z": 0.0}}}
+	var f18_2 := {"key": 1, "value": {"name": "F-18_2", "offset": {"x": 0.0, "y": 0.0, "z": 0.0}}}
+	r = await _call(rm, "requestSegmentLineOfSight", [f18_1, f18_2, all_mask, 1])
+	check(r.ok and r.result is Array and r.result.size() >= 1, "requestSegmentLineOfSight F-18_1 -> F-18_2: %s" % [_los(r)])
+	r = await _call(rm, "requestSegmentLineOfSight", [f18_1, {"key": 1, "value": {"name": "nobody", "offset": {"x": 0.0, "y": 0.0, "z": 0.0}}}, all_mask, 0])
+	check(not r.ok and "unknown entity" in r.error, "requestSegmentLineOfSight to an unknown entity: fails (%s)" % r.error)
+
+	# Persistent line of sight: a LineOfSightVectorRequest the host publishes, answered on requestsResponsesBus
+	var out_los := sen.open("SELECT ig_interface.LineOfSightResponse FROM %s" % out_bus)
+	var host_los := SenLineOfSightRequests.LineOfSightVectorRequestBase.new("los_f18_1")
+	host_los.sen_local.set_property("source", f18_1)
+	host_los.sen_local.set_property("materialMask", all_mask)
+	host_los.sen_local.set_property("azimuth", 0.0)
+	host_los.sen_local.set_property("elevation", -30.0)
+	host_los.sen_local.set_property("minRange", 0.0)
+	host_los.sen_local.set_property("maxRange", 20000.0)
+	host_los.sen_local.set_property("responseCoordinateSystem", 1)
+	host_los.sen_local.set_property("extended", true)
+	host_los.updatePeriod = 5
+	check(host_los.publish("ig.env") == OK, "LineOfSightVectorRequest los_f18_1 (from F-18_1, 30 deg down, every 5 frames) published on ig.env")
+	var los_objs := await _wait_objects(out_los, ["los_f18_1_response"], 5.0)
+	var los_resp: SenObject = los_objs.get("los_f18_1_response")
+	check(los_resp != null, "los_f18_1_response published on %s" % out_bus)
+	if los_resp != null:
+		check(str(los_resp.get_property("requestName")) == "los_f18_1", "  requestName = %s" % los_resp.get_property("requestName"))
+		var events := [0]
+		los_resp.event_received.connect(func(n, _args): if n == &"newResponse": events[0] += 1)
+		await create_timer(2.0).timeout
+		var latest: Array = los_resp.get_property("latestResponse")
+		check(latest.size() >= 1 and events[0] >= 5, "  newResponse %d times in 2 s, latest %s" % [events[0], _los({ok = true, result = latest})])
+		if latest.size() >= 1 and not latest[0].get("visible", true):
+			check(latest[0].get("intersection") is Dictionary and latest[0].get("normal") != null and latest[0].get("material") != null,
+					"  hit in F-18_1's coordinates, extended (normal, material): %s" % latest[0])
+		# The host changes the request: answered again
+		host_los.sen_local.set_property("maxRange", 1.0)
+		start = _now()
+		while _now() - start < 5.0:
+			await process_frame
+			latest = los_resp.get_property("latestResponse")
+			if latest.size() == 1 and latest[0].get("visible", false):
+				break
+		check(latest.size() == 1 and latest[0].get("visible", false), "  maxRange 1 m: nothing hit, visible")
+	host_los.unpublish()
+	start = _now()
+	while out_los.size() > 0 and _now() - start < 5.0:
+		await process_frame
+	check(out_los.size() == 0, "  host request removed: los_f18_1_response gone")
+	out_los.close()
 	out_entity.close()
 	out_geodetic.close()
 	sub.close()
@@ -234,6 +286,17 @@ func _call(obj: SenObject, method: String, args: Array) -> Dictionary:
 	var call := obj.call_method(method, args)
 	await call.completed
 	return {ok = call.ok, result = call.result, error = call.error}
+
+
+## A line of sight answer, short: "visible" or the hits (entity or range).
+func _los(r: Dictionary) -> String:
+	if not r.ok:
+		return r.error
+	var parts := []
+	for h in r.result:
+		var what = h.get("entityCollided")
+		parts.append("visible" if h.get("visible", false) else "hit %s at %.0f m" % [what if what != null else "terrain", float(h.get("range", 0.0))])
+	return ", ".join(parts)
 
 
 func _short(r: Dictionary) -> String:
@@ -538,7 +601,7 @@ func _shot(dir: String, file: String) -> void:
 
 
 func _start_replay(recording: String) -> void:
-	var bat := ProjectSettings.globalize_path("res://").path_join("../replay_a400.bat").simplify_path()
+	var bat := ProjectSettings.globalize_path("res://").path_join("../tests/replay_a400.bat").simplify_path()
 	_replay_pid = OS.create_process("cmd.exe", ["/c", bat.replace("/", "\\"), recording.replace("/", "\\")])
 	print("  replay started: %s (pid %d)" % [recording, _replay_pid])
 

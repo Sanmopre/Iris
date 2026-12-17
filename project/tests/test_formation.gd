@@ -228,7 +228,7 @@ func _mean(values: PackedFloat64Array) -> float:
 
 
 func _start_replay(recording: String) -> void:
-	var bat := ProjectSettings.globalize_path("res://").path_join("../replay_a400.bat").simplify_path()
+	var bat := ProjectSettings.globalize_path("res://").path_join("../tests/replay_a400.bat").simplify_path()
 	if not FileAccess.file_exists(bat):
 		push_error("test_formation: no %s to start the replay" % bat)
 		return

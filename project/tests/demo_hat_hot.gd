@@ -83,8 +83,8 @@ func run() -> void:
 	_east = Vector3(-sin(lo), cos(lo), 0.0)
 	_north = Vector3(-sin(la) * cos(lo), -sin(la) * sin(lo), cos(la))
 	_up = Vector3(cos(la) * cos(lo), cos(la) * sin(lo), sin(la))
-	# Camera 30 m south-west of the aircraft, level with it
-	cam.set_lla(lat - 20.0 / lat_m, lon - 22.0 / lon_m, ground + height + 1.0)
+	var at := _camera_offset()
+	cam.set_lla(lat + at.y / lat_m, lon + at.x / lon_m, ground + height + at.z)
 	_look_at(cam, _centre)
 
 	_aircraft = SenRprPhysicalV20.AircraftBase.new(ENTITY)
@@ -98,6 +98,18 @@ func run() -> void:
 		"marking": {"markingEncodingType": 1, "markingData": bytes},
 	})
 	_update()
+	_build_readout()
+	_start_requests(main, service, lat, lon, ground)
+	process_frame.connect(_on_frame)
+
+
+## Where the camera starts, from the aircraft: metres east, north, up (here 30 m south-west, level with it).
+func _camera_offset() -> Vector3:
+	return Vector3(-22.0, -20.0, 1.0)
+
+
+## Publishes the requests the demo shows (here the HAT/HOT one; demos extending this one publish theirs).
+func _start_requests(_main: Node, service: HatHotService, _lat: float, _lon: float, _ground: float) -> void:
 	_request = SenTerrainRequests.PersistentHatHotRequestBase.new("hathot_f16")
 	_request.sen_local.set_property("request", {"type": "ig_interface.EntityHatHotRequest", "value": {
 		"entityName": ENTITY, "offset": {"x": 0.0, "y": 0.0, "z": 0.0},
@@ -105,13 +117,17 @@ func run() -> void:
 	_request.updatePeriod = 1
 	_request.publish(REQUEST_BUS)
 	service.queried.connect(_on_queried)
-	_build_readout()
-	process_frame.connect(_on_frame)
+
+
+## Every frame after the aircraft moved.
+func _frame() -> void:
+	pass
 
 
 func _on_frame() -> void:
 	_t += root.get_process_delta_time()
 	_update()
+	_frame()
 
 
 ## Fixed position; heading turning, pitch swinging up to 60 degrees, rolling all the way round.

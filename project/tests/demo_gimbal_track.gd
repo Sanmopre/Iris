@@ -3,7 +3,7 @@ extends SceneTree
 ## ig.env by this script, as a host would: turrets on F-18 1 following its wingman F-18 2 and F-18 5 of the other
 ## group (sen-recordings/dogfight), and chase views behind F-18 1 and F-18 5. The YAML's `viewports` are written to
 ## Iris' display.viewports over Sen, as a host would: a 2 x 2 grid. Start the replay once Iris has loaded
-## (demo_gimbal_track.bat does both).
+## (tests\demo_gimbal_track.bat does both).
 ##   godot --path project -s res://tests/demo_gimbal_track.gd --resolution 1600x900 -- [options]
 ## Options: views=<yaml> (other views and layout), debug (sets IrisControl.debugMode: Iris' labels and panel, and this
 ## demo's crosses and readout), measure=<seconds> (prints how far each gimbal view's boresight is from its target

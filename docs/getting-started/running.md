@@ -20,12 +20,18 @@ Iris shows what a *host* publishes on Sen. Any program publishing RPR entities o
 views on `ig.env`) works: your simulator, a test script, or a Sen recording
 replayed with Sen's `cli_run` and its `replayer` component.
 
-The repository has a replay launcher for Windows; copy it to replay other recordings. Edit `SEN_RELEASE_DIR` and `RECORDING` at the top, or pass
-another recording folder as the argument:
+Windows launchers go in the `tests` folder of the repository root. They hold local paths (the Sen release, the
+recordings, the Godot executable), so `.gitignore` keeps every `.bat` out of the repository: each machine keeps its
+own. The replays take another recording folder as their argument (edit `SEN_RELEASE_DIR` and `RECORDING` at the
+top for the defaults):
 
-| Script | Recording | What it shows |
-|---|---|---|
-| `replay_a400.bat` | `sen-recordings/a400` | An A400M (`rpr.Aircraft`) dropping chaff and flares (`rpr.Expendables`) on `ig.result` |
+| Script | What it does |
+|---|---|
+| `tests\replay_a400.bat` | Replays `sen-recordings/a400`: an A400M (`rpr.Aircraft`) dropping chaff and flares (`rpr.Expendables`) on `ig.result` |
+| `tests\replay_planes.bat` | Replays `sen-recordings/simple_planes`: three F-18s over Madrid |
+| `tests\demo_gimbal_track.bat` | Iris with gimbal views tracking aircraft of the dogfight recording, then the replay ([Host views](../features/views.md)) |
+| `tests\demo_hat_hot.bat` | Iris with an F-16 tumbling over Barajas and its HAT/HOT model points drawn in debug mode ([Terrain queries](../features/terrain-queries.md)) |
+| `tests\demo_line_of_sight.bat` | Iris with lines of sight from a tumbling F-16 and from the ground at Barajas, drawn in debug mode ([Terrain queries](../features/terrain-queries.md)) |
 
 Iris and the producer find each other through Sen's `ether` transport, configured in `config/boot.yaml` (the Sen
 kernel configuration). On one machine nothing needs changing.

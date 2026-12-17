@@ -1,6 +1,6 @@
 extends SceneTree
 ## Windowed test of the decoy flares (FlareEffect on rpr.Expendables), against a Sen replay:
-##   replay_a400.bat   (in another window), then
+##   tests\replay_a400.bat   (in another window), then
 ##   godot --path project -s res://tests/test_flares.gd --resolution 1280x720 -- <screenshot dir> [utc] [timeout s]
 ## Chases the first aircraft until expendables appear, then holds the camera beside the first
 ## flare, looking at the flares, and saves views at fixed delays after the first one. Checks that

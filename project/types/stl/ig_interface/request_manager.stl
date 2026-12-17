@@ -7,8 +7,7 @@ package ig_interface;
 // Answers the host's terrain queries. Published by the IG as "request_manager" on its publish bus (Iris: the
 // publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host
 // publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response
-// objects the IG publishes on requestsResponsesBus. The line of sight requests are not answered by Iris yet (the
-// functions fail with "not implemented")
+// objects the IG publishes on requestsResponsesBus
 class RequestManager
 {
   // HAT / HOT at a point on the Earth or of an entity, answered once from the terrain loaded now

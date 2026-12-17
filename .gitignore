@@ -7,10 +7,6 @@
 !/project/addons/iris_ir/
 !/project/addons/iris_gimbal/
 
-# Personal launchers (local paths)
-/replay_a400.bat
-/demo_gimbal_track.bat
-
 # Sen type sources copied by the generator (tools/gen_types.sh); the originals are in project/types/
 /project/sen_types/*/sen_sources/
 
@@ -28,6 +24,5 @@
 # MkDocs output
 site/
 
-# Local replay launcher
-replay_planes.bat
-/demo_hat_hot.bat
+# Launchers (tests/*.bat: demos and replays with local paths): never in the repository
+*.bat

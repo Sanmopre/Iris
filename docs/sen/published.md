@@ -48,7 +48,9 @@ Godot does not report everything the type has: `dedicatedVRAM`, `cpu.modelId` an
 
 HAT/HOT queries against the loaded terrain: one-off (`requestHatHot`), and persistent: the host publishes
 `ig_interface.PersistentHatHotRequest` objects and Iris answers each in a `<request>_response` object on
-`requestsResponsesBus` (static: the publish bus), updated every *n* frames. Line of sight is not implemented yet. See
+`requestsResponsesBus` (static: the publish bus), updated every *n* frames. Line of sight: one-off (`requestSegmentLineOfSight`, `requestVectorLineOfSight`) and
+persistent (`LineOfSightSegmentRequest` / `LineOfSightVectorRequest` objects, answered by `LineOfSightResponse`
+objects on the same bus). See
 [Terrain queries](../features/terrain-queries.md).
 
 ## `<view>_feedback` (`iris.ViewFeedback`)

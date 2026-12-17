@@ -1,16 +1,17 @@
-# Terrain queries (HAT/HOT)
+# Terrain queries (HAT/HOT, line of sight)
 
 Hosts often need the terrain under a point: to put vehicles on the ground, to check clearance, to know if a
-munition hit water. Iris answers **HAT** (height above terrain) and **HOT** (height of terrain) queries against the
-terrain it has loaded, through the `ig_interface.RequestManager` it publishes as `request_manager` on the publish
-bus.
+munition hit water; or whether one point sees another. Iris answers **HAT** (height above terrain), **HOT** (height
+of terrain) and **line of sight** queries against what it has loaded, through the `ig_interface.RequestManager` it
+publishes as `request_manager` on the publish bus.
 
 ## Requests
 
 | Method | Answer |
 |---|---|
 | `requestHatHot(request)` | A `HatHotResponseBody`, at once, from the terrain loaded now |
-| `requestSegmentLineOfSight`, `requestVectorLineOfSight` | Not implemented yet: they fail with "not implemented" |
+| `requestSegmentLineOfSight(source, destination, materialMask, responseCoordinateSystem)` | A `LineOfSightResponseList`, at once (see [Line of sight](#line-of-sight)); fails for an unknown entity |
+| `requestVectorLineOfSight(source, azimuth, elevation, minRange, maxRange, materialMask, responseCoordinateSystem)` | The same, along a direction |
 
 ## Persistent requests
 
@@ -29,8 +30,11 @@ request's type in the response's `contactPointsVal`, in the order of `contactPoi
 
 The host may change the request at any time: the response answers the new one at once (it is published again when
 its class changes, e.g. from a geodetic to an entity request). Unpublishing the request removes its response.
-Persistent line-of-sight requests (`LineOfSightSegmentRequest`, `LineOfSightVectorRequest`) follow the same pattern
-with a `LineOfSightResponse`, but Iris does not answer them yet.
+Persistent line-of-sight requests (`LineOfSightSegmentRequest`, `LineOfSightVectorRequest`) follow the same pattern:
+Iris answers each in a `LineOfSightResponse` `<request>_response` on `requestsResponsesBus`, setting its
+`latestResponse` and emitting `newResponse` every `updatePeriod` frames, from the request as it is then (a change
+is answered at once); unpublishing the request removes the response. `extended` adds the colour, normal and
+material of each surface hit.
 
 ## Request types
 
@@ -63,11 +67,34 @@ about 0.03 ms and nothing on the main thread.
     not valid: "no terrain loaded under the point") or only coarse ones (less accurate heights). Terrain queries
     independent of the views are on the [roadmap](../development/roadmap.md).
 
+## Line of sight
+
+A line of sight runs from its `source` to its `destination` (segment) or along a direction from `minRange` to
+`maxRange` (vector: azimuth and elevation from true north and the local horizon for a geodetic source, from the
+entity's forward axis and horizontal plane for an entity source). Sources and destinations are geodetic points or
+entity points (`name`, and `offset`: `x` forward, `y` right, `z` up, metres). It stops at the first surface the
+`materialMask` lets block it:
+
+| Surface | Blocks when the mask has |
+|---|---|
+| The tilesets' terrain (ground, buildings, everything baked in the tiles) | `solidGround`, `softGround`, `building`, `object` or `streamedObject` |
+| Water (surfaces with the tileset's water material) | `water` |
+| Entities: the box around the model | `dynamicObject` |
+
+Entities in front of the terrain hit are all reported, nearest first; the source's and the destination's own
+entities are skipped, and a segment ends 25 cm short of its destination so that the ground a destination stands on
+does not hide it. Trees, bushes and particles are not hit, and terrain that is not loaded yet is not seen.
+
+The answer is one `LineOfSight` per hit (`visible` false, `entityCollided` for an entity, `intersection` and
+`range`), or a single one with `visible` true when nothing was hit. Points are given in the
+`responseCoordinateSystem`: geodetic, or the source entity's axes (a geodetic source always answers in geodetic).
+
 ## Seeing the queries
 
-In debug mode (++f3++, or `IrisControl.debugMode`) Iris draws every HAT/HOT query it answers, persistent, one-off
-or its own: a **green** dot at the query point, a **white** line along the ray down to the terrain and a **red**
-dot where it hits (no line or red dot when no terrain is loaded under the point). Each point shows its latest
+In debug mode (++f3++, or `IrisControl.debugMode`) Iris draws every query it answers, persistent, one-off or its
+own. HAT/HOT: a **green** dot at the query point, a **white** line along the ray down to the terrain and a **red**
+dot where it hits (no line or red dot when no terrain is loaded under the point). Line of sight: a **green** dot at
+the source, a **white** line to the destination or the maximum range, and a **red** dot at every point hit. Each point shows its latest
 answer; points not queried again for half a second go away. The dots keep about the same size on screen and are
 drawn over the scene.
 
@@ -78,6 +105,14 @@ canopy, belly) answered every frame, and each point's HAT on screen:
 ```
 godot --path project -s res://tests/demo_hat_hot.gd --resolution 1600x900 -- [lat=<deg>] [lon=<deg>] [height=<m>]
 ```
+
+`project/tests/demo_line_of_sight.gd` does the same for line of sight: the tumbling F-16, an F-18 held still 60 m
+north of it, and four persistent requests: below the F-16's nose, along it, from a ground observer to the F-16 (the
+F-18 in the way) and a scan from the ground whose azimuth the script sweeps every frame. The readout lists the
+answers as the response objects carry them.
+
+On Windows, `tests\demo_hat_hot.bat` and `tests\demo_line_of_sight.bat` start them (local launchers, see
+[Running](../getting-started/running.md)).
 
 ## Used inside Iris
 

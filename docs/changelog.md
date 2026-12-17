@@ -4,7 +4,7 @@ Downloads: [GitHub Releases](https://github.com/Sanmopre/Iris/releases). Each re
 Linux x86_64 tar.gz ([Install a release](getting-started/install.md)). The release page takes its notes from the
 matching section below.
 
-## Unreleased
+## 0.0.8
 
 **New host interface for views and sensors** (breaking for hosts).
 
@@ -46,6 +46,15 @@ matching section below.
   the screen shows only the viewports and the entities: no entity or view labels, debug panel, loading screen,
   hints or quit dialog (Esc does nothing; close the window to quit). On, all of them as before. ++f3++ (or the key
   left of ++1++) switches it in Iris, opening the debug panel; `IrisControl.debugMode` follows.
+- **Line of sight**: `requestSegmentLineOfSight` and `requestVectorLineOfSight` answered (LineOfSightService, on the
+  HAT/HOT service's terrain): the tilesets' terrain and water by the material mask, entities by the box around their
+  model; geodetic or source-entity coordinates; extended answers with colour, normal and material. Persistent
+  `LineOfSightSegmentRequest` / `LineOfSightVectorRequest` objects answered by `LineOfSightResponse` objects on
+  `requestsResponsesBus` (`latestResponse`, `newResponse`). Drawn in debug mode (source green, ray white, hits red).
+  Tests: `test_line_of_sight` (headless, also in CI with `test_hat_hot`), `test_ig_interface` (over Sen). Demo:
+  `tests/demo_line_of_sight.gd`.
+- **Launchers in `tests/`**: the Windows `.bat` launchers (replays, demos) live in the root `tests` folder and every
+  `.bat` is ignored by git (they hold local paths).
 - **HAT/HOT queries on screen in debug mode**: the query point (green), the ray to the terrain (white) and the hit
   (red) of each query answered (HatHotDebugDraw, fed by HatHotService.queried). Demo: `tests/demo_hat_hot.gd`, an
   F-16 tumbling in place over Barajas with ten model points in one persistent request.

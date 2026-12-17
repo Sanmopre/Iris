@@ -16,8 +16,10 @@ extends Node
 ##              (or what `material_resolver` says)
 ## Heights are ellipsoid heights, like the tileset geometry and SenEntity positions (not mean sea level).
 ##
-## In Iris' debug mode a HatHotDebugDraw child shows the latest queries: the query point (green), the ray down to
-## the terrain (white) and the hit (red).
+## Line of sight queries go through `line_of_sight` (LineOfSightService), on the same terrain.
+##
+## In Iris' debug mode a HatHotDebugDraw child shows the latest queries: the query point or line of sight source
+## (green), the ray (white) and the hits (red).
 ##
 ## Only terrain that is loaded can be queried: points far from the camera may have no tiles (result not valid,
 ## "no terrain loaded under the point") or only coarse ones (less accurate heights).
@@ -44,6 +46,12 @@ var material_resolver: Callable
 ## Every query answered: `key` names the queried point (the entity and offset, or the latitude / longitude /
 ## height), so a point queried again replaces its last answer (HatHotDebugDraw).
 signal queried(key: String, result: HatHotResult)
+## Every line of sight answered (LineOfSightService): `source` and `end` (ECEF) of the ray as drawn, `hits` the ECEF
+## points hit (PackedFloat64Array each), nearest first.
+signal line_of_sight_queried(key: String, source: PackedFloat64Array, end: PackedFloat64Array, hits: Array)
+
+## Line of sight queries on the same terrain.
+var line_of_sight := LineOfSightService.new(self)
 
 
 func _enter_tree() -> void:

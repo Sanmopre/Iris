@@ -35,7 +35,7 @@ Several tests do more when they can render:
 | `test_effects` | `-- <screenshots dir> <utc>`: runs the effects demo and saves screenshots |
 
 Tests that need the local tileset (and some a replay): `test_ig_interface`, `test_infrared`, `test_camera_terrain`,
-`test_ocean`, `test_airport_lights`, `test_flares` (run `replay_a400.bat` first).
+`test_ocean`, `test_airport_lights`, `test_flares` (run `tests\replay_a400.bat` first).
 
 ## Probes and benchmarks
 

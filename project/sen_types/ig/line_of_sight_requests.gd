@@ -139,7 +139,7 @@ class LineOfSight extends SenStruct:
 
 # sequence LineOfSightResponseList -> ig_interface.LineOfSight
 
-## Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse "<request>_response" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest. Not answered by Iris yet
+## Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse "<request>_response" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest
 ## Proxy for Sen class `ig_interface.BaseLineOfSightRequest`.
 ## Usage: var p := BaseLineOfSightRequest.new(sen_object)
 class BaseLineOfSightRequest extends SenObjectProxy:

@@ -139,7 +139,7 @@ frame, game, render CPU, GPU). Godot does not report dedicated VRAM, CPU model/m
 0 or approximations.
 
 `request_manager` (`ig_interface.RequestManager`): HAT/HOT one-off and persistent requests (geodetic, entity,
-entity extended). Line of sight answers "not implemented". It moved from `ig.control` to the publish bus; hosts that
+entity extended) and line of sight (one-off and persistent segment / vector requests). It moved from `ig.control` to the publish bus; hosts that
 look for it on `ig.control` need `publishBus: "ig.control"`.
 
 `<view>_feedback` (`iris.ViewFeedback`): what Iris does with each host view: why it does not render yet (an entity
@@ -167,7 +167,7 @@ rendering yet (the offsets).
 | `SELECT * FROM iris.extensions` | `iris.EntityExtension` | `availableEntities.usingExtension` |
 | `SELECT * FROM iris.control`, `SELECT * FROM dcs.mission` | Kept from the Unreal configuration | Not used yet |
 
-Known limits: munition fire events and line of sight are not implemented; sen_gdscript cannot open the same query text
+Known limits: munition fire events are not shown; sen_gdscript cannot open the same query text
 twice in one process (Iris never does).
 
 ## External models
@@ -363,7 +363,7 @@ phases. Next steps, in order:
 
 1. **Release 0.1.0**: logs to file, operator UI (debug panel, Esc quit) off by default in releases, licences and
    attributions, a run on a clean Windows PC and a Linux desktop.
-2. **IG control over Sen**: commit-time dead reckoning, line of sight on the RequestManager, time of day from
+2. **IG control over Sen**: commit-time dead reckoning, time of day from
    `ig_interface.CelestialSphere`, IG modes and status (to agree with the hosts).
 3. **What the trainee sees**: external models for the common entity types, entity state (damage, lights,
    afterburner, attached parts), ground clamping, weather from NETN-METOC, a performance budget checked per release.

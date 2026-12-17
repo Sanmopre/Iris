@@ -1,9 +1,10 @@
 class_name HatHotDebugDraw
 extends Node3D
-## HAT/HOT queries on screen, in Iris' debug mode only (IrisDebug): for the latest answer of each queried point
-## (HatHotService.queried), a green dot at the query point, a white line along the ray down to the terrain and a
-## red dot where it hit (no line or red dot when no terrain was loaded under the point). Answers not repeated for
-## `hold` seconds go away. Dots keep about the same size on screen; all of it is drawn over the scene.
+## HAT/HOT and line of sight queries on screen, in Iris' debug mode only (IrisDebug). For the latest answer of each
+## queried point (HatHotService.queried): a green dot at the query point, a white line along the ray down to the
+## terrain and a red dot where it hit (no line or red dot when no terrain was loaded under the point). For each
+## line of sight (HatHotService.line_of_sight_queried): a green dot at its source, a white line to its destination
+## or its maximum range, and a red dot at every point hit. Answers not repeated for `hold` seconds go away. Dots keep about the same size on screen; all of it is drawn over the scene.
 ## Made by HatHotService as its child.
 
 ## The service whose queries are shown.
@@ -14,7 +15,8 @@ var service: HatHotService
 @export var dot_size := 0.006
 @export var min_radius := 0.05
 
-var _answers := {} # key -> {source: PackedFloat64Array (ECEF), hit: PackedFloat64Array (ECEF, empty: none), t}
+## key -> {source: PackedFloat64Array (ECEF), end: PackedFloat64Array (ECEF; empty: no line), hits: Array of ECEF, t}
+var _answers := {}
 var _lines: MeshInstance3D
 var _sources: MultiMeshInstance3D
 var _hits: MultiMeshInstance3D
@@ -31,6 +33,7 @@ func _ready() -> void:
 	_hits = _dots(Color(1.0, 0.1, 0.1))
 	if service != null:
 		service.queried.connect(_on_queried)
+		service.line_of_sight_queried.connect(_on_line_of_sight)
 	IrisDebug.watch(self, _set_on)
 
 
@@ -45,11 +48,19 @@ func _on_queried(key: String, result: HatHotResult) -> void:
 	if not visible or result.query_lla.size() < 3:
 		return
 	var q := result.query_lla
+	var hit := result.terrain_ecef if result.valid else PackedFloat64Array()
 	_answers[key] = {
 		"source": GeoViewCamera.lla_to_ecef(q[0], q[1], q[2]),
-		"hit": result.terrain_ecef if result.valid else PackedFloat64Array(),
+		"end": hit,
+		"hits": [hit] if result.valid else [],
 		"t": Time.get_ticks_msec() * 0.001,
 	}
+
+
+func _on_line_of_sight(key: String, source: PackedFloat64Array, end: PackedFloat64Array, hits: Array) -> void:
+	if not visible:
+		return
+	_answers["los:" + key] = {"source": source, "end": end, "hits": hits, "t": Time.get_ticks_msec() * 0.001}
 
 
 func _process(_delta: float) -> void:
@@ -67,19 +78,20 @@ func _process(_delta: float) -> void:
 	var eye := camera.global_position
 	var sources: Array[Vector3] = []
 	var hits: Array[Vector3] = []
+	var lines := PackedVector3Array()
 	for key in _answers:
 		var a: Dictionary = _answers[key]
 		var s := service._ecef_to_engine(a.source)
 		sources.append(s)
-		if not a.hit.is_empty():
-			hits.append(service._ecef_to_engine(a.hit))
-	if not hits.is_empty():
+		for h in a.hits:
+			hits.append(service._ecef_to_engine(h))
+		if not a.end.is_empty():
+			lines.append(s)
+			lines.append(service._ecef_to_engine(a.end))
+	if not lines.is_empty():
 		mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-		for key in _answers:
-			var a: Dictionary = _answers[key]
-			if not a.hit.is_empty():
-				mesh.surface_add_vertex(service._ecef_to_engine(a.source))
-				mesh.surface_add_vertex(service._ecef_to_engine(a.hit))
+		for v in lines:
+			mesh.surface_add_vertex(v)
 		mesh.surface_end()
 	_place(_sources.multimesh, sources, eye)
 	_place(_hits.multimesh, hits, eye)

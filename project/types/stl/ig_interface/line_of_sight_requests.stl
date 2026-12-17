@@ -58,7 +58,7 @@ sequence<LineOfSight> LineOfSightResponseList;
 // Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries).
 // The IG answers it in a LineOfSightResponse "<request>_response" on RequestManager.requestsResponsesBus, every
 // updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest
-// or a LineOfSightVectorRequest. Not answered by Iris yet
+// or a LineOfSightVectorRequest
 class BaseLineOfSightRequest
 {
   var source                   : RequestPosition       [confirmed];  // Where the line of sight starts

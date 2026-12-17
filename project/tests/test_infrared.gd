@@ -162,7 +162,7 @@ func _difference(a: Image, b: Image) -> float:
 
 
 func _start_replay(recording: String) -> void:
-	var bat := ProjectSettings.globalize_path("res://").path_join("../replay_a400.bat").simplify_path()
+	var bat := ProjectSettings.globalize_path("res://").path_join("../tests/replay_a400.bat").simplify_path()
 	_replay_pid = OS.create_process("cmd.exe", ["/c", bat.replace("/", "\\"), recording.replace("/", "\\")])
 	print("  replay started: %s (pid %d)" % [recording, _replay_pid])
 
