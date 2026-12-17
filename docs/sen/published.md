@@ -7,6 +7,7 @@ extensions. [writable] members can be set by a host; Iris applies the value and 
 
 | Member | Behaviour |
 |---|---|
+| `interfaceVersion` | Static: the version of the Sen interface Iris implements (`major.minor`). Hosts check the major ([Interface versions](interface-changelog.md)) |
 | `availableCameras` | Names of the views Iris renders; updated when a view is added or removed |
 | `availableEntities` | `{entity, usingExtension}` for every entity shown. `usingExtension` is true while an `iris.EntityExtension` for that entity reaches Iris through one of its queries |
 | `currentQueries` | The Sen queries Iris takes all its objects from ([Objects Iris consumes](consumed.md)) |

@@ -9,6 +9,26 @@ matching section below.
 - **Car models** in the shipped `entity_mappings.yaml`: civilian land vehicles (country 0) map to `sedan`, `coupe`,
   `compact`, `hatchback`, `wagon`, `minivan`, `sport`, `suv`, `pickup` and `offroad` by DIS category and body style.
   [External models](features/models.md)
+- **Configuration check**: every key of the configuration files is described in STL
+  (`types/stl/iris/config/configuration.stl`); Sen's `sen generate json` makes the schemas (`project/schemas`,
+  `tools/gen_schemas.sh`) Iris checks the folder against at every start (problems in the log) and with
+  `Iris --check-config` (a report and an exit code, nothing else started): unknown keys with the closest one, types,
+  enumerators, ranges, keys given twice, missing includes, `boot.yaml` and `extensions.yaml`.
+  [Checking a configuration](configuration/index.md#checking-a-configuration)
+- **Interface version**: `IrisControl.interfaceVersion` (1.0), the [interface changelog](sen/interface-changelog.md),
+  and a test that fails when the STL changes without a new version. The interface reference is generated from the STL
+  with Sen's generators: [pages](sen/reference/interface.md), a browsable reference, a
+  [configuration reference](configuration/reference.md) and the Interface Control Document (`docs/Iris_Sen_ICD.pdf`,
+  also in every release). [Operator manual](getting-started/operator-manual.md).
+- **Crash reports**: a run that does not end cleanly leaves `crash-<date>-<time>.zip` in the log folder at the next
+  start (report with the backtrace, the run's log, its configuration, Sen's minidumps).
+  [Logs and crash reports](getting-started/operator-manual.md#logs-and-crash-reports)
+- **Installers**: `Iris-<version>-windows-x64-setup.exe` (Inno Setup; all users with a firewall rule, or the current
+  user; the configuration kept on upgrades) and `iris_<version>_amd64.deb` (`/opt/iris`, configuration in
+  `/etc/iris`). The Windows packages include the Microsoft C++ runtime. [Install a release](getting-started/install.md)
+- `Iris.exe` and `Iris.console.exe` carry the Iris icon (`project/icon.svg`; the export now writes the executable's
+  resources).
+- `sen_configuration.yaml`: a comment line had lost its `#`, so `currentQueries` was given twice (found by the check).
 
 ## 0.0.8
 

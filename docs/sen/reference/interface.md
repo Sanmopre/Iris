@@ -1,0 +1,2466 @@
+# Interface reference
+
+!!! note "Interface 1.0, generated"
+    Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
+
+
+### Type Map
+
+=== "Classes"
+    <pre>
+      <code>
+        ┬
+        ├───[iris.DisplayConfiguration](#irisdisplayconfiguration "Where the views go in Iris' window. Published by Iris on its publish bus as \"display\"; the host writes it to change the layout.")
+        ├───[iris.EntityExtension](#irisentityextension "Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see IrisControl.createEntityExtension) as \"\<entity\>\_extension\". Iris tracks them but does not apply them to the rendering yet.")
+        ├───[iris.ViewFeedback](#irisviewfeedback "What Iris makes of one of the host's views. Published by Iris on its publish bus as \"\<view\>\_feedback\" for every view it renders, and removed with the view.")
+        ├─┬─[iris.BaseView](#irisbaseview "Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.")
+        │ ├───[iris.GimbalView](#irisgimbalview "View through a pan / tilt gimbal on an entity (the iris\_gimbal module): the camera turns with the configured rates and accelerations, within angle limits, stabilised or not. The host says what to do (function) and may steer it (joystick); Iris moves the gimbal. The mount is at \`position\` on the entity, its axes the entity's.")
+        │ ├───[iris.AttachView](#irisattachview "View attached to an entity: it moves and turns with it")
+        │ └───[iris.FreeView](#irisfreeview "View at a fixed place on the Earth, attached to no entity")
+        ├─┬─[iris.BaseSensor](#irisbasesensor "Base Sensor object. Interface from which ElectroOpticSensor and InfraredSensor inherit. A sensor is what a view sees through: the host publishes a sensor object and names it in a view's sensorObject, and Iris renders that view as the sensor would see it. Several views can share one sensor. A sensor object holds the sensor's settings only: what Iris makes of them is published by Iris in each view's ViewFeedback.")
+        │ ├───[iris.ElectroOpticSensor](#iriselectroopticsensor "Simulated electro-optical camera (the iris\_eo module): the image of the views that name it in sensorObject is made as such a camera would make it (lens, sensor, gain control, video). Published by the host.")
+        │ └───[iris.InfraredSensor](#irisinfraredsensor "Thermal infrared camera (the iris\_ir module): the views that name it in sensorObject show the scene's thermal image (temperatures from a heat model of the day, radiance in the band through the air, the detector and its processing). Published by the host.")
+        ├───[iris.IrisControl](#irisiriscontrol "Iris' control object: what Iris shows, where it takes its objects from, and its configuration. Published by Iris on its publish bus as \"control\".")
+        ├───[iris.IrisStatus](#irisirisstatus "How Iris runs. Published by Iris on its publish bus as \"status\", updated twice a second while IrisControl.enableStatus is on.")
+        ├───[iris.VideoStream](#irisvideostream "Live video of one of Iris' pictures (the godot\_streaming module), published by Iris on its publish bus as \"stream\_\<source\>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).")
+        ├───[ig_interface.CelestialSphere](#ig_interfacecelestialsphere "Time of the simulation, which places the sun, moon and stars. Published by the host; not read by Iris yet (Iris keeps its own clock)")
+        ├─┬─[ig_interface.BaseLineOfSightRequest](#ig_interfacebaselineofsightrequest "Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse \"\<request\>\_response\" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest")
+        │ ├───[ig_interface.LineOfSightVectorRequest](#ig_interfacelineofsightvectorrequest "Line of sight along a direction from the source")
+        │ └───[ig_interface.LineOfSightSegmentRequest](#ig_interfacelineofsightsegmentrequest "Line of sight between two points")
+        ├───[ig_interface.LineOfSightResponse](#ig_interfacelineofsightresponse "Answers to a persistent line of sight request, published by the IG on RequestManager.requestsResponsesBus as \"\<request\>\_response\"")
+        ├───[ig_interface.RequestManager](#ig_interfacerequestmanager "Answers the host's terrain queries. Published by the IG as \"request\_manager\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response objects the IG publishes on requestsResponsesBus")
+        ├───[ig_interface.PersistentHatHotRequest](#ig_interfacepersistenthathotrequest "Persistent HAT / HOT request, published by the host on a bus Iris queries (IrisControl.currentQueries; ig.env by default). The IG answers it in a response object \"\<request\>\_response\" on RequestManager.requestsResponsesBus: a GeodeticHatHotResponse, an EntityHatHotResponse or, for an entity request with model points (its modelPoints, or for an extended request the IG's own), an EntityHatHotExtendedResponse, updated every updatePeriod frames. The host may change the request at any time: the IG answers the new one (and publishes the response again when its class or the model points change). Removing the request removes its response")
+        ├───[ig_interface.GeodeticHatHotResponse](#ig_interfacegeodetichathotresponse "Answer to a persistent HAT / HOT request at a point on the Earth, published by the IG on RequestManager.requestsResponsesBus as \"\<request\>\_response\"")
+        └─┬─[ig_interface.EntityHatHotResponse](#ig_interfaceentityhathotresponse "Answer to a persistent HAT / HOT request at a point of an entity, published by the IG on RequestManager.requestsResponsesBus as \"\<request\>\_response\"")
+          └───[ig_interface.EntityHatHotExtendedResponse](#ig_interfaceentityhathotextendedresponse "Answer to a persistent HAT / HOT request at a point of an entity with model points: also answers each of them. The points are the EntityHatHotRequest's modelPoints; when it gives none, for an extended request, the IG's own (Iris takes them from its configuration by entity class; none if the class has none)")
+
+      </code>
+    </pre>
+
+=== "Structures"
+    === "ig_interface"
+        | | | | |
+        | :-- | :-- | :-- | :-- |
+        | [Color](#ig_interfacecolor "Colour of a pixel")              | [AzimAndElev](#ig_interfaceazimandelev "Direction of a surface normal")       | [CartesianPosition](#ig_interfacecartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")        | [GeodeticPosition](#ig_interfacegeodeticposition "Position on the Earth (WGS84)")|
+        | [Orientation](#ig_interfaceorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame")        | [GeodeticSituation](#ig_interfacegeodeticsituation "Position on the Earth and orientation") | [LineOfSightEntityPosition](#ig_interfacelineofsightentityposition "Point of an entity")| [MaterialMask](#ig_interfacematerialmask "What a line of sight hits (true) or passes through (false)")|
+        | [LineOfSight](#ig_interfacelineofsight "One point where a line of sight hits something")        | [BodyOffset](#ig_interfacebodyoffset "Point of an entity, from its reference point, in its body axes (x right, y forward, z up)")        | [GeodeticHatHotRequest](#ig_interfacegeodetichathotrequest "HAT / HOT request at a point on the Earth")    | [HatHotModelPoint](#ig_interfacehathotmodelpoint "Point of an entity's model, such as a wheel's contact point")|
+        | [EntityHatHotRequest](#ig_interfaceentityhathotrequest "HAT / HOT request at a point of an entity")| [HatHotResponseBody](#ig_interfacehathotresponsebody "Answer to a HAT / HOT request, from the terrain loaded in the IG along the local vertical of the point (points far from the cameras may have no terrain loaded, or only coarse tiles)")|
+
+
+    === "iris"
+        | | | | |
+        | :-- | :-- | :-- | :-- |
+        | [CartesianPosition](#iriscartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")           | [GeodeticPosition](#irisgeodeticposition "Position on the Earth (WGS84)")        | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")         | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")|
+        | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")                  | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")          | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")            | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")|
+        | [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")| [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")|
+        | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")           | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [GimbalConfiguration](#irisgimbalconfiguration "The gimbal's mechanics, servo and tracker")|
+        | [GimbalLookAt](#irisgimballookat "Function lookAt: looks at a geodetic point and holds it (geo-lock)")                | [GimbalTrack](#irisgimbaltrack "Function track: follows an entity, waiting for it while it is not there")             | [GimbalLockPoint](#irisgimballockpoint "Function lockPoint: holds the point of the terrain at the centre of the image when the function is given (and again whenever the joystick is released)")     | [GimbalAngles](#irisgimbalangles "Function angles: holds pan and tilt relative to the mount")|
+        | [GimbalAzimuthElevation](#irisgimbalazimuthelevation "Function azimuthElevation: holds a direction in space")      | [GimbalRates](#irisgimbalrates "Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight")             | [GimbalStow](#irisgimbalstow "Function stow: parks at the configuration's stow angles")          | [GimbalLookAtGround](#irisgimballookatground "Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it")|
+        | [GimbalScan](#irisgimbalscan "Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`")                  | [GimbalRelease](#irisgimbalrelease "Function release: no demand; the gimbal stops driving and the camera points along the mount")           | [GimbalJoystick](#irisgimbaljoystick "Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).")      | [GimbalStatus](#irisgimbalstatus "Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)")|
+        | [GimbalFeedback](#irisgimbalfeedback "What Iris makes of a GimbalView (published by Iris in ViewFeedback)")              | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")                    | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")                 | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")|
+        | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")                    | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")    | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")            | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")|
+        | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")            | [MemoryStatus](#irismemorystatus "Use of one kind of memory")            | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")          | [GPUInfo](#irisgpuinfo "Graphics adapter")|
+        | [CPUInfo](#iriscpuinfo "Processor")                     | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")              | [EngineInfo](#irisengineinfo "Frame timing")          | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
+
+
+
+=== "Variants"
+    === "ig_interface"
+        | | |
+        | :-- | :-- |
+        | [RequestPosition](#ig_interfacerequestposition "Point of a line of sight: on the Earth or of an entity")| [HatHotRequest](#ig_interfacehathotrequest "HAT / HOT request at a point on the Earth or of an entity")|
+
+
+    === "iris"
+        | |
+        | :-- |
+        | [GimbalFunction](#irisgimbalfunction "What the gimbal is told to do. Not set by the host: angles 0, 0 (along the mount's axes)")|
+
+
+
+=== "Sequences"
+    === "ig_interface"
+        | | | | |
+        | :-- | :-- | :-- | :-- |
+        | [StringList](#ig_interfacestringlist "List of strings")| [LineOfSightResponseList](#ig_interfacelineofsightresponselist "Points where a line of sight hits something")| [HatHotModelPointList](#ig_interfacehathotmodelpointlist "Model points of an entity (at most 10)")| [HatHotResponseBodyList](#ig_interfacehathotresponsebodylist "Answers for each model point (at most 10: IG models rarely define more contact points)")|
+
+
+    === "iris"
+        | | | | |
+        | :-- | :-- | :-- | :-- |
+        | [Viewports](#irisviewports "List of viewports")| [StringList](#irisstringlist "List of strings")| [EntityMappings](#irisentitymappings "List of entity mappings")| [EntityList](#irisentitylist "List of entities")|
+
+
+
+=== "Quantities"
+    === "ig_interface"
+        | | | | |
+        | :-- | :-- | :-- | :-- |
+        | [Metersf64](#ig_interfacemetersf64 "Quantities: lengths Height, coordinate or offset (metres, any sign)")   | [RangeM](#ig_interfacerangem "Distance along a line of sight (metres, \>= 0)")          | [RollDeg](#ig_interfacerolldeg "Quantities: angles Roll angle (degrees, positive right side down)")           | [PitchDeg](#ig_interfacepitchdeg "Pitch angle (degrees, positive nose up)")|
+        | [YawDeg](#ig_interfaceyawdeg "Yaw angle (degrees, positive right)")      | [LatitudeDeg](#ig_interfacelatitudedeg "Latitude (degrees, positive north)")     | [LongitudeDeg](#ig_interfacelongitudedeg "Longitude (degrees, positive east)")      | [AzimuthDeg](#ig_interfaceazimuthdeg "Azimuth of a direction (degrees, positive right / east)")|
+        | [ElevationDeg](#ig_interfaceelevationdeg "Elevation of a direction (degrees, positive up)")| [NormalAzimuthDeg](#ig_interfacenormalazimuthdeg "Azimuth of a surface normal from true north (degrees, clockwise)")| [NormalElevationDeg](#ig_interfacenormalelevationdeg "Elevation of a surface normal above the local horizon (degrees; 90: flat ground)")| [RequestUpdatePeriod](#ig_interfacerequestupdateperiod "Quantities: other Period of a persistent request (frames of the IG, \>= 1)")|
+
+
+    === "iris"
+        | | | | |
+        | :-- | :-- | :-- | :-- |
+        | [MetersF64](#irismetersf64 "Quantities: lengths Coordinate or offset along an axis (metres, any sign)")       | [DistanceF32](#irisdistancef32 "Distance (metres, \>= 0), single precision")        | [DistanceM](#irisdistancem "Distance (metres, \>= 0)")        | [Millimeters](#irismillimeters "Length of an optical element (millimetres, \>= 0)")|
+        | [Kilometers](#iriskilometers "Long distance (kilometres, \>= 0)")      | [Seconds](#irisseconds "Quantities: times and frequencies Duration (seconds, \>= 0)")            | [Milliseconds](#irismilliseconds "Duration (milliseconds, \>= 0)")     | [MillisecondsU64](#irismillisecondsu64 "Duration (whole milliseconds)")|
+        | [Hertz](#irishertz "Frequency or rate of events (hertz, \>= 0)")           | [DegreesF64](#irisdegreesf64 "Quantities: angles Angle (degrees, any value)")         | [RollDeg](#irisrolldeg "Roll angle (degrees, positive right side down)")          | [PitchDeg](#irispitchdeg "Pitch angle (degrees, positive nose up)")|
+        | [YawDeg](#irisyawdeg "Yaw angle (degrees, positive right)")          | [LatitudeDeg](#irislatitudedeg "Latitude (degrees, positive north)")        | [LongitudeDeg](#irislongitudedeg "Longitude (degrees, positive east)")     | [AzimuthDeg](#irisazimuthdeg "Azimuth from true north (degrees, positive east)")|
+        | [ElevationDeg](#iriselevationdeg "Elevation from the local horizon (degrees, positive up)")    | [FrustumAngleDeg](#irisfrustumangledeg "Angle of a frustum edge from the view axis (degrees)")    | [FieldOfViewDeg](#irisfieldofviewdeg "Full angle of a field of view (degrees)")   | [AngleErrorDeg](#irisangleerrordeg "Angle between two directions (degrees)")|
+        | [DegreesPerSecond](#irisdegreespersecond "Angular rate (degrees per second, signed)")| [MaxDegreesPerSecond](#irismaxdegreespersecond "Highest angular rate (degrees per second, \>= 0)")| [Celsius](#iriscelsius "Quantities: other Temperature (degrees Celsius)")          | [Fraction](#irisfraction "Ratio from 0 (none) to 1 (all)")|
+        | [Percentage](#irispercentage "Percentage (100 = all)")      | [PixelLength](#irispixellength "Quantities: the screen Length on the screen (pixels, \>= 1)")        | [PixelPosition](#irispixelposition "Position on the screen (pixels from the top left corner)")    | [ScreenPercentage](#irisscreenpercentage "Quantities: rendering 3D rendering resolution (percent of the window's; Iris clamps it to 25 .. 200)")|
+        | [TimeScale](#iristimescale "Speed of time (1 = real time)")       | [Damping](#irisdamping "Damping coefficient of a smoothing filter (\>= 0; higher settles with less overshoot)")            | [GimbalAngleDeg](#irisgimbalangledeg "Quantities of a gimbal Pan or tilt relative to the mount (degrees)")   | [DegreesPerSecondSquared](#irisdegreespersecondsquared "Angular acceleration (degrees per second squared, \>= 0)")|
+        | [Microradians](#irismicroradians "Small angle, RMS of a jitter or a noise (microradians, \>= 0)")    | [JoystickAxis](#irisjoystickaxis "Deflection of a joystick axis (-1 .. 1, 0 centred)")       | [SectorWidthDeg](#irissectorwidthdeg "Width of a scanned sector (degrees)")   | [Decibels](#irisdecibels "Quantities of an EO camera Gain (decibels)")|
+        | [EoGainDb](#iriseogaindb "Gain of the camera's amplifier (decibels)")        | [ExposureValue](#irisexposurevalue "Exposure shift (EV: stops, +1 = twice the light)")      | [FNumber](#irisfnumber "Aperture as focal length over pupil diameter (f-number)")          | [Turbulence](#iristurbulence "Strength of the air's turbulence (0 none, 1 moderate, 3 strong)")|
+        | [IrGain](#irisirgain "Quantities of an IR camera Contrast over the sensor's scene range (1 = all of it, higher stretches a narrower span)")          | [GigaBytes](#irisgigabytes "Quantities of the status Memory size (gigabytes, 2^30 bytes)")          | [KilobitsPerSecond](#iriskilobitspersecond "Quantities of a stream Bitrate (kilobits per second)")|
+
+
+
+=== "Enumerations"
+    === "ig_interface"
+        | | | |
+        | :-- | :-- | :-- |
+        | [CoordinateSystemType](#ig_interfacecoordinatesystemtype "Coordinate system a position is given in")| [Material](#ig_interfacematerial "Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown")| [HatHotRequestType](#ig_interfacehathotrequesttype "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")|
+
+
+    === "iris"
+        | | | | |
+        | :-- | :-- | :-- | :-- |
+        | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")| [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")|
+        | [GimbalMode](#irisgimbalmode "What the gimbal is doing")      | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")    | [MirrorMode](#irismirrormode "Mirroring of a view's image")| [EoGainMode](#iriseogainmode "Gain control of an EO camera")|
+        | [IrGainMode](#irisirgainmode "Gain control of an IR camera")      | [IrPalette](#irisirpalette "Colour palette of the IR image")           | [IrDisplay](#irisirdisplay "What the IR image shows") | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")|
+        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
+
+
+
+=== "Aliases"
+    === "ig_interface"
+
+
+    === "iris"
+
+
+
+## Classes
+
+### iris.DisplayConfiguration
+
+Where the views go in Iris' window. Published by Iris on its publish bus as \\"display\\"; the host writes it to change the layout.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **viewports** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.Viewports](#irisviewports) Rectangles of the window and the view each shows. A view in none is not drawn; empty (or none of its cameras exists): Iris' automatic layout |
+| **windowSize** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.ScreenSize](#irisscreensize) Size of the window the viewports refer to (pixels); the viewports are scaled to the real window |
+| **windowPosition** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.ScreenPosition](#irisscreenposition) Position of the window's top left corner on the desktop (pixels) |
+
+### iris.EntityExtension
+
+Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see IrisControl.createEntityExtension) as \\"\<entity\>\_extension\\". Iris tracks them but does not apply them to the rendering yet.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **entity** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Sen name of the entity it extends |
+| **geodeticOffset** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.MaybeGeodeticSituation](#ig_interfacemaybegeodeticsituation) Offset of the entity's position (latitude, longitude, height) and orientation (yaw, pitch, roll) from the ones its RPR object gives; not set: none |
+| **centerOffset** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.CartesianPosition](#iriscartesianposition) Offset of the model's centre from the entity's reference point, in the entity's coordinate system (x forward, y right, z up; metres) |
+
+### iris.ViewFeedback
+
+What Iris makes of one of the host's views. Published by Iris on its publish bus as \\"\<view\>\_feedback\\" for every view it renders, and removed with the view.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **view** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Sen name of the view it is about |
+| **status** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Why the view does not render, empty when it does (waiting for its entity, no sensor object of that name...) |
+| **electroOptic** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeElectroOpticFeedback](#irismaybeelectroopticfeedback) The EO camera's lens and state, twice a second; set while the view sees through an ElectroOpticSensor |
+| **infrared** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeInfraredFeedback](#irismaybeinfraredfeedback) The IR camera's state, twice a second; set while the view sees through an InfraredSensor |
+| **gimbal** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.MaybeGimbalFeedback](#irismaybegimbalfeedback) The gimbal's profile, configuration and state, ten times a second; set for a GimbalView |
+
+### iris.BaseView
+
+Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **fov** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeFoV](#irismaybefov) Field of view; not set: the sensor's, else Iris' default |
+| **clip** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeClip](#irismaybeclip) Near and far planes; not set: Iris' own |
+| **mirror** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MirrorMode](#irismirrormode) Mirroring of the image |
+| **sensorObject** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image |
+
+### iris.GimbalView
+
+Parent: [iris.BaseView](#irisbaseview)
+
+View through a pan / tilt gimbal on an entity (the iris\_gimbal module): the camera turns with the configured rates and accelerations, within angle limits, stabilised or not. The host says what to do (function) and may steer it (joystick); Iris moves the gimbal. The mount is at \`position\` on the entity, its axes the entity's.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **entity** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Entity carrying the gimbal (its Sen object name, or its marking); the view waits while it is not there |
+| **position** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.CartesianPosition](#iriscartesianposition) Position of the mount in the entity's coordinate system (x forward, y right, z up) |
+| **profile** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Profile of the gimbal (one of the feedback's availableProfiles); empty: Iris' default (an airborne turret) |
+| **configuration** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.MaybeGimbalConfiguration](#irismaybegimbalconfiguration) Mechanics, servo and tracker over the profile's; not set: the profile's as it is |
+| **function** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.GimbalFunction](#irisgimbalfunction) What the gimbal does; changing it starts the new function at once |
+| **joystick** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.GimbalJoystick](#irisgimbaljoystick) Joystick steering, over the function while out of the centre |
+
+### iris.AttachView
+
+Parent: [iris.BaseView](#irisbaseview)
+
+View attached to an entity: it moves and turns with it
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **entity** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Entity the view is attached to (its Sen object name, or its marking); the view waits while it is not there |
+| **situation** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Situation](#irissituation) Position (x forward, y right, z up) and orientation (yaw, pitch, roll) of the view in the entity's coordinate system |
+
+### iris.FreeView
+
+Parent: [iris.BaseView](#irisbaseview)
+
+View at a fixed place on the Earth, attached to no entity
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **position** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.GeodeticPosition](#irisgeodeticposition) Where the view is (WGS84) |
+| **orientation** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Orientation](#irisorientation) Where it looks, in the local north-east-down frame (yaw 0: north, pitch 0: level) |
+
+### iris.BaseSensor
+
+Base Sensor object. Interface from which ElectroOpticSensor and InfraredSensor inherit. A sensor is what a view sees through: the host publishes a sensor object and names it in a view's sensorObject, and Iris renders that view as the sensor would see it. Several views can share one sensor. A sensor object holds the sensor's settings only: what Iris makes of them is published by Iris in each view's ViewFeedback.
+
+### iris.ElectroOpticSensor
+
+Parent: [iris.BaseSensor](#irisbasesensor)
+
+Simulated electro-optical camera (the iris\_eo module): the image of the views that name it in sensorObject is made as such a camera would make it (lens, sensor, gain control, video). Published by the host.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **focalLengthMm** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Millimeters](#irismillimeters) Zoom as a focal length (millimetres, clamped to the lens' range, see the feedback); 0: zoom from horizontalFovDeg |
+| **horizontalFovDeg** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.FieldOfViewDeg](#irisfieldofviewdeg) Zoom as a horizontal field of view (degrees), used while focalLengthMm is 0; both 0: the shortest focal length. Ignored while the view sets its fov |
+| **focusDistanceM** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.DistanceM](#irisdistancem) Distance in focus (metres); 0: autofocus |
+| **gainMode** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.EoGainMode](#iriseogainmode) Automatic or manual gain and exposure |
+| **manualGainDb** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.EoGainDb](#iriseogaindb) Gain of the manual mode (decibels) |
+| **exposureTimeS** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Seconds](#irisseconds) Exposure time of the manual mode (seconds); 0: 2 ms |
+| **exposureCompensationEv** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.ExposureValue](#irisexposurevalue) Shift of the automatic exposure (EV, +1 = twice as bright) |
+| **visibilityKm** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Kilometers](#iriskilometers) Meteorological visibility of the air (kilometres); 0: no haze |
+| **turbulence** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Turbulence](#iristurbulence) Strength of the air's turbulence (0 none .. 3 strong) |
+| **stages** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeEoStages](#irismaybeeostages) Stages of the image pipeline on / off; not set: all but symbology |
+
+### iris.InfraredSensor
+
+Parent: [iris.BaseSensor](#irisbasesensor)
+
+Thermal infrared camera (the iris\_ir module): the views that name it in sensorObject show the scene's thermal image (temperatures from a heat model of the day, radiance in the band through the air, the detector and its processing). Published by the host.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **gainMode** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.IrGainMode](#irisirgainmode) Automatic or manual gain and level |
+| **manualGain** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.IrGain](#irisirgain) Gain of the manual mode (1 = the sensor's whole scene range); 0: 4 |
+| **manualLevel** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Fraction](#irisfraction) Level of the manual mode (0 dark .. 1 bright) |
+| **palette** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.IrPalette](#irisirpalette) Colour palette of the image |
+| **blackHot** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Hot is black (whiteHot palette only) |
+| **display** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.IrDisplay](#irisirdisplay) What the image shows: the sensor's image, or a check of the model |
+| **temperatureMinC** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Celsius](#iriscelsius) Display temperature: temperature at the cold end of the colour scale (degrees Celsius); max not above min (both 0): -10 .. 60 |
+| **temperatureMaxC** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Celsius](#iriscelsius) Display temperature: temperature at the hot end of the colour scale (degrees Celsius) |
+| **visibilityKm** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Kilometers](#iriskilometers) Meteorological visibility of the air (kilometres); 0: the scene's |
+| **stages** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeIrStages](#irismaybeirstages) Stages of the image pipeline on / off; not set: all but symbology |
+
+### iris.IrisControl
+
+Iris' control object: what Iris shows, where it takes its objects from, and its configuration. Published by Iris on its publish bus as \\"control\\".
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **availableCameras** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.StringList](#irisstringlist) Sen names of the views Iris renders (what DisplayConfiguration.viewports can show) |
+| **availableEntities** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.EntityList](#irisentitylist) Entities Iris shows, and whether an EntityExtension reaches Iris for each |
+| **currentQueries** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.StringList](#irisstringlist) Sen queries Iris takes its objects from (entities, views, sensors, extensions) |
+| **globalConfiguration** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.GlobalConfiguration](#irisglobalconfiguration) Rendering and window settings, applied when written |
+| **deadReckoningConfiguration** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.DeadReckoningConfiguration](#irisdeadreckoningconfiguration) How the entities move between updates, applied when written |
+| **entityMappings** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.EntityMappings](#irisentitymappings) DIS entity types to model names (entity\_mappings.yaml) |
+| **publishBus** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Bus Iris publishes its own objects on: this one, display, status, the request manager, the views' feedback, the video streams |
+| **tileset** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Path or URL of the 3D Tiles tileset (tileset.json) Iris loads |
+| **modelsPath** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Folder of the external models (glTF files and their model.yaml descriptors) Iris loads |
+| **enableStatus** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Publish Iris' status (memory, processor, frame timing) in its IrisStatus object |
+| **debugMode** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Show Iris' own UI: entity and view labels, the debug panel, the loading screen, hints, the quit dialog. Off: only the viewports and the entities |
+| **interfaceVersion** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Version of the Sen interface Iris implements (the iris and ig\_interface packages), \\"major.minor\\". The major changes when a host written for the previous one may break (a type, property, method or event removed, renamed or changed); the minor when something is only added. Hosts check the major. Changes per version: docs/sen/interface-changelog.md |
+
+**Methods**
+
+
+:octicons-triangle-right-16: **addNewQuery** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Adds a Sen query (\\"SELECT ... FROM \<session\>.\<bus\>\\"); the objects it delivers are routed to the entities, the views, the sensors and the extensions. Fails if the query is not valid or already there
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | query | [string](#string) |  |
+
+
+:octicons-triangle-right-16: **removeQuery** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Removes a query added before; the objects no other query delivers go away. Fails if there is no such query
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | query | [string](#string) |  |
+
+
+:octicons-triangle-right-16: **createEntityExtension** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Creates and publishes an EntityExtension for an entity, as \\"\<entity\>\_extension\\" on bus. Fails if one is there
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | entity | [string](#string) |  |
+    | bus | [string](#string) |  |
+
+
+:octicons-triangle-right-16: **deleteEntityExtension** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Removes an EntityExtension made with createEntityExtension. Fails if there is none
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | entity | [string](#string) |  |
+    | bus | [string](#string) |  |
+
+### iris.IrisStatus
+
+How Iris runs. Published by Iris on its publish bus as \\"status\\", updated twice a second while IrisControl.enableStatus is on.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **memory** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MemoryInfo](#irismemoryinfo) Memory of the machine and of Iris |
+| **gpu** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.GPUInfo](#irisgpuinfo) Graphics adapter |
+| **cpu** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.CPUInfo](#iriscpuinfo) Processor and its use |
+| **engine** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.EngineInfo](#irisengineinfo) Frame timing |
+
+### iris.VideoStream
+
+Live video of one of Iris' pictures (the godot\_streaming module), published by Iris on its publish bus as \\"stream\_\<source\>\\": the window (\\"window\\", what the screen shows, UI included), the free-fly camera (\\"free\\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **source** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) The picture: \\"window\\", \\"free\\" or the name of a view |
+| **enabled** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Streaming on / off. Settings written while it runs restart it (targetBitrateKbps changes in place) |
+| **url** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Where it goes: srt://0.0.0.0:9000?mode=listener, udp://239.0.0.1:5000, rtsp://server:8554/path, rtp://host:port, rtmp://..., whip+http://server:8889/path/whip, or a file path (.mkv, .mp4, .ts) |
+| **codec** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.VideoCodec](#irisvideocodec) Video codec |
+| **quality** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.VideoQuality](#irisvideoquality) Encoder tuning |
+| **width** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Width of the encoded picture (pixels; 0: the source's) |
+| **height** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Height of the encoded picture (pixels; 0: the source's) |
+| **fps** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Frames per second |
+| **targetBitrateKbps** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Target bitrate (kilobits per second; 0: from the picture size and frame rate) |
+| **status** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.VideoStreamStatus](#irisvideostreamstatus) What the stream does now, updated once a second while enabled |
+
+### ig_interface.CelestialSphere
+
+Time of the simulation, which places the sun, moon and stars. Published by the host; not read by Iris yet (Iris keeps its own clock)
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **currentTime** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [sen.TimeStamp](#sentimestamp) Simulation time (UTC) |
+| **frozen** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) The simulation time is stopped |
+
+### ig_interface.BaseLineOfSightRequest
+
+Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse \\"\<request\>\_response\\" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **source** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.RequestPosition](#ig_interfacerequestposition) Where the line of sight starts |
+| **updatePeriod** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.RequestUpdatePeriod](#ig_interfacerequestupdateperiod) Period of the answers (frames of the IG) |
+| **materialMask** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.MaterialMask](#ig_interfacematerialmask) What the line of sight hits |
+| **responseCoordinateSystem** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.CoordinateSystemType](#ig_interfacecoordinatesystemtype) Coordinate system of the points hit in the answers |
+| **extended** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) The answers also carry the colour, normal and material of the surfaces hit |
+
+### ig_interface.LineOfSightVectorRequest
+
+Parent: [ig_interface.BaseLineOfSightRequest](#ig_interfacebaselineofsightrequest)
+
+Line of sight along a direction from the source
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **azimuth** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.AzimuthDeg](#ig_interfaceazimuthdeg) Azimuth of the direction (degrees, positive right): from true north for a geodetic source, from the entity's forward axis for an entity source |
+| **elevation** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.ElevationDeg](#ig_interfaceelevationdeg) Elevation of the direction (degrees, positive up): from the local horizon for a geodetic source, from the entity's horizontal plane for an entity source |
+| **minRange** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.RangeM](#ig_interfacerangem) Distance from the source where hits start to count (metres) |
+| **maxRange** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.RangeM](#ig_interfacerangem) Distance from the source where the line of sight ends (metres, \>= minRange) |
+
+### ig_interface.LineOfSightSegmentRequest
+
+Parent: [ig_interface.BaseLineOfSightRequest](#ig_interfacebaselineofsightrequest)
+
+Line of sight between two points
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **destination** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.RequestPosition](#ig_interfacerequestposition) Where the line of sight ends |
+
+### ig_interface.LineOfSightResponse
+
+Answers to a persistent line of sight request, published by the IG on RequestManager.requestsResponsesBus as \\"\<request\>\_response\\"
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **requestName** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Sen object name of the request |
+| **latestResponse** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.LineOfSightResponseList](#ig_interfacelineofsightresponselist) Latest answer: the points hit |
+**Events**
+
+:octicons-triangle-right-16: **newResponse** :material-email-fast-outline:{ title="Best Effort" }
+
+:   A new answer: the points hit
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | value | [ig_interface.LineOfSightResponseList](#ig_interfacelineofsightresponselist) |  |
+
+### ig_interface.RequestManager
+
+Answers the host's terrain queries. Published by the IG as \\"request\_manager\\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response objects the IG publishes on requestsResponsesBus
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **requestsResponsesBus** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Bus where the IG publishes the responses to the persistent requests (\\"\<request\>\_response\\") |
+
+**Methods**
+
+
+:octicons-triangle-right-16: **requestHatHot** :material-truck-check:{ title="Confirmed" } [ig_interface.HatHotResponseBody](#ig_interfacehathotresponsebody)
+
+:   HAT / HOT at a point on the Earth or of an entity, answered once from the terrain loaded now
+
+    Returns: [ig_interface.HatHotResponseBody](#ig_interfacehathotresponsebody)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | request | [ig_interface.HatHotRequest](#ig_interfacehathotrequest) |  |
+
+
+:octicons-triangle-right-16: **requestSegmentLineOfSight** :material-truck-check:{ title="Confirmed" } [ig_interface.LineOfSightResponseList](#ig_interfacelineofsightresponselist)
+
+:   Line of sight between two points, answered once
+
+    Returns: [ig_interface.LineOfSightResponseList](#ig_interfacelineofsightresponselist)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | source | [ig_interface.RequestPosition](#ig_interfacerequestposition) |  |
+    | destination | [ig_interface.RequestPosition](#ig_interfacerequestposition) |  |
+    | materialMask | [ig_interface.MaterialMask](#ig_interfacematerialmask) |  |
+    | responseCoordinateSystem | [ig_interface.CoordinateSystemType](#ig_interfacecoordinatesystemtype) |  |
+
+
+:octicons-triangle-right-16: **requestVectorLineOfSight** :material-truck-check:{ title="Confirmed" } [ig_interface.LineOfSightResponseList](#ig_interfacelineofsightresponselist)
+
+:   Line of sight along a direction from a point, answered once (see LineOfSightVectorRequest for the angles and ranges)
+
+    Returns: [ig_interface.LineOfSightResponseList](#ig_interfacelineofsightresponselist)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | source | [ig_interface.RequestPosition](#ig_interfacerequestposition) |  |
+    | azimuth | [ig_interface.AzimuthDeg](#ig_interfaceazimuthdeg) |  |
+    | elevation | [ig_interface.ElevationDeg](#ig_interfaceelevationdeg) |  |
+    | minRange | [ig_interface.RangeM](#ig_interfacerangem) |  |
+    | maxRange | [ig_interface.RangeM](#ig_interfacerangem) |  |
+    | materialMask | [ig_interface.MaterialMask](#ig_interfacematerialmask) |  |
+    | responseCoordinateSystem | [ig_interface.CoordinateSystemType](#ig_interfacecoordinatesystemtype) |  |
+
+### ig_interface.PersistentHatHotRequest
+
+Persistent HAT / HOT request, published by the host on a bus Iris queries (IrisControl.currentQueries; ig.env by default). The IG answers it in a response object \\"\<request\>\_response\\" on RequestManager.requestsResponsesBus: a GeodeticHatHotResponse, an EntityHatHotResponse or, for an entity request with model points (its modelPoints, or for an extended request the IG's own), an EntityHatHotExtendedResponse, updated every updatePeriod frames. The host may change the request at any time: the IG answers the new one (and publishes the response again when its class or the model points change). Removing the request removes its response
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **request** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.HatHotRequest](#ig_interfacehathotrequest) The point and what to answer |
+| **updatePeriod** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.RequestUpdatePeriod](#ig_interfacerequestupdateperiod) Period of the answers (frames of the IG) |
+
+### ig_interface.GeodeticHatHotResponse
+
+Answer to a persistent HAT / HOT request at a point on the Earth, published by the IG on RequestManager.requestsResponsesBus as \\"\<request\>\_response\\"
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **requestName** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Sen object name of the PersistentHatHotRequest |
+| **request** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.GeodeticHatHotRequest](#ig_interfacegeodetichathotrequest) The request answered |
+| **response** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.HatHotResponseBody](#ig_interfacehathotresponsebody) Latest answer |
+
+### ig_interface.EntityHatHotResponse
+
+Answer to a persistent HAT / HOT request at a point of an entity, published by the IG on RequestManager.requestsResponsesBus as \\"\<request\>\_response\\"
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **requestName** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Sen object name of the PersistentHatHotRequest |
+| **request** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.EntityHatHotRequest](#ig_interfaceentityhathotrequest) The request answered |
+| **response** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.HatHotResponseBody](#ig_interfacehathotresponsebody) Latest answer |
+
+### ig_interface.EntityHatHotExtendedResponse
+
+Parent: [ig_interface.EntityHatHotResponse](#ig_interfaceentityhathotresponse)
+
+Answer to a persistent HAT / HOT request at a point of an entity with model points: also answers each of them. The points are the EntityHatHotRequest's modelPoints; when it gives none, for an extended request, the IG's own (Iris takes them from its configuration by entity class; none if the class has none)
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **contactPointsDef** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.HatHotModelPointList](#ig_interfacehathotmodelpointlist) The entity's model points |
+| **contactPointsVal** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.HatHotResponseBodyList](#ig_interfacehathotresponsebodylist) Latest answer at each model point, in the order of contactPointsDef |
+
+
+
+## Data Types
+
+### Structures
+
+### iris.CartesianPosition
+
+Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **x** | [iris.MetersF64](#irismetersf64) Forward of the entity's origin (metres) |
+| **y** | [iris.MetersF64](#irismetersf64) Right of the entity's origin (metres) |
+| **z** | [iris.MetersF64](#irismetersf64) Above the entity's origin (metres) |
+
+### iris.GeodeticPosition
+
+Position on the Earth (WGS84)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **lat** | [iris.LatitudeDeg](#irislatitudedeg) Latitude (degrees, positive north) |
+| **lon** | [iris.LongitudeDeg](#irislongitudedeg) Longitude (degrees, positive east) |
+| **alt** | [iris.MetersF64](#irismetersf64) Height above the WGS84 ellipsoid (metres) |
+
+### iris.Orientation
+
+Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame
+
+| Field     | Description |
+| :-------- | :---------- |
+| **yaw** | [iris.YawDeg](#irisyawdeg) Turn about the down axis (degrees, positive right) |
+| **pitch** | [iris.PitchDeg](#irispitchdeg) Turn about the new right axis (degrees, positive nose up) |
+| **roll** | [iris.RollDeg](#irisrolldeg) Turn about the new forward axis (degrees, positive right side down) |
+
+### iris.Situation
+
+Position and orientation in the Entity Coordinate System
+
+| Field     | Description |
+| :-------- | :---------- |
+| **position** | [iris.CartesianPosition](#iriscartesianposition) Position relative to the entity's origin |
+| **orientation** | [iris.Orientation](#irisorientation) Orientation relative to the entity's axes (0, 0, 0: looking forward, level) |
+
+### iris.ScreenSize
+
+Size of a rectangle on the screen
+
+| Field     | Description |
+| :-------- | :---------- |
+| **width** | [iris.PixelLength](#irispixellength) Width (pixels) |
+| **height** | [iris.PixelLength](#irispixellength) Height (pixels) |
+
+### iris.ScreenPosition
+
+Position of a rectangle's top left corner on the screen
+
+| Field     | Description |
+| :-------- | :---------- |
+| **x** | [iris.PixelPosition](#irispixelposition) From the left edge (pixels) |
+| **y** | [iris.PixelPosition](#irispixelposition) From the top edge (pixels) |
+
+### iris.Viewport
+
+A rectangle of Iris' window that shows one view
+
+| Field     | Description |
+| :-------- | :---------- |
+| **camera** | [string](#string) Sen name of the view shown (one of IrisControl.availableCameras) |
+| **position** | [iris.ScreenPosition](#irisscreenposition) Top left corner of the viewport in the window (pixels) |
+| **size** | [iris.ScreenSize](#irisscreensize) Size of the viewport (pixels) |
+
+### iris.ResolutionConfiguration
+
+Window settings
+
+| Field     | Description |
+| :-------- | :---------- |
+| **screenMode** | [iris.ScreenMode](#irisscreenmode) How the window covers the screen |
+| **resolution** | [iris.ScreenSize](#irisscreensize) Size of the window (pixels; windowed mode only) |
+
+### iris.SuperResolutionConfiguration
+
+Upscaling settings
+
+| Field     | Description |
+| :-------- | :---------- |
+| **method** | [iris.SuperResolutionValue](#irissuperresolutionvalue) Upscaling method |
+| **screenPercentage** | [iris.ScreenPercentage](#irisscreenpercentage) 3D rendering resolution, percent of the window's (100 = native) |
+| **optimalScreenPercentage** | [bool](#bool) Use the method's own best resolution instead of screenPercentage |
+
+### iris.ScalabilityConfiguration
+
+Quality of each rendering feature
+
+| Field     | Description |
+| :-------- | :---------- |
+| **overallQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Quality of everything at once |
+| **viewDistanceQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Detail of distant terrain |
+| **antiAliasingQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Anti-aliasing |
+| **postProcessingQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Post-processing (ambient occlusion) |
+| **shadowQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Shadows |
+| **globalIlluminationQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Indirect lighting |
+| **reflectionQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Reflections |
+| **textureQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Texture filtering |
+| **visualEffectQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Visual effects |
+| **foliageQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Vegetation |
+| **shadingQuality** | [iris.ScalabilityValue](#irisscalabilityvalue) Shading |
+
+### iris.GeneralConfiguration
+
+General settings
+
+| Field     | Description |
+| :-------- | :---------- |
+| **timeDilation** | [iris.TimeScale](#iristimescale) Speed of Iris' simulation time: effects, animations (1 = real time, 0 = frozen) |
+| **maxFPS** | [u16](#u16) Frame rate cap (frames per second; 0 = none) |
+| **outputHDR** | [bool](#bool) High dynamic range output to the display |
+| **vsync** | [bool](#bool) Vertical synchronisation with the display |
+
+### iris.GlobalConfiguration
+
+Iris' rendering and window settings
+
+| Field     | Description |
+| :-------- | :---------- |
+| **general** | [iris.GeneralConfiguration](#irisgeneralconfiguration) General settings |
+| **scalability** | [iris.ScalabilityConfiguration](#irisscalabilityconfiguration) Quality settings |
+| **resolution** | [iris.ResolutionConfiguration](#irisresolutionconfiguration) Window settings |
+| **superResolution** | [iris.SuperResolutionConfiguration](#irissuperresolutionconfiguration) Upscaling settings |
+
+### iris.DeadReckoningConfiguration
+
+How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections
+
+| Field     | Description |
+| :-------- | :---------- |
+| **smoothing** | [bool](#bool) Smooth the corrections of each update instead of jumping to them (removes the noise of the input data) |
+| **maxDistance** | [iris.DistanceM](#irisdistancem) Corrections longer than this jump instead of being smoothed (metres) |
+| **maxDeltaTimeMilliseconds** | [iris.MillisecondsU64](#irismillisecondsu64) Updates further apart than this jump instead of being smoothed (ms) |
+| **smoothingIntervalMilliseconds** | [iris.MillisecondsU64](#irismillisecondsu64) Longest step of the smoothing solution, which keeps it stable (ms) |
+| **positionConvergenceTimeMilliseconds** | [iris.MillisecondsU64](#irismillisecondsu64) Time the smoothed position takes to reach the updated one (ms) |
+| **positionDamping** | [iris.Damping](#irisdamping) Damping of the smoothed position |
+| **orientationConvergenceTimeMilliseconds** | [iris.MillisecondsU64](#irismillisecondsu64) Time the smoothed orientation takes to reach the updated one (ms) |
+| **orientationDamping** | [iris.Damping](#irisdamping) Damping of the smoothed orientation |
+| **useCommitTimeAsOrigin** | [bool](#bool) Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris' |
+| **algorithm** | [iris.SpatialAlgorithm](#irisspatialalgorithm) Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero |
+
+### iris.EntityMapping
+
+DIS entity types shown with one model of Iris
+
+| Field     | Description |
+| :-------- | :---------- |
+| **disCodeList** | [iris.StringList](#irisstringlist) DIS entity types, \\"kind:domain:country:category:subcategory:specific:extra\\"; an entity not listed tries its type with the trailing fields zeroed, so zeros match a whole family |
+| **model** | [string](#string) Name of the model: any name, the one of a model in the models folder (its folder or descriptor name, or the descriptor's name:) or of a built-in visual (\\"flare\\"). A name that matches nothing shows the entity's placeholder |
+
+### iris.EntityListElement
+
+An entity Iris shows
+
+| Field     | Description |
+| :-------- | :---------- |
+| **entity** | [string](#string) Sen name of the entity |
+| **usingExtension** | [bool](#bool) An EntityExtension for it reaches Iris |
+
+### ig_interface.Color
+
+Colour of a pixel
+
+| Field     | Description |
+| :-------- | :---------- |
+| **red** | [u8](#u8) Red (0 .. 255) |
+| **green** | [u8](#u8) Green (0 .. 255) |
+| **blue** | [u8](#u8) Blue (0 .. 255) |
+| **alpha** | [u8](#u8) Opacity (0: transparent .. 255: opaque) |
+
+### ig_interface.AzimAndElev
+
+Direction of a surface normal
+
+| Field     | Description |
+| :-------- | :---------- |
+| **azimuth** | [ig_interface.NormalAzimuthDeg](#ig_interfacenormalazimuthdeg) Azimuth from true north (degrees, clockwise, 0 .. 360) |
+| **elevation** | [ig_interface.NormalElevationDeg](#ig_interfacenormalelevationdeg) Elevation above the local horizon (degrees; 90: flat ground) |
+
+### ig_interface.CartesianPosition
+
+Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **x** | [ig_interface.Metersf64](#ig_interfacemetersf64) Forward of the entity's origin (metres) |
+| **y** | [ig_interface.Metersf64](#ig_interfacemetersf64) Right of the entity's origin (metres) |
+| **z** | [ig_interface.Metersf64](#ig_interfacemetersf64) Above the entity's origin (metres) |
+
+### ig_interface.GeodeticPosition
+
+Position on the Earth (WGS84)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **lat** | [ig_interface.LatitudeDeg](#ig_interfacelatitudedeg) Latitude (degrees, positive north) |
+| **lon** | [ig_interface.LongitudeDeg](#ig_interfacelongitudedeg) Longitude (degrees, positive east) |
+| **alt** | [ig_interface.Metersf64](#ig_interfacemetersf64) Height above the WGS84 ellipsoid (metres) |
+
+### ig_interface.Orientation
+
+Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame
+
+| Field     | Description |
+| :-------- | :---------- |
+| **yaw** | [ig_interface.YawDeg](#ig_interfaceyawdeg) Turn about the down axis (degrees, positive right; 0: north) |
+| **pitch** | [ig_interface.PitchDeg](#ig_interfacepitchdeg) Turn about the new right axis (degrees, positive nose up) |
+| **roll** | [ig_interface.RollDeg](#ig_interfacerolldeg) Turn about the new forward axis (degrees, positive right side down) |
+
+### ig_interface.GeodeticSituation
+
+Position on the Earth and orientation
+
+| Field     | Description |
+| :-------- | :---------- |
+| **position** | [ig_interface.GeodeticPosition](#ig_interfacegeodeticposition) Position (WGS84) |
+| **orientation** | [ig_interface.Orientation](#ig_interfaceorientation) Orientation in the local north-east-down frame |
+
+### iris.GimbalConfiguration
+
+The gimbal's mechanics, servo and tracker
+
+| Field     | Description |
+| :-------- | :---------- |
+| **panContinuous** | [bool](#bool) Pan turns without limits (panMinDeg and panMaxDeg are ignored) |
+| **panMinDeg** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Pan limit to the left (degrees, about the mount's up axis, positive right) |
+| **panMaxDeg** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Pan limit to the right (degrees) |
+| **tiltMinDeg** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Lower tilt limit (degrees, positive up from the mount's forward axis) |
+| **tiltMaxDeg** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Upper tilt limit (degrees) |
+| **panRateMaxDegS** | [iris.MaxDegreesPerSecond](#irismaxdegreespersecond) Fastest pan slew (degrees per second) |
+| **tiltRateMaxDegS** | [iris.MaxDegreesPerSecond](#irismaxdegreespersecond) Fastest tilt slew (degrees per second) |
+| **accelerationDegS2** | [iris.DegreesPerSecondSquared](#irisdegreespersecondsquared) Acceleration of both motors (degrees per second squared) |
+| **bandwidthHz** | [iris.Hertz](#irishertz) Bandwidth of the position loop (Hz): how hard the servo closes on a demand once near it |
+| **stabilized** | [bool](#bool) Inertially stabilised: the line of sight holds in space while the mount moves (else it moves with the mount) |
+| **derotate** | [bool](#bool) Image derotation: the horizon stays level (else the image rolls with the gimbal's axes) |
+| **jitterUrad** | [iris.Microradians](#irismicroradians) Line-of-sight jitter of a stabilised gimbal (microradians RMS) |
+| **vibrationUrad** | [iris.Microradians](#irismicroradians) Line-of-sight jitter of an unstabilised gimbal, from the mount's vibration (microradians RMS) |
+| **trackNoiseUrad** | [iris.Microradians](#irismicroradians) Measurement noise of the tracker (microradians RMS) |
+| **trackLatencyS** | [iris.Seconds](#irisseconds) Latency of the tracker (seconds) |
+| **trackLead** | [bool](#bool) The tracker predicts the target's motion over its latency |
+| **coastS** | [iris.Seconds](#irisseconds) Time the tracker follows a lost target's predicted motion before it gives up (seconds) |
+| **onTargetDeg** | [iris.AngleErrorDeg](#irisangleerrordeg) Pointing error under which the gimbal is on target (degrees) |
+| **stowPanDeg** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Pan of the stow position (degrees, relative to the mount) |
+| **stowTiltDeg** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Tilt of the stow position (degrees, relative to the mount) |
+
+### iris.GimbalLookAt
+
+Function lookAt: looks at a geodetic point and holds it (geo-lock)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **position** | [iris.GeodeticPosition](#irisgeodeticposition) The point looked at (WGS84) |
+
+### iris.GimbalTrack
+
+Function track: follows an entity, waiting for it while it is not there
+
+| Field     | Description |
+| :-------- | :---------- |
+| **entity** | [string](#string) Entity to follow (its Sen object name, or its marking) |
+
+### iris.GimbalLockPoint
+
+Function lockPoint: holds the point of the terrain at the centre of the image when the function is given (and again whenever the joystick is released)
+
+| Field     | Description |
+| :-------- | :---------- |
+
+### iris.GimbalAngles
+
+Function angles: holds pan and tilt relative to the mount
+
+| Field     | Description |
+| :-------- | :---------- |
+| **pan** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Pan relative to the mount (degrees, positive right) |
+| **tilt** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Tilt relative to the mount (degrees, positive up) |
+
+### iris.GimbalAzimuthElevation
+
+Function azimuthElevation: holds a direction in space
+
+| Field     | Description |
+| :-------- | :---------- |
+| **azimuth** | [iris.AzimuthDeg](#irisazimuthdeg) Azimuth from true north (degrees, positive east) |
+| **elevation** | [iris.ElevationDeg](#iriselevationdeg) Elevation from the local horizon (degrees, positive up) |
+
+### iris.GimbalRates
+
+Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight
+
+| Field     | Description |
+| :-------- | :---------- |
+| **pan** | [iris.DegreesPerSecond](#irisdegreespersecond) Pan rate (degrees per second, positive right) |
+| **tilt** | [iris.DegreesPerSecond](#irisdegreespersecond) Tilt rate (degrees per second, positive up) |
+
+### iris.GimbalStow
+
+Function stow: parks at the configuration's stow angles
+
+| Field     | Description |
+| :-------- | :---------- |
+
+### iris.GimbalLookAtGround
+
+Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it
+
+| Field     | Description |
+| :-------- | :---------- |
+| **lat** | [iris.LatitudeDeg](#irislatitudedeg) Latitude of the point (degrees, positive north) |
+| **lon** | [iris.LongitudeDeg](#irislongitudedeg) Longitude of the point (degrees, positive east) |
+
+### iris.GimbalScan
+
+Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`
+
+| Field     | Description |
+| :-------- | :---------- |
+| **centerAzimuth** | [iris.AzimuthDeg](#irisazimuthdeg) Azimuth of the sector's centre, from true north (degrees, positive east) |
+| **width** | [iris.SectorWidthDeg](#irissectorwidthdeg) Width of the sector in azimuth (degrees) |
+| **elevation** | [iris.ElevationDeg](#iriselevationdeg) Elevation of the middle bar, from the local horizon (degrees, positive up) |
+| **bars** | [u32](#u32) Number of bars of elevation (\>= 1) |
+| **barSpacing** | [iris.DegreesF64](#irisdegreesf64) Elevation between two bars (degrees) |
+| **rate** | [iris.MaxDegreesPerSecond](#irismaxdegreespersecond) Sweep rate (degrees per second, \> 0; clamped to the configuration's panRateMaxDegS) |
+
+### iris.GimbalRelease
+
+Function release: no demand; the gimbal stops driving and the camera points along the mount
+
+| Field     | Description |
+| :-------- | :---------- |
+
+### iris.GimbalJoystick
+
+Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).
+
+| Field     | Description |
+| :-------- | :---------- |
+| **x** | [iris.JoystickAxis](#irisjoystickaxis) Pan axis: -1 full left .. 1 full right |
+| **y** | [iris.JoystickAxis](#irisjoystickaxis) Tilt axis: -1 full down .. 1 full up |
+
+### iris.GimbalStatus
+
+Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **mode** | [iris.GimbalMode](#irisgimbalmode) What the gimbal is doing |
+| **trackState** | [iris.GimbalTrackState](#irisgimbaltrackstate) How the tracker sees the target (mode track) |
+| **panDeg** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Pan relative to the mount (degrees, positive right) |
+| **tiltDeg** | [iris.GimbalAngleDeg](#irisgimbalangledeg) Tilt relative to the mount (degrees, positive up) |
+| **panRateDegS** | [iris.DegreesPerSecond](#irisdegreespersecond) Pan rate (degrees per second, positive right) |
+| **tiltRateDegS** | [iris.DegreesPerSecond](#irisdegreespersecond) Tilt rate (degrees per second, positive up) |
+| **azimuthDeg** | [iris.AzimuthDeg](#irisazimuthdeg) Line of sight in the world: azimuth from true north (degrees, positive east) |
+| **elevationDeg** | [iris.ElevationDeg](#iriselevationdeg) Line of sight in the world: elevation from the local horizon (degrees, positive up) |
+| **errorDeg** | [iris.AngleErrorDeg](#irisangleerrordeg) Angle between the line of sight and where the gimbal is told to look (degrees; 0 when released) |
+| **onTarget** | [bool](#bool) errorDeg is within the configuration's onTargetDeg |
+| **atLimit** | [bool](#bool) An axis is held at its angle limit |
+| **point** | [iris.MaybeGeodeticPosition](#irismaybegeodeticposition) Where the line of sight meets the terrain, or the tracked target; not set when it meets neither |
+| **slantRangeM** | [iris.DistanceM](#irisdistancem) Distance from the camera to that point (metres; 0 when there is none) |
+
+### iris.GimbalFeedback
+
+What Iris makes of a GimbalView (published by Iris in ViewFeedback)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **profile** | [string](#string) Name of the profile the configuration starts from |
+| **availableProfiles** | [iris.StringList](#irisstringlist) Names of the profiles the view's profile can name |
+| **configuration** | [iris.GimbalConfiguration](#irisgimbalconfiguration) Mechanics, servo and tracker in use (the profile's, with the view's configuration over it) |
+| **target** | [string](#string) Entity tracked (function track), as the host named it; empty otherwise |
+| **error** | [string](#string) Why the function cannot be done now (no such entity, no terrain on the line of sight...); empty when it is being done |
+| **status** | [iris.GimbalStatus](#irisgimbalstatus) Where the gimbal looks |
+
+### iris.Clip
+
+Near and far planes of a view's frustum: what is closer than near or further than far is not drawn
+
+| Field     | Description |
+| :-------- | :---------- |
+| **near** | [iris.DistanceF32](#irisdistancef32) Distance from the camera to the near plane (metres, \> 0) |
+| **far** | [iris.DistanceF32](#irisdistancef32) Distance from the camera to the far plane (metres, \> near) |
+
+### iris.FoV
+
+Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.
+
+| Field     | Description |
+| :-------- | :---------- |
+| **left** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the left edge from the view axis (degrees, positive right) |
+| **right** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the right edge from the view axis (degrees, positive right) |
+| **top** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the top edge from the view axis (degrees, positive up) |
+| **bottom** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the bottom edge from the view axis (degrees, positive up) |
+
+### iris.EoStages
+
+The EO camera's pipeline stages, each one on or off
+
+| Field     | Description |
+| :-------- | :---------- |
+| **geometry** | [bool](#bool) Field of view from the focal length (only while the view does not set its fov) |
+| **exposure** | [bool](#bool) Exposure from the shutter, the gain and the aperture |
+| **haze** | [bool](#bool) Haze from the visibility (the sensor's visibilityKm) |
+| **turbulence** | [bool](#bool) Shimmer of the air (the sensor's turbulence) |
+| **blur** | [bool](#bool) Diffraction and lens blur |
+| **depthOfField** | [bool](#bool) Out of focus blur around the focus distance |
+| **distortion** | [bool](#bool) Lens distortion |
+| **vignetting** | [bool](#bool) Darker corners |
+| **chromaticAberration** | [bool](#bool) Colour fringes |
+| **veilingGlare** | [bool](#bool) Stray light over the image |
+| **bloom** | [bool](#bool) Glow around bright light |
+| **starburst** | [bool](#bool) Diffraction spikes of bright points |
+| **ghosts** | [bool](#bool) Lens flare reflections |
+| **blooming** | [bool](#bool) Charge spilling from saturated pixels |
+| **smear** | [bool](#bool) Vertical smear of bright light |
+| **spectral** | [bool](#bool) The sensor's spectral response |
+| **bayer** | [bool](#bool) Colour filter mosaic and demosaicing |
+| **noise** | [bool](#bool) Shot and read noise |
+| **fixedPattern** | [bool](#bool) Fixed-pattern noise |
+| **defects** | [bool](#bool) Dead and hot pixels |
+| **agc** | [bool](#bool) Automatic gain control |
+| **response** | [bool](#bool) Camera response curve |
+| **quantization** | [bool](#bool) Digitisation |
+| **sharpening** | [bool](#bool) Edge enhancement |
+| **compression** | [bool](#bool) Video compression artefacts |
+| **interlacing** | [bool](#bool) Interlaced video |
+| **symbology** | [bool](#bool) Settings readout drawn over the image |
+
+### iris.EoStatus
+
+What an EO camera does now (published by Iris in ViewFeedback, twice a second)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **gainDb** | [iris.Decibels](#irisdecibels) Gain in use, from the automatic gain control or the manual settings (decibels) |
+| **exposureTimeS** | [iris.Seconds](#irisseconds) Exposure time in use (seconds) |
+| **fNumber** | [iris.FNumber](#irisfnumber) Aperture in use, auto-iris included (f-number) |
+| **horizontalFovDeg** | [iris.FieldOfViewDeg](#irisfieldofviewdeg) Horizontal field of view (degrees) |
+| **verticalFovDeg** | [iris.FieldOfViewDeg](#irisfieldofviewdeg) Vertical field of view (degrees) |
+| **sunVisibility** | [iris.Fraction](#irisfraction) Part of the sun's disk in the image (0: hidden or out of view, 1: all of it) |
+| **meanLevel** | [iris.Fraction](#irisfraction) Mean video level the gain control measures (0: black, 1: white) |
+| **focusDistanceM** | [iris.DistanceM](#irisdistancem) Distance in focus (metres) |
+| **gpuMs** | [iris.Milliseconds](#irismilliseconds) GPU time of the EO pipeline per frame (milliseconds) |
+
+### iris.ElectroOpticFeedback
+
+What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **focalLengthMinMm** | [iris.Millimeters](#irismillimeters) Shortest focal length of the lens (millimetres) |
+| **focalLengthMaxMm** | [iris.Millimeters](#irismillimeters) Longest focal length of the lens (millimetres) |
+| **status** | [iris.EoStatus](#iriseostatus) What the camera does now |
+
+### iris.IrStages
+
+The IR camera's pipeline stages, each one on or off
+
+| Field     | Description |
+| :-------- | :---------- |
+| **atmosphere** | [bool](#bool) Transmission and path radiance of the air |
+| **clouds** | [bool](#bool) Clouds in the band |
+| **optics** | [bool](#bool) Blur of the optics and the detector |
+| **lag** | [bool](#bool) Detector time constant (smear of moving scenes) |
+| **noise** | [bool](#bool) Temporal noise (NETD) |
+| **fixedPattern** | [bool](#bool) Fixed-pattern noise of the focal plane array |
+| **drift** | [bool](#bool) Offset drift between corrections |
+| **columnNoise** | [bool](#bool) Column noise of the read-out |
+| **defects** | [bool](#bool) Dead pixels |
+| **quantization** | [bool](#bool) Digitisation (ADC bits) |
+| **agc** | [bool](#bool) Automatic gain control |
+| **dde** | [bool](#bool) Digital detail enhancement |
+| **symbology** | [bool](#bool) Settings readout drawn over the image |
+| **nuc** | [bool](#bool) Shutter non-uniformity corrections (the image freezes for a moment) |
+| **frameRate** | [bool](#bool) The sensor's frame rate (frames held between its frames) |
+
+### iris.IrStatus
+
+What an IR camera does now (published by Iris in ViewFeedback, twice a second)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **horizontalFovDeg** | [iris.FieldOfViewDeg](#irisfieldofviewdeg) Horizontal field of view (degrees) |
+| **verticalFovDeg** | [iris.FieldOfViewDeg](#irisfieldofviewdeg) Vertical field of view (degrees) |
+| **spanMinC** | [iris.Celsius](#iriscelsius) Scene temperature at the black end of the gain control's span (degrees Celsius) |
+| **spanMaxC** | [iris.Celsius](#iriscelsius) Scene temperature at the white end of the gain control's span (degrees Celsius) |
+| **airC** | [iris.Celsius](#iriscelsius) Air temperature of the thermal model (degrees Celsius) |
+| **nuc** | [bool](#bool) A non-uniformity correction is under way (the image is frozen) |
+| **nucCount** | [u32](#u32) Non-uniformity corrections done since the camera started |
+| **gpuMs** | [iris.Milliseconds](#irismilliseconds) GPU time of the IR pipeline per frame (milliseconds) |
+
+### iris.InfraredFeedback
+
+What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **status** | [iris.IrStatus](#irisirstatus) What the camera does now |
+
+### iris.MemoryStatus
+
+Use of one kind of memory
+
+| Field     | Description |
+| :-------- | :---------- |
+| **available** | [iris.GigaBytes](#irisgigabytes) Free (gigabytes) |
+| **used** | [iris.GigaBytes](#irisgigabytes) In use (gigabytes) |
+| **peaked** | [iris.GigaBytes](#irisgigabytes) Highest use seen since Iris started (gigabytes) |
+| **total** | [iris.GigaBytes](#irisgigabytes) Total (gigabytes) |
+
+### iris.MemoryInfo
+
+Memory of the machine and of Iris
+
+| Field     | Description |
+| :-------- | :---------- |
+| **memoryPressureStatus** | [iris.MemoryPressureStatus](#irismemorypressurestatus) Pressure, from the fraction still free |
+| **physicalMemory** | [iris.MemoryStatus](#irismemorystatus) Physical memory of the machine, from the operating system |
+| **virtualMemory** | [iris.MemoryStatus](#irismemorystatus) Iris' memory (used, peaked) and what the system can still commit (available) |
+
+### iris.GPUInfo
+
+Graphics adapter
+
+| Field     | Description |
+| :-------- | :---------- |
+| **brand** | [string](#string) Name of the adapter |
+| **rhi** | [string](#string) Rendering driver (e.g. Vulkan, D3D12) |
+| **dedicatedVRAM** | [iris.GigaBytes](#irisgigabytes) Video memory of the adapter (gigabytes) |
+| **allocatedVRAM** | [iris.GigaBytes](#irisgigabytes) Video memory Iris has allocated (gigabytes) |
+
+### iris.CPUInfo
+
+Processor
+
+| Field     | Description |
+| :-------- | :---------- |
+| **brand** | [string](#string) Name of the processor |
+| **vendor** | [string](#string) Vendor of the processor |
+| **modelId** | [u32](#u32) Model number |
+| **microcodeRevision** | [u32](#u32) Microcode revision (0 when unknown) |
+| **physicalCores** | [u32](#u32) Physical cores |
+| **logicalCores** | [u32](#u32) Logical cores (hardware threads) |
+| **usage** | [iris.Percentage](#irispercentage) Part of the last frame the main thread was busy (percent) |
+| **usageRelative** | [iris.Percentage](#irispercentage) usage divided by logicalCores (percent) |
+
+### iris.ThreadTime
+
+Time each thread spent on the last frame
+
+| Field     | Description |
+| :-------- | :---------- |
+| **game** | [iris.Milliseconds](#irismilliseconds) Main thread: scripts, physics, Sen (milliseconds) |
+| **render** | [iris.Milliseconds](#irismilliseconds) Rendering, CPU side (milliseconds) |
+| **rhi** | [iris.Milliseconds](#irismilliseconds) Render-thread setup of the GPU commands (milliseconds) |
+| **gpu** | [iris.Milliseconds](#irismilliseconds) GPU (milliseconds) |
+
+### iris.EngineInfo
+
+Frame timing
+
+| Field     | Description |
+| :-------- | :---------- |
+| **framesPerSecond** | [u16](#u16) Frames per second |
+| **deltaTime** | [iris.Milliseconds](#irismilliseconds) Duration of the last frame (milliseconds) |
+| **threadTime** | [iris.ThreadTime](#iristhreadtime) Time of each thread in the last frame |
+
+### iris.VideoStreamStatus
+
+What a stream does now
+
+| Field     | Description |
+| :-------- | :---------- |
+| **running** | [bool](#bool) Encoding (false: stopped, or waiting to start) |
+| **connected** | [bool](#bool) The other end is there (a listener: a client is connected; a caller: the server; a file: it is open) |
+| **encoder** | [string](#string) FFmpeg encoder in use (e.g. h264\_nvenc) |
+| **hardware** | [bool](#bool) The encoder runs on the GPU or a media engine |
+| **width** | [u32](#u32) Width of the encoded picture (pixels) |
+| **height** | [u32](#u32) Height of the encoded picture (pixels) |
+| **fpsEncoded** | [iris.Hertz](#irishertz) Frames encoded per second, over the last second |
+| **bitrateKbps** | [iris.KilobitsPerSecond](#iriskilobitspersecond) Bitrate over the last second (kilobits per second) |
+| **droppedFrames** | [u64](#u64) Frames dropped since the stream started |
+| **reconnects** | [u32](#u32) Reconnections since the stream started |
+| **encodeMs** | [iris.Milliseconds](#irismilliseconds) Encode time per frame, on the stream's own thread (milliseconds) |
+| **error** | [string](#string) The last error; empty if none |
+
+### ig_interface.LineOfSightEntityPosition
+
+Point of an entity
+
+| Field     | Description |
+| :-------- | :---------- |
+| **name** | [string](#string) Entity (its Sen object name) |
+| **offset** | [ig_interface.CartesianPosition](#ig_interfacecartesianposition) The point, from the entity's reference point (metres; x forward, y right, z up) |
+
+### ig_interface.MaterialMask
+
+What a line of sight hits (true) or passes through (false)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **object** | [bool](#bool) Static objects |
+| **building** | [bool](#bool) Buildings |
+| **biomeTree** | [bool](#bool) Trees |
+| **biomeBush** | [bool](#bool) Bushes |
+| **solidGround** | [bool](#bool) Solid ground (terrain) |
+| **water** | [bool](#bool) Water surfaces |
+| **particle** | [bool](#bool) Particles (smoke, dust...) |
+| **dynamicObject** | [bool](#bool) Moving objects (entities) |
+| **streamedObject** | [bool](#bool) Objects streamed with the terrain |
+| **softGround** | [bool](#bool) Soft ground (mud, snow...) |
+
+### ig_interface.LineOfSight
+
+One point where a line of sight hits something
+
+| Field     | Description |
+| :-------- | :---------- |
+| **entityCollided** | [ig_interface.MaybeEntityName](#ig_interfacemaybeentityname) Entity hit (its Sen object name); not set: something else, or nothing |
+| **visible** | [bool](#bool) Nothing blocks the line of sight (segment: the destination is visible from the source) |
+| **intersection** | [ig_interface.MaybeIntersection](#ig_interfacemaybeintersection) Point hit, in the request's responseCoordinateSystem; not set: nothing hit |
+| **range** | [ig_interface.MaybeRangeM](#ig_interfacemayberangem) Distance from the source to the point hit (metres); not set: nothing hit |
+| **color** | [ig_interface.MaybeColor](#ig_interfacemaybecolor) Colour of the surface hit; set for extended requests |
+| **normal** | [ig_interface.MaybeAzimAndElev](#ig_interfacemaybeazimandelev) Normal of the surface hit; set for extended requests |
+| **material** | [ig_interface.MaybeMaterial](#ig_interfacemaybematerial) Material of the surface hit; set for extended requests |
+
+### ig_interface.BodyOffset
+
+Point of an entity, from its reference point, in its body axes (x right, y forward, z up)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **x** | [ig_interface.Metersf64](#ig_interfacemetersf64) Right of the entity's reference point (metres) |
+| **y** | [ig_interface.Metersf64](#ig_interfacemetersf64) Forward of the entity's reference point (metres) |
+| **z** | [ig_interface.Metersf64](#ig_interfacemetersf64) Above the entity's reference point (metres) |
+
+### ig_interface.GeodeticHatHotRequest
+
+HAT / HOT request at a point on the Earth
+
+| Field     | Description |
+| :-------- | :---------- |
+| **source** | [ig_interface.GeodeticPosition](#ig_interfacegeodeticposition) The point (WGS84); its height matters for the HAT only |
+| **type** | [ig_interface.HatHotRequestType](#ig_interfacehathotrequesttype) What to answer |
+
+### ig_interface.HatHotModelPoint
+
+Point of an entity's model, such as a wheel's contact point
+
+| Field     | Description |
+| :-------- | :---------- |
+| **name** | [string](#string) Name of the point |
+| **x** | [ig_interface.Metersf64](#ig_interfacemetersf64) Right of the entity's reference point (metres) |
+| **y** | [ig_interface.Metersf64](#ig_interfacemetersf64) Forward of the entity's reference point (metres) |
+| **z** | [ig_interface.Metersf64](#ig_interfacemetersf64) Above the entity's reference point (metres) |
+
+### ig_interface.EntityHatHotRequest
+
+HAT / HOT request at a point of an entity
+
+| Field     | Description |
+| :-------- | :---------- |
+| **entityName** | [string](#string) Entity (its Sen object name, or its marking) |
+| **offset** | [ig_interface.BodyOffset](#ig_interfacebodyoffset) The point, from the entity's reference point (metres; x right, y forward, z up) |
+| **type** | [ig_interface.HatHotRequestType](#ig_interfacehathotrequesttype) What to answer |
+| **modelPoints** | [ig_interface.MaybeHatHotModelPointList](#ig_interfacemaybehathotmodelpointlist) Points of the entity also answered, each with this type (persistent requests only; requestHatHot ignores them); not set: the IG's own for an extended request, else none |
+
+### ig_interface.HatHotResponseBody
+
+Answer to a HAT / HOT request, from the terrain loaded in the IG along the local vertical of the point (points far from the cameras may have no terrain loaded, or only coarse tiles)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **valid** | [bool](#bool) Terrain was found under the point (and the entity exists); else nothing else is set |
+| **hat** | [ig_interface.MaybeMetersf64](#ig_interfacemaybemetersf64) Height of the point above the terrain (metres; negative: under it); set for hat and extended |
+| **hot** | [ig_interface.MaybeMetersf64](#ig_interfacemaybemetersf64) Height of the terrain above the WGS84 ellipsoid (metres); set for hot and extended |
+| **material** | [ig_interface.MaybeMaterial](#ig_interfacemaybematerial) Material of the terrain; set for extended |
+| **normal** | [ig_interface.MaybeAzimAndElev](#ig_interfacemaybeazimandelev) Normal of the terrain; set for extended |
+
+
+
+### Variants
+
+### iris.GimbalFunction
+
+What the gimbal is told to do. Not set by the host: angles 0, 0 (along the mount's axes)
+
+| Type |
+| :--- |
+| [iris.GimbalAngles](#irisgimbalangles) Holds pan and tilt relative to the mount |
+| [iris.GimbalAzimuthElevation](#irisgimbalazimuthelevation) Holds a direction in space |
+| [iris.GimbalLookAt](#irisgimballookat) Looks at a geodetic point |
+| [iris.GimbalTrack](#irisgimbaltrack) Follows an entity |
+| [iris.GimbalLockPoint](#irisgimballockpoint) Holds the terrain point at the centre of the image |
+| [iris.GimbalRates](#irisgimbalrates) Slews at set rates |
+| [iris.GimbalStow](#irisgimbalstow) Parks at the stow angles |
+| [iris.GimbalLookAtGround](#irisgimballookatground) Looks at the terrain at a latitude and longitude |
+| [iris.GimbalScan](#irisgimbalscan) Sector scan |
+| [iris.GimbalRelease](#irisgimbalrelease) No demand: points along the mount |
+
+### ig_interface.RequestPosition
+
+Point of a line of sight: on the Earth or of an entity
+
+| Type |
+| :--- |
+| [ig_interface.GeodeticSituation](#ig_interfacegeodeticsituation) On the Earth (only the position is used) |
+| [ig_interface.LineOfSightEntityPosition](#ig_interfacelineofsightentityposition) Of an entity |
+
+### ig_interface.HatHotRequest
+
+HAT / HOT request at a point on the Earth or of an entity
+
+| Type |
+| :--- |
+| [ig_interface.GeodeticHatHotRequest](#ig_interfacegeodetichathotrequest) At a point on the Earth |
+| [ig_interface.EntityHatHotRequest](#ig_interfaceentityhathotrequest) At a point of an entity |
+
+
+
+### Quantities
+
+### iris.MetersF64
+
+Quantities: lengths Coordinate or offset along an axis (metres, any sign)
+
+Representation: f64
+
+Unit:  m
+
+### iris.DistanceF32
+
+Distance (metres, \>= 0), single precision
+
+Representation: f32
+
+Unit:  m
+
+
+
+Min value: 0.0
+
+### iris.DistanceM
+
+Distance (metres, \>= 0)
+
+Representation: f64
+
+Unit:  m
+
+
+
+Min value: 0.0
+
+### iris.Millimeters
+
+Length of an optical element (millimetres, \>= 0)
+
+Representation: f64
+
+Unit:  mm
+
+
+
+Min value: 0.0
+
+### iris.Kilometers
+
+Long distance (kilometres, \>= 0)
+
+Representation: f64
+
+Unit:  km
+
+
+
+Min value: 0.0
+
+### iris.Seconds
+
+Quantities: times and frequencies Duration (seconds, \>= 0)
+
+Representation: f64
+
+Unit:  s
+
+
+
+Min value: 0.0
+
+### iris.Milliseconds
+
+Duration (milliseconds, \>= 0)
+
+Representation: f64
+
+Unit:  ms
+
+
+
+Min value: 0.0
+
+### iris.MillisecondsU64
+
+Duration (whole milliseconds)
+
+Representation: u64
+
+Unit:  ms
+
+### iris.Hertz
+
+Frequency or rate of events (hertz, \>= 0)
+
+Representation: f64
+
+Unit:  hz
+
+
+
+Min value: 0.0
+
+### iris.DegreesF64
+
+Quantities: angles Angle (degrees, any value)
+
+Representation: f64
+
+Unit:  deg
+
+### iris.RollDeg
+
+Roll angle (degrees, positive right side down)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: -180.0
+
+### iris.PitchDeg
+
+Pitch angle (degrees, positive nose up)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 90.0
+
+Min value: -90.0
+
+### iris.YawDeg
+
+Yaw angle (degrees, positive right)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: -180.0
+
+### iris.LatitudeDeg
+
+Latitude (degrees, positive north)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 90.0
+
+Min value: -90.0
+
+### iris.LongitudeDeg
+
+Longitude (degrees, positive east)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: -180.0
+
+### iris.AzimuthDeg
+
+Azimuth from true north (degrees, positive east)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: -180.0
+
+### iris.ElevationDeg
+
+Elevation from the local horizon (degrees, positive up)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 90.0
+
+Min value: -90.0
+
+### iris.FrustumAngleDeg
+
+Angle of a frustum edge from the view axis (degrees)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 90.0
+
+Min value: -90.0
+
+### iris.FieldOfViewDeg
+
+Full angle of a field of view (degrees)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: 0.0
+
+### iris.AngleErrorDeg
+
+Angle between two directions (degrees)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: 0.0
+
+### iris.DegreesPerSecond
+
+Angular rate (degrees per second, signed)
+
+Representation: f64
+
+Unit:  deg_per_s
+
+### iris.MaxDegreesPerSecond
+
+Highest angular rate (degrees per second, \>= 0)
+
+Representation: f64
+
+Unit:  deg_per_s
+
+
+
+Min value: 0.0
+
+### iris.Celsius
+
+Quantities: other Temperature (degrees Celsius)
+
+Representation: f64
+
+Unit:  degC
+
+
+
+Min value: -273.15
+
+### iris.Fraction
+
+Ratio from 0 (none) to 1 (all)
+
+Representation: f64
+
+Unit:  none
+
+Max value: 1.0
+
+Min value: 0.0
+
+### iris.Percentage
+
+Percentage (100 = all)
+
+Representation: f64
+
+Unit:  none
+
+
+
+Min value: 0.0
+
+### iris.PixelLength
+
+Quantities: the screen Length on the screen (pixels, \>= 1)
+
+Representation: u16
+
+Unit:  none
+
+Max value: 65535.0
+
+Min value: 1.0
+
+### iris.PixelPosition
+
+Position on the screen (pixels from the top left corner)
+
+Representation: u16
+
+Unit:  none
+
+### iris.ScreenPercentage
+
+Quantities: rendering 3D rendering resolution (percent of the window's; Iris clamps it to 25 .. 200)
+
+Representation: f64
+
+Unit:  none
+
+Max value: 200.0
+
+Min value: 0.0
+
+### iris.TimeScale
+
+Speed of time (1 = real time)
+
+Representation: f64
+
+Unit:  none
+
+
+
+Min value: 0.0
+
+### iris.Damping
+
+Damping coefficient of a smoothing filter (\>= 0; higher settles with less overshoot)
+
+Representation: f32
+
+Unit:  none
+
+
+
+Min value: 0.0
+
+### ig_interface.Metersf64
+
+Quantities: lengths Height, coordinate or offset (metres, any sign)
+
+Representation: f64
+
+Unit:  m
+
+### ig_interface.RangeM
+
+Distance along a line of sight (metres, \>= 0)
+
+Representation: f64
+
+Unit:  m
+
+
+
+Min value: 0.0
+
+### ig_interface.RollDeg
+
+Quantities: angles Roll angle (degrees, positive right side down)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: -180.0
+
+### ig_interface.PitchDeg
+
+Pitch angle (degrees, positive nose up)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 90.0
+
+Min value: -90.0
+
+### ig_interface.YawDeg
+
+Yaw angle (degrees, positive right)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: -180.0
+
+### ig_interface.LatitudeDeg
+
+Latitude (degrees, positive north)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 90.0
+
+Min value: -90.0
+
+### ig_interface.LongitudeDeg
+
+Longitude (degrees, positive east)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: -180.0
+
+### ig_interface.AzimuthDeg
+
+Azimuth of a direction (degrees, positive right / east)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: -180.0
+
+### ig_interface.ElevationDeg
+
+Elevation of a direction (degrees, positive up)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 90.0
+
+Min value: -90.0
+
+### ig_interface.NormalAzimuthDeg
+
+Azimuth of a surface normal from true north (degrees, clockwise)
+
+Representation: f32
+
+Unit:  deg
+
+Max value: 360.0
+
+Min value: 0.0
+
+### ig_interface.NormalElevationDeg
+
+Elevation of a surface normal above the local horizon (degrees; 90: flat ground)
+
+Representation: f32
+
+Unit:  deg
+
+Max value: 90.0
+
+Min value: -90.0
+
+### ig_interface.RequestUpdatePeriod
+
+Quantities: other Period of a persistent request (frames of the IG, \>= 1)
+
+Representation: u16
+
+Unit:  none
+
+Max value: 65535.0
+
+Min value: 1.0
+
+### iris.GimbalAngleDeg
+
+Quantities of a gimbal Pan or tilt relative to the mount (degrees)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 180.0
+
+Min value: -180.0
+
+### iris.DegreesPerSecondSquared
+
+Angular acceleration (degrees per second squared, \>= 0)
+
+Representation: f64
+
+Unit:  none
+
+
+
+Min value: 0.0
+
+### iris.Microradians
+
+Small angle, RMS of a jitter or a noise (microradians, \>= 0)
+
+Representation: f64
+
+Unit:  urad
+
+
+
+Min value: 0.0
+
+### iris.JoystickAxis
+
+Deflection of a joystick axis (-1 .. 1, 0 centred)
+
+Representation: f64
+
+Unit:  none
+
+Max value: 1.0
+
+Min value: -1.0
+
+### iris.SectorWidthDeg
+
+Width of a scanned sector (degrees)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 360.0
+
+Min value: 0.0
+
+### iris.Decibels
+
+Quantities of an EO camera Gain (decibels)
+
+Representation: f64
+
+Unit:  none
+
+### iris.EoGainDb
+
+Gain of the camera's amplifier (decibels)
+
+Representation: f64
+
+Unit:  none
+
+Max value: 48.0
+
+Min value: 0.0
+
+### iris.ExposureValue
+
+Exposure shift (EV: stops, +1 = twice the light)
+
+Representation: f64
+
+Unit:  none
+
+Max value: 3.0
+
+Min value: -3.0
+
+### iris.FNumber
+
+Aperture as focal length over pupil diameter (f-number)
+
+Representation: f64
+
+Unit:  none
+
+
+
+Min value: 0.0
+
+### iris.Turbulence
+
+Strength of the air's turbulence (0 none, 1 moderate, 3 strong)
+
+Representation: f64
+
+Unit:  none
+
+Max value: 3.0
+
+Min value: 0.0
+
+### iris.IrGain
+
+Quantities of an IR camera Contrast over the sensor's scene range (1 = all of it, higher stretches a narrower span)
+
+Representation: f64
+
+Unit:  none
+
+
+
+Min value: 0.0
+
+### iris.GigaBytes
+
+Quantities of the status Memory size (gigabytes, 2^30 bytes)
+
+Representation: f64
+
+Unit:  none
+
+
+
+Min value: 0.0
+
+### iris.KilobitsPerSecond
+
+Quantities of a stream Bitrate (kilobits per second)
+
+Representation: f64
+
+Unit:  none
+
+
+
+Min value: 0.0
+
+
+
+### Enumerations
+
+### iris.ScalabilityValue
+
+Quality level of a rendering feature
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| low | 0 Lowest quality, fastest|
+| medium | 1 Medium quality|
+| high | 2 High quality|
+| epic | 3 Iris' own settings|
+| cinematic | 4 Highest quality, slowest|
+
+### iris.SuperResolutionValue
+
+Upscaling method of the 3D image
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| tsr | 0 Temporal super resolution|
+| dlss | 1 NVIDIA DLSS|
+| fsr | 2 AMD FSR|
+| xess | 3 Intel XeSS|
+
+### iris.ScreenMode
+
+How Iris' window covers the screen
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| windowed | 0 A window|
+| fullscreen | 1 Exclusive full screen|
+| windowedFullscreen | 2 A borderless window covering the screen|
+
+### iris.SpatialAlgorithm
+
+Dead reckoning algorithm (DIS / RPR)
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| drStatic | 0 Static: the entity does not move|
+| drFPW | 1 Fixed orientation, constant velocity, world coordinates|
+| drRPW | 2 Rotating, constant velocity, world coordinates|
+| drRVW | 3 Rotating, varying velocity, world coordinates|
+| drFVW | 4 Fixed orientation, varying velocity, world coordinates|
+| drFPB | 5 Fixed orientation, constant velocity, body coordinates|
+| drRPB | 6 Rotating, constant velocity, body coordinates|
+| drRVB | 7 Rotating, varying velocity, body coordinates|
+| drFVB | 8 Fixed orientation, varying velocity, body coordinates|
+
+### ig_interface.CoordinateSystemType
+
+Coordinate system a position is given in
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| geodetic | 0 On the Earth (WGS84 latitude, longitude, height)|
+| entity | 1 Relative to an entity, in its coordinate system|
+
+### ig_interface.Material
+
+Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| unknown | 0 Not known|
+| steelStainless | 1 Stainless steel|
+| steelPolished | 2 Polished steel|
+| steelOxidized | 3 Oxidised steel|
+| steel | 4 Steel|
+| ironPolished | 5 Polished iron|
+| iron | 6 Iron|
+| brassPolished | 7 Polished brass|
+| brass | 8 Brass|
+| copperPolished | 9 Polished copper|
+| copper | 10 Copper|
+| aluminiumPolished | 11 Polished aluminium|
+| aluminiumAnonized | 12 Anodised aluminium|
+| aluminium | 13 Aluminium|
+| metalPolished | 14 Other polished metal|
+| metal | 15 Other metal|
+| metalPainted | 16 Painted metal|
+| gravel | 17 Gravel|
+| sand | 18 Sand|
+| sandstone | 19 Sandstone|
+| limestone | 20 Limestone|
+| rock | 21 Other rock|
+| ice | 22 Ice|
+| snow | 23 Snow|
+| clay | 24 Clay|
+| grass | 25 Grass|
+| soil | 26 Soil|
+| mud | 27 Mud|
+| woodBark | 28 Tree bark|
+| wood | 29 Wood|
+| rubber | 30 Rubber|
+| paper | 31 Paper|
+| paint | 32 Paint|
+| plastic | 33 Plastic|
+| marble | 34 Marble|
+| glass | 35 Glass|
+| acrylic | 36 Acrylic|
+| brick | 37 Brick|
+| concrete | 38 Concrete|
+| asphalt | 39 Asphalt|
+| cement | 40 Cement|
+| fiberglass | 41 Fibreglass|
+| fabric | 42 Fabric|
+| skin | 43 Skin|
+| hair | 44 Hair|
+| water | 45 Water|
+| sky | 46 Sky|
+| sun | 47 Sun|
+| vegetationGeneric | 48 Vegetation|
+| cloud | 49 Cloud|
+| droplet | 50 Water droplets|
+| mist | 51 Mist|
+| dustSoil | 52 Soil dust|
+| dustSand | 53 Sand dust|
+| dustSilt | 54 Silt dust|
+| dustGeneric | 55 Other dust|
+| smokeWood | 56 Wood smoke|
+| smokePetroleum | 57 Petroleum smoke|
+| smokeHexachloroethane | 58 Hexachloroethane (HC) smoke screen|
+| smokeGeneric | 59 Other smoke|
+| phosphorous | 60 Phosphorus smoke|
+| chaff | 61 Chaff|
+| fire | 62 Fire|
+
+### iris.GimbalMode
+
+What the gimbal is doing
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| off | 0 Released: the camera points along the mount|
+| stow | 1 Parked at the stow angles, relative to the mount|
+| angles | 2 Pan / tilt held relative to the mount (body-referenced)|
+| azimuthElevation | 3 A direction held in space: azimuth from true north, elevation from the local horizon|
+| rate | 4 Slewed at pan / tilt rates (rates or joystick); stabilised gimbals hold the line of sight between commands|
+| point | 5 Locked on a geodetic point (geo-lock)|
+| track | 6 Following an entity|
+| scan | 7 Sector scan: azimuth sweeps in bars of elevation|
+
+### iris.GimbalTrackState
+
+How the tracker sees the target (mode track)
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| none | 0 Not tracking|
+| acquiring | 1 Slewing to the target, not on it yet|
+| tracking | 2 On the target|
+| coasting | 3 Target lost (hidden by terrain, gone): following its predicted motion for coastS seconds|
+| lost | 4 Target lost for longer than coastS: holding the last direction until it is seen again|
+| limits | 5 The target is outside the gimbal's angle limits|
+
+### iris.MirrorMode
+
+Mirroring of a view's image
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| none | 0 Not mirrored|
+| horizontal | 1 Flipped left to right|
+| vertical | 2 Flipped top to bottom|
+| horizontalAndVertical | 3 Flipped both ways (turned half a turn)|
+
+### iris.EoGainMode
+
+Gain control of an EO camera
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| automatic | 0 Shutter, gain and auto-iris follow the image|
+| manual | 1 Gain and exposure time are the sensor's manualGainDb and exposureTimeS|
+
+### iris.IrGainMode
+
+Gain control of an IR camera
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| automatic | 0 Gain and level follow the image's histogram|
+| manual | 1 Gain and level are the sensor's manualGain and manualLevel|
+
+### iris.IrPalette
+
+Colour palette of the IR image
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| whiteHot | 0 Grey scale, hot is white (hot is black with the sensor's blackHot)|
+| ironbow | 1 Black, purple, orange, yellow, white|
+| rainbow | 2 Blue to red|
+| green | 3 Night-vision green|
+
+### iris.IrDisplay
+
+What the IR image shows
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| sensor | 0 The sensor's image|
+| temperature | 1 The temperature of the surfaces, coloured from temperatureMinC to temperatureMaxC (a check of the thermal model)|
+| emissivity | 2 The emissivity of the surfaces (a check of the materials)|
+
+### iris.MemoryPressureStatus
+
+Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| unknown | 0 Not known|
+| nominal | 1 More than 20 % free|
+| warning | 2 More than 10 % free|
+| critical | 3 10 % free or less|
+
+### iris.VideoCodec
+
+Video codec of a stream
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| automatic | 0 H.264 if an encoder works, else HEVC, AV1, MJPEG|
+| h264 | 1 H.264 / AVC|
+| hevc | 2 H.265 / HEVC|
+| av1 | 3 AV1|
+| mjpeg | 4 Motion JPEG|
+
+### iris.VideoQuality
+
+Encoder tuning of a stream
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| fastGood | 0 Low latency, good quality (the default)|
+| ultraLowLatency | 1 Lowest latency: constant bitrate, one-frame buffer, intra refresh|
+| highQuality | 2 Best picture, for recording or review|
+| lowBandwidth | 3 Smallest bitrate, for constrained links|
+
+### ig_interface.HatHotRequestType
+
+What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| hat | 0 Height above the terrain only|
+| hot | 1 Height of the terrain only|
+| extended | 2 HAT, HOT, the terrain's material and its normal|
+
+
+
+### Sequences
+
+### iris.Viewports
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.Viewport](#irisviewport) |
+| Bounded | No |
+
+List of viewports
+
+### iris.StringList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [string](#string) |
+| Bounded | No |
+
+List of strings
+
+### iris.EntityMappings
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.EntityMapping](#irisentitymapping) |
+| Bounded | No |
+
+List of entity mappings
+
+### iris.EntityList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.EntityListElement](#irisentitylistelement) |
+| Bounded | No |
+
+List of entities
+
+### ig_interface.StringList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [string](#string) |
+| Bounded | No |
+
+List of strings
+
+### ig_interface.LineOfSightResponseList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.LineOfSight](#ig_interfacelineofsight) |
+| Bounded | No |
+
+Points where a line of sight hits something
+
+### ig_interface.HatHotModelPointList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.HatHotModelPoint](#ig_interfacehathotmodelpoint) |
+| Bounded | Yes |
+| Max size | 10 |
+
+Model points of an entity (at most 10)
+
+### ig_interface.HatHotResponseBodyList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.HatHotResponseBody](#ig_interfacehathotresponsebody) |
+| Bounded | Yes |
+| Max size | 10 |
+
+Answers for each model point (at most 10: IG models rarely define more contact points)
+
+
+
+### Aliases
+
+
+
+### Optionals
+
+### iris.MaybeGeodeticPosition
+
+Optional for GeodeticPosition
+
+Optional Type: [iris.GeodeticPosition](#irisgeodeticposition)
+
+### iris.MaybeError
+
+Result of a function that can fail: not set on success, else why it failed
+
+Optional Type: [string](#string)
+
+### ig_interface.MaybeGeodeticSituation
+
+Optional for GeodeticSituation
+
+Optional Type: [ig_interface.GeodeticSituation](#ig_interfacegeodeticsituation)
+
+### ig_interface.MaybeMetersf64
+
+Optionals Optional for Metersf64
+
+Optional Type: [ig_interface.Metersf64](#ig_interfacemetersf64)
+
+### ig_interface.MaybeRangeM
+
+Optional for RangeM
+
+Optional Type: [ig_interface.RangeM](#ig_interfacerangem)
+
+### ig_interface.MaybeMaterial
+
+Optional for Material
+
+Optional Type: [ig_interface.Material](#ig_interfacematerial)
+
+### ig_interface.MaybeAzimAndElev
+
+Optional for AzimAndElev
+
+Optional Type: [ig_interface.AzimAndElev](#ig_interfaceazimandelev)
+
+### iris.MaybeElectroOpticFeedback
+
+Optional for ElectroOpticFeedback
+
+Optional Type: [iris.ElectroOpticFeedback](#iriselectroopticfeedback)
+
+### iris.MaybeInfraredFeedback
+
+Optional for InfraredFeedback
+
+Optional Type: [iris.InfraredFeedback](#irisinfraredfeedback)
+
+### iris.MaybeGimbalFeedback
+
+Optional for GimbalFeedback
+
+Optional Type: [iris.GimbalFeedback](#irisgimbalfeedback)
+
+### iris.MaybeGimbalConfiguration
+
+If not set, the configuration of the gimbal's profile as it is
+
+Optional Type: [iris.GimbalConfiguration](#irisgimbalconfiguration)
+
+### iris.MaybeClip
+
+If not set, Iris' own planes: the near plane from the camera's height above the terrain, the far plane at the horizon
+
+Optional Type: [iris.Clip](#irisclip)
+
+### iris.MaybeFoV
+
+If not set, the sensor's field of view (the focal length of an ElectroOpticSensor, the optics of an InfraredSensor), else Iris' default vertical field of view
+
+Optional Type: [iris.FoV](#irisfov)
+
+### iris.MaybeEoStages
+
+If not set, every stage is on but symbology
+
+Optional Type: [iris.EoStages](#iriseostages)
+
+### iris.MaybeIrStages
+
+If not set, every stage is on but symbology
+
+Optional Type: [iris.IrStages](#irisirstages)
+
+### ig_interface.MaybeEntityName
+
+Optional for an entity's Sen object name
+
+Optional Type: [string](#string)
+
+### ig_interface.MaybeColor
+
+Optional for Color
+
+Optional Type: [ig_interface.Color](#ig_interfacecolor)
+
+### ig_interface.MaybeIntersection
+
+Optional for RequestPosition
+
+Optional Type: [ig_interface.RequestPosition](#ig_interfacerequestposition)
+
+### ig_interface.MaybeHatHotModelPointList
+
+Optional for HatHotModelPointList
+
+Optional Type: [ig_interface.HatHotModelPointList](#ig_interfacehathotmodelpointlist)
+
+
+
+### Basic Types
+
+#### u8
+
+8-bit unsigned integer.
+
+#### u16
+
+16-bit unsigned integer.
+
+#### i16
+
+16-bit signed integer.
+
+#### u32
+
+32-bit unsigned integer.
+
+#### i32
+
+32-bit signed integer.
+
+#### u64
+
+64-bit unsigned integer.
+
+#### i64
+
+64-bit signed integer.
+
+#### f32
+
+32-bit real number.
+
+#### f64
+
+64-bit real number.
+
+#### bool
+
+Boolean.
+
+#### string
+
+Text string.
+
+#### senDuration
+
+A time duration.
+
+#### senTimestamp
+
+A point in time.

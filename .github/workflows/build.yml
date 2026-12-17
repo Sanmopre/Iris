@@ -196,10 +196,23 @@ jobs:
             git diff --exit-code --stat -- project/sen_types || { echo "::error::project/sen_types is out of date: run tools/gen_types.sh and commit"; exit 1; }
           fi
 
+      - name: Configuration schemas and interface reference (from the STL, with Sen's generators)
+        run: |
+          tools/gen_schemas.sh
+          tools/gen_docs.sh --no-pdf
+          # The schemas and the reference in git must match the STL (regenerate with tools/gen_schemas.sh and
+          # tools/gen_docs.sh)
+          if [ "$RUNNER_OS" = Linux ]; then
+            OUT="project/schemas docs/sen/reference docs/configuration/reference.md docs/src/icd"
+            git status --porcelain -- $OUT
+            git diff --exit-code --stat -- $OUT || { echo "::error::schemas or interface reference out of date: run tools/gen_schemas.sh and tools/gen_docs.sh, and commit"; exit 1; }
+            test -z "$(git status --porcelain -- $OUT)" || { echo "::error::new generated files not committed"; exit 1; }
+          fi
+
       - name: Tests (headless, no tileset)
         env:
           IRIS_REQUIRE_STREAMING: "1"
-        run: tools/ci/run_tests.sh test_hat_hot test_line_of_sight test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models test_effects test_eo test_streaming
+        run: tools/ci/run_tests.sh test_hat_hot test_line_of_sight test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models test_effects test_eo test_streaming test_config_check test_interface_version test_crash_report
 
       - name: Export
         run: |
@@ -209,6 +222,11 @@ jobs:
 
       - name: Smoke test
         run: tools/ci/smoke_test.sh "build/${{ matrix.platform }}"
+
+      - name: Inno Setup (the Windows installer)
+        if: runner.os == 'Windows'
+        run: |
+          ls "/c/Program Files (x86)/Inno Setup"*/ISCC.exe 2>/dev/null || choco install innosetup -y --no-progress
 
       - name: Package
         id: package
@@ -242,9 +260,11 @@ jobs:
           
           ---
           
-          Unpack and run `Iris.exe` (Windows) or `Iris.x86_64` (Linux). The default configuration is in `config/` next to
-          the executable. Windows needs the Microsoft Visual C++ 2015-2022 x64 runtime; Linux needs glibc 2.35+
-          (Ubuntu 22.04+) and a Vulkan driver. Documentation: https://www.santiagomoliner.com/Iris/
+          Install with `Iris-<version>-windows-x64-setup.exe` (Windows) or `sudo apt install ./iris_<version>_amd64.deb`
+          (Ubuntu 22.04+), or unpack the zip / tar.gz and run `Iris.exe` or `Iris.x86_64`. The configuration is in
+          `config/` next to the executable (`/etc/iris` with the .deb); check it with `--headless --check-config`. The
+          Windows packages include the Microsoft C++ runtime; Linux needs glibc 2.35+ and a Vulkan driver. The Sen
+          interface is described in `docs/Iris_Sen_ICD.pdf`. Documentation: https://www.santiagomoliner.com/Iris/
           NOTES
           gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --title "Iris $GITHUB_REF_NAME" \
             --generate-notes --notes-file notes.md

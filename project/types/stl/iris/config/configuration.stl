@@ -1,0 +1,53 @@
+import "iris/common.stl"
+import "iris/streaming.stl"
+
+package iris.config;
+
+// Iris' configuration files (the configuration folder: config.yaml and the files it includes), as one struct. Not part
+// of the Sen interface: `sen generate json component` makes the JSON schema `Iris --check-config` checks the files
+// against (project/schemas/iris_config.json, tools/gen_schemas.sh). Every key is optional: a missing one keeps
+// Iris' default. A key that is not here is an error.
+
+// Window and viewports at start (display_configuration.yaml); published as iris.DisplayConfiguration ("display")
+struct DisplaySettings
+{
+  windowSize     : iris.ScreenSize,      // Size of the window the viewports refer to (pixels); the viewports are scaled to the real window
+  windowPosition : iris.ScreenPosition,  // Position of the window's top left corner on the desktop (pixels)
+  viewports      : iris.Viewports        // Rectangles of the window and the view each shows; empty: Iris' automatic layout
+}
+
+// Live video of one of Iris' pictures at start (the optional godot_streaming module); published as iris.VideoStream
+// ("stream_<source>")
+struct StreamSettings
+{
+  source            : string,             // The picture: "window" (the screen, UI included), "free" (the free-fly camera) or a view's name
+  enabled           : bool,               // Stream from the start
+  url               : string,             // Where it goes (srt://, udp://, rtsp://, rtp://, rtmp://, whip+http://, or a file); empty: an SRT listener port from 9000
+  codec             : iris.VideoCodec,    // Video codec
+  quality           : iris.VideoQuality,  // Encoder tuning
+  width             : u32,                // Width of the encoded picture (pixels; 0: the source's)
+  height            : u32,                // Height of the encoded picture (pixels; 0: the source's)
+  fps               : u32,                // Frames per second
+  targetBitrateKbps : u32                 // Target bitrate (kilobits per second; 0: from the picture size and frame rate)
+}
+
+// Streams set up at start
+sequence<StreamSettings> StreamList;
+
+// config.yaml with the files it includes (sen_configuration.yaml, global_configuration.yaml,
+// dead_reckoning_configuration.yaml, entity_mappings.yaml, display_configuration.yaml)
+struct Configuration
+{
+  include                    : iris.StringList,                  // config.yaml: the files to read, relative to the configuration folder
+  publishBus                 : string,                           // Bus Iris publishes its own objects on (control, display, status, request manager, responses, EO cameras, streams); default ig.control
+  tileset                    : string,                           // The 3D Tiles tileset.json Iris loads: absolute, relative to the configuration folder, or a URL; empty: no terrain
+  modelsPath                 : string,                           // Folder of the external models (glTF and model.yaml), absolute or relative to the configuration folder; default: models in the configuration folder
+  currentQueries             : iris.StringList,                  // Sen queries Iris takes its objects from ("SELECT ... FROM <session>.<bus>"): entities, views, sensors, requests, extensions
+  enableStatus               : bool,                             // Publish Iris' status (IrisStatus "status")
+  debugMode                  : bool,                             // Iris' own UI on screen (labels, debug panel, loading screen, hints, quit dialog); false: only the viewports
+  globalConfiguration        : iris.GlobalConfiguration,         // Rendering and window settings
+  deadReckoningConfiguration : iris.DeadReckoningConfiguration,  // How the entities move between updates
+  entityMappings             : iris.EntityMappings,              // DIS entity types to model names
+  displayConfiguration       : DisplaySettings,                  // Window and viewports
+  streaming                  : StreamList                        // Live video streams set up at start
+}

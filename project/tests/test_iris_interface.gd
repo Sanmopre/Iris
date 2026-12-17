@@ -86,6 +86,7 @@ func run() -> void:
 
 	print("== values from the configuration")
 	check(control.publishBus == "iris.control", "publishBus = %s" % control.publishBus)
+	check(control.interfaceVersion == IrisInterface.VERSION, "interfaceVersion = %s" % control.interfaceVersion)
 	var tileset_url: String = root.get_node("IrisConfig").tileset_url
 	check(control.tileset == tileset_url, "tileset = %s (sen_configuration.yaml)" % control.tileset)
 	var models_dir: String = root.get_node("IrisConfig").models_dir

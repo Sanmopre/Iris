@@ -19,6 +19,9 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_models` | Model descriptors, placement, every articulation motion and Sen end to end, with a model the test writes itself |
 | `test_effects` | Entities on a test bus: effects switched by every RPR attribute, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
 | `test_eo` | The EO module: profiles, optics, stages, enable / disable restoring the camera, 1000 toggles without leaks, several cameras, the Iris glue and the `eo_*` Sen objects |
+| `test_config_check` | The configuration check: the shipped configuration has no errors; a folder with one mistake of each kind (unknown keys with the closest one, types, enumerators, ranges, duplicated keys, a missing include, `boot.yaml` components, `extensions.yaml` classes and properties) reports each in its file and at its key |
+| `test_interface_version` | `IrisInterface.VERSION` is major.minor, the interface's STL files match `FINGERPRINT` (else it prints the new one: bump the version and the changelog), the changelog has the version |
+| `test_crash_report` | A marker of a run that is gone becomes a crash zip (report with the backtrace, that run's log, its configuration, Sen minidumps of its time); running processes and this run are left alone; the ten newest reports kept |
 | `test_streaming` | The streaming glue: configuration values, the configured stream starting at load, sources, a bitrate change in place and a restart on other changes, the `stream_*` Sen objects, 20 start / stop cycles freeing every stream (`IRIS_REQUIRE_STREAMING=1` in CI) |
 
 ```bash

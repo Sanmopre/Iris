@@ -32,6 +32,39 @@ The files with a Sen object behind them (`globalConfiguration`, `deadReckoningCo
 enumerators by name, `"true"` as a boolean, `1920` as an integer. A host can change the same values at run time
 through Sen ([Objects Iris publishes](../sen/published.md)).
 
+
+## Checking a configuration
+
+Every key of these files is described in STL (`project/types/stl/iris/config/configuration.stl`, see the
+[configuration reference](reference.md)), and Sen's generator turns that STL into JSON schemas
+(`project/schemas/`, `tools/gen_schemas.sh`). Iris checks the folder against them:
+
+- **At every start**: each problem goes to the log as a warning, and Iris starts anyway (a value that does not fit
+  keeps its default).
+- **On demand**, without starting anything else:
+
+    ```console
+    Iris.console.exe --headless --check-config -- --config=D:\site\config     (Windows)
+    ./Iris.x86_64 --headless --check-config -- --config=/opt/site/config      (Linux)
+    ```
+
+    ```text
+    Iris --check-config: D:/site/config
+      error: global_configuration.yaml: globalConfiguration.general.vsnc: unknown key; did you mean vsync? (known: maxFPS, outputHDR, timeDilation, vsync)
+      error: display_configuration.yaml: displayConfiguration.viewports[0].size.width: 0 is below the minimum 1.0
+      warning: sen_configuration.yaml: tileset: D:/terrain/tileset.json does not exist: Iris shows no terrain
+    Iris --check-config: 2 error(s), 1 warning(s)
+    ```
+
+    The exit code is 0 when there are no errors (warnings allowed), 1 with errors, 2 when there is no configuration
+    folder. Without `--config` it checks the folder Iris would use.
+
+What it finds: keys that do not exist (with the closest one), values of the wrong type (text where a number goes,
+fractions where whole milliseconds go), enumerators that do not exist, numbers out of their range, keys given twice in
+one file (the YAML loader keeps one of them without a word), included files that are missing, Sen components and
+their settings in `boot.yaml`, classes and properties of the objects in `extensions.yaml`, and (warnings) a tileset or
+models folder that is not there.
+
 ## `sen_configuration.yaml`
 
 ```yaml

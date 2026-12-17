@@ -1,5 +1,6 @@
 # Sen side of Iris (iris.IrisControl). publishBus: where Iris publishes its own objects: control, display, status
-# and request_manager. # streaming: live video of Iris' pictures (the optional godot_streaming module; ignored when it is not built). One entry
+# and request_manager.
+# streaming: live video of Iris' pictures (the optional godot_streaming module; ignored when it is not built). One entry
 # per source: window (the screen, UI included), free (the free-fly camera, rendered again without UI) or a view's name.
 # url: srt://0.0.0.0:9000?mode=listener (default: one SRT listener port per source from 9000), udp://239.0.0.1:5000,
 # rtsp://server:8554/path, rtp://host:port, rtmp://..., whip+http://server:8889/path/whip, or a file (.mkv/.mp4/.ts).
@@ -14,7 +15,7 @@
 #    height: 720
 #    fps: 30
 #    enabled: true
-currentQueries: the Sen queries Iris shows objects from (entities, views, entity extensions);
+# currentQueries: the Sen queries Iris shows objects from (entities, views, entity extensions);
 # a host can change them at run time with IrisControl.addNewQuery / removeQuery.
 publishBus: "iris.control"
 # tileset: the 3D Tiles tileset.json Iris loads (absolute, or relative to this folder). "" loads no terrain.

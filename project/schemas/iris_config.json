@@ -1,0 +1,1085 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema",
+  "$id": "iris_config.json",
+  "title": "iris_config.json",
+  "component": "iris",
+  "configType": "iris.config.Configuration",
+  "$defs": {
+    "iris.config.DisplaySettings": {
+      "$id": "iris.config.DisplaySettings",
+      "description": "Window and viewports at start (display_configuration.yaml); published as iris.DisplayConfiguration (\"display\")",
+      "type": "object",
+      "properties": {
+        "windowSize": {
+          "description": "Size of the window the viewports refer to (pixels); the viewports are scaled to the real window",
+          "$ref": "iris.ScreenSize"
+        },
+        "windowPosition": {
+          "description": "Position of the window's top left corner on the desktop (pixels)",
+          "$ref": "iris.ScreenPosition"
+        },
+        "viewports": {
+          "description": "Rectangles of the window and the view each shows; empty: Iris' automatic layout",
+          "$ref": "iris.Viewports"
+        }
+      }
+    }
+,
+    "iris.config.StreamSettings": {
+      "$id": "iris.config.StreamSettings",
+      "description": "Live video of one of Iris' pictures at start (the optional godot_streaming module); published as iris.VideoStream (\"stream_<source>\")",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "The picture: \"window\" (the screen, UI included), \"free\" (the free-fly camera) or a view's name",
+          "type": "string"
+        },
+        "enabled": {
+          "description": "Stream from the start",
+          "type": "boolean"
+        },
+        "url": {
+          "description": "Where it goes (srt://, udp://, rtsp://, rtp://, rtmp://, whip+http://, or a file); empty: an SRT listener port from 9000",
+          "type": "string"
+        },
+        "codec": {
+          "description": "Video codec",
+          "$ref": "iris.VideoCodec"
+        },
+        "quality": {
+          "description": "Encoder tuning",
+          "$ref": "iris.VideoQuality"
+        },
+        "width": {
+          "description": "Width of the encoded picture (pixels; 0: the source's)",
+          "type": "integer"
+        },
+        "height": {
+          "description": "Height of the encoded picture (pixels; 0: the source's)",
+          "type": "integer"
+        },
+        "fps": {
+          "description": "Frames per second",
+          "type": "integer"
+        },
+        "targetBitrateKbps": {
+          "description": "Target bitrate (kilobits per second; 0: from the picture size and frame rate)",
+          "type": "integer"
+        }
+      }
+    }
+,
+    "iris.config.StreamList": {
+      "$id": "iris.config.StreamList",
+      "description": "Streams set up at start",
+      "type": "array",
+      "items": { "$ref": "iris.config.StreamSettings" }
+    }
+,
+    "iris.config.Configuration": {
+      "$id": "iris.config.Configuration",
+      "description": "config.yaml with the files it includes (sen_configuration.yaml, global_configuration.yaml, dead_reckoning_configuration.yaml, entity_mappings.yaml, display_configuration.yaml)",
+      "type": "object",
+      "properties": {
+        "include": {
+          "description": "config.yaml: the files to read, relative to the configuration folder",
+          "$ref": "iris.StringList"
+        },
+        "publishBus": {
+          "description": "Bus Iris publishes its own objects on (control, display, status, request manager, responses, EO cameras, streams); default ig.control",
+          "type": "string"
+        },
+        "tileset": {
+          "description": "The 3D Tiles tileset.json Iris loads: absolute, relative to the configuration folder, or a URL; empty: no terrain",
+          "type": "string"
+        },
+        "modelsPath": {
+          "description": "Folder of the external models (glTF and model.yaml), absolute or relative to the configuration folder; default: models in the configuration folder",
+          "type": "string"
+        },
+        "currentQueries": {
+          "description": "Sen queries Iris takes its objects from (\"SELECT ... FROM <session>.<bus>\"): entities, views, sensors, requests, extensions",
+          "$ref": "iris.StringList"
+        },
+        "enableStatus": {
+          "description": "Publish Iris' status (IrisStatus \"status\")",
+          "type": "boolean"
+        },
+        "debugMode": {
+          "description": "Iris' own UI on screen (labels, debug panel, loading screen, hints, quit dialog); false: only the viewports",
+          "type": "boolean"
+        },
+        "globalConfiguration": {
+          "description": "Rendering and window settings",
+          "$ref": "iris.GlobalConfiguration"
+        },
+        "deadReckoningConfiguration": {
+          "description": "How the entities move between updates",
+          "$ref": "iris.DeadReckoningConfiguration"
+        },
+        "entityMappings": {
+          "description": "DIS entity types to model names",
+          "$ref": "iris.EntityMappings"
+        },
+        "displayConfiguration": {
+          "description": "Window and viewports",
+          "$ref": "iris.config.DisplaySettings"
+        },
+        "streaming": {
+          "description": "Live video streams set up at start",
+          "$ref": "iris.config.StreamList"
+        }
+      }
+    }
+,
+    "iris.MetersF64": {
+      "$id": "iris.MetersF64",
+      "description": "Quantities: lengths Coordinate or offset along an axis (metres, any sign)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "m"
+    }
+,
+    "iris.DistanceF32": {
+      "$id": "iris.DistanceF32",
+      "description": "Distance (metres, >= 0), single precision",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "m",
+      "minimum": 0.0
+    }
+,
+    "iris.DistanceM": {
+      "$id": "iris.DistanceM",
+      "description": "Distance (metres, >= 0)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "m",
+      "minimum": 0.0
+    }
+,
+    "iris.Millimeters": {
+      "$id": "iris.Millimeters",
+      "description": "Length of an optical element (millimetres, >= 0)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "mm",
+      "minimum": 0.0
+    }
+,
+    "iris.Kilometers": {
+      "$id": "iris.Kilometers",
+      "description": "Long distance (kilometres, >= 0)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "km",
+      "minimum": 0.0
+    }
+,
+    "iris.Seconds": {
+      "$id": "iris.Seconds",
+      "description": "Quantities: times and frequencies Duration (seconds, >= 0)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "s",
+      "minimum": 0.0
+    }
+,
+    "iris.Milliseconds": {
+      "$id": "iris.Milliseconds",
+      "description": "Duration (milliseconds, >= 0)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "ms",
+      "minimum": 0.0
+    }
+,
+    "iris.MillisecondsU64": {
+      "$id": "iris.MillisecondsU64",
+      "description": "Duration (whole milliseconds)",
+      "type": "number",
+      "x-element-type": { "type": "integer" },
+      "x-unit": "ms"
+    }
+,
+    "iris.Hertz": {
+      "$id": "iris.Hertz",
+      "description": "Frequency or rate of events (hertz, >= 0)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "hz",
+      "minimum": 0.0
+    }
+,
+    "iris.DegreesF64": {
+      "$id": "iris.DegreesF64",
+      "description": "Quantities: angles Angle (degrees, any value)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg"
+    }
+,
+    "iris.RollDeg": {
+      "$id": "iris.RollDeg",
+      "description": "Roll angle (degrees, positive right side down)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": -180.0,
+      "maximum": 180.0
+    }
+,
+    "iris.PitchDeg": {
+      "$id": "iris.PitchDeg",
+      "description": "Pitch angle (degrees, positive nose up)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": -90.0,
+      "maximum": 90.0
+    }
+,
+    "iris.YawDeg": {
+      "$id": "iris.YawDeg",
+      "description": "Yaw angle (degrees, positive right)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": -180.0,
+      "maximum": 180.0
+    }
+,
+    "iris.LatitudeDeg": {
+      "$id": "iris.LatitudeDeg",
+      "description": "Latitude (degrees, positive north)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": -90.0,
+      "maximum": 90.0
+    }
+,
+    "iris.LongitudeDeg": {
+      "$id": "iris.LongitudeDeg",
+      "description": "Longitude (degrees, positive east)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": -180.0,
+      "maximum": 180.0
+    }
+,
+    "iris.AzimuthDeg": {
+      "$id": "iris.AzimuthDeg",
+      "description": "Azimuth from true north (degrees, positive east)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": -180.0,
+      "maximum": 180.0
+    }
+,
+    "iris.ElevationDeg": {
+      "$id": "iris.ElevationDeg",
+      "description": "Elevation from the local horizon (degrees, positive up)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": -90.0,
+      "maximum": 90.0
+    }
+,
+    "iris.FrustumAngleDeg": {
+      "$id": "iris.FrustumAngleDeg",
+      "description": "Angle of a frustum edge from the view axis (degrees)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": -90.0,
+      "maximum": 90.0
+    }
+,
+    "iris.FieldOfViewDeg": {
+      "$id": "iris.FieldOfViewDeg",
+      "description": "Full angle of a field of view (degrees)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": 0.0,
+      "maximum": 180.0
+    }
+,
+    "iris.AngleErrorDeg": {
+      "$id": "iris.AngleErrorDeg",
+      "description": "Angle between two directions (degrees)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg",
+      "minimum": 0.0,
+      "maximum": 180.0
+    }
+,
+    "iris.DegreesPerSecond": {
+      "$id": "iris.DegreesPerSecond",
+      "description": "Angular rate (degrees per second, signed)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg_per_s"
+    }
+,
+    "iris.MaxDegreesPerSecond": {
+      "$id": "iris.MaxDegreesPerSecond",
+      "description": "Highest angular rate (degrees per second, >= 0)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "deg_per_s",
+      "minimum": 0.0
+    }
+,
+    "iris.Celsius": {
+      "$id": "iris.Celsius",
+      "description": "Quantities: other Temperature (degrees Celsius)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "x-unit": "degC",
+      "minimum": -273.15
+    }
+,
+    "iris.Fraction": {
+      "$id": "iris.Fraction",
+      "description": "Ratio from 0 (none) to 1 (all)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "minimum": 0.0,
+      "maximum": 1.0
+    }
+,
+    "iris.Percentage": {
+      "$id": "iris.Percentage",
+      "description": "Percentage (100 = all)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "minimum": 0.0
+    }
+,
+    "iris.CartesianPosition": {
+      "$id": "iris.CartesianPosition",
+      "description": "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)",
+      "type": "object",
+      "properties": {
+        "x": {
+          "description": "Forward of the entity's origin (metres)",
+          "$ref": "iris.MetersF64"
+        },
+        "y": {
+          "description": "Right of the entity's origin (metres)",
+          "$ref": "iris.MetersF64"
+        },
+        "z": {
+          "description": "Above the entity's origin (metres)",
+          "$ref": "iris.MetersF64"
+        }
+      }
+    }
+,
+    "iris.GeodeticPosition": {
+      "$id": "iris.GeodeticPosition",
+      "description": "Position on the Earth (WGS84)",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "description": "Latitude (degrees, positive north)",
+          "$ref": "iris.LatitudeDeg"
+        },
+        "lon": {
+          "description": "Longitude (degrees, positive east)",
+          "$ref": "iris.LongitudeDeg"
+        },
+        "alt": {
+          "description": "Height above the WGS84 ellipsoid (metres)",
+          "$ref": "iris.MetersF64"
+        }
+      }
+    }
+,
+    "iris.MaybeGeodeticPosition": {
+      "$id": "iris.MaybeGeodeticPosition",
+      "description": "Optional for GeodeticPosition",
+      "oneOf": [ {"type": "null"}, { "$ref": "iris.GeodeticPosition" } ]
+    }
+,
+    "iris.Orientation": {
+      "$id": "iris.Orientation",
+      "description": "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame",
+      "type": "object",
+      "properties": {
+        "yaw": {
+          "description": "Turn about the down axis (degrees, positive right)",
+          "$ref": "iris.YawDeg"
+        },
+        "pitch": {
+          "description": "Turn about the new right axis (degrees, positive nose up)",
+          "$ref": "iris.PitchDeg"
+        },
+        "roll": {
+          "description": "Turn about the new forward axis (degrees, positive right side down)",
+          "$ref": "iris.RollDeg"
+        }
+      }
+    }
+,
+    "iris.Situation": {
+      "$id": "iris.Situation",
+      "description": "Position and orientation in the Entity Coordinate System",
+      "type": "object",
+      "properties": {
+        "position": {
+          "description": "Position relative to the entity's origin",
+          "$ref": "iris.CartesianPosition"
+        },
+        "orientation": {
+          "description": "Orientation relative to the entity's axes (0, 0, 0: looking forward, level)",
+          "$ref": "iris.Orientation"
+        }
+      }
+    }
+,
+    "iris.PixelLength": {
+      "$id": "iris.PixelLength",
+      "description": "Quantities: the screen Length on the screen (pixels, >= 1)",
+      "type": "number",
+      "x-element-type": { "type": "integer" },
+      "minimum": 1.0,
+      "maximum": 65535.0
+    }
+,
+    "iris.PixelPosition": {
+      "$id": "iris.PixelPosition",
+      "description": "Position on the screen (pixels from the top left corner)",
+      "type": "number",
+      "x-element-type": { "type": "integer" }
+    }
+,
+    "iris.ScreenSize": {
+      "$id": "iris.ScreenSize",
+      "description": "Size of a rectangle on the screen",
+      "type": "object",
+      "properties": {
+        "width": {
+          "description": "Width (pixels)",
+          "$ref": "iris.PixelLength"
+        },
+        "height": {
+          "description": "Height (pixels)",
+          "$ref": "iris.PixelLength"
+        }
+      }
+    }
+,
+    "iris.ScreenPosition": {
+      "$id": "iris.ScreenPosition",
+      "description": "Position of a rectangle's top left corner on the screen",
+      "type": "object",
+      "properties": {
+        "x": {
+          "description": "From the left edge (pixels)",
+          "$ref": "iris.PixelPosition"
+        },
+        "y": {
+          "description": "From the top edge (pixels)",
+          "$ref": "iris.PixelPosition"
+        }
+      }
+    }
+,
+    "iris.Viewport": {
+      "$id": "iris.Viewport",
+      "description": "A rectangle of Iris' window that shows one view",
+      "type": "object",
+      "properties": {
+        "camera": {
+          "description": "Sen name of the view shown (one of IrisControl.availableCameras)",
+          "type": "string"
+        },
+        "position": {
+          "description": "Top left corner of the viewport in the window (pixels)",
+          "$ref": "iris.ScreenPosition"
+        },
+        "size": {
+          "description": "Size of the viewport (pixels)",
+          "$ref": "iris.ScreenSize"
+        }
+      }
+    }
+,
+    "iris.Viewports": {
+      "$id": "iris.Viewports",
+      "description": "List of viewports",
+      "type": "array",
+      "items": { "$ref": "iris.Viewport" }
+    }
+,
+    "iris.MaybeError": {
+      "$id": "iris.MaybeError",
+      "description": "Result of a function that can fail: not set on success, else why it failed",
+      "oneOf": [ {"type": "null"}, { "type": "string" } ]
+    }
+,
+    "iris.StringList": {
+      "$id": "iris.StringList",
+      "description": "List of strings",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+,
+    "iris.ScalabilityValue": {
+      "$id": "iris.ScalabilityValue",
+      "description": "Quality level of a rendering feature",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "epic",
+        "cinematic"
+      ],
+      "x-enum": {
+        "low": 0,
+        "medium": 1,
+        "high": 2,
+        "epic": 3,
+        "cinematic": 4
+      }
+    }
+,
+    "iris.SuperResolutionValue": {
+      "$id": "iris.SuperResolutionValue",
+      "description": "Upscaling method of the 3D image",
+      "enum": [
+        "tsr",
+        "dlss",
+        "fsr",
+        "xess"
+      ],
+      "x-enum": {
+        "tsr": 0,
+        "dlss": 1,
+        "fsr": 2,
+        "xess": 3
+      }
+    }
+,
+    "iris.ScreenMode": {
+      "$id": "iris.ScreenMode",
+      "description": "How Iris' window covers the screen",
+      "enum": [
+        "windowed",
+        "fullscreen",
+        "windowedFullscreen"
+      ],
+      "x-enum": {
+        "windowed": 0,
+        "fullscreen": 1,
+        "windowedFullscreen": 2
+      }
+    }
+,
+    "iris.ResolutionConfiguration": {
+      "$id": "iris.ResolutionConfiguration",
+      "description": "Window settings",
+      "type": "object",
+      "properties": {
+        "screenMode": {
+          "description": "How the window covers the screen",
+          "$ref": "iris.ScreenMode"
+        },
+        "resolution": {
+          "description": "Size of the window (pixels; windowed mode only)",
+          "$ref": "iris.ScreenSize"
+        }
+      }
+    }
+,
+    "iris.ScreenPercentage": {
+      "$id": "iris.ScreenPercentage",
+      "description": "Quantities: rendering 3D rendering resolution (percent of the window's; Iris clamps it to 25 .. 200)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "minimum": 0.0,
+      "maximum": 200.0
+    }
+,
+    "iris.TimeScale": {
+      "$id": "iris.TimeScale",
+      "description": "Speed of time (1 = real time)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "minimum": 0.0
+    }
+,
+    "iris.SuperResolutionConfiguration": {
+      "$id": "iris.SuperResolutionConfiguration",
+      "description": "Upscaling settings",
+      "type": "object",
+      "properties": {
+        "method": {
+          "description": "Upscaling method",
+          "$ref": "iris.SuperResolutionValue"
+        },
+        "screenPercentage": {
+          "description": "3D rendering resolution, percent of the window's (100 = native)",
+          "$ref": "iris.ScreenPercentage"
+        },
+        "optimalScreenPercentage": {
+          "description": "Use the method's own best resolution instead of screenPercentage",
+          "type": "boolean"
+        }
+      }
+    }
+,
+    "iris.ScalabilityConfiguration": {
+      "$id": "iris.ScalabilityConfiguration",
+      "description": "Quality of each rendering feature",
+      "type": "object",
+      "properties": {
+        "overallQuality": {
+          "description": "Quality of everything at once",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "viewDistanceQuality": {
+          "description": "Detail of distant terrain",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "antiAliasingQuality": {
+          "description": "Anti-aliasing",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "postProcessingQuality": {
+          "description": "Post-processing (ambient occlusion)",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "shadowQuality": {
+          "description": "Shadows",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "globalIlluminationQuality": {
+          "description": "Indirect lighting",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "reflectionQuality": {
+          "description": "Reflections",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "textureQuality": {
+          "description": "Texture filtering",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "visualEffectQuality": {
+          "description": "Visual effects",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "foliageQuality": {
+          "description": "Vegetation",
+          "$ref": "iris.ScalabilityValue"
+        },
+        "shadingQuality": {
+          "description": "Shading",
+          "$ref": "iris.ScalabilityValue"
+        }
+      }
+    }
+,
+    "iris.GeneralConfiguration": {
+      "$id": "iris.GeneralConfiguration",
+      "description": "General settings",
+      "type": "object",
+      "properties": {
+        "timeDilation": {
+          "description": "Speed of Iris' simulation time: effects, animations (1 = real time, 0 = frozen)",
+          "$ref": "iris.TimeScale"
+        },
+        "maxFPS": {
+          "description": "Frame rate cap (frames per second; 0 = none)",
+          "type": "integer"
+        },
+        "outputHDR": {
+          "description": "High dynamic range output to the display",
+          "type": "boolean"
+        },
+        "vsync": {
+          "description": "Vertical synchronisation with the display",
+          "type": "boolean"
+        }
+      }
+    }
+,
+    "iris.GlobalConfiguration": {
+      "$id": "iris.GlobalConfiguration",
+      "description": "Iris' rendering and window settings",
+      "type": "object",
+      "properties": {
+        "general": {
+          "description": "General settings",
+          "$ref": "iris.GeneralConfiguration"
+        },
+        "scalability": {
+          "description": "Quality settings",
+          "$ref": "iris.ScalabilityConfiguration"
+        },
+        "resolution": {
+          "description": "Window settings",
+          "$ref": "iris.ResolutionConfiguration"
+        },
+        "superResolution": {
+          "description": "Upscaling settings",
+          "$ref": "iris.SuperResolutionConfiguration"
+        }
+      }
+    }
+,
+    "iris.SpatialAlgorithm": {
+      "$id": "iris.SpatialAlgorithm",
+      "description": "Dead reckoning algorithm (DIS / RPR)",
+      "enum": [
+        "drStatic",
+        "drFPW",
+        "drRPW",
+        "drRVW",
+        "drFVW",
+        "drFPB",
+        "drRPB",
+        "drRVB",
+        "drFVB"
+      ],
+      "x-enum": {
+        "drStatic": 0,
+        "drFPW": 1,
+        "drRPW": 2,
+        "drRVW": 3,
+        "drFVW": 4,
+        "drFPB": 5,
+        "drRPB": 6,
+        "drRVB": 7,
+        "drFVB": 8
+      }
+    }
+,
+    "iris.Damping": {
+      "$id": "iris.Damping",
+      "description": "Damping coefficient of a smoothing filter (>= 0; higher settles with less overshoot)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "minimum": 0.0
+    }
+,
+    "iris.DeadReckoningConfiguration": {
+      "$id": "iris.DeadReckoningConfiguration",
+      "description": "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections",
+      "type": "object",
+      "properties": {
+        "smoothing": {
+          "description": "Smooth the corrections of each update instead of jumping to them (removes the noise of the input data)",
+          "type": "boolean"
+        },
+        "maxDistance": {
+          "description": "Corrections longer than this jump instead of being smoothed (metres)",
+          "$ref": "iris.DistanceM"
+        },
+        "maxDeltaTimeMilliseconds": {
+          "description": "Updates further apart than this jump instead of being smoothed (ms)",
+          "$ref": "iris.MillisecondsU64"
+        },
+        "smoothingIntervalMilliseconds": {
+          "description": "Longest step of the smoothing solution, which keeps it stable (ms)",
+          "$ref": "iris.MillisecondsU64"
+        },
+        "positionConvergenceTimeMilliseconds": {
+          "description": "Time the smoothed position takes to reach the updated one (ms)",
+          "$ref": "iris.MillisecondsU64"
+        },
+        "positionDamping": {
+          "description": "Damping of the smoothed position",
+          "$ref": "iris.Damping"
+        },
+        "orientationConvergenceTimeMilliseconds": {
+          "description": "Time the smoothed orientation takes to reach the updated one (ms)",
+          "$ref": "iris.MillisecondsU64"
+        },
+        "orientationDamping": {
+          "description": "Damping of the smoothed orientation",
+          "$ref": "iris.Damping"
+        },
+        "useCommitTimeAsOrigin": {
+          "description": "Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris'",
+          "type": "boolean"
+        },
+        "algorithm": {
+          "description": "Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero",
+          "$ref": "iris.SpatialAlgorithm"
+        }
+      }
+    }
+,
+    "iris.EntityMapping": {
+      "$id": "iris.EntityMapping",
+      "description": "DIS entity types shown with one model of Iris",
+      "type": "object",
+      "properties": {
+        "disCodeList": {
+          "description": "DIS entity types, \"kind:domain:country:category:subcategory:specific:extra\"; an entity not listed tries its type with the trailing fields zeroed, so zeros match a whole family",
+          "$ref": "iris.StringList"
+        },
+        "model": {
+          "description": "Name of the model: any name, the one of a model in the models folder (its folder or descriptor name, or the descriptor's name:) or of a built-in visual (\"flare\"). A name that matches nothing shows the entity's placeholder",
+          "type": "string"
+        }
+      }
+    }
+,
+    "iris.EntityMappings": {
+      "$id": "iris.EntityMappings",
+      "description": "List of entity mappings",
+      "type": "array",
+      "items": { "$ref": "iris.EntityMapping" }
+    }
+,
+    "iris.EntityListElement": {
+      "$id": "iris.EntityListElement",
+      "description": "An entity Iris shows",
+      "type": "object",
+      "properties": {
+        "entity": {
+          "description": "Sen name of the entity",
+          "type": "string"
+        },
+        "usingExtension": {
+          "description": "An EntityExtension for it reaches Iris",
+          "type": "boolean"
+        }
+      }
+    }
+,
+    "iris.EntityList": {
+      "$id": "iris.EntityList",
+      "description": "List of entities",
+      "type": "array",
+      "items": { "$ref": "iris.EntityListElement" }
+    }
+,
+    "iris.KilobitsPerSecond": {
+      "$id": "iris.KilobitsPerSecond",
+      "description": "Quantities of a stream Bitrate (kilobits per second)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "minimum": 0.0
+    }
+,
+    "iris.VideoCodec": {
+      "$id": "iris.VideoCodec",
+      "description": "Video codec of a stream",
+      "enum": [
+        "automatic",
+        "h264",
+        "hevc",
+        "av1",
+        "mjpeg"
+      ],
+      "x-enum": {
+        "automatic": 0,
+        "h264": 1,
+        "hevc": 2,
+        "av1": 3,
+        "mjpeg": 4
+      }
+    }
+,
+    "iris.VideoQuality": {
+      "$id": "iris.VideoQuality",
+      "description": "Encoder tuning of a stream",
+      "enum": [
+        "fastGood",
+        "ultraLowLatency",
+        "highQuality",
+        "lowBandwidth"
+      ],
+      "x-enum": {
+        "fastGood": 0,
+        "ultraLowLatency": 1,
+        "highQuality": 2,
+        "lowBandwidth": 3
+      }
+    }
+,
+    "iris.VideoStreamStatus": {
+      "$id": "iris.VideoStreamStatus",
+      "description": "What a stream does now",
+      "type": "object",
+      "properties": {
+        "running": {
+          "description": "Encoding (false: stopped, or waiting to start)",
+          "type": "boolean"
+        },
+        "connected": {
+          "description": "The other end is there (a listener: a client is connected; a caller: the server; a file: it is open)",
+          "type": "boolean"
+        },
+        "encoder": {
+          "description": "FFmpeg encoder in use (e.g. h264_nvenc)",
+          "type": "string"
+        },
+        "hardware": {
+          "description": "The encoder runs on the GPU or a media engine",
+          "type": "boolean"
+        },
+        "width": {
+          "description": "Width of the encoded picture (pixels)",
+          "type": "integer"
+        },
+        "height": {
+          "description": "Height of the encoded picture (pixels)",
+          "type": "integer"
+        },
+        "fpsEncoded": {
+          "description": "Frames encoded per second, over the last second",
+          "$ref": "iris.Hertz"
+        },
+        "bitrateKbps": {
+          "description": "Bitrate over the last second (kilobits per second)",
+          "$ref": "iris.KilobitsPerSecond"
+        },
+        "droppedFrames": {
+          "description": "Frames dropped since the stream started",
+          "type": "integer"
+        },
+        "reconnects": {
+          "description": "Reconnections since the stream started",
+          "type": "integer"
+        },
+        "encodeMs": {
+          "description": "Encode time per frame, on the stream's own thread (milliseconds)",
+          "$ref": "iris.Milliseconds"
+        },
+        "error": {
+          "description": "The last error; empty if none",
+          "type": "string"
+        }
+      }
+    }
+,
+    "iris.VideoStream": {
+      "$id": "iris.VideoStream",
+      "description": "Live video of one of Iris' pictures (the godot_streaming module), published by Iris on its publish bus as \"stream_<source>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).",
+      "type": "object",
+      "x-is-interface": false,
+      "x-constructor": {
+        "name": "constructorVideoStream",
+        "args": [
+            {
+            "name": "source",
+            "description": "The picture: \"window\", \"free\" or the name of a view",
+            "type": { "type": "string" }
+          }
+        ]
+      },
+      "properties": {
+          "source": {
+          "description": "The picture: \"window\", \"free\" or the name of a view",
+          "type": "string",
+          "x-category": "staticRW",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "enabled": {
+          "description": "Streaming on / off. Settings written while it runs restart it (targetBitrateKbps changes in place)",
+          "type": "boolean",
+          "x-category": "dynamicRW",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "url": {
+          "description": "Where it goes: srt://0.0.0.0:9000?mode=listener, udp://239.0.0.1:5000, rtsp://server:8554/path, rtp://host:port, rtmp://..., whip+http://server:8889/path/whip, or a file path (.mkv, .mp4, .ts)",
+          "type": "string",
+          "x-category": "dynamicRW",
+          "x-transport-mode": "::sen::TransportMode::confirmed",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "codec": {
+          "description": "Video codec",
+          "$ref": "iris.VideoCodec",
+          "x-category": "dynamicRW",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "quality": {
+          "description": "Encoder tuning",
+          "$ref": "iris.VideoQuality",
+          "x-category": "dynamicRW",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "width": {
+          "description": "Width of the encoded picture (pixels; 0: the source's)",
+          "type": "integer",
+          "x-category": "dynamicRW",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "height": {
+          "description": "Height of the encoded picture (pixels; 0: the source's)",
+          "type": "integer",
+          "x-category": "dynamicRW",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "fps": {
+          "description": "Frames per second",
+          "type": "integer",
+          "x-category": "dynamicRW",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "targetBitrateKbps": {
+          "description": "Target bitrate (kilobits per second; 0: from the picture size and frame rate)",
+          "type": "integer",
+          "x-category": "dynamicRW",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "status": {
+          "description": "What the stream does now, updated once a second while enabled",
+          "$ref": "iris.VideoStreamStatus",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::confirmed",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+      },
+      "required": [
+          "source"
+      ],
+      "x-methods": [
+      ],
+      "x-events": [
+      ]
+    }
+
+  }
+}

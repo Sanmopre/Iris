@@ -23,6 +23,7 @@ class IrisControl extends SenObjectProxy:
 	signal modelsPath_changed(value: String)
 	signal enableStatus_changed(value: bool)
 	signal debugMode_changed(value: bool)
+	signal interfaceVersion_changed(value: String)
 
 	## Sen names of the views Iris renders (what DisplayConfiguration.viewports can show)
 	var availableCameras: Array:
@@ -103,6 +104,11 @@ class IrisControl extends SenObjectProxy:
 	func set_debugMode(value: bool) -> SenCall:
 		return sen_object.set_property(&"debugMode", value)
 
+	## Version of the Sen interface Iris implements (the iris and ig_interface packages), "major.minor". The major changes when a host written for the previous one may break (a type, property, method or event removed, renamed or changed); the minor when something is only added. Hosts check the major. Changes per version: docs/sen/interface-changelog.md
+	var interfaceVersion: String:
+		get:
+			return sen_object.get_property(&"interfaceVersion")
+
 	## Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the views, the sensors and the extensions. Fails if the query is not valid or already there
 	## Returns a SenCall whose result is a Variant.
 	func addNewQuery(query: String) -> SenCall:
@@ -136,6 +142,7 @@ class IrisControl extends SenObjectProxy:
 			&"modelsPath": modelsPath_changed.emit(value)
 			&"enableStatus": enableStatus_changed.emit(value)
 			&"debugMode": debugMode_changed.emit(value)
+			&"interfaceVersion": interfaceVersion_changed.emit(value)
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -225,6 +232,13 @@ class IrisControlBase extends SenLocalObjectBase:
 			return _get_prop(&"debugMode")
 		set(value):
 			_set_prop(&"debugMode", value)
+
+	## Version of the Sen interface Iris implements (the iris and ig_interface packages), "major.minor". The major changes when a host written for the previous one may break (a type, property, method or event removed, renamed or changed); the minor when something is only added. Hosts check the major. Changes per version: docs/sen/interface-changelog.md
+	var interfaceVersion: String:
+		get:
+			return _get_prop(&"interfaceVersion")
+		set(value):
+			_set_prop(&"interfaceVersion", value)
 
 	## Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the views, the sensors and the extensions. Fails if the query is not valid or already there
 	## Override to implement `addNewQuery` (return a value).

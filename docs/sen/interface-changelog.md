@@ -1,0 +1,40 @@
+# Interface versions
+
+Iris publishes the version of the Sen interface it implements as `IrisControl.interfaceVersion` (a static property
+of the `control` object on `publishBus`). The interface is the two STL packages Iris implements, `iris` and
+`ig_interface` (`project/types/stl`); the RPR FOM has its own versions.
+
+The version is `major.minor`:
+
+- The **major** changes when a host written for the previous version may break: a type, property, method or event
+  removed or renamed, a type or unit changed, or a meaning changed.
+- The **minor** changes when something is only added: a new class, property, method, event, enumerator or optional
+  field. A host written for 1.0 works with 1.3.
+
+**A host checks the major** when it discovers `control`, and stops (or warns) if it is not the one it was written for:
+
+```cpp
+// C++ host (the iris package generated with add_sen_package)
+auto control = /* iris::IrisControlInterface* from api.selectAllFrom<iris::IrisControlInterface>("iris.control") */;
+const std::string version = control->getInterfaceVersion();
+if (version.substr(0, version.find('.')) != "1")
+{
+  // written for interface 1.x
+}
+```
+
+Before 1.0 the property did not exist: a host that finds no `interfaceVersion` talks to Iris 0.0.8 or older.
+
+The [interface reference](reference/interface.md), the [browsable reference](reference/browse/index.html) and the
+[Interface Control Document](../Iris_Sen_ICD.pdf) (PDF) are generated from the STL of the version below it, by
+Sen's own generators (`tools/gen_docs.sh`).
+
+The test `tests/test_interface_version.gd` keeps the version honest: it fails when the interface's STL files change
+and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
+to the interface goes through a version and an entry here.
+
+## 1.0
+
+The first versioned interface (Iris 0.1.0). Everything published until 0.0.8, plus:
+
+- `iris.IrisControl.interfaceVersion` (static): this version.

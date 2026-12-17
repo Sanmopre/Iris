@@ -17,6 +17,7 @@ class IrisControl
   var modelsPath                 : string                     [static];     // Folder of the external models (glTF files and their model.yaml descriptors) Iris loads
   var enableStatus               : bool                       [writable];   // Publish Iris' status (memory, processor, frame timing) in its IrisStatus object
   var debugMode                  : bool                       [writable];   // Show Iris' own UI: entity and view labels, the debug panel, the loading screen, hints, the quit dialog. Off: only the viewports and the entities
+  var interfaceVersion           : string                     [static];     // Version of the Sen interface Iris implements (the iris and ig_interface packages), "major.minor". The major changes when a host written for the previous one may break (a type, property, method or event removed, renamed or changed); the minor when something is only added. Hosts check the major. Changes per version: docs/sen/interface-changelog.md
 
   // Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the
   // views, the sensors and the extensions. Fails if the query is not valid or already there

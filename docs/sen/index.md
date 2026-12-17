@@ -33,6 +33,12 @@ generated from them:
 | RPR FOM 2.0, NETN, Link 16 | `project/types/fom/{rpr,netn,link16}` | `project/sen_types/fom` | Entities, interactions, weather |
 | `base` (Iris) | `project/types/fom/base/Base.xml`, `mapping/mapping.xml` | `project/sen_types/fom` | `base.MunitionEventSource` and `base.CollisionEventSource`: RPR interactions as Sen events |
 
+The interface is versioned: Iris publishes `IrisControl.interfaceVersion`, and every change is in
+[Interface versions](interface-changelog.md). The [Interface reference](reference/interface.md) lists every type,
+property, method and event, generated from the STL by Sen's `sen generate mkdocs`; the same reference is a
+[browsable page](reference/browse/index.html) and, with the buses and conventions, the
+[Interface Control Document](../Iris_Sen_ICD.pdf) (PDF).
+
 `tools/gen_types.sh` regenerates the three folders. Iris uses **no compiled Sen package**: sen-gdscript parses the
 type sources when the kernel starts, and an exported Iris loads the copies bundled in its `.pck`. A host compiles the
 same STL files with Sen's code generator to talk to Iris.

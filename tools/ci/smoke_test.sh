@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts an exported Iris for a few seconds without a window and fails if a GDExtension did not load, or Iris'
-# Sen objects (request_manager, control, display, status) are not published.
+# Sen objects (request_manager, control, display, status) are not published. First checks the bundled configuration
+# with `Iris --check-config` (the schemas must be in the export, and the configuration must fit them).
 # Usage: smoke_test.sh <export-dir> [extra Iris arguments]
 set -uo pipefail
 DIR="$1"; shift
@@ -9,6 +10,14 @@ case "$(uname -s)" in
   *) EXE="$DIR/Iris.x86_64" ;;
 esac
 ls -la "$DIR"
+CHECK="$(mktemp)"
+timeout 120 "$EXE" --headless --check-config > "$CHECK" 2>&1
+CHECK_CODE=$?
+cat "$CHECK"
+if [ "$CHECK_CODE" != 0 ] || ! grep -q "Iris --check-config: 0 error(s)" "$CHECK"; then
+  echo "::error::Iris --check-config failed on the bundled configuration (exit code $CHECK_CODE)"
+  exit 1
+fi
 LOG="$(mktemp)"
 timeout 120 "$EXE" --headless --quit-after 300 "$@" > "$LOG" 2>&1
 CODE=$?

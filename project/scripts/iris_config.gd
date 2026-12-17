@@ -39,14 +39,27 @@ signal debug_mode_changed(on: bool)
 ## config.yaml with its includes, as plain values. Scalars may arrive as strings (Sen's YAML loader does not type
 ## them): fill Sen objects with fill_object(), which converts each value to its property's type.
 var config := {}
+## This run's crash marker (IrisCrashReport.arm); "" when crash reports are off.
+var _crash_marker := ""
 
 
 func _init() -> void:
 	config_dir = _resolve_config_dir()
+	if _has_arg("--check-config"):
+		_check_only()
+		return
+	_arm_crash_reports()
 	if config_dir.is_empty():
 		push_warning("IrisConfig: no configuration folder (res://config is missing)")
 		return
 	print("IrisConfig: configuration ", config_dir)
+	# The configuration against the schemas generated from the STL: problems go to the log, Iris starts anyway
+	var check := IrisConfigCheck.new()
+	check.check(config_dir)
+	for line in check.report():
+		push_warning("IrisConfig: " + line)
+	if check.error_count() > 0:
+		push_warning("IrisConfig: %d configuration error(s); values that do not fit keep their defaults (Iris --check-config)" % check.error_count())
 	# Runs before the Sen autoload's _init (IrisConfig is listed first), which reads this setting.
 	var boot := config_dir.path_join("boot.yaml")
 	if FileAccess.file_exists(boot) and str(ProjectSettings.get_setting("sen/config/kernel_yaml", "")).is_empty():
@@ -61,6 +74,23 @@ func _init() -> void:
 	debug_mode = str(config.get("debugMode", "false")).strip_edges().to_lower() in ["true", "1", "yes", "on"]
 	tileset_url = _resolve_tileset_url(str(config.get("tileset", "")).strip_edges())
 	models_dir = _resolve_models_dir(str(config.get("modelsPath", "")).strip_edges())
+
+
+## Crash reports (IrisCrashReport): runs before this one that did not end cleanly are zipped into the log folder, and
+## this run is marked as running until it quits. Exported builds only (the editor's Stop kills the game, which would
+## look like a crash), or with IRIS_CRASH_REPORTS=1.
+func _arm_crash_reports() -> void:
+	if not (OS.has_feature("template") or OS.get_environment("IRIS_CRASH_REPORTS") == "1"):
+		return
+	for report in IrisCrashReport.collect():
+		push_warning("IrisConfig: a run of Iris did not end cleanly; crash report: %s" % report)
+	_crash_marker = IrisCrashReport.arm(config_dir)
+
+
+func _exit_tree() -> void:
+	if not _crash_marker.is_empty():
+		IrisCrashReport.disarm()
+		_crash_marker = ""
 
 
 func _enter_tree() -> void:
@@ -153,6 +183,34 @@ func _resolve_models_dir(path: String) -> String:
 	if path.is_absolute_path():
 		return path.simplify_path()
 	return config_dir.path_join(path).simplify_path()
+
+
+## `Iris --check-config` (or `-- --check-config`): checks the configuration folder (IrisConfigCheck), prints what is
+## wrong and exits with 0 (no errors; warnings allowed), 1 (errors) or 2 (no configuration folder). Sen does not start.
+func _check_only() -> void:
+	ProjectSettings.set_setting("sen/config/auto_start", false)
+	var code := 2
+	if config_dir.is_empty():
+		printerr("Iris --check-config: no configuration folder (--config=<folder>, IRIS_CONFIG or config/ next to Iris)")
+	else:
+		var check := IrisConfigCheck.new()
+		check.check(config_dir)
+		print("Iris --check-config: ", config_dir)
+		for line in check.report():
+			print("  ", line)
+		var errors := check.error_count()
+		var warnings := check.problems.size() - errors
+		print("Iris --check-config: %d error(s), %d warning(s)" % [errors, warnings])
+		code = 1 if errors > 0 else 0
+	# Godot still loads the main scene (it read which one before the autoloads) and quits after its first frame:
+	# without Sen, and silent, so the report is the whole output
+	Engine.print_to_stdout = false
+	Engine.print_error_messages = false
+	(Engine.get_main_loop() as SceneTree).quit(code)
+
+
+static func _has_arg(arg: String) -> bool:
+	return arg in OS.get_cmdline_args() or arg in OS.get_cmdline_user_args()
 
 
 static func _resolve_config_dir() -> String:

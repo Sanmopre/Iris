@@ -117,7 +117,7 @@ func _ready() -> void:
 	if view_manager != null:
 		view_manager.views_changed.connect(_on_views_changed)
 
-	_publish(control, publish_bus, {"publishBus": publish_bus,
+	_publish(control, publish_bus, {"publishBus": publish_bus, "interfaceVersion": IrisInterface.VERSION,
 		"tileset": config_node.tileset_url if config_node != null else "",
 		"modelsPath": config_node.models_dir if config_node != null else ""})
 	_publish(display, publish_bus)

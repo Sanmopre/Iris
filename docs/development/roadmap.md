@@ -3,8 +3,9 @@
 The architecture and the phases are in [Iris_IG_Architecture_and_Roadmap.pdf](../Iris_IG_Architecture_and_Roadmap.pdf)
 (built by `docs/src/make_roadmap_pdf.py`). Next steps, in order:
 
-1. **Release 0.1.0**: logs to file, warnings for ignored configuration values, a configuration check, licences and
-   attributions, a run on a clean Windows PC and a Linux desktop.
+1. **Release 0.1.0**: logs to file, warnings for ignored configuration values, licences and attributions, a run
+   on a clean Windows PC and a Linux desktop (done: the configuration check, installers, crash reports, the versioned
+   Sen interface and its ICD).
 2. **IG control over Sen**: IG modes and status (to agree with the hosts), commit-time dead reckoning, time of day
    from `ig_interface.CelestialSphere`, MSL heights in requests.
 3. **Scale**: an entity-count benchmark, dead reckoning in C++, compressed textures on the GPU, a performance budget

@@ -79,10 +79,12 @@ nav:
       - Build from source: getting-started/build.md
       - First run: getting-started/running.md
       - Operator controls: getting-started/controls.md
+      - Operator manual: getting-started/operator-manual.md
   - Configuration:
       - configuration/index.md
       - Global settings: configuration/global-settings.md
       - Display and views: configuration/display.md
+      - Configuration reference: configuration/reference.md
   - Features:
       - features/index.md
       - Entities and dead reckoning: features/entities.md
@@ -100,6 +102,8 @@ nav:
       - Objects Iris publishes: sen/published.md
       - Objects Iris consumes: sen/consumed.md
       - Writing a host: sen/hosts.md
+      - Interface versions: sen/interface-changelog.md
+      - Interface reference: sen/reference/interface.md
   - Development:
       - development/index.md
       - Architecture: development/architecture.md

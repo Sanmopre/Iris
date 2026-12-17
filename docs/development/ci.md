@@ -40,7 +40,12 @@ Cold builds take about 35-70 min (Windows) and 45-60 min (Linux), mostly cesium-
 1. Add a section for the version to `docs/changelog.md` (`## <version>`); the release takes its notes from there.
 2. Tag and push: `git tag 0.1.0 && git push origin 0.1.0`.
 3. CI builds both platforms, runs the tests and the smoke test, and publishes the release with
-   `Iris-<version>-windows-x64.zip` and `Iris-<version>-linux-x64.tar.gz`.
+   `Iris-<version>-windows-x64-setup.exe`, `Iris-<version>-windows-x64.zip`, `iris_<version>_amd64.deb` and
+   `Iris-<version>-linux-x64.tar.gz`.
+
+When the interface's STL changed, `test_interface_version` fails until `IrisInterface.VERSION`, the
+[interface changelog](../sen/interface-changelog.md) and `FINGERPRINT` are updated; then run `tools/gen_docs.sh` (the
+reference pages and `docs/Iris_Sen_ICD.pdf`) and `tools/gen_schemas.sh`, and commit what they write.
 
 ## Scripts
 
@@ -48,9 +53,12 @@ Cold builds take about 35-70 min (Windows) and 45-60 min (Linux), mostly cesium-
 |---|---|
 | `tools/link_addons.py [--copy]` | Links (CI: copies) the addons into `project/addons` |
 | `tools/gen_types.sh` | Sen GDScript types and source copies from `project/types` |
+| `tools/gen_schemas.sh` | The configuration's JSON schemas (`project/schemas`) with `sen generate json`; CI fails if they are stale |
+| `tools/gen_docs.sh [--no-pdf]` | The interface and configuration reference (`sen generate mkdocs`, `html`) and the ICD (`sen generate typst`, compiled with `pip install typst`); CI fails if the text is stale |
 | `tools/ci/fetch_sen.sh`, `build_cesium.sh`, `install_godot.sh` | The Sen release, `cesium_godot`, Godot |
 | `tools/ci/run_tests.sh <tests>` | Headless tests |
-| `tools/ci/smoke_test.sh <dir>`, `package.sh <dir> <os>` | Smoke test of an export, the release archive |
+| `tools/ci/smoke_test.sh <dir>` | Smoke test of an export: `--check-config` on its configuration, then a run that publishes Iris' objects |
+| `tools/ci/package.sh <dir> <os>` | The release archive, with the Microsoft C++ runtime on Windows and the ICD; the installer when Inno Setup (`tools/installer/iris.iss`) or `dpkg-deb` (`tools/installer/build_deb.sh`) is there |
 
 ## Lessons from CI
 

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Packages an exported Iris into dist/: Iris-<version>-windows-x64.zip or Iris-<version>-linux-x64.tar.gz.
+# Packages an exported Iris into dist/: Iris-<version>-windows-x64.zip or Iris-<version>-linux-x64.tar.gz, and the
+# installer when its tool is there: Iris-<version>-windows-x64-setup.exe (Inno Setup 6 or 7, tools/installer/iris.iss) or
+# iris_<version>_amd64.deb (dpkg-deb, tools/installer/build_deb.sh).
+# Windows: the Microsoft C++ runtime goes next to Iris.exe (app-local: msvcp140, vcruntime140...), from VC_CRT_DIR or
+# the newest Visual Studio's VC\Redist, so Iris runs on a PC without the redistributable.
 # Usage: package.sh <export-dir> <windows|linux>       (needs SEN_RELEASE_DIR for the licence files)
 set -euo pipefail
 DIR="$1" PLATFORM="$2"
@@ -29,6 +33,25 @@ if [ -f "$STREAMING/ffmpeg.LICENSE.txt" ]; then
   cp "$STREAMING/ffmpeg.LICENSE.txt" "$STAGE/licenses/ffmpeg.LICENSE.txt"
   cp "$STREAMING/ffmpeg.VERSION.txt" "$STAGE/licenses/ffmpeg.VERSION.txt"
 fi
+# The Interface Control Document (tools/gen_docs.sh)
+if [ -f "$ROOT/docs/Iris_Sen_ICD.pdf" ]; then
+  mkdir -p "$STAGE/docs"
+  cp "$ROOT/docs/Iris_Sen_ICD.pdf" "$STAGE/docs/"
+fi
+if [ "$PLATFORM" = windows ]; then
+  CRT="${VC_CRT_DIR:-}"
+  if [ -z "$CRT" ]; then
+    # The newest VC\Redist\MSVC\<version>\x64\Microsoft.VC14x.CRT of any Visual Studio
+    CRT="$(ls -d /c/Program\ Files*/Microsoft\ Visual\ Studio/*/*/VC/Redist/MSVC/14.*/x64/Microsoft.VC14*.CRT 2>/dev/null \
+      | sort -t/ -k10,10V | tail -1 || true)"
+  fi
+  if [ -n "$CRT" ] && ls "$CRT"/msvcp140.dll > /dev/null 2>&1; then
+    cp "$CRT"/*.dll "$STAGE/"
+    echo "C++ runtime from $CRT"
+  else
+    echo "::warning::no Microsoft C++ runtime found (set VC_CRT_DIR): Iris needs the VC++ redistributable installed"
+  fi
+fi
 mkdir -p "$ROOT/dist"
 cd "$ROOT/build/package"
 if [ "$PLATFORM" = windows ]; then
@@ -41,8 +64,24 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             full = os.path.join(base, f)
             z.write(full, full.replace(os.sep, "/"))
 PY
+  ISCC="${ISCC:-}"
+  [ -n "$ISCC" ] || ISCC="$(command -v iscc || ls /c/Program\ Files*/Inno\ Setup\ */ISCC.exe "$LOCALAPPDATA"/Programs/Inno\ Setup\ */ISCC.exe 2>/dev/null | head -1 || true)"
+  if [ -n "$ISCC" ]; then
+    WIN_STAGE="$STAGE"; WIN_DIST="$ROOT/dist"; WIN_ISS="$ROOT/tools/installer/iris.iss"
+    if command -v cygpath > /dev/null; then
+      WIN_STAGE="$(cygpath -w "$STAGE")"; WIN_DIST="$(cygpath -w "$ROOT/dist")"; WIN_ISS="$(cygpath -w "$WIN_ISS")"
+    fi
+    "$ISCC" -Q "-DAppVersion=$VERSION" "-DSourceDir=$WIN_STAGE" "-DOutputDir=$WIN_DIST" "$WIN_ISS"
+  else
+    echo "::warning::Inno Setup (ISCC) not found: no Windows installer"
+  fi
 else
   chmod +x "$NAME/Iris.x86_64" "$NAME"/*.sh 2>/dev/null || true
   tar czf "$ROOT/dist/$NAME.tar.gz" "$NAME"
+  if command -v dpkg-deb > /dev/null; then
+    "$ROOT/tools/installer/build_deb.sh" "$STAGE" "$VERSION" "$ROOT/dist"
+  else
+    echo "::warning::dpkg-deb not found: no .deb"
+  fi
 fi
 ls -la "$ROOT/dist"

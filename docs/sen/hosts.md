@@ -8,6 +8,9 @@ tool, a recording replay, a test script. This page is the checklist for driving 
 Iris loads Sen's `ether` transport (`config/boot.yaml`). Load it in the host too; on one machine or one LAN they find
 each other with no further setup.
 
+Then find Iris' `control` object (`iris.IrisControl` on `iris.control`) and check its `interfaceVersion`: the major
+must be the one the host was written for ([Interface versions](interface-changelog.md)).
+
 ## 2. Publish entities
 
 Publish RPR FOM objects (any class derived from `rpr.BaseEntity`: `rpr.Aircraft`, `rpr.GroundVehicle`,
