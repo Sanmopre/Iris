@@ -46,6 +46,9 @@ matching section below.
   the screen shows only the viewports and the entities: no entity or view labels, debug panel, loading screen,
   hints or quit dialog (Esc does nothing; close the window to quit). On, all of them as before. ++f3++ (or the key
   left of ++1++) switches it in Iris, opening the debug panel; `IrisControl.debugMode` follows.
+- **HAT/HOT queries on screen in debug mode**: the query point (green), the ray to the terrain (white) and the hit
+  (red) of each query answered (HatHotDebugDraw, fed by HatHotService.queried). Demo: `tests/demo_hat_hot.gd`, an
+  F-16 tumbling in place over Barajas with ten model points in one persistent request.
 - **Smoke, fire and flares in front of the clouds**: they were drawn under any cloud behind them (the clouds were
   blended over everything not hidden by opaque depth, and translucent effects write none). The effects now leave
   a cloud mask (`IrisFx.cloud_mask`: their depth, and the coverage of what glows) and the clouds are marched before

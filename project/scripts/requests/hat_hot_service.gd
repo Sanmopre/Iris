@@ -16,6 +16,9 @@ extends Node
 ##              (or what `material_resolver` says)
 ## Heights are ellipsoid heights, like the tileset geometry and SenEntity positions (not mean sea level).
 ##
+## In Iris' debug mode a HatHotDebugDraw child shows the latest queries: the query point (green), the ray down to
+## the terrain (white) and the hit (red).
+##
 ## Only terrain that is loaded can be queried: points far from the camera may have no tiles (result not valid,
 ## "no terrain loaded under the point") or only coarse ones (less accurate heights).
 
@@ -38,6 +41,10 @@ const MaterialCode := SenBasicTypes.Material_
 ## fall back to the default rules. For classifying terrain from tile metadata or material names later.
 var material_resolver: Callable
 
+## Every query answered: `key` names the queried point (the entity and offset, or the latitude / longitude /
+## height), so a point queried again replaces its last answer (HatHotDebugDraw).
+signal queried(key: String, result: HatHotResult)
+
 
 func _enter_tree() -> void:
 	get_tree().node_added.connect(_on_node_added)
@@ -48,6 +55,10 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	var draw := HatHotDebugDraw.new()
+	draw.name = "DebugDraw"
+	draw.service = self
+	add_child(draw)
 	for tileset in tilesets:
 		if tileset == null:
 			continue
@@ -97,7 +108,7 @@ func query_entity(entity_name: String, offset := Vector3.ZERO, type: int = Reque
 		return HatHotResult.invalid("entity '%s' has no position yet" % entity_name)
 	var e := entity_point_ecef(entity, offset)
 	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
-	return _query(lla[0], lla[1], lla[2], type)
+	return _query(lla[0], lla[1], lla[2], type, "%s %s" % [entity_name, offset])
 
 
 ## One result per model point ({name, x, y, z} dictionaries, as ig_interface.HatHotModelPoint), for
@@ -154,7 +165,13 @@ static func entity_point_ecef(entity: SenEntity, offset: Vector3) -> PackedFloat
 # -------------------------------------------------------------------------------------------------
 # Implementation
 
-func _query(lat: float, lon: float, alt: float, type: int) -> HatHotResult:
+func _query(lat: float, lon: float, alt: float, type: int, key := "") -> HatHotResult:
+	var r := _query_terrain(lat, lon, alt, type)
+	queried.emit(key if not key.is_empty() else "%.7f %.7f %.2f" % [lat, lon, alt], r)
+	return r
+
+
+func _query_terrain(lat: float, lon: float, alt: float, type: int) -> HatHotResult:
 	if georeference == null or not georeference.is_inside_tree():
 		return HatHotResult.invalid("no georeference")
 	var top := maxf(ray_top, alt + 100.0)

@@ -63,6 +63,22 @@ about 0.03 ms and nothing on the main thread.
     not valid: "no terrain loaded under the point") or only coarse ones (less accurate heights). Terrain queries
     independent of the views are on the [roadmap](../development/roadmap.md).
 
+## Seeing the queries
+
+In debug mode (++f3++, or `IrisControl.debugMode`) Iris draws every HAT/HOT query it answers, persistent, one-off
+or its own: a **green** dot at the query point, a **white** line along the ray down to the terrain and a **red**
+dot where it hits (no line or red dot when no terrain is loaded under the point). Each point shows its latest
+answer; points not queried again for half a second go away. The dots keep about the same size on screen and are
+drawn over the scene.
+
+`project/tests/demo_hat_hot.gd` shows it: an F-16 held still 14 m above runway 36L at Madrid-Barajas, turning,
+pitching and rolling in place, with one persistent request of ten model points (nose, tail, fin, wingtips, gear,
+canopy, belly) answered every frame, and each point's HAT on screen:
+
+```
+godot --path project -s res://tests/demo_hat_hot.gd --resolution 1600x900 -- [lat=<deg>] [lon=<deg>] [height=<m>]
+```
+
 ## Used inside Iris
 
 The same service classifies explosions: a ground impact over water becomes a water burst
