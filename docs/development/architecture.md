@@ -11,7 +11,7 @@ Iris/
       entities/               BaseEntityManager, SenEntity, the dead reckoner, effects/
       ig/                     IgViewManager, IgView, the sensor-view shader
       iris/                   the Sen objects (IrisSenControl, status, global settings), the glue to the
-                              optional modules (IrisEo, IrisStreaming, IrisTraffic) and their Sen adapters
+                              optional modules (IrisEo, IrisStreaming) and their Sen adapters
       models/                 external models: registry, descriptor, articulation driver
       requests/               HAT/HOT service and the RequestManager
       sensors/                infrared (Infrared, ThermalEffect)
@@ -19,7 +19,7 @@ Iris/
       iris_config.gd          the IrisConfig autoload
     addons/
       iris_eo/                the EO camera module (Iris' own)
-      cesium_godot, godot_sen, twin_traffic, godot_streaming   linked from the submodules
+      cesium_godot, godot_sen, godot_streaming   linked from the submodules
     types/                    Sen type sources: fom/ (RPR, NETN, Link 16), stl/ig_interface, stl/iris
     sen_types/                GDScript generated from types/ (tools/gen_types.sh)
     tests/                    Godot tests, probes and benchmarks
@@ -74,9 +74,9 @@ world.
 
 ## Optional modules
 
-The EO, streaming and traffic modules are reached only through `load()`, `ClassDB` and engine singletons, never by
+The EO and streaming modules are reached only through `load()`, `ClassDB` and engine singletons, never by
 class name in scripts that always run. Removing their addon folder (or not building them) leaves Iris working: the
-glue nodes (`IrisEo`, `IrisStreaming`, `IrisTraffic`) check `available()` and do nothing.
+glue nodes (`IrisEo`, `IrisStreaming`) check `available()` and do nothing.
 
 ## Sen in GDScript
 

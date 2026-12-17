@@ -10,7 +10,6 @@
 | [Sensors](sensors.md) | Night vision and infrared images | |
 | [EO camera](eo-camera.md) | A physically based electro-optical camera model on any camera | |
 | [Video streaming](streaming.md) | The window, the free camera and the views as live video or recordings | The `godot_streaming` module |
-| [Road traffic](traffic.md) | Visual-only cars and pedestrians on the tileset's roads | The `twin_traffic` module, a tileset with roads |
 | [Terrain queries](terrain-queries.md) | HAT/HOT and line-of-sight answers to the host's `RequestManager` calls and persistent requests, drawn in debug mode | A tileset |
 | [Debug panel](debug-panel.md) | Live editors for every scene setting | |
 

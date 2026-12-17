@@ -334,7 +334,7 @@ def build():
                 "<i>ig_interface</i> <i>RequestManager</i>: HAT/HOT and line of sight, one-off and persistent. "
                 "It loads external glTF models with articulated parts, shows effects (afterburners, contrails, "
                 "smoke, fire, explosions from detonations), simulates an EO camera and a physical thermal IR "
-                "camera from the tileset's materials, streams video, and drives visual-only road traffic. "
+                "camera from the tileset's materials and streams video. "
                 "Operator UI appears only in debug mode (section 9)."),
               p("<b>Builds</b>: GitHub Actions builds Windows x64 and Linux x86_64 on every push and publishes a "
                 "release for every tag (0.0.1 to 0.0.8), with a smoke test of the exported game and headless "
@@ -436,8 +436,6 @@ def build():
                   ["Lights and queries", "Light materials (KHR_materials_emissive_strength) with a runtime "
                    "light_emission_scale and minimum-size sprites; raycast against ray data built on the load "
                    "workers (no physics), used by HAT/HOT and line of sight"],
-                  ["Road traffic (optional)", "twin_traffic: SUMO through libsumo, visual-only cars and "
-                   "pedestrians on the tileset's roads"],
               ], [0.30, 0.70]),
 
               p("2.3 spain_tileset_generator — the database pipeline", "h2"),
@@ -776,19 +774,19 @@ def build():
                   ["Iris/project/scripts/models", "Model registry, descriptors, articulation driver"],
                   ["Iris/project/scripts/ig", "ig_view_manager.gd, ig_view.gd (host views)"],
                   ["Iris/project/scripts/iris", "Iris' Sen objects: control, status, global settings, view "
-                   "feedback, EO, IR, gimbal and streaming glue, traffic, effects demo"],
+                   "feedback, EO, IR, gimbal and streaming glue, effects demo"],
                   ["Iris/project/scripts/requests", "ig_request_manager.gd, hat_hot_service.gd, "
                    "line_of_sight_service.gd, hat_hot_debug_draw.gd"],
                   ["Iris/project/scripts/sensors", "infrared.gd, thermal_effect.gd (fallback IR)"],
                   ["Iris/project/scripts/ui", "debug_panel.gd, quit_dialog.gd, entity_views.gd, "
                    "entity_orbit_camera.gd, loading_screen.gd"],
                   ["Iris/project/addons", "iris_eo (EO camera), iris_ir (thermal IR), iris_gimbal (gimbals); "
-                   "linked: cesium_godot, godot_sen, godot_streaming, twin_traffic"],
+                   "linked: cesium_godot, godot_sen, godot_streaming"],
                   ["Iris/project/types", "Sen type sources: fom/ (HLA FOMs: RPR, NETN, Link 16 + mapping XML), "
                    "stl/ (ig_interface and iris STL + codegen settings)"],
                   ["Iris/project/sen_types", "Generated from project/types (tools/gen_types.sh): fom/, ig/, iris/"],
                   ["Iris/project/tests", "Headless in CI: dead reckoner, quit dialog, debug panel, HAT/HOT, line "
-                   "of sight, Iris interface, models, effects, traffic, EO, streaming. With a window: "
+                   "of sight, Iris interface, models, effects, EO, streaming. With a window: "
                    "ig_interface, infrared, IR, gimbal, formation, flares, ocean, airport lights. Demos, "
                    "probes, bench"],
                   ["Iris/tests", "Local Windows launchers (replays, demos); never committed"],
@@ -826,8 +824,8 @@ def build():
                    "conduction model, day and night); the fallback IR and NVG effect remain"],
                   ["Streaming (0.0.7)", "Window, free camera and every view over SRT / UDP / RTSP / WHIP, "
                    "hardware encoders, per-frame metadata"],
-                  ["World", "FFT ocean and shore waves; airports with ICAO markings and lights (Barajas); road "
-                   "traffic (SUMO); effects composited with the clouds; ~85 fps at 1080p"],
+                  ["World", "FFT ocean and shore waves; airports with ICAO markings and lights (Barajas); "
+                   "effects composited with the clouds; ~85 fps at 1080p"],
                   ["Builds and releases", "GitHub Actions: Windows x64 and Linux x86_64 exports on every push, "
                    "headless tests, a smoke test, a release per tag (0.0.1 to 0.0.8); documentation site"],
                   ["Operator UI", "Debug mode (configuration, host or F3), off by default: labels, debug panel, "

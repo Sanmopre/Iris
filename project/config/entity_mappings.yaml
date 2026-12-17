@@ -16,3 +16,27 @@ entityMappings:
     model: sirtap
   - disCodeList: ["1:3:225:2:2:4:0", "1:3:225:1:1:4:0"]
     model: cvn74
+  # Civilian cars (SISO-REF-010 land platform, country 0 Other, category 81 Car: the tens digit of the subcategory
+  # is the body style, the ones digit the size, 0 = any size). Any other car shows the sedan (the zeroed code).
+  - disCodeList: ["1:1:0:81:0:0:0", "1:1:0:81:1:0:0", "1:1:0:81:2:0:0", "1:1:0:81:3:0:0", "1:1:0:81:4:0:0", "1:1:0:81:5:0:0", "1:1:0:81:6:0:0", "1:1:0:81:30:0:0", "1:1:0:81:31:0:0", "1:1:0:81:32:0:0", "1:1:0:81:33:0:0", "1:1:0:81:34:0:0", "1:1:0:81:35:0:0"]
+    model: sedan
+  - disCodeList: ["1:1:0:81:10:0:0", "1:1:0:81:11:0:0", "1:1:0:81:12:0:0", "1:1:0:81:13:0:0", "1:1:0:81:14:0:0", "1:1:0:81:15:0:0"]
+    model: coupe
+  - disCodeList: ["1:1:0:81:20:0:0", "1:1:0:81:21:0:0", "1:1:0:81:22:0:0", "1:1:0:81:23:0:0", "1:1:0:81:24:0:0", "1:1:0:81:25:0:0"]
+    model: compact
+  - disCodeList: ["1:1:0:81:40:0:0", "1:1:0:81:41:0:0", "1:1:0:81:42:0:0", "1:1:0:81:43:0:0", "1:1:0:81:44:0:0", "1:1:0:81:45:0:0"]
+    model: hatchback
+  - disCodeList: ["1:1:0:81:50:0:0", "1:1:0:81:51:0:0", "1:1:0:81:52:0:0", "1:1:0:81:53:0:0", "1:1:0:81:54:0:0", "1:1:0:81:55:0:0"]
+    model: wagon
+  - disCodeList: ["1:1:0:81:60:0:0"]
+    model: minivan
+  - disCodeList: ["1:1:0:81:80:0:0", "1:1:0:81:90:0:0", "1:1:0:81:91:0:0", "1:1:0:81:92:0:0", "1:1:0:81:93:0:0", "1:1:0:81:94:0:0", "1:1:0:81:95:0:0"]
+    model: sport
+  - disCodeList: ["1:1:0:81:100:0:0", "1:1:0:81:101:0:0", "1:1:0:81:102:0:0", "1:1:0:81:103:0:0", "1:1:0:81:104:0:0", "1:1:0:81:105:0:0"]
+    model: suv
+  # Category 83, single unit cargo truck: the pickup is the only truck model
+  - disCodeList: ["1:1:0:83:0:0:0"]
+    model: pickup
+  # Category 6, small wheeled utility vehicle (0 to 3 t): an off-road 4x4
+  - disCodeList: ["1:1:0:6:0:0:0"]
+    model: offroad

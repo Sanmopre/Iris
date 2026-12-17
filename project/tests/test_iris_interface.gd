@@ -104,10 +104,12 @@ func run() -> void:
 	check(is_equal_approx(entities.position_convergence_time, 0.5) and is_equal_approx(entities.orientation_damping, 20.0),
 		"dead reckoning applied to the entity manager")
 	var mappings := control.entityMappings
-	check(mappings.size() == 8 and mappings[0].model == "f18" and "1:2:225:1:9:1:1" in mappings[0].disCodeList,
+	check(mappings.size() == 18 and mappings[0].model == "f18" and "1:2:225:1:9:1:1" in mappings[0].disCodeList,
 		"entityMappings (%d, first f18)" % mappings.size())
 	check(entities.entity_models.get("1:2:198:4:7:0:0") == "a400m", "entity models given to the entity manager")
 	check(entities.model_for_dis("1:2:225:1:3:3:0") == "f16", "an F-16C (the JSBSim host's) maps to f16 through 1:2:225:1:3:0:0")
+	check(entities.model_for_dis("1:1:0:81:53:0:0") == "wagon" and entities.model_for_dis("1:1:0:81:99:0:0") == "sedan",
+		"a wagon maps to wagon, any other car to sedan through 1:1:0:81:0:0:0")
 	var display := SenDisplay.DisplayConfiguration.new(display_obj)
 	check(display.windowSize.width == 1920 and display.windowSize.height == 1080 and display.viewports.size() == 4
 		and display.viewports[1].camera == "camera_2" and display.viewports[1].position.x == 960,

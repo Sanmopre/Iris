@@ -84,14 +84,6 @@ folder and the libraries it needs. You don't need a Godot editor to run it.
 
     [:octicons-arrow-right-24: Video streaming](features/streaming.md)
 
--   :material-car-multiple: **Road traffic**
-
-    ---
-
-    Optional visual-only cars and pedestrians on the tileset's roads, simulated by SUMO inside a circle you choose.
-
-    [:octicons-arrow-right-24: Road traffic](features/traffic.md)
-
 -   :material-lan-connect: **A Sen interface**
 
     ---
@@ -141,7 +133,7 @@ Iris is built from three Godot addons, each in its own repository and included a
 
 | Addon | Repository | What it gives Iris |
 |---|---|---|
-| `cesium_godot` | [godot_twin](https://github.com/Sanmopre/godot_twin) | 3D Tiles, georeference and floating origin, atmosphere, clouds, weather, ocean, airport lights, multi-view cameras, terrain ray queries; optional road traffic (`twin_traffic`) |
+| `cesium_godot` | [godot_twin](https://github.com/Sanmopre/godot_twin) | 3D Tiles, georeference and floating origin, atmosphere, clouds, weather, ocean, airport lights, multi-view cameras, terrain ray queries |
 | `godot_sen` | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) | The Sen bridge: the `Sen` autoload, subscriptions, publishing objects from GDScript, the type generator |
 | `godot_streaming` | [godot_streaming](https://github.com/Sanmopre/godot_streaming) | Live video streaming and recording with FFmpeg (optional) |
 

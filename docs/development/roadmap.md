@@ -18,7 +18,7 @@ The architecture and the phases are in [Iris_IG_Architecture_and_Roadmap.pdf](..
 Done recently (0.0.8): [debug mode](../features/debug-panel.md) with all operator UI off by default, the physical
 thermal IR camera ([Sensors](../features/sensors.md)), [host views](../features/views.md) with gimbals and sensors,
 persistent HAT/HOT requests, [line of sight](../features/terrain-queries.md), and both drawn in debug mode. Before
-that: external models with articulated parts, effects and explosions, road traffic, the orbit camera, the EO camera
+that: external models with articulated parts, effects and explosions, the orbit camera, the EO camera
 simulation, and live video streaming.
 
 Open decisions: IG control and status in the shared `ig_interface` or an Iris-only package; Windows first or Linux

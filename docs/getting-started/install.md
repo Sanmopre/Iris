@@ -15,7 +15,7 @@ Iris-<version>-windows-x64/
   Iris.exe                  the executable (Linux: Iris.x86_64)
   Iris.pck                  the game data
   *.dll / *.so              Godot extensions and their libraries: cesium_godot, godot_sen and the Sen runtime,
-                            twin_traffic and SUMO (road traffic), godot_streaming and FFmpeg (video streaming)
+                            godot_streaming and FFmpeg (video streaming)
   config/                   the configuration Iris reads at start (YAML)
   licenses/                 licences of everything included
 ```

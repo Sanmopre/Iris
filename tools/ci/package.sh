@@ -21,13 +21,6 @@ cp "$ROOT/submodules/godot_twin/LICENSE.txt" "$STAGE/licenses/godot_twin.LICENSE
 cp "$ROOT/project/types/fom/rpr/source.txt" "$STAGE/licenses/RPR-FOM.NOTICE.txt"
 cp "$ROOT/project/types/fom/link16/source.txt" "$STAGE/licenses/Link16-FOM.NOTICE.txt"
 cp "$ROOT/project/types/fom/netn/source.txt" "$STAGE/licenses/NETN-FOM.NOTICE.txt"
-# Road traffic (godot_twin's optional twin_traffic module), when it was built: SUMO (EPL-2.0) and the car models (CC BY)
-TRAFFIC="$ROOT/submodules/godot_twin/godot_digital_twin/addons/twin_traffic"
-if [ -d "$TRAFFIC/LICENSES/sumo" ]; then
-  cp "$TRAFFIC/LICENSES/sumo/LICENSE" "$STAGE/licenses/sumo.LICENSE.txt"
-  [ -f "$TRAFFIC/LICENSES/sumo/NOTICE.md" ] && cp "$TRAFFIC/LICENSES/sumo/NOTICE.md" "$STAGE/licenses/sumo.NOTICE.md"
-  cp "$TRAFFIC/assets/cars/LICENSE" "$STAGE/licenses/traffic-cars.LICENSE.txt"
-fi
 # Video streaming (the optional godot_streaming module), when it was built: its licence and FFmpeg's (LGPL-2.1+)
 STREAMING="$ROOT/submodules/godot_streaming/project/addons/godot_streaming/bin"
 if [ -f "$STREAMING/ffmpeg.LICENSE.txt" ]; then
@@ -50,7 +43,6 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
 PY
 else
   chmod +x "$NAME/Iris.x86_64" "$NAME"/*.sh 2>/dev/null || true
-  [ -f "$NAME/netconvert" ] && chmod +x "$NAME/netconvert"  # road traffic: run by the extension
   tar czf "$ROOT/dist/$NAME.tar.gz" "$NAME"
 fi
 ls -la "$ROOT/dist"

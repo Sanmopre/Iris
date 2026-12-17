@@ -26,10 +26,9 @@ work, and values that change by themselves (the clock, the camera, the lights) a
 | **Infrared** | Infrared on the free camera (F6) and every thermal setting |
 | **EO** | The [EO camera](eo-camera.md) of the free camera: on / off (F7), status, profiles, every setting and stage |
 | **Streaming** | [Video streams](streaming.md): encoders, the window's and the free camera's streams (start, stop, keyframe), the views' streams |
-| **Traffic** | [Road traffic](traffic.md): on / off, status, area (centre on the camera, radius), network, densities |
 | **Requests** | The [HAT/HOT](terrain-queries.md) service and the request manager |
 
-Pages for optional modules (EO, Streaming, Traffic) appear only when the module is installed.
+Pages for optional modules (EO, Streaming) appear only when the module is installed.
 
 While the panel is open, ++w++ ++a++ ++s++ ++d++ still fly the camera: sliders, checkboxes and menus never take
 the keyboard. A number field takes it while you type and gives it back on ++enter++ or a click outside.

@@ -4,6 +4,12 @@ Downloads: [GitHub Releases](https://github.com/Sanmopre/Iris/releases). Each re
 Linux x86_64 tar.gz ([Install a release](getting-started/install.md)). The release page takes its notes from the
 matching section below.
 
+## Unreleased
+
+- **Car models** in the shipped `entity_mappings.yaml`: civilian land vehicles (country 0) map to `sedan`, `coupe`,
+  `compact`, `hatchback`, `wagon`, `minivan`, `sport`, `suv`, `pickup` and `offroad` by DIS category and body style.
+  [External models](features/models.md)
+
 ## 0.0.8
 
 **New host interface for views and sensors** (breaking for hosts).
@@ -110,8 +116,6 @@ New Sen types: `iris.EoCamera` (`eo.stl`) and `iris.VideoStream` (`streaming.stl
 - **External models**: glTF + YAML descriptors loaded at run time, chosen by DIS type, with articulated parts driven
   from Sen. F-16 mapping for every F-16 version.
 - **Orbit camera** on entities (++f++); entity labels just above the visual, hidden by clouds and terrain.
-- **Road traffic** (godot_twin's optional `twin_traffic` module, SUMO): visual-only cars and pedestrians on the
-  tileset's roads; `traffic` in `sen_configuration.yaml`; a Traffic page on the debug panel.
 - `replay_planes.bat`: three F-18s over Madrid.
 
 ## 0.0.5

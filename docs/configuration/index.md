@@ -19,7 +19,7 @@ The `IrisConfig` autoload (`project/scripts/iris_config.gd`, loaded before the `
 |---|---|
 | `boot.yaml` | The Sen kernel configuration: which transport components to load (`ether`). Given to the Sen autoload |
 | `config.yaml` | Includes the five files below; read once and handed to the objects that use it |
-| `sen_configuration.yaml` | Iris' own settings: `publishBus`, `tileset`, `modelsPath`, `traffic`, `streaming`, `currentQueries`, `enableStatus`, `debugMode` |
+| `sen_configuration.yaml` | Iris' own settings: `publishBus`, `tileset`, `modelsPath`, `streaming`, `currentQueries`, `enableStatus`, `debugMode` |
 | `global_configuration.yaml` | `IrisControl.globalConfiguration`: time dilation, frame cap, V-Sync, HDR, window, quality levels, super resolution. See [Global settings](global-settings.md) |
 | `dead_reckoning_configuration.yaml` | `IrisControl.deadReckoningConfiguration`: smoothing of entity motion. See [Entities](../features/entities.md#dead-reckoning-and-smoothing) |
 | `entity_mappings.yaml` | `IrisControl.entityMappings`: DIS entity type → model name. See [External models](../features/models.md) |
@@ -43,14 +43,6 @@ tileset: "D:/terrain/spain/tileset.json"
 
 # The folder of external models (glTF + YAML descriptors). Absent: "models" in this folder, if there is one.
 modelsPath: "D:/iris_models"
-
-# Road traffic (optional module): see Features > Road traffic
-traffic:
-  enabled: true
-  latitude: 40.4735
-  longitude: -3.5800
-  radius: 1500
-  density: mid
 
 # Live video (optional module): see Features > Video streaming
 streaming:
@@ -79,7 +71,6 @@ debugMode: false
 | `publishBus` | `ig.control` | The bus of Iris' own objects. The shipped configuration uses `iris.control` |
 | `tileset` | `""` | The terrain. It replaces the url of every `Cesium3DTileset` in the scene; `""` hides them |
 | `modelsPath` | `models/` if it exists | External models; a missing folder is a warning |
-| `traffic` | off | Visual-only cars and pedestrians. Ignored, with a warning, without the `twin_traffic` module. [Road traffic](../features/traffic.md) |
 | `streaming` | none | Video streams started at load. Ignored without the `godot_streaming` module. [Video streaming](../features/streaming.md#configuration) |
 | `currentQueries` | the list above | [Objects Iris consumes](../sen/consumed.md) |
 | `enableStatus` | `true` | Whether `status` (`iris.IrisStatus`) is updated |

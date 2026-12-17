@@ -18,7 +18,6 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_line_of_sight` | Line of sight on synthetic terrain: vectors and segments, ranges, the material mask (water), entity boxes (the source's own skipped), entity coordinates, extended answers, errors, the debug drawing's signal |
 | `test_models` | Model descriptors, placement, every articulation motion and Sen end to end, with a model the test writes itself |
 | `test_effects` | Entities on a test bus: effects switched by every RPR attribute, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
-| `test_traffic` | Road traffic on godot_twin's test town (`IRIS_REQUIRE_TRAFFIC=1` in CI: fails without the module) |
 | `test_eo` | The EO module: profiles, optics, stages, enable / disable restoring the camera, 1000 toggles without leaks, several cameras, the Iris glue and the `eo_*` Sen objects |
 | `test_streaming` | The streaming glue: configuration values, the configured stream starting at load, sources, a bitrate change in place and a restart on other changes, the `stream_*` Sen objects, 20 start / stop cycles freeing every stream (`IRIS_REQUIRE_STREAMING=1` in CI) |
 
@@ -47,12 +46,11 @@ Tests that need the local tileset (and some a replay): `test_ig_interface`, `tes
 | `tests/probe_buses.gd -- <seconds> <buses>` | Every object on some buses, from a second process |
 | `tests/probe_eo.gd -- <dir>` | EO screenshots of the EO test scene in set situations, with AGC state and per-pass GPU times |
 | `tests/probe_eo_iris.gd -- <dir> [profile=..] [zoom=..] [off=<stage>,..]` | EO screenshots on Iris' own scene |
-| `tests/probe_traffic.gd` | Screenshots of the configured traffic |
 | `tests/bench.gd -- [scenarios] [options]` | Frame-time benchmark ([Performance](performance.md)) |
 
 ## The submodules' own tests
 
 - godot_streaming: C++ unit tests (`build/gs_unit_tests`: every working encoder to a file and back, UDP / RTP / SRT
   loopback, the frame ring under threads) and Godot tests on Vulkan, Direct3D 12, OpenGL and headless.
-- godot_twin: a headless tile-loading smoke test and the traffic module's command-line test.
+- godot_twin: a headless tile-loading smoke test.
 - sen-gdscript: its own GDScript and C++ tests.

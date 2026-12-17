@@ -1,8 +1,8 @@
 class_name QuitDialog
 extends CanvasLayer
 ## Esc asks "Are you sure you want to quit?". Enter or the Quit button closes Iris; Esc again (or the
-## Resume button) hides the dialog and Iris carries on. Nothing is paused while it is shown: the Sen
-## traffic and the clock keep running.
+## Resume button) hides the dialog and Iris carries on. Nothing is paused while it is shown: Sen and
+## the clock keep running.
 ##
 ## Only in debug mode (IrisConfig): otherwise Esc does nothing (close the window to quit).
 ##

@@ -28,9 +28,7 @@ GODOT=/path/to/godot tools/gen_types.sh   # Sen types from project/types (needs 
 
 The addons' binaries are not in git. Build them in each submodule (see their READMEs), or for `godot_sen` unzip the
 release's `bin/` into `submodules/sen_gdscript/project/addons/godot_sen/bin/`. The binaries must match the submodule
-commits. Then open `project/project.godot` with Godot 4.7.2. Road traffic is optional: build it with
-`submodules/godot_twin/traffic/build.sh` and run `link_addons.py` again (it links `twin_traffic` once it is built).
-Video streaming is optional too: build it with `submodules/godot_streaming/build.bat` (Windows) or `build.sh` (Linux)
+commits. Then open `project/project.godot` with Godot 4.7.2. Video streaming is optional: build it with `submodules/godot_streaming/build.bat` (Windows) or `build.sh` (Linux)
 and run `link_addons.py` again (it links `godot_streaming` once it is built).
 
 ## Running
@@ -70,7 +68,7 @@ Iris reads its whole configuration from YAML files in a configuration folder, th
 |---|---|
 | `boot.yaml` | Sen kernel configuration (loads `ether`); passed to the Sen autoload |
 | `config.yaml` | Includes the five files below; read once and given to the objects |
-| `sen_configuration.yaml` | `publishBus` (`iris.control`), `tileset`, `modelsPath`, `traffic`, `currentQueries`, `enableStatus` |
+| `sen_configuration.yaml` | `publishBus` (`iris.control`), `tileset`, `modelsPath`, `currentQueries`, `enableStatus` |
 | `global_configuration.yaml` | `IrisControl.globalConfiguration`: time dilation, max FPS, V-Sync, HDR, window mode and resolution, scalability, super resolution |
 | `dead_reckoning_configuration.yaml` | `IrisControl.deadReckoningConfiguration` |
 | `entity_mappings.yaml` | `IrisControl.entityMappings`: DIS entity type -> model name |
@@ -79,14 +77,6 @@ Iris reads its whole configuration from YAML files in a configuration folder, th
 
 * `tileset`: the 3D Tiles `tileset.json` Iris loads, absolute or relative to the configuration folder; `""` loads no
   terrain. It replaces the url of every `Cesium3DTileset` in the scene.
-* `traffic`: road traffic, cars and pedestrians on the tileset's roads inside a circle (`enabled`, `latitude`,
-  `longitude`, `radius`, `density: low | mid | high` or `carDensity` / `pedestrianDensity`, `maxCars`,
-  `maxPedestrians`). Visual only, nothing on Sen. Needs godot_twin's optional `twin_traffic` module
-  (`submodules/godot_twin/traffic/build.sh`, then `python tools/link_addons.py`); without it the section is ignored
-  with a warning. The road network is built from the local tileset the first time an area is used and cached in
-  `user://twin_traffic`. At run time, the debug panel's **Traffic** page (F3) switches it on and off (on with no
-  area: around the camera), moves the circle to the camera, sets the radius (500 m to 3 km) and the densities
-  (low / mid / high presets or sliders) and draw distances, and shows its status. See `scripts/iris/iris_traffic.gd`.
 * `modelsPath`: the folder of external models ([External models](#external-models)), absolute or relative to the
   configuration folder; absent: `models/` in the configuration folder if it exists. A missing folder is a warning.
 
@@ -292,10 +282,9 @@ Sen end to end, with a model the test writes itself; it also checks the `f18` wh
 one), `test_effects` (effect points, detonation classification, every attribute and event path; run with a window
 and the tileset, `-- <screenshots dir> <utc>`, it also runs the demo and saves screenshots), `test_streaming` (the
 streaming glue and its Sen objects; with a window it records the window and the free-fly camera and reads them back;
-skipped without the module unless `IRIS_REQUIRE_STREAMING=1`, as in CI), `test_traffic` (road traffic on godot_twin's test town; skipped without the module unless
-`IRIS_REQUIRE_TRAFFIC=1`, as in CI) and `test_eo` (the EO camera module and its Iris glue; with a window it also
+skipped without the module unless `IRIS_REQUIRE_STREAMING=1`, as in CI) and `test_eo` (the EO camera module and its Iris glue; with a window it also
 checks the images, sun glare and GPU time, `-- shots=<dir> iris` adds Iris' own scene). `tests/probe_eo.gd` takes EO
-screenshots of its test scene. `tests/probe_traffic.gd` takes screenshots of the configured traffic. The others need a window and the local tileset, some a replay (`test_flares`: run `tests\replay_a400.bat` first), e.g.
+screenshots of its test scene. The others need a window and the local tileset, some a replay (`test_flares`: run `tests\replay_a400.bat` first), e.g.
 `test_ig_interface`, `test_infrared`, `test_camera_terrain`, `test_ocean`, `test_airport_lights`.
 Probes: `tests/probe_entities.gd` (entities on the bus, positions, distances) and `tests/probe_buses.gd`.
 
@@ -317,13 +306,12 @@ objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 22.04
 | Godot project | `project/` | Godot export (`project/export_presets.cfg`): `Iris.exe` / `Iris.x86_64`, `Iris.pck` |
 | `cesium_godot` GDExtension | `submodules/godot_twin` | `tools/ci/build_cesium.sh` (SCons + cesium-native + vcpkg) |
 | `godot_sen` GDExtension | `submodules/sen_gdscript` | `build.bat` (MSVC) / `build.sh` (GCC 12) |
-| `twin_traffic` GDExtension and SUMO (road traffic, optional) | `submodules/godot_twin/traffic` | `traffic/build.sh`: SUMO release (Windows) or source build (Linux) |
 | Sen runtime (`core`, `kernel`, `util`, `spdlog`, `ether`) | airbus/sen release | `tools/ci/fetch_sen.sh` |
 | Sen type sources | `project/sen_types/*/sen_sources/` | `tools/gen_types.sh`, inside `Iris.pck` |
 | Configuration, licences | `project/config/`, Sen, sen-gdscript, godot-cpp, godot_twin | `tools/ci/package.sh`: `config/`, `licenses/` |
 
-Pipeline, per OS: checkout with submodules; Sen release (cached); `cesium_godot`, `twin_traffic` (then
-`traffic/tests/run_cli_test.sh`) and `godot_sen` (cached by submodule commit); Godot and export templates; import (`link_addons.py --copy`, two `--import` runs); Sen types (`gen_types.sh`,
+Pipeline, per OS: checkout with submodules; Sen release (cached); `cesium_godot` and `godot_sen` (cached by
+submodule commit); Godot and export templates; import (`link_addons.py --copy`, two `--import` runs); Sen types (`gen_types.sh`,
 then `git diff --exit-code` on Linux); headless tests; export; **smoke test** (`tools/ci/smoke_test.sh`: the export
 runs 300 frames headless and must load its extensions and types, start the Sen kernel and publish
 `request_manager`, `control`, `display` and `status`); package (zip / tar.gz); release on tags. The archive is a

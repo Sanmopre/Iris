@@ -27,6 +27,11 @@ entityMappings:
 An entity whose exact code is not listed tries the same code with its trailing fields zeroed (extra, then specific,
 subcategory, category), so a zeroed code works as a wildcard for a whole family.
 
+The shipped `entity_mappings.yaml` also maps civilian land vehicles (country 0, SISO-REF-010) to car models of
+those names: category 81 (cars) by body style to `sedan` (also any other car), `coupe`, `compact`, `hatchback`,
+`wagon`, `minivan`, `sport` and `suv`; category 83 (single unit cargo trucks) to `pickup`; category 6 (small wheeled
+utility vehicles) to `offroad`.
+
 `model` is a free string (`iris.EntityMapping.model`): name your models whatever you like (`my_tanker`,
 `f18_low_vis`, ...) and map DIS codes to those names; there is no fixed list. The name is looked up in the models
 folder (below), then among Iris' built-in visuals (`flare`). An entity whose model name matches nothing shows its

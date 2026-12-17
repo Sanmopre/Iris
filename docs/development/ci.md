@@ -13,7 +13,6 @@ STL objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 2
 | Godot project | `project/` | Godot export (`project/export_presets.cfg`): `Iris.exe` / `Iris.x86_64`, `Iris.pck` |
 | `cesium_godot` | `submodules/godot_twin` | `tools/ci/build_cesium.sh` (SCons + cesium-native + vcpkg) |
 | `godot_sen` | `submodules/sen_gdscript` | `build.bat` (MSVC) / `build.sh` (GCC 12) |
-| `twin_traffic` and SUMO (optional) | `submodules/godot_twin/traffic` | `traffic/build.sh`: SUMO release (Windows) or source build (Linux) |
 | `godot_streaming` and FFmpeg (optional) | `submodules/godot_streaming` | `build.bat` / `build.sh`, with FFmpeg 8.1 LGPL shared (BtbN builds); then its C++ unit tests |
 | Sen runtime | airbus/sen release | `tools/ci/fetch_sen.sh` |
 | Sen type sources | `project/sen_types/*/sen_sources/` | `tools/gen_types.sh`, inside `Iris.pck` |
@@ -23,8 +22,7 @@ STL objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 2
 
 1. Checkout with submodules (recursive).
 2. The Sen release (cached).
-3. `cesium_godot`, `twin_traffic` (then its command-line test), `godot_sen` and `godot_streaming` (then its unit
-   tests): each cached by its submodule commit.
+3. `cesium_godot`, `godot_sen` and `godot_streaming` (then its unit tests): each cached by its submodule commit.
 4. Godot and its export templates (cached).
 5. Import: `link_addons.py --copy`, two `--import` runs (the first registers the extensions' classes).
 6. Sen types: `gen_types.sh`, then on Linux `git diff --exit-code` on `project/sen_types` (the GDScript in git must
