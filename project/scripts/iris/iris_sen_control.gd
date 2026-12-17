@@ -19,6 +19,7 @@ extends Node
 ##            tileset             [static] the tileset Iris loads (sen_configuration.yaml: tileset)
 ##            modelsPath          [static] the folder of external models (sen_configuration.yaml: modelsPath)
 ##            enableStatus        [writable] whether `status` is updated
+##            debugMode           [writable] Iris' own UI on screen (IrisConfig.set_debug_mode)
 ##   display  iris.DisplayConfiguration
 ##            viewports           [writable] the views' layout in the window (IgViewManager.set_viewports)
 ##            windowSize, windowPosition [writable] the window, when it is windowed
@@ -27,7 +28,7 @@ extends Node
 ##
 ## Everything starts from the configuration folder (IrisConfig): config.yaml gives the control and the display
 ## (displayConfiguration) their values, extensions.yaml the EntityExtension objects published at start.
-## The queries replace the entity and view managers' own subscriptions (set_external_feed): each object a query
+## The queries replace the entity, view and request managers' own subscriptions (set_external_feed): each object a query
 ## delivers goes to the manager that handles its class, once even if several queries deliver it.
 
 signal published_all
@@ -35,11 +36,12 @@ signal published_all
 signal configuration_changed(property: StringName)
 
 const CONTROL_PROPERTIES := ["currentQueries", "globalConfiguration", "deadReckoningConfiguration",
-	"entityMappings", "publishBus", "enableStatus"]
+	"entityMappings", "publishBus", "enableStatus", "debugMode"]
 const DISPLAY_PROPERTIES := ["viewports", "windowSize", "windowPosition"]
 
 @export var entity_manager: BaseEntityManager
 @export var view_manager: IgViewManager
+@export var request_manager: IgRequestManager
 @export var control_name := "control"
 @export var display_name := "display"
 @export var status_name := "status"
@@ -76,6 +78,8 @@ func _ready() -> void:
 		entity_manager = _find_node("BaseEntityManager") as BaseEntityManager
 	if view_manager == null:
 		view_manager = _find_node("IgViewManager") as IgViewManager
+	if request_manager == null:
+		request_manager = _find_node("IgRequestManager") as IgRequestManager
 	var config_node := get_node_or_null(^"/root/IrisConfig")
 	var config: Dictionary = config_node.config if config_node != null else {}
 	publish_bus = config_node.get_publish_bus() if config_node != null else "ig.control"
@@ -97,8 +101,15 @@ func _ready() -> void:
 	if apply_global_configuration:
 		IrisGlobalSettings.apply(_value(control, &"globalConfiguration"), self)
 	_apply_display()
+	_apply_debug_mode()
 
 	control.property_set_remotely.connect(_on_control_set)
+	# Debug mode switched in Iris (F3): published, so hosts see it
+	var iris_config := get_node_or_null(^"/root/IrisConfig")
+	if iris_config != null:
+		iris_config.debug_mode_changed.connect(func(on: bool):
+			if bool(_value(control, &"debugMode", false)) != on:
+				control.debugMode = on)
 	display.property_set_remotely.connect(_on_display_set)
 	if entity_manager != null:
 		entity_manager.entity_added.connect(_on_entity_added)
@@ -117,6 +128,8 @@ func _ready() -> void:
 		entity_manager.set_external_feed(true)
 	if view_manager != null:
 		view_manager.set_external_feed(true)
+	if request_manager != null:
+		request_manager.set_external_feed(true)
 	for query in control.currentQueries:
 		var q := str(query).strip_edges()
 		if not q.is_empty() and not q in _queries:
@@ -258,6 +271,8 @@ func _on_object_added(obj: SenObject) -> void:
 		return
 	if view_manager != null:
 		view_manager.add_object(obj)
+	if request_manager != null:
+		request_manager.add_object(obj)
 	if entity_manager != null:
 		entity_manager.add_object(obj)
 
@@ -278,6 +293,8 @@ func _on_object_removed(obj: SenObject) -> void:
 		return
 	if view_manager != null:
 		view_manager.remove_object(obj)
+	if request_manager != null:
+		request_manager.remove_object(obj)
 	if entity_manager != null:
 		entity_manager.remove_object(obj)
 
@@ -389,9 +406,18 @@ func _on_control_set(property: StringName, _new_value: Variant) -> void:
 			_apply_dead_reckoning()
 		&"enableStatus":
 			_status_wait = 0.0
+		&"debugMode":
+			_apply_debug_mode()
 	if verbose:
 		print("[IrisSenControl] host set %s.%s" % [control_name, property])
 	configuration_changed.emit(property)
+
+
+## IrisControl.debugMode to IrisConfig, which the UI follows.
+func _apply_debug_mode() -> void:
+	var config_node := get_node_or_null(^"/root/IrisConfig")
+	if config_node != null:
+		config_node.set_debug_mode(bool(_value(control, &"debugMode", false)))
 
 
 func _on_display_set(property: StringName, _new_value: Variant) -> void:

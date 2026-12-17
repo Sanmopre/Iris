@@ -91,6 +91,7 @@ func _ready() -> void:
 	core_material.shader = CORE_SHADER
 	core_material.set_shader_parameter("core_radius", core_radius)
 	core_material.set_shader_parameter("min_pixels", core_min_pixels)
+	IrisFx.cloud_mask(core_material)
 	quad.material = core_material
 	_core.mesh = quad
 	_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -274,6 +275,7 @@ func _smoke_mesh() -> QuadMesh:
 	material.set_shader_parameter("heat_time", heat_time)
 	material.set_shader_parameter("smoke_color", smoke_color)
 	material.set_shader_parameter("opacity", smoke_opacity)
+	IrisFx.cloud_mask(material)
 	quad.material = material
 	return quad
 

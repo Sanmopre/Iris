@@ -19,7 +19,7 @@ The `IrisConfig` autoload (`project/scripts/iris_config.gd`, loaded before the `
 |---|---|
 | `boot.yaml` | The Sen kernel configuration: which transport components to load (`ether`). Given to the Sen autoload |
 | `config.yaml` | Includes the five files below; read once and handed to the objects that use it |
-| `sen_configuration.yaml` | Iris' own settings: `publishBus`, `tileset`, `modelsPath`, `traffic`, `streaming`, `currentQueries`, `enableStatus` |
+| `sen_configuration.yaml` | Iris' own settings: `publishBus`, `tileset`, `modelsPath`, `traffic`, `streaming`, `currentQueries`, `enableStatus`, `debugMode` |
 | `global_configuration.yaml` | `IrisControl.globalConfiguration`: time dilation, frame cap, V-Sync, HDR, window, quality levels, super resolution. See [Global settings](global-settings.md) |
 | `dead_reckoning_configuration.yaml` | `IrisControl.deadReckoningConfiguration`: smoothing of entity motion. See [Entities](../features/entities.md#dead-reckoning-and-smoothing) |
 | `entity_mappings.yaml` | `IrisControl.entityMappings`: DIS entity type → model name. See [External models](../features/models.md) |
@@ -71,6 +71,7 @@ currentQueries:
 
 # IrisStatus is updated only while this is true
 enableStatus: true
+debugMode: false
 ```
 
 | Key | Default | Meaning |
@@ -82,6 +83,7 @@ enableStatus: true
 | `streaming` | none | Video streams started at load. Ignored without the `godot_streaming` module. [Video streaming](../features/streaming.md#configuration) |
 | `currentQueries` | the list above | [Objects Iris consumes](../sen/consumed.md) |
 | `enableStatus` | `true` | Whether `status` (`iris.IrisStatus`) is updated |
+| `debugMode` | `false` | Iris' own UI on screen: entity and view labels, the [debug panel](../features/debug-panel.md), the loading screen, hints, the quit dialog. Off: only the viewports and the entities. A host changes it at run time with `IrisControl.debugMode`; ++f3++ in Iris switches it too |
 
 ## `boot.yaml`
 

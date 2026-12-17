@@ -34,6 +34,11 @@ var _unused_tilesets: Array[Node] = []
 var _traffic_attached := false
 ## Absolute path of the configuration folder ("" if there is none).
 var config_dir := ""
+## Debug mode (sen_configuration.yaml: debugMode; a host changes it with IrisControl.debugMode): Iris' own UI on
+## screen (entity and view labels, the debug panel, the loading screen, hints, the quit dialog). Off: only the
+## viewports and what they show.
+var debug_mode := false
+signal debug_mode_changed(on: bool)
 ## config.yaml with its includes, as plain values. Scalars may arrive as strings (Sen's YAML loader does not type
 ## them): fill Sen objects with fill_object(), which converts each value to its property's type.
 var config := {}
@@ -56,6 +61,7 @@ func _init() -> void:
 			config = values
 		else:
 			push_error("IrisConfig: cannot read %s" % main)
+	debug_mode = str(config.get("debugMode", "false")).strip_edges().to_lower() in ["true", "1", "yes", "on"]
 	tileset_url = _resolve_tileset_url(str(config.get("tileset", "")).strip_edges())
 	models_dir = _resolve_models_dir(str(config.get("modelsPath", "")).strip_edges())
 
@@ -108,6 +114,13 @@ func config_path(file_name: String) -> String:
 ## A top-level entry of config.yaml (e.g. "displayConfiguration").
 func get_section(key: String, default: Variant = null) -> Variant:
 	return config.get(key, default)
+
+
+func set_debug_mode(on: bool) -> void:
+	if on == debug_mode:
+		return
+	debug_mode = on
+	debug_mode_changed.emit(on)
 
 
 ## The bus Iris publishes its own objects on (sen_configuration.yaml: publishBus).

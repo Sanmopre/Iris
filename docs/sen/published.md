@@ -19,6 +19,7 @@ extensions. [writable] members can be set by a host; Iris applies the value and 
 | `entityMappings` | DIS code → model name, any string ([External models](../features/models.md)) |
 | `publishBus`, `tileset`, `modelsPath` [static] | From the configuration (`tileset` and `modelsPath` made absolute) |
 | `enableStatus` [writable] | `status` is updated only while true |
+| `debugMode` [writable] | Iris' own UI on screen (labels, debug panel, loading screen, hints, quit dialog); off: only the viewports and the entities. Starts from `sen_configuration.yaml`; ++f3++ in Iris switches it and the property follows |
 
 ## `display` (`iris.DisplayConfiguration`)
 
@@ -45,8 +46,9 @@ Godot does not report everything the type has: `dedicatedVRAM`, `cpu.modelId` an
 
 ## `request_manager` (`ig_interface.RequestManager`)
 
-HAT/HOT queries against the loaded terrain: one-off (`requestHatHot`) and persistent (`requestPersistentHatHot`,
-published response objects updated every *n* frames, `deleteRequest`). Line of sight is not implemented yet. See
+HAT/HOT queries against the loaded terrain: one-off (`requestHatHot`), and persistent: the host publishes
+`ig_interface.PersistentHatHotRequest` objects and Iris answers each in a `<request>_response` object on
+`requestsResponsesBus` (static: the publish bus), updated every *n* frames. Line of sight is not implemented yet. See
 [Terrain queries](../features/terrain-queries.md).
 
 ## `<view>_feedback` (`iris.ViewFeedback`)

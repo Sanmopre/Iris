@@ -40,6 +40,13 @@ func run() -> void:
 	dialog.quit_action = func() -> void: quits[0] += 1
 
 	check(not dialog.is_open(), "starts hidden")
+	# Outside debug mode there is no dialog
+	var config := root.get_node("IrisConfig")
+	config.set_debug_mode(false)
+	_key(KEY_ESCAPE)
+	await process_frame
+	check(not dialog.is_open() and quits[0] == 0, "debug mode off: Esc does nothing")
+	config.set_debug_mode(true)
 	_key(KEY_ESCAPE)
 	await process_frame
 	check(dialog.is_open(), "Esc opens")

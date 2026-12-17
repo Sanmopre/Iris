@@ -37,9 +37,8 @@ const RAY_RANGE := 200000.0
 const HISTORY_S := 2.0
 ## Feedforward filter (s): the demand's rate, smoothed.
 const FF_TAU := 0.08
-## Tracker gains (alpha-beta filter, per frame).
-const TRACK_ALPHA := 0.5
-const TRACK_BETA := 0.12
+## Tracker: the target's motion relative to the camera is measured over this window (s) of its delayed positions.
+const TRACK_RATE_WINDOW := 0.15
 
 signal mode_changed(mode: int)
 
@@ -104,9 +103,11 @@ var _written := Vector2(INF, INF) # GeoCamera: the heading / pitch written last
 # Tracker
 var _target_id := 0
 var _resolve_wait := 0.0
-var _history: Array = [] # [time, PackedFloat64Array ecef]
-var _est := PackedFloat64Array() # ECEF estimate
-var _est_v := Vector3.ZERO # ECEF m/s
+var _history: Array = [] # [time, Vector3: the target relative to the camera, ECEF axes, metres]
+var _has_est := false
+var _rel := Vector3.ZERO # estimate: the target relative to the camera (ECEF axes, m)
+var _rel_v := Vector3.ZERO # its rate (m/s)
+var _est := PackedFloat64Array() # the estimate's ECEF position (status)
 var _last_seen := -INF
 var _occluded := false
 var _noise := Vector2.ZERO
@@ -635,7 +636,7 @@ func _update_ground(delta: float, now: bool) -> void:
 func _update_point(los: Vector3) -> void:
 	var p := Vector3.ZERO
 	var valid := false
-	if mode == Mode.TRACK and track_state in [TrackState.TRACKING, TrackState.ACQUIRING] and _est.size() == 3:
+	if mode == Mode.TRACK and track_state in [TrackState.TRACKING, TrackState.ACQUIRING] and _has_est:
 		p = _ecef_to_engine(_est)
 		valid = true
 	else:
@@ -669,8 +670,10 @@ func _target_node() -> Node3D:
 
 func _reset_tracker() -> void:
 	_history.clear()
+	_has_est = false
+	_rel = Vector3.ZERO
+	_rel_v = Vector3.ZERO
 	_est = PackedFloat64Array()
-	_est_v = Vector3.ZERO
 	_last_seen = -INF
 	_occluded = false
 	_noise = Vector2.ZERO
@@ -678,7 +681,9 @@ func _reset_tracker() -> void:
 	track_state = TrackState.ACQUIRING
 
 
-## The aim direction (engine frame) of the tracker this frame.
+## The aim direction (engine frame) of the tracker this frame. Like an image tracker, it measures where the target is
+## relative to the camera (the motion both share cancels): the measurement is `track_latency_s` old, its rate is taken
+## over TRACK_RATE_WINDOW of those measurements, and with `track_lead` the aim is put forward by the latency.
 func _track_step(delta: float) -> Vector3:
 	var node := _target_node()
 	if node == null:
@@ -689,8 +694,7 @@ func _track_step(delta: float) -> Vector3:
 			_target_id = node.get_instance_id() if node != null else 0
 	var seen := false
 	if node != null and node.is_visible_in_tree():
-		var truth := _engine_to_ecef(node.global_position)
-		_history.append([_time, truth])
+		_history.append([_time, _to_ecef * (node.global_position - _pos)])
 		while _history.size() > 2 and _history[0][0] < _time - HISTORY_S:
 			_history.pop_front()
 		if _query_wait <= 0.0:
@@ -703,33 +707,30 @@ func _track_step(delta: float) -> Vector3:
 		_history.clear()
 	var latency := maxf(profile.track_latency_s, 0.0)
 	if seen:
-		var meas := _sample(_time - latency)
-		if _est.size() != 3 or _time - _last_seen > maxf(profile.coast_s, 0.5):
-			# (Re)acquired: start from the measurement and the motion the history shows
-			_est = meas
-			var t_meas := _time - latency
-			var t0 := maxf(float(_history[0][0]), t_meas - 0.2)
-			_est_v = _sub(meas, _sample(t0)) / (t_meas - t0) if t_meas - t0 > 0.05 else Vector3.ZERO
-		else:
-			var pred := _add(_est, _est_v * delta)
-			var r := _sub(meas, pred)
-			_est = _add(pred, r * TRACK_ALPHA)
-			_est_v += r * (TRACK_BETA / maxf(delta, 1e-4))
+		var reacquired := not _has_est or _time - _last_seen > maxf(profile.coast_s, 0.5)
+		var t_meas := _time - latency
+		_rel = _sample(t_meas)
+		var t0 := maxf(float(_history[0][0]), t_meas - TRACK_RATE_WINDOW)
+		if t_meas - t0 > 0.02:
+			_rel_v = (_rel - _sample(t0)) / (t_meas - t0)
+		elif reacquired:
+			_rel_v = Vector3.ZERO
+		_has_est = true
 		_last_seen = _time
-	elif _est.size() == 3:
+	elif _has_est:
 		if _time - _last_seen <= profile.coast_s:
-			_est = _add(_est, _est_v * delta) # coasting on the predicted motion
+			_rel += _rel_v * delta # coasting on the predicted motion
 		else:
-			_est_v = Vector3.ZERO # lost: holds the last direction
-	if _est.size() != 3:
+			_rel_v = Vector3.ZERO # lost: holds the last direction
+	if not _has_est:
 		return _los_dir()
-	var aim := _est
+	_est = _add(_engine_to_ecef(_pos), _rel)
+	var aim := _rel
 	if profile.track_lead and _time - _last_seen <= profile.coast_s:
-		aim = _add(_est, _est_v * latency)
-	var d := _ecef_to_engine(aim) - _pos
-	if d.length_squared() < 1e-6:
+		aim += _rel_v * latency
+	if aim.length_squared() < 1e-6:
 		return _los_dir()
-	d = d.normalized()
+	var d := (_to_engine * aim).normalized()
 	if seen:
 		_noise = _filtered_noise(_noise, profile.track_noise_urad * 1e-6, 0.05, delta)
 		var right := d.cross(_up)
@@ -740,7 +741,7 @@ func _track_step(delta: float) -> Vector3:
 
 
 func _update_track_state() -> void:
-	if _est.size() != 3:
+	if not _has_est:
 		track_state = TrackState.LOST
 	elif _time - _last_seen > 1e-6:
 		track_state = TrackState.COASTING if _time - _last_seen <= profile.coast_s else TrackState.LOST
@@ -752,10 +753,10 @@ func _update_track_state() -> void:
 		track_state = TrackState.ACQUIRING
 
 
-## The target's position at time t (interpolated in the history; its ends beyond it).
-func _sample(t: float) -> PackedFloat64Array:
+## The target's position relative to the camera at time t (interpolated in the history; its ends beyond it).
+func _sample(t: float) -> Vector3:
 	if _history.is_empty():
-		return _est
+		return _rel
 	if t <= _history[0][0]:
 		return _history[0][1]
 	for i in range(_history.size() - 1, -1, -1):
@@ -765,12 +766,8 @@ func _sample(t: float) -> PackedFloat64Array:
 				return a[1]
 			var b: Array = _history[i + 1]
 			var f: float = (t - a[0]) / maxf(b[0] - a[0], 1e-6)
-			return _add(a[1], _sub(b[1], a[1]) * f)
+			return (a[1] as Vector3).lerp(b[1], f)
 	return _history[0][1]
-
-
-static func _sub(a: PackedFloat64Array, b: PackedFloat64Array) -> Vector3:
-	return Vector3(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 
 static func _add(a: PackedFloat64Array, v: Vector3) -> PackedFloat64Array:

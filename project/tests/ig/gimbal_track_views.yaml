@@ -1,0 +1,54 @@
+# Views a host publishes to show gimbal tracking on the dogfight recording (sen-recordings/dogfight: F-18 1, 2, 3
+# against F-18 4, 5, 6, closing head-on at 600 m/s). tests/demo_gimbal_track.gd publishes them on ig.env, as a host
+# would. No sensors: the plain image, zoomed in with the view's field of view. Positions in the entity frame: x forward,
+# y right, z up (metres).
+objects:
+  # Turret under the nose of F-18 1 following its wingman F-18 2, about 1.7 km away (an F-18 spans ~0.6 degrees there)
+  - name: a_track_wingman
+    class: iris.GimbalView
+    bus: ig.env
+    entity: F-18_1
+    position: {x: 6, y: 0, z: -1.2}
+    fov: {left: -1.6, right: 1.6, bottom: -0.9, top: 0.9}
+    function:
+      type: GimbalTrack
+      value: {entity: F-18_2}
+
+  # A second turret on F-18 1 following F-18 5 of the other group, from tens of kilometres to the merge
+  - name: b_track_bandit
+    class: iris.GimbalView
+    bus: ig.env
+    entity: F-18_1
+    position: {x: 6, y: 0, z: -1.6}
+    fov: {left: -3.2, right: 3.2, bottom: -1.8, top: 1.8}
+    function:
+      type: GimbalTrack
+      value: {entity: F-18_5}
+
+  # Chase camera behind F-18 1, for context
+  - name: c_chase_f18_1
+    class: iris.AttachView
+    bus: ig.env
+    entity: F-18_1
+    fov: {left: -32, right: 32, bottom: -18, top: 18}
+    situation:
+      position: {x: -60, y: 0, z: 8}
+      orientation: {yaw: 0, pitch: -5, roll: 0}
+
+  # Chase camera behind F-18 5, the bandit
+  - name: d_chase_f18_5
+    class: iris.AttachView
+    bus: ig.env
+    entity: F-18_5
+    fov: {left: -32, right: 32, bottom: -18, top: 18}
+    situation:
+      position: {x: -60, y: 0, z: 8}
+      orientation: {yaw: 0, pitch: -5, roll: 0}
+
+# Where each view goes in the window, written to Iris' display.viewports as a host would (pixels of a 1920 x 1080
+# window; Iris scales them to its window)
+viewports:
+  - {camera: a_track_wingman, position: {x: 0, y: 0}, size: {width: 960, height: 540}}
+  - {camera: b_track_bandit, position: {x: 960, y: 0}, size: {width: 960, height: 540}}
+  - {camera: c_chase_f18_1, position: {x: 0, y: 540}, size: {width: 960, height: 540}}
+  - {camera: d_chase_f18_5, position: {x: 960, y: 540}, size: {width: 960, height: 540}}

@@ -40,25 +40,29 @@ func run() -> void:
 		await process_frame
 
 	var panel: DebugPanel = main.get_node("DebugPanel")
-	check(panel.is_open(), "panel starts open")
+	# Outside debug mode the panel and its button are gone; F3 switches the debug mode
+	var config := root.get_node("IrisConfig")
+	config.set_debug_mode(false)
+	check(not panel.visible, "debug mode off: no panel, no Debug button")
+	_key(KEY_F3)
+	await process_frame
+	check(config.debug_mode and panel.visible and panel.is_open(), "F3: debug mode on, panel open")
 	print("  pages: ", panel._pages.size(), "  editors: ", panel._bindings.size())
 	check(panel._pages.size() >= 10, "pages built")
 	check(panel._bindings.size() > 100, "editors built")
 
 	_key(KEY_F3)
 	await process_frame
-	check(not panel.is_open(), "F3 closes")
-	check(panel._open_button.visible, "Debug button shown when closed")
-	_key(KEY_F3)
-	await process_frame
-	check(panel.is_open(), "F3 reopens")
+	check(not config.debug_mode and not panel.visible, "F3: debug mode off, no panel")
 	_key(0xBA as Key, KEY_QUOTELEFT) # Spanish layout: º on the key left of 1
 	await process_frame
-	check(not panel.is_open(), "key left of 1 closes")
+	check(config.debug_mode and panel.is_open(), "key left of 1: debug mode on")
+	panel.set_open(false)
+	check(panel._open_button.visible, "Debug button shown when the panel is closed")
 	panel._open_button.pressed.emit()
 	check(panel.is_open(), "Debug button opens")
 
-	# F3 still toggles with a number field focused
+	# F3 still works with a number field focused
 	var spin: SpinBox = null
 	for binding in panel._bindings:
 		if binding.control is SpinBox and binding.page == panel._current_page:
@@ -69,8 +73,8 @@ func run() -> void:
 		await process_frame
 		_key(KEY_F3)
 		await process_frame
-		check(not panel.is_open(), "F3 closes with a text field focused")
-		panel.set_open(true)
+		check(not config.debug_mode, "F3 switches debug mode off with a text field focused")
+		config.set_debug_mode(true)
 
 	# Weather page: precipitation intensity reaches the Atmosphere
 	var atmosphere: Node = main.get_node("Atmosphere")

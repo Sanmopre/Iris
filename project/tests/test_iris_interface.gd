@@ -12,7 +12,7 @@ extends SceneTree
 ##     laid out where display.viewports puts it;
 ##   - calls addNewQuery / removeQuery (valid, duplicate, no bus, does not parse) and createEntityExtension /
 ##     deleteEntityExtension (with their errors);
-##   - sets the writable properties (globalConfiguration, deadReckoningConfiguration, enableStatus, viewports) and
+##   - sets the writable properties (globalConfiguration, deadReckoningConfiguration, enableStatus, debugMode, viewports) and
 ##     checks Iris applied them; status updates while enableStatus is on and stops when it is off.
 
 const TIMEOUT := 20.0
@@ -241,6 +241,23 @@ func run() -> void:
 	check(status_obj.get_property("engine") == before, "status no longer updated")
 	check(await call_ok(control.set_enableStatus(true)) == null, "set enableStatus true")
 	check(await until(func(): return status_obj.get_property("engine") != before, 3.0), "status updated again")
+
+	# debugMode: Iris' own UI (entity labels, the debug panel...); off by default (sen_configuration.yaml)
+	var label_of := func() -> Label3D:
+		var e := entities.find_entity("F-18_1")
+		return e.label if e != null else null
+	var panel := main.get_node("DebugPanel") as CanvasLayer
+	check(not control.debugMode and label_of.call() != null and not label_of.call().visible and not panel.visible,
+		"debugMode off: no entity label, no debug panel")
+	check(await call_ok(control.set_debugMode(true)) == null, "set debugMode true")
+	check(await until(func(): return label_of.call().visible and panel.visible), "debugMode on: entity label and debug panel shown")
+	check(await call_ok(control.set_debugMode(false)) == null, "set debugMode false")
+	check(await until(func(): return not label_of.call().visible and not panel.visible), "debugMode off again: hidden")
+	# Switched in Iris (F3): published
+	root.get_node("IrisConfig").set_debug_mode(true)
+	check(await until(func(): return control.debugMode == true), "debug mode switched in Iris: control.debugMode true")
+	root.get_node("IrisConfig").set_debug_mode(false)
+	check(await until(func(): return control.debugMode == false), "and back: control.debugMode false")
 
 	aircraft.unpublish()
 	view.unpublish()

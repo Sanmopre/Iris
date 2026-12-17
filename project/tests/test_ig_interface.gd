@@ -6,8 +6,9 @@ extends SceneTree
 ## end; without it, start the replay yourself), shots=<dir> (screenshots), seconds=<jitter measurement, 15>.
 ##
 ## 1. RequestManager: finds Iris' "request_manager" on ig.control through a Sen query, as a host would, and
-##    calls requestHatHot (geodetic and entity, every request type), requestPersistentHatHot (the response
-##    objects appear on a bus and update), deleteRequest, and a line-of-sight method (not implemented: fails).
+##    calls requestHatHot (geodetic and entity, every request type) and a line-of-sight method (not implemented:
+##    fails); publishes PersistentHatHotRequest objects on ig.env (their "<request>_response" objects appear on
+##    requestsResponsesBus and update), changes them and removes them.
 ## 2. Views: publishes the views and sensors of tests/ig/host_views.yaml on ig.env (an attached chase view, an attached
 ##    view through an InfraredSensor, a free view, a gimbal view through an ElectroOpticSensor tracking another
 ##    aircraft) and checks what Iris makes of them: camera placement in the entity frame, geodetic placement, field
@@ -120,7 +121,7 @@ func _test_requests(requests: IgRequestManager, manager: BaseEntityManager) -> v
 	var geodetic := func(type: int, alt := 3000.0) -> Dictionary:
 		return {"type": "ig_interface.GeodeticHatHotRequest", "value": {"source": {"lat": lla[0], "lon": lla[1], "alt": alt}, "type": type}}
 	var entity := func(entity_name: String, type: int) -> Dictionary:
-		return {"type": "ig_interface.EntityHatHotRequest", "value": {"entityName": entity_name, "offset": {"x": 0.0, "y": 0.0, "z": 0.0}, "type": type}}
+		return {"type": "ig_interface.EntityHatHotRequest", "value": {"entityName": entity_name, "offset": {"x": 0.0, "y": 0.0, "z": 0.0}, "type": type, "modelPoints": null}}
 
 	var r: Dictionary = await _call(rm, "requestHatHot", [geodetic.call(2)])
 	var body: Dictionary = r.get("result", {}) if r.get("result") is Dictionary else {}
@@ -148,37 +149,84 @@ func _test_requests(requests: IgRequestManager, manager: BaseEntityManager) -> v
 	body = r.get("result", {}) if r.get("result") is Dictionary else {}
 	check(r.ok and not body.get("valid", true), "requestHatHot unknown entity: answered, not valid")
 
-	# Persistent requests: response objects on a bus of the host's choice
-	var out_bus := "ig.hathot"
-	var out := sen.open("SELECT * FROM %s" % out_bus)
-	r = await _call(rm, "requestPersistentHatHot", [entity.call("F-18_2", 2), {"name": "hathot_f18_2", "bus": out_bus}, 10])
-	check(r.ok, "requestPersistentHatHot entity F-18_2 every 10 frames (%s)" % _short(r))
-	r = await _call(rm, "requestPersistentHatHot", [geodetic.call(1, 0.0), {"name": "hathot_point", "bus": out_bus}, 30])
-	check(r.ok, "requestPersistentHatHot geodetic every 30 frames (%s)" % _short(r))
-	var objs := await _wait_objects(out, ["hathot_f18_2", "hathot_point"], 5.0)
-	var resp: SenObject = objs.get("hathot_f18_2")
-	check(resp != null and resp.is_a("ig_interface.EntityHatHotExtendedResponse"), "hathot_f18_2 published on %s as EntityHatHotExtendedResponse" % out_bus)
-	check(objs.get("hathot_point") != null and objs.hathot_point.is_a("ig_interface.GeodeticHatHotResponse"), "hathot_point published as GeodeticHatHotResponse")
+	# Persistent requests: objects the host publishes (on ig.env, which Iris queries), answered by "<request>_response"
+	# objects on the RequestManager's requestsResponsesBus
+	var out_bus := str(rm.get_property("requestsResponsesBus"))
+	check(out_bus == requests.responses_bus, "requestsResponsesBus = %s" % out_bus)
+	var out_entity := sen.open("SELECT ig_interface.EntityHatHotResponse FROM %s" % out_bus)
+	var out_geodetic := sen.open("SELECT ig_interface.GeodeticHatHotResponse FROM %s" % out_bus)
+	var host_f18 := SenTerrainRequests.PersistentHatHotRequestBase.new("hathot_f18_2")
+	var model_points := [{"name": "nose", "x": 0.0, "y": 8.0, "z": 0.0}, {"name": "tail", "x": 0.0, "y": -8.0, "z": 2.0}]
+	var f18_request: Dictionary = entity.call("F-18_2", 2)
+	f18_request.value["modelPoints"] = model_points
+	host_f18.sen_local.set_property("request", f18_request)
+	host_f18.updatePeriod = 10
+	var host_point := SenTerrainRequests.PersistentHatHotRequestBase.new("hathot_point")
+	host_point.sen_local.set_property("request", geodetic.call(1, 0.0))
+	host_point.updatePeriod = 30
+	check(host_f18.publish("ig.env") == OK and host_point.publish("ig.env") == OK, "PersistentHatHotRequest hathot_f18_2 (entity F-18_2, extended, 2 model points, every 10 frames) and hathot_point (geodetic, hot, every 30) published on ig.env")
+	var objs := await _wait_objects(out_entity, ["hathot_f18_2_response"], 5.0)
+	objs.merge(await _wait_objects(out_geodetic, ["hathot_point_response"], 5.0))
+	var resp: SenObject = objs.get("hathot_f18_2_response")
+	check(resp != null and resp.is_a("ig_interface.EntityHatHotExtendedResponse"), "hathot_f18_2_response published on %s as EntityHatHotExtendedResponse" % out_bus)
+	check(objs.get("hathot_point_response") != null and objs.hathot_point_response.is_a("ig_interface.GeodeticHatHotResponse"), "hathot_point_response published as GeodeticHatHotResponse")
 	if resp != null:
-		check(str(resp.get_property("request").get("entityName", "")) == "F-18_2", "  request (static) = %s" % resp.get_property("request"))
+		check(str(resp.get_property("requestName")) == "hathot_f18_2", "  requestName (static) = %s" % resp.get_property("requestName"))
+		check(str(resp.get_property("request").get("entityName", "")) == "F-18_2", "  request = %s" % resp.get_property("request"))
 		var changes := [0]
 		resp.property_changed.connect(func(n, _v): if n == &"response": changes[0] += 1)
 		await create_timer(2.0).timeout
 		var last: Dictionary = resp.get_property("response")
 		check(last.get("valid", false) and changes[0] >= 5, "  response updated %d times in 2 s, last %s" % [changes[0], _body(last)])
-	r = await _call(rm, "deleteRequest", [{"name": "hathot_f18_2", "bus": out_bus}])
-	check(r.ok, "deleteRequest hathot_f18_2")
-	r = await _call(rm, "deleteRequest", [{"name": "hathot_point", "bus": out_bus}])
+		var defs: Array = resp.get_property("contactPointsDef")
+		var vals: Array = resp.get_property("contactPointsVal")
+		check(defs.map(func(d): return d.get("name")) == ["nose", "tail"], "  contactPointsDef = the host's model points (%s)" % [defs.map(func(d): return d.get("name"))])
+		check(vals.size() == 2 and vals.all(func(v): return v.get("valid", false) and v.get("hat") != null and v.get("normal") != null),
+				"  contactPointsVal: an extended answer per point (%s)" % [vals.map(func(v): return _body(v))])
+		if vals.size() == 2 and vals.all(func(v): return v.get("valid", false)):
+			check(absf(float(vals[0].hat) - float(vals[1].hat)) < 30.0, "  nose HAT %.1f, tail HAT %.1f" % [float(vals[0].hat), float(vals[1].hat)])
+		# The host changes its request: the same response object answers the new one
+		f18_request = entity.call("F-18_3", 2)
+		f18_request.value["modelPoints"] = model_points
+		host_f18.sen_local.set_property("request", f18_request)
+		start = _now()
+		while str(resp.get_property("request").get("entityName", "")) != "F-18_3" and _now() - start < 5.0:
+			await process_frame
+		check(str(resp.get_property("request").get("entityName", "")) == "F-18_3", "  host changes the request to F-18_3: the response answers it")
+	# A change of class (geodetic -> entity) publishes the response again as the new class
+	host_point.sen_local.set_property("request", entity.call("F-18_1", 0))
+	objs = await _wait_objects(out_entity, ["hathot_point_response"], 5.0)
+	var point_resp: SenObject = objs.get("hathot_point_response")
+	check(point_resp != null and not point_resp.is_a("ig_interface.EntityHatHotExtendedResponse"),
+			"hathot_point changed to an entity hat request: response published again as EntityHatHotResponse")
+	# Model points on a hat request: an EntityHatHotExtendedResponse, each point answered with HAT only
+	var wheel_request: Dictionary = entity.call("F-18_1", 0)
+	wheel_request.value["modelPoints"] = [{"name": "wheel", "x": 0.0, "y": 0.0, "z": -2.0}]
+	host_point.sen_local.set_property("request", wheel_request)
 	start = _now()
-	while out.size() > 0 and _now() - start < 5.0:
+	while (point_resp == null or not is_instance_valid(point_resp) or not point_resp.is_a("ig_interface.EntityHatHotExtendedResponse")) and _now() - start < 5.0:
 		await process_frame
-	check(out.size() == 0, "  response objects gone from %s" % out_bus)
-	r = await _call(rm, "deleteRequest", [{"name": "hathot_f18_2", "bus": out_bus}])
-	check(not r.ok, "deleteRequest of a request that does not exist fails (%s)" % r.error)
+		point_resp = null
+		for obj in out_entity.get_objects():
+			if obj.get_name() == "hathot_point_response":
+				point_resp = obj
+	check(point_resp != null and point_resp.is_a("ig_interface.EntityHatHotExtendedResponse"), "  model points added: published again as EntityHatHotExtendedResponse")
+	if point_resp != null:
+		await frames(5)
+		var vals: Array = point_resp.get_property("contactPointsVal")
+		check(vals.size() == 1 and vals[0].get("valid", false) and vals[0].get("hat") != null and vals[0].get("hot") == null,
+				"    wheel answered with HAT only (%s)" % [vals.map(func(v): return _body(v))])
+	host_f18.unpublish()
+	host_point.unpublish()
+	start = _now()
+	while (out_entity.size() > 0 or out_geodetic.size() > 0) and _now() - start < 5.0:
+		await process_frame
+	check(out_entity.size() == 0 and out_geodetic.size() == 0, "  host requests removed: response objects gone from %s" % out_bus)
 	var source := {"key": 0, "value": {"position": {"lat": lla[0], "lon": lla[1], "alt": 3000.0}, "orientation": {"yaw": 0.0, "pitch": 0.0, "roll": 0.0}}}
 	r = await _call(rm, "requestVectorLineOfSight", [source, 0.0, -10.0, 0.0, 5000.0, SenLineOfSightRequests.MaterialMask.new().to_dict(), 0])
 	check(not r.ok and "not implemented" in r.error, "requestVectorLineOfSight not implemented yet: fails (%s)" % r.error)
-	out.close()
+	out_entity.close()
+	out_geodetic.close()
 	sub.close()
 
 

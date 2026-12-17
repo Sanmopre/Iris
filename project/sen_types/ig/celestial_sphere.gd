@@ -5,7 +5,7 @@ extends RefCounted
 
 const SEN_PACKAGE := "ig_interface"
 
-## Express the state of the celestial sphere
+## Time of the simulation, which places the sun, moon and stars. Published by the host; not read by Iris yet (Iris keeps its own clock)
 ## Proxy for Sen class `ig_interface.CelestialSphere`.
 ## Usage: var p := CelestialSphere.new(sen_object)
 class CelestialSphere extends SenObjectProxy:
@@ -15,12 +15,12 @@ class CelestialSphere extends SenObjectProxy:
 	signal currentTime_changed(value: int)
 	signal frozen_changed(value: bool)
 
-	## Current simulation time UTC
+	## Simulation time (UTC)
 	var currentTime: int:
 		get:
 			return sen_object.get_property(&"currentTime")
 
-	## Set if the simulation time is running on the IG side
+	## The simulation time is stopped
 	var frozen: bool:
 		get:
 			return sen_object.get_property(&"frozen")
@@ -42,14 +42,14 @@ class CelestialSphereBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "ig_interface.CelestialSphere"
 
-	## Current simulation time UTC
+	## Simulation time (UTC)
 	var currentTime: int:
 		get:
 			return _get_prop(&"currentTime")
 		set(value):
 			_set_prop(&"currentTime", value)
 
-	## Set if the simulation time is running on the IG side
+	## The simulation time is stopped
 	var frozen: bool:
 		get:
 			return _get_prop(&"frozen")

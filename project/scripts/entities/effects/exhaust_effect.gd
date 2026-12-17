@@ -58,6 +58,7 @@ func _ready() -> void:
 		flame_material.set_shader_parameter("diamond_strength", 0.0)
 		flame_material.set_shader_parameter("core_color", Color(1.0, 0.95, 0.85))
 		flame_material.set_shader_parameter("flame_color", Color(1.0, 0.7, 0.35))
+	IrisFx.cloud_mask(flame_material)
 	cone.material = flame_material
 	_flame = MeshInstance3D.new()
 	_flame.name = "Flame"
@@ -72,6 +73,7 @@ func _ready() -> void:
 	glow_material.set_shader_parameter("min_pixels", 1.5)
 	glow_material.set_shader_parameter("extent", 8.0)
 	glow_material.set_shader_parameter("glow_color", Color(1.0, 0.55, 0.25))
+	IrisFx.cloud_mask(glow_material)
 	quad.material = glow_material
 	_glow = MeshInstance3D.new()
 	_glow.name = "Glow"
@@ -135,4 +137,5 @@ func _shape() -> void:
 	_flame.custom_aabb = AABB(Vector3(-1.5, -0.6, -1.5), Vector3(3.0, 1.2, 3.0))
 	var glow_material := (_glow.mesh as QuadMesh).material as ShaderMaterial
 	glow_material.set_shader_parameter("core_radius", radius * 0.9)
+	(glow_material.next_pass as ShaderMaterial).set_shader_parameter("core_radius", radius * 0.9)
 	_light.position = Vector3(0.0, 0.0, -minf(length * 0.3, 3.0))

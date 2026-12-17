@@ -22,6 +22,7 @@ class IrisControl extends SenObjectProxy:
 	signal tileset_changed(value: String)
 	signal modelsPath_changed(value: String)
 	signal enableStatus_changed(value: bool)
+	signal debugMode_changed(value: bool)
 
 	## Sen names of the views Iris renders (what DisplayConfiguration.viewports can show)
 	var availableCameras: Array:
@@ -91,6 +92,17 @@ class IrisControl extends SenObjectProxy:
 	func set_enableStatus(value: bool) -> SenCall:
 		return sen_object.set_property(&"enableStatus", value)
 
+	## Show Iris' own UI: entity and view labels, the debug panel, the loading screen, hints, the quit dialog. Off: only the viewports and the entities
+	var debugMode: bool:
+		get:
+			return sen_object.get_property(&"debugMode")
+		set(value):
+			sen_object.set_property(&"debugMode", value)
+
+	## Sets `debugMode` on the remote object; returns the pending call.
+	func set_debugMode(value: bool) -> SenCall:
+		return sen_object.set_property(&"debugMode", value)
+
 	## Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the views, the sensors and the extensions. Fails if the query is not valid or already there
 	## Returns a SenCall whose result is a Variant.
 	func addNewQuery(query: String) -> SenCall:
@@ -123,6 +135,7 @@ class IrisControl extends SenObjectProxy:
 			&"tileset": tileset_changed.emit(value)
 			&"modelsPath": modelsPath_changed.emit(value)
 			&"enableStatus": enableStatus_changed.emit(value)
+			&"debugMode": debugMode_changed.emit(value)
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -205,6 +218,13 @@ class IrisControlBase extends SenLocalObjectBase:
 			return _get_prop(&"enableStatus")
 		set(value):
 			_set_prop(&"enableStatus", value)
+
+	## Show Iris' own UI: entity and view labels, the debug panel, the loading screen, hints, the quit dialog. Off: only the viewports and the entities
+	var debugMode: bool:
+		get:
+			return _get_prop(&"debugMode")
+		set(value):
+			_set_prop(&"debugMode", value)
 
 	## Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the views, the sensors and the extensions. Fails if the query is not valid or already there
 	## Override to implement `addNewQuery` (return a value).

@@ -1,7 +1,10 @@
 # Debug panel
 
-++f3++ (or the key left of ++1++, on any keyboard layout) opens the debug panel: **live editors for every scene
-setting**. Changes apply at once. The × in its title bar closes it; a small "Debug" button stays in the corner.
+++f3++ (or the key left of ++1++, on any keyboard layout) switches Iris' debug mode on and off. On, the debug panel
+opens: **live editors for every scene setting**, with the entity and view labels and the rest of Iris' own UI; off,
+the screen shows only the viewports and the entities. The debug mode also starts from `debugMode` in
+`sen_configuration.yaml`, and a host sets it with `IrisControl.debugMode`, which also shows what ++f3++ did. Changes
+apply at once. The × in the panel's title bar closes it; a small "Debug" button stays in the corner.
 
 The editors are built from the nodes' exported properties, so every setting a node exposes appears without extra
 work, and values that change by themselves (the clock, the camera, the lights) are re-read while the panel is open.

@@ -39,3 +39,6 @@ currentQueries:
   - "SELECT * FROM iris.control"
   - "SELECT * FROM iris.extensions"
 enableStatus: true
+# debugMode: Iris' own UI on screen (entity and view labels, the debug panel (F3), the loading screen, hints, the
+# quit dialog). false: only the viewports and the entities. A host can change it at run time (IrisControl.debugMode).
+debugMode: false

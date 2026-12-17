@@ -5,14 +5,14 @@ extends RefCounted
 
 const SEN_PACKAGE := "ig_interface"
 
-## Offset position from the entity model
+## Point of an entity, from its reference point, in its body axes (x right, y forward, z up)
 class BodyOffset extends SenStruct:
 	const SEN_TYPE := "ig_interface.BodyOffset"
-	## X (left-right) offset in meters
+	## Right of the entity's reference point (metres)
 	var x: float = 0.0
-	## Y (forward-backward) offset in meters
+	## Forward of the entity's reference point (metres)
 	var y: float = 0.0
-	## Z (up-down) offset in meters
+	## Above the entity's reference point (metres)
 	var z: float = 0.0
 
 	static func from_dict(d: Dictionary) -> BodyOffset:
@@ -28,23 +28,23 @@ class BodyOffset extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"x": _plain(x), "y": _plain(y), "z": _plain(z)}
 
-## HatHot request type, will affect the IG response
+## What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set
 ## Sen enum `ig_interface.HatHotRequestType`
 enum HatHotRequestType {
-	## Response will return just HAT
+	## Height above the terrain only
 	hat = 0,
-	## Response will return just HOT
+	## Height of the terrain only
 	hot = 1,
-	## Response will return HAT/HOT material code and normal vector
+	## HAT, HOT, the terrain's material and its normal
 	extended = 2,
 }
 
-## HatHot request of a given geodetic point
+## HAT / HOT request at a point on the Earth
 class GeodeticHatHotRequest extends SenStruct:
 	const SEN_TYPE := "ig_interface.GeodeticHatHotRequest"
-	## Origin geodetic point
+	## The point (WGS84); its height matters for the HAT only
 	var source: SenBasicTypes.GeodeticPosition = SenBasicTypes.GeodeticPosition.new()
-	## HatHot request type
+	## What to answer
 	var type: SenTerrainRequests.HatHotRequestType = SenTerrainRequests.HatHotRequestType.hat
 
 	static func from_dict(d: Dictionary) -> GeodeticHatHotRequest:
@@ -58,15 +58,48 @@ class GeodeticHatHotRequest extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"source": _plain(source), "type": _plain(type)}
 
-## HatHot request of a given entity
+## Point of an entity's model, such as a wheel's contact point
+class HatHotModelPoint extends SenStruct:
+	const SEN_TYPE := "ig_interface.HatHotModelPoint"
+	## Name of the point
+	var name: String = ""
+	## Right of the entity's reference point (metres)
+	var x: float = 0.0
+	## Forward of the entity's reference point (metres)
+	var y: float = 0.0
+	## Above the entity's reference point (metres)
+	var z: float = 0.0
+
+	static func from_dict(d: Dictionary) -> HatHotModelPoint:
+		var s := HatHotModelPoint.new()
+		if d.has("name"):
+			s.name = d["name"]
+		if d.has("x"):
+			s.x = d["x"]
+		if d.has("y"):
+			s.y = d["y"]
+		if d.has("z"):
+			s.z = d["z"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"name": _plain(name), "x": _plain(x), "y": _plain(y), "z": _plain(z)}
+
+# sequence HatHotModelPointList -> ig_interface.HatHotModelPoint, max 10
+
+# optional MaybeHatHotModelPointList -> ig_interface.HatHotModelPointList
+
+## HAT / HOT request at a point of an entity
 class EntityHatHotRequest extends SenStruct:
 	const SEN_TYPE := "ig_interface.EntityHatHotRequest"
-	## Attached sen entity name
+	## Entity (its Sen object name, or its marking)
 	var entityName: String = ""
-	## Body offset position relative to the geometric center of the entity
+	## The point, from the entity's reference point (metres; x right, y forward, z up)
 	var offset: SenTerrainRequests.BodyOffset = SenTerrainRequests.BodyOffset.new()
-	## HatHot request type
+	## What to answer
 	var type: SenTerrainRequests.HatHotRequestType = SenTerrainRequests.HatHotRequestType.hat
+	## Points of the entity also answered, each with this type (persistent requests only; requestHatHot ignores them); not set: the IG's own for an extended request, else none
+	var modelPoints = null
 
 	static func from_dict(d: Dictionary) -> EntityHatHotRequest:
 		var s := EntityHatHotRequest.new()
@@ -76,12 +109,14 @@ class EntityHatHotRequest extends SenStruct:
 			s.offset = SenTerrainRequests.BodyOffset.from_dict(SenStruct._as_dict(d["offset"]))
 		if d.has("type"):
 			s.type = d["type"]
+		if d.has("modelPoints"):
+			s.modelPoints = SenStruct._opt(d["modelPoints"], func(o0): return SenStruct._as_array(o0).map(func(e1): return SenTerrainRequests.HatHotModelPoint.from_dict(SenStruct._as_dict(e1))))
 		return s
 
 	func to_dict() -> Dictionary:
-		return {"entityName": _plain(entityName), "offset": _plain(offset), "type": _plain(type)}
+		return {"entityName": _plain(entityName), "offset": _plain(offset), "type": _plain(type), "modelPoints": _plain(modelPoints)}
 
-## HatHot request variant
+## HAT / HOT request at a point on the Earth or of an entity
 ## Values of this variant are Dictionaries {"key": int, "type": String, "value": ...}.
 class HatHotRequest extends RefCounted:
 	const SEN_TYPE := "ig_interface.HatHotRequest"
@@ -98,18 +133,18 @@ class HatHotRequest extends RefCounted:
 			1: return SenTerrainRequests.EntityHatHotRequest.from_dict(SenStruct._as_dict(v.get("value")))
 		return v.get("value")
 
-## HatHot response body
+## Answer to a HAT / HOT request, from the terrain loaded in the IG along the local vertical of the point (points far from the cameras may have no terrain loaded, or only coarse tiles)
 class HatHotResponseBody extends SenStruct:
 	const SEN_TYPE := "ig_interface.HatHotResponseBody"
-	## Is response valid
+	## Terrain was found under the point (and the entity exists); else nothing else is set
 	var valid: bool = false
-	## Height of terrain value
+	## Height of the point above the terrain (metres; negative: under it); set for hat and extended
 	var hat = null
-	## Height of terrain value
+	## Height of the terrain above the WGS84 ellipsoid (metres); set for hot and extended
 	var hot = null
-	## IG material code
+	## Material of the terrain; set for extended
 	var material = null
-	## Azimuth and elevation angle of the normal vector
+	## Normal of the terrain; set for extended
 	var normal = null
 
 	static func from_dict(d: Dictionary) -> HatHotResponseBody:
@@ -129,59 +164,91 @@ class HatHotResponseBody extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"valid": _plain(valid), "hat": _plain(hat), "hot": _plain(hot), "material": _plain(material), "normal": _plain(normal)}
 
-## Holds the model point definition
-class HatHotModelPoint extends SenStruct:
-	const SEN_TYPE := "ig_interface.HatHotModelPoint"
-	## Model point name
-	var name: String = ""
-	## X offset
-	var x: float = 0.0
-	## Y offset
-	var y: float = 0.0
-	## Z offset
-	var z: float = 0.0
-
-	static func from_dict(d: Dictionary) -> HatHotModelPoint:
-		var s := HatHotModelPoint.new()
-		if d.has("name"):
-			s.name = d["name"]
-		if d.has("x"):
-			s.x = d["x"]
-		if d.has("y"):
-			s.y = d["y"]
-		if d.has("z"):
-			s.z = d["z"]
-		return s
-
-	func to_dict() -> Dictionary:
-		return {"name": _plain(name), "x": _plain(x), "y": _plain(y), "z": _plain(z)}
-
 # sequence HatHotResponseBodyList -> ig_interface.HatHotResponseBody, max 10
 
-# sequence HatHotModelPointList -> ig_interface.HatHotModelPoint, max 10
+## Persistent HAT / HOT request, published by the host on a bus Iris queries (IrisControl.currentQueries; ig.env by default). The IG answers it in a response object "<request>_response" on RequestManager.requestsResponsesBus: a GeodeticHatHotResponse, an EntityHatHotResponse or, for an entity request with model points (its modelPoints, or for an extended request the IG's own), an EntityHatHotExtendedResponse, updated every updatePeriod frames. The host may change the request at any time: the IG answers the new one (and publishes the response again when its class or the model points change). Removing the request removes its response
+## Proxy for Sen class `ig_interface.PersistentHatHotRequest`.
+## Usage: var p := PersistentHatHotRequest.new(sen_object)
+class PersistentHatHotRequest extends SenObjectProxy:
+	func get_sen_class() -> String:
+		return "ig_interface.PersistentHatHotRequest"
 
-## Geodetic HatHot response
+	signal request_changed(value: Dictionary)
+	signal updatePeriod_changed(value: int)
+
+	## The point and what to answer
+	var request: Dictionary:
+		get:
+			return sen_object.get_property(&"request")
+
+	## Period of the answers (frames of the IG)
+	var updatePeriod: int:
+		get:
+			return sen_object.get_property(&"updatePeriod")
+
+	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
+		match name:
+			&"request": request_changed.emit(value)
+			&"updatePeriod": updatePeriod_changed.emit(value)
+			_: super(name, value)
+
+	func _sen_dispatch_event(name: StringName, args: Array) -> void:
+		match name:
+			_: super(name, args)
+
+## Base for implementing Sen class `ig_interface.PersistentHatHotRequest` in GDScript and publishing it.
+## Extend it, override the `_<method>` functions (return the result, or `fail("why")`; `await` is allowed),
+## then: `Sen.publish("session.bus", MyImpl.new("name").sen_local, {static values})`, or `obj.publish(bus)`.
+class PersistentHatHotRequestBase extends SenLocalObjectBase:
+	func get_sen_class() -> String:
+		return "ig_interface.PersistentHatHotRequest"
+
+	## The point and what to answer
+	var request: Dictionary:
+		get:
+			return _get_prop(&"request")
+		set(value):
+			_set_prop(&"request", value)
+
+	## Period of the answers (frames of the IG)
+	var updatePeriod: int:
+		get:
+			return _get_prop(&"updatePeriod")
+		set(value):
+			_set_prop(&"updatePeriod", value)
+
+	func _sen_bind() -> void:
+		super()
+
+## Answer to a persistent HAT / HOT request at a point on the Earth, published by the IG on RequestManager.requestsResponsesBus as "<request>_response"
 ## Proxy for Sen class `ig_interface.GeodeticHatHotResponse`.
 ## Usage: var p := GeodeticHatHotResponse.new(sen_object)
 class GeodeticHatHotResponse extends SenObjectProxy:
 	func get_sen_class() -> String:
 		return "ig_interface.GeodeticHatHotResponse"
 
+	signal requestName_changed(value: String)
 	signal request_changed(value: SenTerrainRequests.GeodeticHatHotRequest)
 	signal response_changed(value: SenTerrainRequests.HatHotResponseBody)
 
-	## Original GeodeticHatHotRequest
+	## Sen object name of the PersistentHatHotRequest
+	var requestName: String:
+		get:
+			return sen_object.get_property(&"requestName")
+
+	## The request answered
 	var request: SenTerrainRequests.GeodeticHatHotRequest:
 		get:
 			return SenTerrainRequests.GeodeticHatHotRequest.from_dict(SenStruct._as_dict(sen_object.get_property(&"request")))
 
-	## HatHot response body
+	## Latest answer
 	var response: SenTerrainRequests.HatHotResponseBody:
 		get:
 			return SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(sen_object.get_property(&"response")))
 
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
+			&"requestName": requestName_changed.emit(value)
 			&"request": request_changed.emit(SenTerrainRequests.GeodeticHatHotRequest.from_dict(SenStruct._as_dict(value)))
 			&"response": response_changed.emit(SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(value)))
 			_: super(name, value)
@@ -197,14 +264,21 @@ class GeodeticHatHotResponseBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "ig_interface.GeodeticHatHotResponse"
 
-	## Original GeodeticHatHotRequest
+	## Sen object name of the PersistentHatHotRequest
+	var requestName: String:
+		get:
+			return _get_prop(&"requestName")
+		set(value):
+			_set_prop(&"requestName", value)
+
+	## The request answered
 	var request: SenTerrainRequests.GeodeticHatHotRequest:
 		get:
 			return SenTerrainRequests.GeodeticHatHotRequest.from_dict(SenStruct._as_dict(_get_prop(&"request")))
 		set(value):
 			_set_prop(&"request", value)
 
-	## HatHot response body
+	## Latest answer
 	var response: SenTerrainRequests.HatHotResponseBody:
 		get:
 			return SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(_get_prop(&"response")))
@@ -214,28 +288,35 @@ class GeodeticHatHotResponseBase extends SenLocalObjectBase:
 	func _sen_bind() -> void:
 		super()
 
-## Entity HatHot response
+## Answer to a persistent HAT / HOT request at a point of an entity, published by the IG on RequestManager.requestsResponsesBus as "<request>_response"
 ## Proxy for Sen class `ig_interface.EntityHatHotResponse`.
 ## Usage: var p := EntityHatHotResponse.new(sen_object)
 class EntityHatHotResponse extends SenObjectProxy:
 	func get_sen_class() -> String:
 		return "ig_interface.EntityHatHotResponse"
 
+	signal requestName_changed(value: String)
 	signal request_changed(value: SenTerrainRequests.EntityHatHotRequest)
 	signal response_changed(value: SenTerrainRequests.HatHotResponseBody)
 
-	## Original EntityHatHotRequest
+	## Sen object name of the PersistentHatHotRequest
+	var requestName: String:
+		get:
+			return sen_object.get_property(&"requestName")
+
+	## The request answered
 	var request: SenTerrainRequests.EntityHatHotRequest:
 		get:
 			return SenTerrainRequests.EntityHatHotRequest.from_dict(SenStruct._as_dict(sen_object.get_property(&"request")))
 
-	## HatHot response body
+	## Latest answer
 	var response: SenTerrainRequests.HatHotResponseBody:
 		get:
 			return SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(sen_object.get_property(&"response")))
 
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
+			&"requestName": requestName_changed.emit(value)
 			&"request": request_changed.emit(SenTerrainRequests.EntityHatHotRequest.from_dict(SenStruct._as_dict(value)))
 			&"response": response_changed.emit(SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(value)))
 			_: super(name, value)
@@ -251,14 +332,21 @@ class EntityHatHotResponseBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "ig_interface.EntityHatHotResponse"
 
-	## Original EntityHatHotRequest
+	## Sen object name of the PersistentHatHotRequest
+	var requestName: String:
+		get:
+			return _get_prop(&"requestName")
+		set(value):
+			_set_prop(&"requestName", value)
+
+	## The request answered
 	var request: SenTerrainRequests.EntityHatHotRequest:
 		get:
 			return SenTerrainRequests.EntityHatHotRequest.from_dict(SenStruct._as_dict(_get_prop(&"request")))
 		set(value):
 			_set_prop(&"request", value)
 
-	## HatHot response body
+	## Latest answer
 	var response: SenTerrainRequests.HatHotResponseBody:
 		get:
 			return SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(_get_prop(&"response")))
@@ -268,7 +356,7 @@ class EntityHatHotResponseBase extends SenLocalObjectBase:
 	func _sen_bind() -> void:
 		super()
 
-## Extended entity hat hot response with model points
+## Answer to a persistent HAT / HOT request at a point of an entity with model points: also answers each of them. The points are the EntityHatHotRequest's modelPoints; when it gives none, for an extended request, the IG's own (Iris takes them from its configuration by entity class; none if the class has none)
 ## Proxy for Sen class `ig_interface.EntityHatHotExtendedResponse`.
 ## Usage: var p := EntityHatHotExtendedResponse.new(sen_object)
 class EntityHatHotExtendedResponse extends SenTerrainRequests.EntityHatHotResponse:
@@ -278,12 +366,12 @@ class EntityHatHotExtendedResponse extends SenTerrainRequests.EntityHatHotRespon
 	signal contactPointsDef_changed(value: Array)
 	signal contactPointsVal_changed(value: Array)
 
-	## Sequence of model point definitions
+	## The entity's model points
 	var contactPointsDef: Array:
 		get:
 			return SenStruct._as_array(sen_object.get_property(&"contactPointsDef")).map(func(e0): return SenTerrainRequests.HatHotModelPoint.from_dict(SenStruct._as_dict(e0)))
 
-	## Sequence of model point responses
+	## Latest answer at each model point, in the order of contactPointsDef
 	var contactPointsVal: Array:
 		get:
 			return SenStruct._as_array(sen_object.get_property(&"contactPointsVal")).map(func(e0): return SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(e0)))
@@ -305,14 +393,14 @@ class EntityHatHotExtendedResponseBase extends SenTerrainRequests.EntityHatHotRe
 	func get_sen_class() -> String:
 		return "ig_interface.EntityHatHotExtendedResponse"
 
-	## Sequence of model point definitions
+	## The entity's model points
 	var contactPointsDef: Array:
 		get:
 			return SenStruct._as_array(_get_prop(&"contactPointsDef")).map(func(e0): return SenTerrainRequests.HatHotModelPoint.from_dict(SenStruct._as_dict(e0)))
 		set(value):
 			_set_prop(&"contactPointsDef", value)
 
-	## Sequence of model point responses
+	## Latest answer at each model point, in the order of contactPointsDef
 	var contactPointsVal: Array:
 		get:
 			return SenStruct._as_array(_get_prop(&"contactPointsVal")).map(func(e0): return SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(e0)))

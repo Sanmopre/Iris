@@ -10,8 +10,8 @@ video streams).
 | Bus | Direction | Objects |
 |---|---|---|
 | `ig.result` | Host → Iris | RPR entities (`rpr.BaseEntity` and derived), `base.MunitionEventSource` |
-| `ig.env` | Host → Iris | Views (`iris.FreeView`, `AttachView`, `GimbalView`) and sensors (`iris.ElectroOpticSensor`, `InfraredSensor`) |
-| `iris.control` (`publishBus`) | Iris → host, writable by the host | `control`, `display`, `status`, `request_manager`, `eo_*`, `stream_*` |
+| `ig.env` | Host → Iris | Views (`iris.FreeView`, `AttachView`, `GimbalView`), sensors (`iris.ElectroOpticSensor`, `InfraredSensor`) and persistent HAT/HOT requests (`ig_interface.PersistentHatHotRequest`) |
+| `iris.control` (`publishBus`) | Iris → host, writable by the host | `control`, `display`, `status`, `request_manager` and the `<request>_response` objects, `eo_*`, `stream_*` |
 | `iris.extensions` | Both | `iris.EntityExtension` |
 
 The bus names come from the [configuration](../configuration/index.md): what Iris reads is `currentQueries` (the

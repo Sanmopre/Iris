@@ -5,12 +5,12 @@ extends RefCounted
 
 const SEN_PACKAGE := "ig_interface"
 
-## Entity position struct
+## Point of an entity
 class LineOfSightEntityPosition extends SenStruct:
 	const SEN_TYPE := "ig_interface.LineOfSightEntityPosition"
-	## Sen object name of the entity
+	## Entity (its Sen object name)
 	var name: String = ""
-	## Cartesian offset position relative to the geometric center of the entity
+	## The point, from the entity's reference point (metres; x forward, y right, z up)
 	var offset: SenBasicTypes.CartesianPosition = SenBasicTypes.CartesianPosition.new()
 
 	static func from_dict(d: Dictionary) -> LineOfSightEntityPosition:
@@ -24,7 +24,7 @@ class LineOfSightEntityPosition extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"name": _plain(name), "offset": _plain(offset)}
 
-## Request position variant
+## Point of a line of sight: on the Earth or of an entity
 ## Values of this variant are Dictionaries {"key": int, "type": String, "value": ...}.
 class RequestPosition extends RefCounted:
 	const SEN_TYPE := "ig_interface.RequestPosition"
@@ -41,28 +41,28 @@ class RequestPosition extends RefCounted:
 			1: return SenLineOfSightRequests.LineOfSightEntityPosition.from_dict(SenStruct._as_dict(v.get("value")))
 		return v.get("value")
 
-## Material mask to filter material types in the request
+## What a line of sight hits (true) or passes through (false)
 class MaterialMask extends SenStruct:
 	const SEN_TYPE := "ig_interface.MaterialMask"
-	## Enables collision with object
+	## Static objects
 	var object: bool = false
-	## Enables collision with building
+	## Buildings
 	var building: bool = false
-	## Enables collision with biomeTree
+	## Trees
 	var biomeTree: bool = false
-	## Enables collision with biomeBush
+	## Bushes
 	var biomeBush: bool = false
-	## Enables collision with solidGround
+	## Solid ground (terrain)
 	var solidGround: bool = false
-	## Enables collision with water
+	## Water surfaces
 	var water: bool = false
-	## Enables collision with particle
+	## Particles (smoke, dust...)
 	var particle: bool = false
-	## Enables collision with dynamicObject
+	## Moving objects (entities)
 	var dynamicObject: bool = false
-	## Enables collision with streamedObject
+	## Objects streamed with the terrain
 	var streamedObject: bool = false
-	## Enables collision with softGround
+	## Soft ground (mud, snow...)
 	var softGround: bool = false
 
 	static func from_dict(d: Dictionary) -> MaterialMask:
@@ -98,22 +98,22 @@ class MaterialMask extends SenStruct:
 
 # optional MaybeIntersection -> ig_interface.RequestPosition
 
-## Line of sight response data structure
+## One point where a line of sight hits something
 class LineOfSight extends SenStruct:
 	const SEN_TYPE := "ig_interface.LineOfSight"
-	## Information of the entity that it may have intersected
+	## Entity hit (its Sen object name); not set: something else, or nothing
 	var entityCollided = null
-	## Visibility of the request
+	## Nothing blocks the line of sight (segment: the destination is visible from the source)
 	var visible: bool = false
-	## Intersection point if a collision exists
+	## Point hit, in the request's responseCoordinateSystem; not set: nothing hit
 	var intersection = null
-	## Range if the line of sight intersected
+	## Distance from the source to the point hit (metres); not set: nothing hit
 	var range = null
-	## Color of the collided pixel
+	## Colour of the surface hit; set for extended requests
 	var color = null
-	## Normal angle of the collided surface
+	## Normal of the surface hit; set for extended requests
 	var normal = null
-	## Material of the collided surface
+	## Material of the surface hit; set for extended requests
 	var material = null
 
 	static func from_dict(d: Dictionary) -> LineOfSight:
@@ -139,7 +139,7 @@ class LineOfSight extends SenStruct:
 
 # sequence LineOfSightResponseList -> ig_interface.LineOfSight
 
-## Base line of sight request class. Not meant to be used, use the derived segment or vector request classes
+## Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse "<request>_response" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest. Not answered by Iris yet
 ## Proxy for Sen class `ig_interface.BaseLineOfSightRequest`.
 ## Usage: var p := BaseLineOfSightRequest.new(sen_object)
 class BaseLineOfSightRequest extends SenObjectProxy:
@@ -152,27 +152,27 @@ class BaseLineOfSightRequest extends SenObjectProxy:
 	signal responseCoordinateSystem_changed(value: SenBasicTypes.CoordinateSystemType)
 	signal extended_changed(value: bool)
 
-	## Source position of the request
+	## Where the line of sight starts
 	var source: Dictionary:
 		get:
 			return sen_object.get_property(&"source")
 
-	## Update period of the request
+	## Period of the answers (frames of the IG)
 	var updatePeriod: int:
 		get:
 			return sen_object.get_property(&"updatePeriod")
 
-	## Material mask for the request
+	## What the line of sight hits
 	var materialMask: SenLineOfSightRequests.MaterialMask:
 		get:
 			return SenLineOfSightRequests.MaterialMask.from_dict(SenStruct._as_dict(sen_object.get_property(&"materialMask")))
 
-	## Coordinate system type of the response
+	## Coordinate system of the points hit in the answers
 	var responseCoordinateSystem: SenBasicTypes.CoordinateSystemType:
 		get:
 			return sen_object.get_property(&"responseCoordinateSystem")
 
-	## If true the responses are extended with additional information
+	## The answers also carry the colour, normal and material of the surfaces hit
 	var extended: bool:
 		get:
 			return sen_object.get_property(&"extended")
@@ -197,35 +197,35 @@ class BaseLineOfSightRequestBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "ig_interface.BaseLineOfSightRequest"
 
-	## Source position of the request
+	## Where the line of sight starts
 	var source: Dictionary:
 		get:
 			return _get_prop(&"source")
 		set(value):
 			_set_prop(&"source", value)
 
-	## Update period of the request
+	## Period of the answers (frames of the IG)
 	var updatePeriod: int:
 		get:
 			return _get_prop(&"updatePeriod")
 		set(value):
 			_set_prop(&"updatePeriod", value)
 
-	## Material mask for the request
+	## What the line of sight hits
 	var materialMask: SenLineOfSightRequests.MaterialMask:
 		get:
 			return SenLineOfSightRequests.MaterialMask.from_dict(SenStruct._as_dict(_get_prop(&"materialMask")))
 		set(value):
 			_set_prop(&"materialMask", value)
 
-	## Coordinate system type of the response
+	## Coordinate system of the points hit in the answers
 	var responseCoordinateSystem: SenBasicTypes.CoordinateSystemType:
 		get:
 			return _get_prop(&"responseCoordinateSystem")
 		set(value):
 			_set_prop(&"responseCoordinateSystem", value)
 
-	## If true the responses are extended with additional information
+	## The answers also carry the colour, normal and material of the surfaces hit
 	var extended: bool:
 		get:
 			return _get_prop(&"extended")
@@ -235,7 +235,7 @@ class BaseLineOfSightRequestBase extends SenLocalObjectBase:
 	func _sen_bind() -> void:
 		super()
 
-## Vector line of sight request
+## Line of sight along a direction from the source
 ## Proxy for Sen class `ig_interface.LineOfSightVectorRequest`.
 ## Usage: var p := LineOfSightVectorRequest.new(sen_object)
 class LineOfSightVectorRequest extends SenLineOfSightRequests.BaseLineOfSightRequest:
@@ -247,22 +247,22 @@ class LineOfSightVectorRequest extends SenLineOfSightRequests.BaseLineOfSightReq
 	signal minRange_changed(value: float)
 	signal maxRange_changed(value: float)
 
-	## Azimuth angle of the vector
+	## Azimuth of the direction (degrees, positive right): from true north for a geodetic source, from the entity's forward axis for an entity source
 	var azimuth: float:
 		get:
 			return sen_object.get_property(&"azimuth")
 
-	## Elevation angle of the vector
+	## Elevation of the direction (degrees, positive up): from the local horizon for a geodetic source, from the entity's horizontal plane for an entity source
 	var elevation: float:
 		get:
 			return sen_object.get_property(&"elevation")
 
-	## Minimum range in which to detect intersections
+	## Distance from the source where hits start to count (metres)
 	var minRange: float:
 		get:
 			return sen_object.get_property(&"minRange")
 
-	## Maximum range in which to detect intersections
+	## Distance from the source where the line of sight ends (metres, >= minRange)
 	var maxRange: float:
 		get:
 			return sen_object.get_property(&"maxRange")
@@ -286,28 +286,28 @@ class LineOfSightVectorRequestBase extends SenLineOfSightRequests.BaseLineOfSigh
 	func get_sen_class() -> String:
 		return "ig_interface.LineOfSightVectorRequest"
 
-	## Azimuth angle of the vector
+	## Azimuth of the direction (degrees, positive right): from true north for a geodetic source, from the entity's forward axis for an entity source
 	var azimuth: float:
 		get:
 			return _get_prop(&"azimuth")
 		set(value):
 			_set_prop(&"azimuth", value)
 
-	## Elevation angle of the vector
+	## Elevation of the direction (degrees, positive up): from the local horizon for a geodetic source, from the entity's horizontal plane for an entity source
 	var elevation: float:
 		get:
 			return _get_prop(&"elevation")
 		set(value):
 			_set_prop(&"elevation", value)
 
-	## Minimum range in which to detect intersections
+	## Distance from the source where hits start to count (metres)
 	var minRange: float:
 		get:
 			return _get_prop(&"minRange")
 		set(value):
 			_set_prop(&"minRange", value)
 
-	## Maximum range in which to detect intersections
+	## Distance from the source where the line of sight ends (metres, >= minRange)
 	var maxRange: float:
 		get:
 			return _get_prop(&"maxRange")
@@ -317,7 +317,7 @@ class LineOfSightVectorRequestBase extends SenLineOfSightRequests.BaseLineOfSigh
 	func _sen_bind() -> void:
 		super()
 
-## Segment line of sight request
+## Line of sight between two points
 ## Proxy for Sen class `ig_interface.LineOfSightSegmentRequest`.
 ## Usage: var p := LineOfSightSegmentRequest.new(sen_object)
 class LineOfSightSegmentRequest extends SenLineOfSightRequests.BaseLineOfSightRequest:
@@ -326,7 +326,7 @@ class LineOfSightSegmentRequest extends SenLineOfSightRequests.BaseLineOfSightRe
 
 	signal destination_changed(value: Dictionary)
 
-	## Destination point of the request
+	## Where the line of sight ends
 	var destination: Dictionary:
 		get:
 			return sen_object.get_property(&"destination")
@@ -347,7 +347,7 @@ class LineOfSightSegmentRequestBase extends SenLineOfSightRequests.BaseLineOfSig
 	func get_sen_class() -> String:
 		return "ig_interface.LineOfSightSegmentRequest"
 
-	## Destination point of the request
+	## Where the line of sight ends
 	var destination: Dictionary:
 		get:
 			return _get_prop(&"destination")
@@ -357,7 +357,7 @@ class LineOfSightSegmentRequestBase extends SenLineOfSightRequests.BaseLineOfSig
 	func _sen_bind() -> void:
 		super()
 
-## Response object with the latest response of a line of sight request
+## Answers to a persistent line of sight request, published by the IG on RequestManager.requestsResponsesBus as "<request>_response"
 ## Proxy for Sen class `ig_interface.LineOfSightResponse`.
 ## Usage: var p := LineOfSightResponse.new(sen_object)
 class LineOfSightResponse extends SenObjectProxy:
@@ -366,15 +366,15 @@ class LineOfSightResponse extends SenObjectProxy:
 
 	signal requestName_changed(value: String)
 	signal latestResponse_changed(value: Array)
-	## Emits a new list of responses with all the total points that intersect
+	## A new answer: the points hit
 	signal newResponse(value: Array)
 
-	## Name of the original request object
+	## Sen object name of the request
 	var requestName: String:
 		get:
 			return sen_object.get_property(&"requestName")
 
-	## Latest list of responses with all the total points that intersect
+	## Latest answer: the points hit
 	var latestResponse: Array:
 		get:
 			return SenStruct._as_array(sen_object.get_property(&"latestResponse")).map(func(e0): return SenLineOfSightRequests.LineOfSight.from_dict(SenStruct._as_dict(e0)))
@@ -397,21 +397,21 @@ class LineOfSightResponseBase extends SenLocalObjectBase:
 	func get_sen_class() -> String:
 		return "ig_interface.LineOfSightResponse"
 
-	## Name of the original request object
+	## Sen object name of the request
 	var requestName: String:
 		get:
 			return _get_prop(&"requestName")
 		set(value):
 			_set_prop(&"requestName", value)
 
-	## Latest list of responses with all the total points that intersect
+	## Latest answer: the points hit
 	var latestResponse: Array:
 		get:
 			return SenStruct._as_array(_get_prop(&"latestResponse")).map(func(e0): return SenLineOfSightRequests.LineOfSight.from_dict(SenStruct._as_dict(e0)))
 		set(value):
 			_set_prop(&"latestResponse", value)
 
-	## Emits a new list of responses with all the total points that intersect
+	## A new answer: the points hit
 	## Emits `newResponse`: with the next commit (to everyone), or `now` (local listeners only).
 	func emit_newResponse(value: Array, now := false) -> void:
 		_emit(&"newResponse", [value], now)

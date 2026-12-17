@@ -3,8 +3,10 @@ extends CanvasLayer
 ## Debug panel: live editors for the scene's settings (weather, time, lights, atmosphere, clouds,
 ## ocean and water shaders, environment, camera, rendering, entities, views, infrared, requests, road traffic).
 ##
-## F3 or the key left of 1 (` / º, any layout) opens and closes it; so do the × button in its title
-## bar and the small "Debug" button left when it is closed. Changes apply immediately. The editors
+## Shown in Iris' debug mode only. F3 or the key left of 1 (` / º, any layout) switches the debug mode
+## (IrisConfig.debug_mode, published as IrisControl.debugMode) on, with the panel open, and off: no
+## panel, labels or other UI. The × button in its title bar closes the panel to a small "Debug" button
+## that opens it again. Changes apply immediately. The editors
 ## are built from the nodes' exported properties, so new @export vars show up without touching
 ## this file; values changed by code (the clock, the camera, the lights...) are re-read while
 ## the panel is open.
@@ -12,7 +14,8 @@ extends CanvasLayer
 ## Keyboard focus: sliders, checkboxes and menus never take it (WASD stays with the camera); a
 ## number field takes it while you type, and gives it back on Enter or a click outside the panel.
 
-## Keys that open / close the panel; matched against the key's label and its physical position.
+## Keys that switch the debug mode on (panel open) and off; matched against the key's label and its physical
+## position.
 @export var toggle_keys: Array[Key] = [KEY_F3, KEY_QUOTELEFT]
 @export var start_visible := true
 @export var panel_width := 440.0
@@ -69,6 +72,21 @@ func _ready() -> void:
 	if not _pages.is_empty():
 		_select_page(0)
 	set_open(start_visible)
+	IrisDebug.watch(self, func(on: bool): visible = on)
+	var config := get_node_or_null(^"/root/IrisConfig")
+	if config != null:
+		config.debug_mode_changed.connect(func(on: bool):
+			if on:
+				set_open(true))
+
+
+## F3: the debug mode on (the panel opens) or off. Without the IrisConfig autoload: the panel opens or closes.
+func _toggle_debug_mode() -> void:
+	var config := get_node_or_null(^"/root/IrisConfig")
+	if config == null:
+		set_open(not is_open())
+	else:
+		config.set_debug_mode(not config.debug_mode)
 
 
 func is_open() -> bool:
@@ -87,9 +105,14 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
 		if key.keycode in toggle_keys or key.physical_keycode in toggle_keys:
-			set_open(not is_open())
+			_toggle_debug_mode()
 			get_viewport().set_input_as_handled()
-		elif is_open() and key.keycode == KEY_ESCAPE and _focus_in_panel():
+			return
+	if not visible:
+		return # not in debug mode (IrisConfig): no panel
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key := event as InputEventKey
+		if is_open() and key.keycode == KEY_ESCAPE and _focus_in_panel():
 			_release_focus()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and is_open() and _focus_in_panel():
@@ -118,7 +141,7 @@ func _build() -> void:
 	style.set_content_margin_all(10)
 
 	_open_button = Button.new()
-	_open_button.text = "Debug (F3)"
+	_open_button.text = "Debug"
 	_open_button.theme = theme
 	_open_button.focus_mode = Control.FOCUS_NONE
 	_open_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -147,14 +170,14 @@ func _build() -> void:
 	var title_row := HBoxContainer.new()
 	box.add_child(title_row)
 	var title := Label.new()
-	title.text = "Debug   F3 / º to close"
+	title.text = "Debug   F3 / º: debug mode off"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(title)
 	var close := Button.new()
 	close.text = " × "
 	close.flat = true
 	close.focus_mode = Control.FOCUS_NONE
-	close.tooltip_text = "Close (F3)"
+	close.tooltip_text = "Close the panel (F3: debug mode off)"
 	close.pressed.connect(set_open.bind(false))
 	title_row.add_child(close)
 

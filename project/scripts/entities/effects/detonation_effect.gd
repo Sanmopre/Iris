@@ -113,6 +113,7 @@ func _flash_and_light(s: float) -> void:
 	m.set_shader_parameter("core_radius", s * 0.35)
 	m.set_shader_parameter("min_pixels", 3.0)
 	m.set_shader_parameter("extent", 5.0)
+	IrisFx.cloud_mask(m)
 	quad.material = m
 	_flash = MeshInstance3D.new()
 	_flash.name = "Flash"
@@ -218,6 +219,7 @@ func _group(group_name: String, n: int, params: Dictionary) -> MultiMesh:
 	m.shader = PUFF_SHADER
 	for key in params:
 		m.set_shader_parameter(key, params[key])
+	IrisFx.cloud_mask(m)
 	var quad := QuadMesh.new()
 	quad.material = m
 	var mm := MultiMesh.new()

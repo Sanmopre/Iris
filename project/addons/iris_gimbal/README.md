@@ -54,7 +54,7 @@ nothing. A `GeoCamera` the user turns with the mouse while the gimbal is on: the
 
 | File | What it does |
 |---|---|
-| `camera_gimbal.gd` (CameraGimbal) | Modes (off, stow, angles, azimuth/elevation, rate, point, track, scan), the servo, stabilisation, derotation, jitter, the tracker (alpha-beta filter on delayed measurements, lead, occlusion by the terrain, coast, loss), terrain queries (the line-of-sight point, ground heights, occlusion) against the tilesets' ray data or colliders. |
+| `camera_gimbal.gd` (CameraGimbal) | Modes (off, stow, angles, azimuth/elevation, rate, point, track, scan), the servo, stabilisation, derotation, jitter, the tracker (the target relative to the camera from delayed measurements, its rate over a short window, lead, occlusion by the terrain, coast, loss), terrain queries (the line-of-sight point, ground heights, occlusion) against the tilesets' ray data or colliders. |
 | `gimbal_profile.gd` (GimbalProfile) | Mechanics, servo and tracker parameters; JSON profiles, `scan()` lists them. |
 | `profiles/*.json` | Airborne turret (15 in), drone 3-axis gimbal, ground PTZ mast, naval EO director. |
 

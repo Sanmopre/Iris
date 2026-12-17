@@ -16,6 +16,7 @@ class IrisControl
   var tileset                    : string                     [static];     // Path or URL of the 3D Tiles tileset (tileset.json) Iris loads
   var modelsPath                 : string                     [static];     // Folder of the external models (glTF files and their model.yaml descriptors) Iris loads
   var enableStatus               : bool                       [writable];   // Publish Iris' status (memory, processor, frame timing) in its IrisStatus object
+  var debugMode                  : bool                       [writable];   // Show Iris' own UI: entity and view labels, the debug panel, the loading screen, hints, the quit dialog. Off: only the viewports and the entities
 
   // Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the
   // views, the sensors and the extensions. Fails if the query is not valid or already there

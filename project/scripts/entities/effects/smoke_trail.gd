@@ -91,6 +91,7 @@ func apply_look() -> void:
 	_material.set_shader_parameter("opacity", opacity)
 	_material.set_shader_parameter("fire_color", fire_color)
 	_material.set_shader_parameter("white_hot", fire_color.lerp(Color(1.0, 0.92, 0.75), 0.6))
+	IrisFx.cloud_mask(_material)
 
 
 ## Stops emitting; the node is moved under `keeper` (if any) and frees itself once its puffs have faded.

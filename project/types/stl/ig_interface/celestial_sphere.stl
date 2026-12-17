@@ -1,11 +1,9 @@
 package ig_interface;
 
-// Express the state of the celestial sphere
+// Time of the simulation, which places the sun, moon and stars. Published by the host; not read by Iris yet (Iris
+// keeps its own clock)
 class CelestialSphere
 {
-  // Current simulation time UTC
-  var currentTime : TimeStamp;
-
-  // Set if the simulation time is running on the IG side
-  var frozen : bool;
+  var currentTime : TimeStamp;  // Simulation time (UTC)
+  var frozen      : bool;       // The simulation time is stopped
 }

@@ -88,6 +88,7 @@ func _ready() -> void:
 	_hint.position = Vector2(12, 8)
 	_hint.visible = false
 	_hint_layer.add_child(_hint)
+	IrisDebug.watch(self, func(on: bool): _hint_layer.visible = on)
 	set_process(false)
 
 

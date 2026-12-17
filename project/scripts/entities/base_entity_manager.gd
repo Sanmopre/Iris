@@ -161,6 +161,7 @@ var _subscription: SenSubscription
 var _open_query := ""
 var _untyped := {} # SenObject id -> name, objects whose class this process does not know
 var _entities := {} # SenObject id -> SenEntity
+var _labels_on := true # IrisConfig's debug mode
 var _materials := {} # Color -> StandardMaterial3D
 var _placed_frame := -1
 var _advanced_frame := -1
@@ -175,6 +176,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(GeoViews.PLACERS)
+	IrisDebug.watch(self, _set_labels_on)
 	if model_registry == null:
 		model_registry = IrisModelRegistry.shared()
 	model_registry.model_loaded.connect(_on_model_loaded)
@@ -395,6 +397,7 @@ func _on_object_added(obj: SenObject) -> void:
 	_set_visual(entity, _create_visual(lineage, entity.model))
 	if show_labels and not _lineage_matches(lineage, unlabelled_classes):
 		entity.label = _create_label(entity.display_name)
+		entity.label.visible = _labels_on
 		entity.add_child(entity.label)
 		_update_label_height(entity)
 	entity.visible = false
@@ -668,6 +671,14 @@ func _create_visual(lineage: PackedStringArray, model := "") -> Node3D:
 
 func _cube_size(lineage: PackedStringArray) -> float:
 	return _lineage_value(lineage, class_cube_sizes, default_cube_size)
+
+
+## The labels are shown in IrisConfig's debug mode only.
+func _set_labels_on(on: bool) -> void:
+	_labels_on = on
+	for entity in get_entities():
+		if entity.label != null:
+			entity.label.visible = on
 
 
 func _create_label(text: String) -> Label3D:

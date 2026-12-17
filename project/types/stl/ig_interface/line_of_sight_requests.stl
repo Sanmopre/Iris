@@ -2,89 +2,92 @@ import "ig_interface/basic_types.stl"
 
 package ig_interface;
 
-// Entity position struct
+// Point of an entity
 struct LineOfSightEntityPosition
 {
-  name   : string,            // Sen object name of the entity
-  offset : CartesianPosition  // Cartesian offset position relative to the geometric center of the entity
+  name   : string,            // Entity (its Sen object name)
+  offset : CartesianPosition  // The point, from the entity's reference point (metres; x forward, y right, z up)
 }
 
-// Request position variant
+// Point of a line of sight: on the Earth or of an entity
 variant RequestPosition
 {
-  GeodeticSituation,
-  LineOfSightEntityPosition
+  GeodeticSituation,         // On the Earth (only the position is used)
+  LineOfSightEntityPosition  // Of an entity
 }
 
-// Material mask to filter material types in the request
+// What a line of sight hits (true) or passes through (false)
 struct MaterialMask
 {
-  object         : bool,  // Enables collision with object
-  building       : bool,  // Enables collision with building
-  biomeTree      : bool,  // Enables collision with biomeTree
-  biomeBush      : bool,  // Enables collision with biomeBush
-  solidGround    : bool,  // Enables collision with solidGround
-  water          : bool,  // Enables collision with water
-  particle       : bool,  // Enables collision with particle
-  dynamicObject  : bool,  // Enables collision with dynamicObject
-  streamedObject : bool,  // Enables collision with streamedObject
-  softGround     : bool   // Enables collision with softGround
+  object         : bool,  // Static objects
+  building       : bool,  // Buildings
+  biomeTree      : bool,  // Trees
+  biomeBush      : bool,  // Bushes
+  solidGround    : bool,  // Solid ground (terrain)
+  water          : bool,  // Water surfaces
+  particle       : bool,  // Particles (smoke, dust...)
+  dynamicObject  : bool,  // Moving objects (entities)
+  streamedObject : bool,  // Objects streamed with the terrain
+  softGround     : bool   // Soft ground (mud, snow...)
 }
 
-// Optional for string
+// Optional for an entity's Sen object name
 optional<string> MaybeEntityName;
 
-// Optional for color
+// Optional for Color
 optional<Color> MaybeColor;
 
-// Optional for request position
+// Optional for RequestPosition
 optional<RequestPosition> MaybeIntersection;
 
-// Line of sight response data structure
+// One point where a line of sight hits something
 struct LineOfSight
 {
-  entityCollided : MaybeEntityName,    // Information of the entity that it may have intersected
-  visible        : bool,               // Visibility of the request
-  intersection   : MaybeIntersection,  // Intersection point if a collision exists
-  range          : MaybeMetersf64,     // Range if the line of sight intersected
-  color          : MaybeColor,         // Color of the collided pixel
-  normal         : MaybeAzimAndElev,   // Normal angle of the collided surface
-  material       : MaybeMaterial       // Material of the collided surface
+  entityCollided : MaybeEntityName,    // Entity hit (its Sen object name); not set: something else, or nothing
+  visible        : bool,               // Nothing blocks the line of sight (segment: the destination is visible from the source)
+  intersection   : MaybeIntersection,  // Point hit, in the request's responseCoordinateSystem; not set: nothing hit
+  range          : MaybeRangeM,        // Distance from the source to the point hit (metres); not set: nothing hit
+  color          : MaybeColor,         // Colour of the surface hit; set for extended requests
+  normal         : MaybeAzimAndElev,   // Normal of the surface hit; set for extended requests
+  material       : MaybeMaterial       // Material of the surface hit; set for extended requests
 }
 
-// List of line of sight responses
+// Points where a line of sight hits something
 sequence<LineOfSight> LineOfSightResponseList;
 
-// Base line of sight request class.
-// Not meant to be used, use the derived segment or vector request classes
+// Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries).
+// The IG answers it in a LineOfSightResponse "<request>_response" on RequestManager.requestsResponsesBus, every
+// updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest
+// or a LineOfSightVectorRequest. Not answered by Iris yet
 class BaseLineOfSightRequest
 {
-  var source                   : RequestPosition         [confirmed];           // Source position of the request
-  var updatePeriod             : RequestUpdatePeriod;                           // Update period of the request
-  var materialMask             : MaterialMask;                                  // Material mask for the request
-  var responseCoordinateSystem : CoordinateSystemType;                          // Coordinate system type of the response
-  var extended                 : bool;                                          // If true the responses are extended with additional information
+  var source                   : RequestPosition       [confirmed];  // Where the line of sight starts
+  var updatePeriod             : RequestUpdatePeriod;                // Period of the answers (frames of the IG)
+  var materialMask             : MaterialMask;                       // What the line of sight hits
+  var responseCoordinateSystem : CoordinateSystemType;               // Coordinate system of the points hit in the answers
+  var extended                 : bool;                               // The answers also carry the colour, normal and material of the surfaces hit
 }
 
-// Vector line of sight request
+// Line of sight along a direction from the source
 class LineOfSightVectorRequest : extends BaseLineOfSightRequest
 {
-  var azimuth   : AzimuthDeg;   // Azimuth angle of the vector
-  var elevation : ElevationDeg; // Elevation angle of the vector
-  var minRange  : Metersf64;    // Minimum range in which to detect intersections
-  var maxRange  : Metersf64;    // Maximum range in which to detect intersections
+  var azimuth   : AzimuthDeg;    // Azimuth of the direction (degrees, positive right): from true north for a geodetic source, from the entity's forward axis for an entity source
+  var elevation : ElevationDeg;  // Elevation of the direction (degrees, positive up): from the local horizon for a geodetic source, from the entity's horizontal plane for an entity source
+  var minRange  : RangeM;        // Distance from the source where hits start to count (metres)
+  var maxRange  : RangeM;        // Distance from the source where the line of sight ends (metres, >= minRange)
 }
 
-// Segment line of sight request
+// Line of sight between two points
 class LineOfSightSegmentRequest : extends BaseLineOfSightRequest
 {
-  var destination : RequestPosition [confirmed]; // Destination point of the request
+  var destination : RequestPosition  [confirmed];  // Where the line of sight ends
 }
 
-// Response object with the latest response of a line of sight request
+// Answers to a persistent line of sight request, published by the IG on RequestManager.requestsResponsesBus as
+// "<request>_response"
 class LineOfSightResponse
 {
-  var   requestName    : string                      [static];    // Name of the original request object
-  var   latestResponse : LineOfSightResponseList     [confirmed]; // Latest list of responses with all the total points that intersect
-  event newResponse(value: LineOfSightResponseList);              // Emits a new list of responses with all the total points that intersect
+  var   requestName    : string                   [static];     // Sen object name of the request
+  var   latestResponse : LineOfSightResponseList  [confirmed];  // Latest answer: the points hit
+  event newResponse(value: LineOfSightResponseList);             // A new answer: the points hit
 }

@@ -4,6 +4,8 @@ extends CanvasLayer
 ## Resume button) hides the dialog and Iris carries on. Nothing is paused while it is shown: the Sen
 ## traffic and the clock keep running.
 ##
+## Only in debug mode (IrisConfig): otherwise Esc does nothing (close the window to quit).
+##
 ## Esc that the debug panel uses to leave a number field does not open the dialog (the panel marks it
 ## handled first).
 
@@ -22,6 +24,10 @@ func _ready() -> void:
 	layer = 120 # over the debug panel (100), under the loading screen (128)
 	_build()
 	_root.visible = start_visible
+	# Outside debug mode (IrisConfig) there is no dialog: Esc does nothing, closing the window quits
+	IrisDebug.watch(self, func(on: bool):
+		if not on:
+			resume())
 
 
 func is_open() -> bool:
@@ -50,6 +56,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	var key := event as InputEventKey
+	if not is_open() and not IrisDebug.on(get_tree()):
+		return
 	if key.keycode == KEY_ESCAPE:
 		if is_open():
 			resume()

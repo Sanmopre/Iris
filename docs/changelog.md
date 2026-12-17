@@ -27,6 +27,36 @@ matching section below.
   where they make sense (angles, fields of view, fractions, gains). A host value outside its range is saturated by
   Sen and reported as an error. `iris.ElevationDeg` is now -90 .. 90, and the gimbal feedback's `azimuthDeg` is
   -180 .. 180 (it was 0 .. 360). Every type, field, property and function is documented.
+- **`ig_interface` STL files cleaned up** the same way: every type, field and function documented, quantities with
+  units and ranges (`ElevationDeg` is now -90 .. 90; line of sight ranges are `RangeM`, >= 0; normals are
+  `NormalAzimuthDeg` 0 .. 360 and `NormalElevationDeg` -90 .. 90, still `f32`). The types no request, `CelestialSphere`
+  or `iris.EntityExtension` used are gone (the CIGI leftovers: articulated parts, warheads, stances, weather, view
+  points, look-at and projection modes, `PolarPosition`, `IgEntityId`, `Situation`...). Type and field names of
+  what remains are unchanged, and so are their base types (`f32`, `f64`, `u16`).
+- **Persistent HAT/HOT requests are host objects** (breaking for hosts): the host publishes an
+  `ig_interface.PersistentHatHotRequest` (`request`, `updatePeriod`) on a bus Iris queries (`ig.env`), may change it
+  at any time, and unpublishes it to end it. Iris answers each in `<request>_response` (`GeodeticHatHotResponse`,
+  `EntityHatHotResponse`, `EntityHatHotExtendedResponse`, now with `requestName`) on the `RequestManager`'s new
+  `requestsResponsesBus` (the publish bus). `EntityHatHotRequest` has optional `modelPoints` (up to 10 named
+  points), each answered with the request's type in the persistent response's `contactPointsVal`. `requestPersistentHatHot`, `deleteRequest`, `PublishInformation`,
+  `lineOfSightBuses` and `lineOfSightResponsesBus` are gone; the line-of-sight requests and their
+  `LineOfSightResponse` follow the same pattern (not answered by Iris yet). `requestHatHot` and the one-off
+  line-of-sight functions are unchanged. [Terrain queries](features/terrain-queries.md#persistent-requests)
+- **Debug mode**: `IrisControl.debugMode` (writable; `debugMode` in `sen_configuration.yaml`, off by default). Off,
+  the screen shows only the viewports and the entities: no entity or view labels, debug panel, loading screen,
+  hints or quit dialog (Esc does nothing; close the window to quit). On, all of them as before. ++f3++ (or the key
+  left of ++1++) switches it in Iris, opening the debug panel; `IrisControl.debugMode` follows.
+- **Smoke, fire and flares in front of the clouds**: they were drawn under any cloud behind them (the clouds were
+  blended over everything not hidden by opaque depth, and translucent effects write none). The effects now leave
+  a cloud mask (`IrisFx.cloud_mask`: their depth, and the coverage of what glows) and the clouds are marched before
+  the transparent pass and blended after it: the cloud in front of an effect covers it, the cloud behind it shows
+  through its gaps. Water and other translucent tiles stay behind the clouds as before; godot_twin's
+  VolumetricCloudsEffect is split in two halves for it.
+- **Gimbal tracker more precise**: it tracks the target relative to the camera, as an image tracker does, and takes
+  its rate over a short window of delayed measurements instead of a per-frame alpha-beta filter on its absolute
+  position. Following a wingman 1.7 km away, the pointing error went from 0.02 degrees RMS (0.1 degrees peaks, a
+  visible wobble in a narrow field of view) to 0.003 degrees RMS; latency, lead, noise, coasting and the servo's
+  limits are modelled as before.
 - **Entity mappings take any model name**: `iris.EntityMapping.model` is a string, and the `iris.EntityModel` enum is
   gone. A mapping names a model of the models folder (or a built-in visual such as `flare`) by its name, whatever it
   is, so adding a model needs no change to the interface. [External models](features/models.md)

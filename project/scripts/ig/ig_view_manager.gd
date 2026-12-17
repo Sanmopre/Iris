@@ -60,6 +60,8 @@ signal views_placed
 @export_group("Defaults")
 ## Vertical field of view (degrees) of views without `fov` and without a sensor that sets it.
 @export var default_vertical_fov := 50.0
+## The views' name labels (IrisConfig's debug mode).
+var show_ui := true
 var _subscription: SenSubscription
 var _views := {} # SenObject id -> IgView
 var _sensors := {} # SenObject id -> SenObject (sensor objects)
@@ -92,6 +94,7 @@ func _ready() -> void:
 	if geo_camera != null:
 		_geo_camera_controls = geo_camera.fly_controls
 	add_to_group(GeoViews.PLACERS)
+	IrisDebug.watch(self, _set_show_ui)
 	get_viewport().size_changed.connect(request_layout)
 	if entity_manager != null:
 		entity_manager.entity_added.connect(func(_e): request_layout())
@@ -263,6 +266,12 @@ func _on_object_added(obj: SenObject) -> void:
 		print("[IgViewManager] + view %s (%s)" % [view.view_name, obj.get_sen_class()])
 	request_layout()
 	views_changed.emit()
+
+
+func _set_show_ui(on: bool) -> void:
+	show_ui = on
+	for id in _views:
+		_views[id]._update_label()
 
 
 static func _is_a(obj: SenObject, classes: PackedStringArray) -> bool:

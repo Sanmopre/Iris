@@ -408,4 +408,4 @@ func _update_label() -> void:
 	if not status.is_empty():
 		text += "\n" + status
 	_label.text = text
-	_label.visible = not is_main or not status.is_empty() or manager.show_main_label
+	_label.visible = manager.show_ui and (not is_main or not status.is_empty() or manager.show_main_label)

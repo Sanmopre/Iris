@@ -10,9 +10,29 @@ bus.
 | Method | Answer |
 |---|---|
 | `requestHatHot(request)` | A `HatHotResponseBody`, at once, from the terrain loaded now |
-| `requestPersistentHatHot(request, publishInformation, updatePeriod)` | Publishes a response object named `publishInformation.name` on `publishInformation.bus` (`GeodeticHatHotResponse`, `EntityHatHotResponse`, or `EntityHatHotExtendedResponse` for an extended entity request), and updates its `response` every `updatePeriod` IG frames, as CIGI's update period. A new request with the same name and bus replaces the old one |
-| `deleteRequest(publishInformation)` | Unpublishes that response object |
 | `requestSegmentLineOfSight`, `requestVectorLineOfSight` | Not implemented yet: they fail with "not implemented" |
+
+## Persistent requests
+
+For a point to follow over time, the host publishes an `ig_interface.PersistentHatHotRequest` (`request`: the same
+variant as `requestHatHot`'s; `updatePeriod`: in IG frames, as CIGI's update period) on a bus Iris queries (`ig.env`
+with the default `currentQueries`). Iris answers it in a response object named `<request>_response` on the
+`request_manager`'s `requestsResponsesBus` (the publish bus): a `GeodeticHatHotResponse`, an `EntityHatHotResponse`,
+or an `EntityHatHotExtendedResponse` for an entity request with model points. The response carries `requestName`, the
+`request` answered and the latest `response`, updated every `updatePeriod` frames.
+
+An entity request (`EntityHatHotRequest`) may also give `modelPoints`: up to 10 named points of the entity (`name`,
+`x` right, `y` forward, `z` up, metres from its reference point), such as wheels or skids. Each is answered with the
+request's type in the response's `contactPointsVal`, in the order of `contactPointsDef` (the points). Without
+`modelPoints`, an extended request is answered at Iris' own contact points for the entity's class
+(`IgRequestManager.contact_points`; none by default). `requestHatHot` ignores `modelPoints` (it answers one point).
+
+The host may change the request at any time: the response answers the new one at once (it is published again when
+its class changes, e.g. from a geodetic to an entity request). Unpublishing the request removes its response.
+Persistent line-of-sight requests (`LineOfSightSegmentRequest`, `LineOfSightVectorRequest`) follow the same pattern
+with a `LineOfSightResponse`, but Iris does not answer them yet.
+
+## Request types
 
 Requests are **geodetic** (a latitude, longitude and height) or **entity** requests (the point under an entity,
 looked up by Sen object name; extended entity requests also report contact points).

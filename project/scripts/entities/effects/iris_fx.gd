@@ -13,7 +13,11 @@ const PARTICLE_LAYER := 1 << 17
 ## Exposure (display units per lux) without an Atmosphere in the scene: about noon.
 const FALLBACK_EXPOSURE := 0.85 / 100000.0
 
+## Render priority of the cloud masks: after every other translucent surface.
+const CLOUD_MASK_PRIORITY := Material.RENDER_PRIORITY_MAX
+
 static var _clock_start := Time.get_ticks_usec()
+static var _mask_shaders := {} # effect Shader -> its cloud mask Shader
 static var _atmosphere: Atmosphere
 static var _atmosphere_searched := -1
 
@@ -92,3 +96,87 @@ static func wind_ecef(tree: SceneTree, ecef: PackedFloat64Array) -> Vector3:
 	var north := Vector3(-sin(lat) * cos(lon), -sin(lat) * sin(lon), cos(lat))
 	var from := deg_to_rad(atmo.wind_direction)
 	return -(east * sin(from) + north * cos(from)) * atmo.wind_speed
+
+
+## Gives `material` (an effect's ShaderMaterial) a cloud mask: a next pass, drawn after every other translucent
+## surface, that runs the effect's own shader but adds no colour: it writes the effect's depth where it shows, and
+## adds what glows (additive shaders: their colour; the others: their emission) to the colour's alpha. The volumetric
+## clouds read both after the transparent pass (VolumetricCloudsEffect): the cloud in front of the effect covers it,
+## the cloud behind shows through it only by what it leaves uncovered. Without one, a translucent effect writes no
+## depth and any cloud behind it is drawn over it.
+## Call it again after changing the material's parameters: the mask takes them (instance uniforms are shared).
+static func cloud_mask(material: ShaderMaterial) -> ShaderMaterial:
+	if material == null or material.shader == null:
+		return null
+	var mask := material.next_pass as ShaderMaterial
+	if mask == null:
+		var shader := _mask_shader(material.shader)
+		if shader == null:
+			return null
+		mask = ShaderMaterial.new()
+		mask.shader = shader
+		mask.render_priority = CLOUD_MASK_PRIORITY
+		material.next_pass = mask
+	for uniform in material.shader.get_shader_uniform_list():
+		var key: String = uniform["name"]
+		mask.set_shader_parameter(key, material.get_shader_parameter(key))
+	return mask
+
+
+## The cloud mask of an effect shader (cached): its code with the render mode of a mask and, at the end of
+## fragment(), the coverage of what glows (as alpha, added: blend_add adds alpha * alpha) and no colour.
+static func _mask_shader(shader: Shader) -> Shader:
+	if _mask_shaders.has(shader):
+		return _mask_shaders[shader]
+	var code := shader.code
+	var mode := RegEx.create_from_string("render_mode([^;]*);").search(code)
+	var start := code.find("void fragment()")
+	var open := code.find("{", start)
+	if mode == null or start < 0 or open < 0:
+		push_error("IrisFx.cloud_mask: cannot read the shader %s" % shader.resource_path)
+		_mask_shaders[shader] = null
+		return null
+	var depth := 0
+	var close := -1
+	for i in range(open, code.length()):
+		if code[i] == "{":
+			depth += 1
+		elif code[i] == "}":
+			depth -= 1
+			if depth == 0:
+				close = i
+				break
+	var additive := mode.get_string(1).contains("blend_add")
+	var flags := "unshaded, blend_add, depth_draw_always, cull_disabled, fog_disabled, shadows_disabled"
+	if mode.get_string(1).contains("skip_vertex_transform"):
+		flags += ", skip_vertex_transform"
+	var tail := ""
+	if additive:
+		tail = """
+	// Cloud mask (IrisFx.cloud_mask): depth where the effect shows, its light as coverage
+	float iris_glow = clamp(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 0.0, 1.0);
+	if (iris_glow < 0.004) {
+		discard;
+	}
+	ALPHA = sqrt(iris_glow);
+	ALBEDO = vec3(0.0);
+"""
+	else:
+		tail = """
+	// Cloud mask (IrisFx.cloud_mask): depth where the effect shows, its glow as coverage (the smoke's own alpha
+	// is already in the colour's alpha)
+	float iris_glow = clamp(max(EMISSION.r, max(EMISSION.g, EMISSION.b)), 0.0, 1.0) * (1.0 - ALPHA);
+	if (ALPHA < 0.004 && iris_glow < 0.004) {
+		discard;
+	}
+	ALPHA = sqrt(iris_glow);
+	ALBEDO = vec3(0.0);
+	EMISSION = vec3(0.0);
+"""
+	code = code.substr(0, close) + tail + code.substr(close)
+	code = code.substr(0, mode.get_start()) + "render_mode %s;" % flags + code.substr(mode.get_end())
+	var mask := Shader.new()
+	mask.code = code
+	_mask_shaders[shader] = mask
+	return mask
+

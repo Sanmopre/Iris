@@ -39,6 +39,7 @@ func _ready() -> void:
 	layer = 128
 	_load_expected()
 	_build()
+	IrisDebug.watch(self, func(on: bool): visible = on)
 	if tileset == null:
 		_finish()
 
