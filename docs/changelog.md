@@ -26,6 +26,16 @@ matching section below.
 - **Installers**: `Iris-<version>-windows-x64-setup.exe` (Inno Setup; all users with a firewall rule, or the current
   user; the configuration kept on upgrades) and `iris_<version>_amd64.deb` (`/opt/iris`, configuration in
   `/etc/iris`). The Windows packages include the Microsoft C++ runtime. [Install a release](getting-started/install.md)
+- **Visibility and fog**: meteorological visibility (haze) and a ground fog layer with base and top, in the sky, the
+  aerial perspective and the clouds alike. [World, sky and weather](features/world.md#visibility-and-fog)
+- **Cloud layers**: up to three volumetric layers (cumulus, stratocumulus, stratus; FEW, SCT, BKN, OVC; base and top
+  each) and a cirrus sheet. **Cloud shadows** on the ground, and overcast light. [Volumetric clouds](features/world.md#volumetric-clouds)
+- **Night scene**: street lamps of the furniture layer glow and light the street near the camera, building windows
+  light up by the local time of day, the city glows on fog and clouds, the exposure keeps the night readable.
+  [Night](features/world.md#night)
+- **Late frames** in the status (interface 1.1): `EngineInfo.targetFramesPerSecond`, `lateFrames` (frames longer
+  than 1.5 periods of `maxFPS` or the display's refresh rate) and `longestFrameTime`.
+  [Interface changelog](sen/interface-changelog.md)
 - `Iris.exe` and `Iris.console.exe` carry the Iris icon (`project/icon.svg`; the export now writes the executable's
   resources).
 - `sen_configuration.yaml`: a comment line had lost its `#`, so `currentQueries` was given twice (found by the check).

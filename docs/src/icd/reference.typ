@@ -956,6 +956,9 @@
   [#mono("frames​Per​Second")], link(<t-u16>)[#"u16"], "Frames per second",
   [#mono("delta​Time")], link(<t-iris-Milliseconds>)[#"Milliseconds"], "Duration of the last frame (milliseconds)",
   [#mono("thread​Time")], link(<t-iris-ThreadTime>)[#"Thread​Time"], "Time of each thread in the last frame",
+  [#mono("target​Frames​Per​Second")], link(<t-u16>)[#"u16"], "Rate Iris holds: maxFPS, or the display's refresh rate with vsync, the lower of the two (0 = none)",
+  [#mono("late​Frames")], link(<t-u64>)[#"u64"], "Frames since Iris started that took longer than 1.5 target periods (a missed frame); 0 without a target",
+  [#mono("longest​Frame​Time")], link(<t-iris-Milliseconds>)[#"Milliseconds"], "Longest frame since the previous status update (milliseconds)",
 )
 #facts[Named by #link(<t-iris-IrisStatus>)[#"Iris​Status"].]
 

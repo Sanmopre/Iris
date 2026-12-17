@@ -176,6 +176,12 @@ class EngineInfo extends SenStruct:
 	var deltaTime: float = 0.0
 	## Time of each thread in the last frame
 	var threadTime: SenStatus.ThreadTime = SenStatus.ThreadTime.new()
+	## Rate Iris holds: maxFPS, or the display's refresh rate with vsync, the lower of the two (0 = none)
+	var targetFramesPerSecond: int = 0
+	## Frames since Iris started that took longer than 1.5 target periods (a missed frame); 0 without a target
+	var lateFrames: int = 0
+	## Longest frame since the previous status update (milliseconds)
+	var longestFrameTime: float = 0.0
 
 	static func from_dict(d: Dictionary) -> EngineInfo:
 		var s := EngineInfo.new()
@@ -185,10 +191,16 @@ class EngineInfo extends SenStruct:
 			s.deltaTime = d["deltaTime"]
 		if d.has("threadTime"):
 			s.threadTime = SenStatus.ThreadTime.from_dict(SenStruct._as_dict(d["threadTime"]))
+		if d.has("targetFramesPerSecond"):
+			s.targetFramesPerSecond = d["targetFramesPerSecond"]
+		if d.has("lateFrames"):
+			s.lateFrames = d["lateFrames"]
+		if d.has("longestFrameTime"):
+			s.longestFrameTime = d["longestFrameTime"]
 		return s
 
 	func to_dict() -> Dictionary:
-		return {"framesPerSecond": _plain(framesPerSecond), "deltaTime": _plain(deltaTime), "threadTime": _plain(threadTime)}
+		return {"framesPerSecond": _plain(framesPerSecond), "deltaTime": _plain(deltaTime), "threadTime": _plain(threadTime), "targetFramesPerSecond": _plain(targetFramesPerSecond), "lateFrames": _plain(lateFrames), "longestFrameTime": _plain(longestFrameTime)}
 
 ## How Iris runs. Published by Iris on its publish bus as "status", updated twice a second while IrisControl.enableStatus is on.
 ## Proxy for Sen class `iris.IrisStatus`.

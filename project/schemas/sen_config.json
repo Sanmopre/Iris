@@ -8848,6 +8848,18 @@
       "description": "Frames per second",
       "type": "integer"
     },
+    "lateFrames": {
+      "description": "Frames since Iris started that took longer than 1.5 target periods (a missed frame); 0 without a target",
+      "type": "integer"
+    },
+    "longestFrameTime": {
+      "$ref": "iris.Milliseconds",
+      "description": "Longest frame since the previous status update (milliseconds)"
+    },
+    "targetFramesPerSecond": {
+      "description": "Rate Iris holds: maxFPS, or the display's refresh rate with vsync, the lower of the two (0 = none)",
+      "type": "integer"
+    },
     "threadTime": {
       "$ref": "iris.ThreadTime",
       "description": "Time of each thread in the last frame"

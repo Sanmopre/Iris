@@ -15,11 +15,43 @@ extends RefCounted
 ##          warning > 10 %, critical below.
 ##   engine framesPerSecond, deltaTime (ms), threadTime (ms): game = process + physics, render = CPU time of the
 ##          window's rendering, rhi = frame setup on the render thread, gpu = GPU time of the window's rendering.
+##          targetFramesPerSecond = Engine.max_fps, or the screen's refresh rate with V-Sync, the lower; lateFrames =
+##          frames (counted by frame(), every frame, in real time: Godot smooths its delta) longer than 1.5 target
+##          periods; longestFrameTime = the longest frame since the previous engine_info().
 
 const GB := 1024.0 * 1024.0 * 1024.0
 
 var _peak_physical_used := 0.0
 var _measuring: RID
+var _last_frame_usec := 0
+var _late_frames := 0
+var _longest_usec := 0
+
+
+## The rate Iris holds (frames per second; 0 = none): Engine.max_fps, or the screen's refresh rate with V-Sync.
+static func target_fps() -> int:
+	var fps := Engine.max_fps
+	if DisplayServer.get_name() != "headless" and DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
+		var refresh := roundi(DisplayServer.screen_get_refresh_rate())
+		if refresh > 0:
+			fps = refresh if fps <= 0 else mini(fps, refresh)
+	return maxi(fps, 0)
+
+
+## Called every frame: counts the late frames (real time between calls longer than 1.5 target periods).
+func frame(now_usec := Time.get_ticks_usec()) -> void:
+	if _last_frame_usec > 0:
+		var interval := now_usec - _last_frame_usec
+		_longest_usec = maxi(_longest_usec, interval)
+		var fps := target_fps()
+		if fps > 0 and interval > 1.5e6 / fps:
+			_late_frames += 1
+	_last_frame_usec = now_usec
+
+
+## Late frames counted so far.
+func late_frames() -> int:
+	return _late_frames
 
 
 func gpu_info() -> Dictionary:
@@ -100,4 +132,13 @@ func engine_info(viewport: Viewport, delta: float) -> Dictionary:
 			"rhi": RenderingServer.get_frame_setup_time_cpu(),
 			"gpu": RenderingServer.viewport_get_measured_render_time_gpu(rid),
 		},
+		"targetFramesPerSecond": clampi(target_fps(), 0, 65535),
+		"lateFrames": _late_frames,
+		"longestFrameTime": _take_longest() / 1000.0,
 	}
+
+
+func _take_longest() -> int:
+	var longest := _longest_usec
+	_longest_usec = 0
+	return longest

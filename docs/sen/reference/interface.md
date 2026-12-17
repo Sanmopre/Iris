@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.0, generated"
+!!! note "Interface 1.1, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -1133,6 +1133,9 @@ Frame timing
 | **framesPerSecond** | [u16](#u16) Frames per second |
 | **deltaTime** | [iris.Milliseconds](#irismilliseconds) Duration of the last frame (milliseconds) |
 | **threadTime** | [iris.ThreadTime](#iristhreadtime) Time of each thread in the last frame |
+| **targetFramesPerSecond** | [u16](#u16) Rate Iris holds: maxFPS, or the display's refresh rate with vsync, the lower of the two (0 = none) |
+| **lateFrames** | [u64](#u64) Frames since Iris started that took longer than 1.5 target periods (a missed frame); 0 without a target |
+| **longestFrameTime** | [iris.Milliseconds](#irismilliseconds) Longest frame since the previous status update (milliseconds) |
 
 ### iris.VideoStreamStatus
 

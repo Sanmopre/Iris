@@ -27,19 +27,46 @@ up in `main.tscn` and exposes its settings on the [debug panel](debug-panel.md).
 - **Automatic exposure**, so day, twilight and night all look right. The lights are in physical units, pre-exposed:
   a flare or an explosion at night lights its surroundings, at noon it barely shows.
 
-## Volumetric clouds
+## Visibility and fog
 
-A cloud layer around the globe, lit by the sun, the moon and the sky and hazed like the terrain, drifting with the
-wind.
+The Atmosphere's **Weather** group also sets how far you see:
 
 | Setting | Default | Meaning |
 |---|---|---|
+| `visibility` | 0 | Meteorological visibility (m) near the ground, from haze; 0 = clear air |
+| `haze_top` | 1500 | Height (m) up to which the haze is uniform (it thins above) |
+| `fog_visibility` | 0 | Visibility (m) inside the fog layer; 0 = no fog |
+| `fog_base`, `fog_top` | 0, 800 | Fog layer base and top (m above the ellipsoid) |
+
+Haze and fog are part of the sky, the aerial perspective and the clouds alike: from above the fog, buildings and
+hills poke out of a white sea; inside it, the light dims and the exposure follows. At night the fog glows with the
+city's light. The EO sensor keeps its own visibility.
+
+## Volumetric clouds
+
+Up to three cloud layers and a cirrus sheet around the globe, lit by the sun, the moon and the sky and hazed like
+the terrain, drifting with the wind. Their shadows darken the sunlit ground, and an overcast greys the light.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `cloud_type` | cumulus | The main layer: cumulus, stratocumulus or stratus |
 | `cloud_floor`, `cloud_ceiling` | 1500, 6000 | Cloud base and top, metres above the ellipsoid |
 | `coverage` | 0.82 | About 0.7 scattered, 0.85 broken, 1 overcast |
 | `density`, `extinction`, `sharpness` | 1, 0.04, 1 | Cloud density and edge softness |
 | `wind` | (8, 2) | m/s towards east (x) and north (y) |
 | `resolution_divider` | 2 | Cloud buffer resolution: 1 full, 2 half, 4 quarter |
 | `max_distance` | 150000 | Clouds farther than this (m) are not drawn |
+| `extra_layers` | none | More layers: type (cumulus, stratocumulus, stratus, cirrus), amount (FEW, SCT, BKN, OVC), base, top |
+| `shadow_strength` | 0.9 | Cloud shadows on the ground; 0 = off |
+
+On the debug panel, the **Weather** page has the main settings and the **Clouds** page adds and removes layers.
+
+## Night
+
+After sunset the city lights up from the tileset's own data: **street lamps** of the furniture layer glow, the ones
+nearest the camera light the street below; **windows** of the building facades light up, more in the evening than at
+4 am (local solar time); the city's light **glows on the fog and the clouds**. The exposure keeps the moonlit scene
+readable, so lamps and windows stand out without glare. Settings on the debug panel's **Lights** page (Night lights).
 
 ## Precipitation and wind
 

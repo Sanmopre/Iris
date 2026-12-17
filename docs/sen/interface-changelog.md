@@ -33,6 +33,15 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+## 1.1
+
+Added (a host written for 1.0 works unchanged):
+
+- `iris.EngineInfo.targetFramesPerSecond`: the rate Iris holds (`maxFPS`, or the display's refresh rate with
+  `vsync`, the lower of the two; 0 = none).
+- `iris.EngineInfo.lateFrames`: frames since Iris started that took longer than 1.5 target periods (missed frames).
+- `iris.EngineInfo.longestFrameTime`: the longest frame since the previous status update (milliseconds).
+
 ## 1.0
 
 The first versioned interface (Iris 0.1.0). Everything published until 0.0.8, plus:

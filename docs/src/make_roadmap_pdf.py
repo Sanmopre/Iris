@@ -354,8 +354,9 @@ def build():
                    "MultiMesh instancing, water material, metadata"],
                   ["Geo-referencing and precision", "Done", "Floating origin at the camera; ECEF doubles end to end"],
                   ["Sky, sun, moon, stars, exposure", "Done", "Hillaire 2020 atmosphere, real ephemeris, auto exposure"],
-                  ["Clouds and precipitation", "Partial", "One volumetric layer; rain/hail/snow particles; effects "
-                   "composited with the clouds. No visibility/fog control, no surface wetness or snow cover"],
+                  ["Clouds and precipitation", "Partial", "Three volumetric layers and cirrus, cloud shadows; "
+                   "visibility and fog; rain/hail/snow particles; effects composited with the clouds. No surface "
+                   "wetness or snow cover"],
                   ["Sen connectivity", "Done", "Subscribe, read, events, call methods, set properties, "
                    "publish own objects (typed, from YAML). Commit time not exposed yet"],
                   ["Entities", "Partial", "All RPR BaseEntities, dead reckoning and smoothing; glTF models with "
@@ -428,8 +429,10 @@ def build():
                    "per camera, sunsets, twilight, moonlit nights, automatic exposure"],
                   ["CelestialClock / CelestialLights", "Simulated UTC with time scale; sun and moon positions, "
                    "moon phase, ~9000 stars; drives the two directional lights"],
-                  ["VolumetricClouds", "One cloud layer (floor, ceiling, coverage, density, wind), Earth-fixed "
-                   "noise, temporal accumulation per viewport"],
+                  ["VolumetricClouds", "Up to three layers (cumulus, stratocumulus, stratus; FEW to OVC) and a "
+                   "cirrus sheet, Earth-fixed noise, temporal accumulation per viewport, cloud shadow map"],
+                  ["NightLights", "Street lamps of the furniture layer (glow, sprites, real lights near the "
+                   "camera), lit windows by local time, city glow on fog and clouds"],
                   ["Precipitation", "Rain, hail and snow particles around every camera, intensity and wind; "
                    "visual only"],
                   ["Ocean", "FFT waves and shore waves on the sea tiles"],
@@ -518,8 +521,9 @@ def build():
                    "display, quality); IrisControl and IrisStatus on Sen; debug mode (operator UI off by default)",
                    "Operate / standby / reset / shutdown; database load and switch; IG status per frame; "
                    "logs to file; configuration check"],
-                  ["Frame timing", "Missing", "Free-running, vsync", "Fixed rate (60 Hz), start-of-frame "
-                   "notice, latency measurement, host time-stamped updates (commit time)"],
+                  ["Frame timing", "Partial", "maxFPS / vsync; target rate, late-frame counter and longest frame "
+                   "in the status", "Start-of-frame notice, latency measurement, host time-stamped updates "
+                   "(commit time)"],
                   ["Eyepoint / ownship", "Done", "Host Views attach to entities (viewpoint / situation), orbit, "
                    "free; no jitter", "Head tracking hook; named viewpoints from the models"],
                   ["Views and channels", "Partial", "iris views (free, attach, gimbal) with fov, clip, "
@@ -539,9 +543,10 @@ def build():
                    "WeaponFire (muzzle flash, tracers, launch), craters, rotor wash, ship wakes"],
                   ["Time of day and sky", "Partial", "Full sky for any date/time; time from command line",
                    "Date/time and time scale from Sen"],
-                  ["Weather", "Partial", "Clouds, precipitation, wind; debug panel (debug mode)",
-                   "NETN-METOC mapping (already generated); visibility / fog; several cloud layers; "
-                   "lightning; wet / snowy surfaces; local weather volumes"],
+                  ["Weather", "Partial", "Cloud layers and shadows, visibility and fog, precipitation, wind; "
+                   "debug panel (debug mode)",
+                   "NETN-METOC mapping (already generated) to these controls; lightning; wet / snowy surfaces; "
+                   "local weather volumes"],
                   ["Maritime", "Partial", "FFT ocean and shore waves on the sea tiles",
                    "Sea state from METOC, buoyant entities, wakes"],
                   ["Terrain queries", "Partial", "HAT/HOT (model points) and line of sight (segment, vector, "
@@ -659,9 +664,9 @@ def build():
             "attached parts, markings. Done: articulated parts, smoke, flames, afterburner.",
             "<b>Ground clamping</b> of ground vehicles and humans (height and slope from the terrain), "
             "optional per class.",
-            "<b>Weather from NETN-METOC</b>: Weather / TroposphereLayer → cloud layer, coverage, wind, "
-            "precipitation; METOC haze and visibility → a new <b>visibility / fog</b> control in "
-            "godot_twin's Atmosphere, consistent with the aerial perspective.",
+            "<b>Weather from NETN-METOC</b>: Weather / TroposphereLayer → cloud layers, coverage, wind, "
+            "precipitation; METOC haze and visibility → the <b>visibility / fog</b> controls of godot_twin's "
+            "Atmosphere (done, consistent with the aerial perspective).",
             "<b>Performance budget</b>: measure the A400 recording plus Huelva at 1920 × 1080 / 60 Hz; "
             "triangle and water profiling scripts already in <i>project/tests</i> become regression checks.",
         ], "The A400 recording flown from the cockpit view with a real model, the weather set from a METOC "
@@ -685,8 +690,9 @@ def build():
             "<font color='#2e7d4f'>[done]</font> <b>Entity effects</b>: smoke and fire from appearance, engine exhaust, afterburner, contrails "
             "by altitude and temperature, rotor down-wash dust, ship wakes, chaff and flares.",
             "<b>Entity lights</b>: navigation, strobe, landing and search lights.",
-            "<font color='#b7791f'>[partial]</font> <b>Database night lighting</b>: street lamps (already in the furniture layer from OSM), lit "
-            "windows, distant culture lights as light points; airport and runway lighting once airports exist.",
+            "<font color='#2e7d4f'>[done]</font> <b>Database night lighting</b>: street lamps of the furniture layer (glow, "
+            "sprites, real lights near the camera), lit windows by local time, city glow on fog and clouds, "
+            "airport lights. Later: distant culture lights where the tileset has no buildings.",
             "<b>Surface weather</b>: wet surfaces and puddles under rain, snow cover.",
             "<font color='#b7791f'>[partial]</font> <b>Sea state</b> from METOC WaterSurface: wave height and direction, shoreline foam.",
         ], "A night sortie over Huelva with lit streets, a detonation and a ship wake."),
@@ -851,8 +857,8 @@ def build():
                   "<b>Scale</b>: an entity-count benchmark, dead reckoning in C++, compressed textures on the "
                   "GPU, a performance budget per release.",
                   "<b>What the trainee sees</b>: a model starter set, entity state (damage, lights, attached "
-                  "parts), ground clamping, METOC weather with visibility and several cloud layers, night "
-                  "lighting, weapon fire effects.",
+                  "parts), ground clamping, METOC weather onto the visibility, fog and cloud layer controls, "
+                  "weapon fire effects.",
                   "<b>Sensors and data</b>: model hot parts in IR, KLV video metadata, terrain queries "
                   "independent of the views.",
                   "<b>Multi-channel</b>: frame-locked channels on several PCs, warping and blending.",

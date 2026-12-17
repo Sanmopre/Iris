@@ -122,6 +122,9 @@ func run() -> void:
 	check(st.memory.physicalMemory.total > 0.5, "memory total %.1f GB" % st.memory.physicalMemory.total)
 	check(not st.cpu.brand.is_empty() and st.cpu.logicalCores > 0, "cpu %s, %d cores" % [st.cpu.brand, st.cpu.logicalCores])
 	check(st.engine.framesPerSecond > 0 and st.engine.deltaTime > 0.0, "engine %d fps, %.1f ms" % [st.engine.framesPerSecond, st.engine.deltaTime])
+	check(st.engine.targetFramesPerSecond == IrisStatusSampler.target_fps() and st.engine.lateFrames >= 0 \
+		and st.engine.longestFrameTime > 0.0, "engine target %d fps, %d late frames, longest %.1f ms" \
+		% [st.engine.targetFramesPerSecond, st.engine.lateFrames, st.engine.longestFrameTime])
 	print("     gpu '%s' (%s), memory pressure %d" % [st.gpu.brand, st.gpu.rhi, st.memory.memoryPressureStatus])
 
 	print("== entity extensions (extensions.yaml)")

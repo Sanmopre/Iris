@@ -293,6 +293,7 @@ func _build_pages() -> void:
 	var requests := _find("IgRequestManager")
 	var world := _find("WorldEnvironment") as WorldEnvironment
 	var tileset := _find("Cesium3DTileset")
+	var night := _find("NightLights")
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -301,9 +302,12 @@ func _build_pages() -> void:
 			_section(box, "Precipitation and wind")
 			_properties(box, atmosphere, ["precipitation", "precipitation_intensity", "wind_speed",
 					"wind_direction", "precipitation_particle_scale"])
+			_section(box, "Visibility and fog")
+			_properties(box, atmosphere, ["visibility", "haze_top", "fog_visibility", "fog_base", "fog_top"])
 		if clouds != null:
 			_section(box, "Clouds")
-			_properties(box, clouds, ["coverage", "density", "cloud_floor", "cloud_ceiling", "wind"])
+			_properties(box, clouds, ["cloud_type", "coverage", "density", "cloud_floor", "cloud_ceiling", "wind",
+					"cirrus_opacity", "shadow_strength"])
 		if ocean != null:
 			_section(box, "Sea")
 			_properties(box, ocean, ["sea_wind", "wind_from", "whitecap"])
@@ -332,6 +336,11 @@ func _build_pages() -> void:
 			if light is DirectionalLight3D:
 				_section(box, (light as Node).name)
 				_properties(box, light, _LIGHT_PROPERTIES)
+		if night != null:
+			_section(box, "Night lights")
+			_info(box, "Lamps", func(): return "%d known, %d lit by a light, windows %d %% lit" % [
+					night.get("lamp_count"), night.get("lights_placed"), roundi(night.get("lit_fraction") * 100.0)])
+			_properties(box, night)
 
 	if atmosphere != null:
 		box = _begin_page("Atmosphere")
@@ -347,6 +356,8 @@ func _build_pages() -> void:
 		_properties(box, clouds, [], func():
 			if clouds.has_method("reset_history"):
 				clouds.call("reset_history"))
+		if "extra_layers" in clouds:
+			_cloud_layers(box, clouds)
 
 	if ocean != null or tileset != null:
 		box = _begin_page("Water")
@@ -696,6 +707,50 @@ func _vsync_row(box: Control) -> void:
 	option.select(option.get_item_index(DisplayServer.window_get_vsync_mode()))
 	option.item_selected.connect(func(index): DisplayServer.window_set_vsync_mode(option.get_item_id(index)))
 	_row(box, "V-Sync", option)
+
+
+## VolumetricClouds.extra_layers: an editor per layer, buttons to add and remove layers.
+func _cloud_layers(box: VBoxContainer, clouds: Node) -> void:
+	_section(box, "More layers")
+	var page := _page
+	var layers_box := VBoxContainer.new()
+	var add_editors := func(layer: Resource, index: int):
+		var sub := VBoxContainer.new()
+		layers_box.add_child(sub)
+		var previous := _page
+		_page = page
+		_section(sub, "Layer %d" % (index + 2))
+		_properties(sub, layer)
+		_page = previous
+	var add := func(type: int, amount: int, base: float, top: float):
+		var layers: Array = clouds.get("extra_layers")
+		if layers.size() >= 4:
+			return
+		var layer: Resource = CloudLayer.make(type, amount, base, top)
+		layers.append(layer)
+		clouds.set("extra_layers", layers)
+		add_editors.call(layer, layers.size() - 1)
+	_buttons(box, [
+		["Add stratocumulus", func(): add.call(CloudLayer.Type.STRATOCUMULUS, CloudLayer.Amount.BROKEN, 1200.0, 1700.0)],
+		["Add cumulus", func(): add.call(CloudLayer.Type.CUMULUS, CloudLayer.Amount.SCATTERED, 2500.0, 4500.0)],
+		["Add stratus", func(): add.call(CloudLayer.Type.STRATUS, CloudLayer.Amount.OVERCAST, 600.0, 900.0)],
+		["Add cirrus", func(): add.call(CloudLayer.Type.CIRRUS, CloudLayer.Amount.SCATTERED, 9000.0, 9500.0)],
+		["Remove last", func():
+			var layers: Array = clouds.get("extra_layers")
+			if layers.is_empty():
+				return
+			layers.pop_back()
+			clouds.set("extra_layers", layers)
+			if layers_box.get_child_count() > 0:
+				layers_box.get_child(layers_box.get_child_count() - 1).free()
+				for i in range(_bindings.size() - 1, -1, -1):
+					if not is_instance_valid(_bindings[i].control):
+						_bindings.remove_at(i)],
+	])
+	box.add_child(layers_box)
+	var existing: Array = clouds.get("extra_layers")
+	for i in existing.size():
+		add_editors.call(existing[i], i)
 
 
 # --- Property editors -------------------------------------------------------------------------------

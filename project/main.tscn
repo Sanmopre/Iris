@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://scripts/iris/iris_streaming.gd" id="20_streaming"]
 [ext_resource type="Script" path="res://scripts/iris/iris_ir.gd" id="21_ir"]
 [ext_resource type="Script" path="res://scripts/iris/iris_gimbal.gd" id="22_gimbal"]
+[ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/night_lights.gd" id="23_night"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -117,6 +118,12 @@ resolution_divider = 1
 cloud_floor = 2500.0
 cloud_ceiling = 7500.0
 coverage = 0.7
+
+[node name="NightLights" type="Node" parent="." node_paths=PackedStringArray("atmosphere", "tileset", "clock")]
+script = ExtResource("23_night")
+atmosphere = NodePath("../Atmosphere")
+tileset = NodePath("../CesiumGeoreference/LocalTileset")
+clock = NodePath("../CelestialClock")
 
 [node name="GeoCamera" type="Camera3D" parent="." unique_id=42233770 node_paths=PackedStringArray("georeference", "tilesets")]
 near = 1.0

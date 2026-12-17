@@ -66,9 +66,12 @@ struct ThreadTime
 // Frame timing
 struct EngineInfo
 {
-  framesPerSecond : u16,           // Frames per second
-  deltaTime       : Milliseconds,  // Duration of the last frame (milliseconds)
-  threadTime      : ThreadTime     // Time of each thread in the last frame
+  framesPerSecond       : u16,           // Frames per second
+  deltaTime             : Milliseconds,  // Duration of the last frame (milliseconds)
+  threadTime            : ThreadTime,    // Time of each thread in the last frame
+  targetFramesPerSecond : u16,           // Rate Iris holds: maxFPS, or the display's refresh rate with vsync, the lower of the two (0 = none)
+  lateFrames            : u64,           // Frames since Iris started that took longer than 1.5 target periods (a missed frame); 0 without a target
+  longestFrameTime      : Milliseconds   // Longest frame since the previous status update (milliseconds)
 }
 
 // How Iris runs. Published by Iris on its publish bus as "status", updated twice a second while

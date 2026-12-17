@@ -152,6 +152,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_sampler.frame()
 	if control == null:
 		return
 	_status_wait -= delta
