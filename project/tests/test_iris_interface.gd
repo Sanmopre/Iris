@@ -111,6 +111,8 @@ func run() -> void:
 	check(entities.model_for_dis("1:2:225:1:3:3:0") == "f16", "an F-16C (the JSBSim host's) maps to f16 through 1:2:225:1:3:0:0")
 	check(entities.model_for_dis("1:1:0:81:53:0:0") == "wagon" and entities.model_for_dis("1:1:0:81:99:0:0") == "sedan",
 		"a wagon maps to wagon, any other car to sedan through 1:1:0:81:0:0:0")
+	check(entities.model_for_dis("1:3:225:1:2:1:0") == "cvn-65" and entities.model_for_dis("1:3:225:1:1:3:0") == "cvn-65",
+		"the CVN-65 maps to cvn-65, and so does any other US carrier through 1:3:225:1:0:0:0")
 	var display := SenDisplay.DisplayConfiguration.new(display_obj)
 	check(display.windowSize.width == 1920 and display.windowSize.height == 1080 and display.viewports.size() == 4
 		and display.viewports[1].camera == "camera_2" and display.viewports[1].position.x == 960,

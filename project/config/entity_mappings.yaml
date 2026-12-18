@@ -14,8 +14,10 @@ entityMappings:
     model: aim9
   - disCodeList: ["1:2:198:50:0:0:4"]
     model: sirtap
-  - disCodeList: ["1:3:225:2:2:4:0", "1:3:225:1:1:4:0"]
-    model: cvn74
+  # US aircraft carriers (surface platform, category 1): the Enterprise class (subcategory 2; CVN-65 is specific 1)
+  # and, as the closest model, any other US carrier (the zeroed code)
+  - disCodeList: ["1:3:225:1:2:0:0", "1:3:225:1:0:0:0"]
+    model: cvn-65
   # Civilian cars (SISO-REF-010 land platform, country 0 Other, category 81 Car: the tens digit of the subcategory
   # is the body style, the ones digit the size, 0 = any size). Any other car shows the sedan (the zeroed code).
   - disCodeList: ["1:1:0:81:0:0:0", "1:1:0:81:1:0:0", "1:1:0:81:2:0:0", "1:1:0:81:3:0:0", "1:1:0:81:4:0:0", "1:1:0:81:5:0:0", "1:1:0:81:6:0:0", "1:1:0:81:30:0:0", "1:1:0:81:31:0:0", "1:1:0:81:32:0:0", "1:1:0:81:33:0:0", "1:1:0:81:34:0:0", "1:1:0:81:35:0:0"]

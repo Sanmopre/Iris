@@ -6,6 +6,10 @@ matching section below.
 
 ## Unreleased
 
+- **Ships' wakes** on the sea: foam behind the stern and on the Kelvin arms, and a slick that stays for minutes after
+  the ship has passed (effect kind `wake`; surface vessels get one by default). **USS Enterprise (CVN-65)** model
+  (`cvn-65`, external) mapped to US aircraft carriers; `tests/demo_carrier_wake.gd` sails it off Huelva.
+  [External models](features/models.md#effect-points)
 - **Car models** in the shipped `entity_mappings.yaml`: civilian land vehicles (country 0) map to `sedan`, `coupe`,
   `compact`, `hatchback`, `wagon`, `minivan`, `sport`, `suv`, `pickup` and `offroad` by DIS category and body style.
   [External models](features/models.md)

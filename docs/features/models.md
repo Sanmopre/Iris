@@ -108,10 +108,12 @@ and rebuilds the pose only when a value changes.
 | `smoke_small`, `smoke_large` | Smoke columns |
 | `fire` | Flames |
 | `dust` | Dust trail of ground vehicles |
+| `wake` | Foam and wake a ship leaves on the sea (`size`: the waterline beam, metres) |
 
 Where: `node`, `bone`, or `position` (`[x, y, z]` in the model frame after `transform`); `direction` (default: the
 node's −Z), `offset` (metres along the direction), `size`. Without `effects`, Iris puts an exhaust at the tail of
-aircraft and munitions, smoke and fire at the centre and dust at the rear bottom.
+aircraft and munitions, smoke and fire at the centre, dust at the rear bottom and, on surface vessels, a wake at the centre (beam: a sixth
+of the length).
 
 ## Loading
 

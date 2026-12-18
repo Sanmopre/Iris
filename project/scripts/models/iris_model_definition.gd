@@ -13,7 +13,7 @@ const AXES := {"+X": Vector3(1, 0, 0), "-X": Vector3(-1, 0, 0), "+Y": Vector3(0,
 const MOTIONS := ["rotate", "translate", "scale", "animation"]
 const FRAMES := ["parent", "local", "model"]
 ## Effect kinds of `effects` (models_extensions.md, section 9.2).
-const EFFECT_KINDS := ["exhaust", "contrail", "smoke_small", "smoke_large", "fire", "dust"]
+const EFFECT_KINDS := ["exhaust", "contrail", "smoke_small", "smoke_large", "fire", "dust", "wake"]
 
 ## One entry of `articulations`: a (part, metric) pair of the Sen data bound to one motion.
 class Articulation:
@@ -52,7 +52,7 @@ class Articulation:
 
 ## One entry of `effects`: where one of Iris' built-in effects is placed on the model.
 class EffectPoint:
-	## exhaust | contrail | smoke_small | smoke_large | fire | dust
+	## exhaust | contrail | smoke_small | smoke_large | fire | dust | wake
 	var kind := ""
 	## Node or bone the point follows (looked up anywhere in the glTF scene); empty: `position`.
 	var node := ""
@@ -63,7 +63,8 @@ class EffectPoint:
 	var direction := Vector3.ZERO
 	## Metres along `direction` from the node or position (e.g. from a nozzle bone's joint to the nozzle exit).
 	var offset := 0.0
-	## Size of the effect, metres (exhaust: nozzle radius; smoke and fire: column width); 0: the default.
+	## Size of the effect, metres (exhaust: nozzle radius; smoke and fire: column width; wake: the waterline beam); 0:
+	## the default.
 	var size := 0.0
 
 	func describe() -> String:

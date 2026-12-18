@@ -11,6 +11,8 @@ extends Node3D
 ## | engine smoke | engineSmokeOn | `exhaust` points |
 ## | smoke column | smokePlumePresent, damage (slight: small, moderate / destroyed: large) | `smoke_*` points |
 ## | fire | flamesPresent, damageState destroyed | `fire` points |
+## | wake on the sea (Ocean's WakeField: bow waves, Kelvin arms, stern wake) | surface vessels, always (it grows with
+##   the speed) | the `wake` point (its size: the waterline beam) |
 ##
 ## Points come from the model's descriptor (`effects`, see IrisModelDefinition.EffectPoint); kinds it does not
 ## place get defaults from the visual's bounds (exhaust at the tail, smoke and fire at the centre, dust at the
@@ -46,6 +48,8 @@ var _altitude_age := 1e9
 var _is_aircraft := false
 var _is_ground := false
 var _is_munition := false
+var _is_ship := false
+var _wake_id := -1 # the entity's wake in the Ocean, -1: none
 var _guided := false
 
 
@@ -61,6 +65,7 @@ func setup(entity: SenEntity) -> void:
 	_is_aircraft = entity.is_sen_class("rpr.Aircraft")
 	_is_ground = entity.is_sen_class("rpr.GroundVehicle")
 	_is_munition = entity.is_sen_class("rpr.Munition")
+	_is_ship = entity.is_sen_class("rpr.SurfaceVessel")
 	var parts := entity.dis_code.split(":")
 	_guided = _is_munition and parts.size() > 3 and parts[3] == "1"
 	if not _connected and entity.proxy != null:
@@ -90,6 +95,7 @@ func rebuild() -> void:
 		return
 	_build_points()
 	_build_effects()
+	_update_wake()
 	_refresh()
 
 
@@ -103,9 +109,13 @@ func release_trails() -> void:
 	_trails.clear()
 
 
-## The entity is gone: trails fade under `keeper`, flames go out with the entity.
+## The entity is gone: trails fade under `keeper`, flames go out with the entity, the wake stays on the sea.
 func release() -> void:
 	release_trails()
+	var ocean := _ocean()
+	if _wake_id >= 0 and ocean != null:
+		ocean.release_wake(_wake_id)
+	_wake_id = -1
 
 
 ## Which effects are on now (for tests and the debug panel): role -> bool.
@@ -167,6 +177,10 @@ func _build_points() -> void:
 		_add_point("smoke_large", {}, centre, Vector3.UP, 0.0, 0.0)
 	if not _points.has("fire"):
 		_add_point("fire", {}, centre, Vector3.UP, clampf(maxf(bounds.size.x, bounds.size.z) * 0.25, 1.0, 6.0), 0.0)
+	if not _points.has("wake") and _is_ship:
+		# the hull at the waterline: about a sixth as wide as long (the visual's bounds include flight decks, sponsons)
+		_add_point("wake", {}, Vector3(centre.x, 0.0, centre.z), _default_dir("wake"),
+				minf(bounds.size.x, length / 6.0), 0.0)
 	if not _points.has("dust") and _is_ground:
 		_add_point("dust", {}, Vector3(centre.x, bounds.position.y, bounds.end.z), Vector3.UP,
 				clampf(bounds.size.x, 1.5, 6.0), 0.0)
@@ -185,6 +199,8 @@ func _add_point(kind: String, target: Dictionary, base: Vector3, dir: Vector3, s
 
 
 func _default_dir(kind: String) -> Vector3:
+	if kind == "wake":
+		return Vector3(0, 0, -1) # forward: the wake's anchor looks ahead
 	return Vector3(0, 0, 1) if kind in ["exhaust", "contrail"] else Vector3.UP # body frame: +Z is aft
 
 
@@ -296,6 +312,30 @@ func _build_effects() -> void:
 			"spacing": 2.5, "rate": 0.0, "max_puffs": 1024, "lifetime": 10.0, "start_size": 0.6 * w * s,
 			"end_size": 5.0 * w * s, "opacity": 0.45, "color": Color(0.6, 0.53, 0.42), "rise": 0.4,
 			"scatter": 0.3 * w})
+
+
+## The wake on the sea follows the `wake` point (a ship's), sized by its size (beam) and the visual's length.
+func _update_wake() -> void:
+	var points: Array = _points.get("wake", [])
+	var ocean := _ocean()
+	if points.is_empty() or ocean == null:
+		return
+	var p: Dictionary = points[0]
+	var visual := _entity.visual
+	var bounds := BaseEntityManager._visual_bounds(visual, Transform3D.IDENTITY) if visual != null else AABB()
+	var length := maxf(bounds.size.z, 1.0)
+	var beam: float = p.size if p.size > 0.0 else length / 6.0
+	if _wake_id < 0:
+		_wake_id = ocean.add_wake(p.anchor, length, beam)
+	else:
+		ocean.set_wake_source(_wake_id, p.anchor, length, beam)
+
+
+func _ocean() -> Node:
+	if not is_inside_tree():
+		return null
+	var ocean := get_tree().get_first_node_in_group(&"ocean")
+	return ocean if ocean != null and ocean.has_method(&"add_wake") else null
 
 
 func _trail(role: String, anchor: Node3D, look: Dictionary) -> SmokeTrail:
