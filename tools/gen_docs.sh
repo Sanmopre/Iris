@@ -35,6 +35,9 @@ INTERFACE=(iris/*.stl iris/sensors/*.stl ig_interface/*.stl)
 "$GEN" mkdocs stl iris/config/configuration.stl -i . -t "Configuration reference" -o "$TMP/configuration.md" >/dev/null
 rm -rf "$REF/browse"
 "$GEN" html stl "${INTERFACE[@]}" -i . -t "Iris Sen interface $VERSION" -o "$REF/browse" >/dev/null
+# The html generator stamps the time it ran ("generated"): stamped with the interface version instead, so the output
+# only changes with the STL (CI compares it with git)
+sed -i 's/\\"generated\\":\\"[^"\\]*\\"/\\"generated\\":\\"'"$VERSION"'\\"/' "$REF/browse/model.js"
 "$GEN" typst stl "${INTERFACE[@]}" -i . -t "Iris Sen interface $VERSION" -o "$TMP/typst" >/dev/null
 
 # Pages with a note on where they come from; LF line ends, no trailing spaces
