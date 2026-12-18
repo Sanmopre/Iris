@@ -66,7 +66,7 @@ static func collect() -> PackedStringArray:
 			DirAccess.remove_absolute(marker_path)
 			continue
 		var pid := int(marker.get("pid", 0))
-		if pid > 0 and OS.is_process_running(pid):
+		if pid > 0 and is_running(pid):
 			continue # another Iris that is still running
 		var report := _write_report(marker)
 		DirAccess.remove_absolute(marker_path)
@@ -135,6 +135,14 @@ static func _add(zip: ZIPPacker, name: String, data: PackedByteArray) -> void:
 	zip.start_file(name)
 	zip.write_file(data)
 	zip.close_file()
+
+
+## Whether a process with this pid runs. On Linux Godot's OS.is_process_running only knows its own children (any
+## other pid is "not running", with an error), so there /proc tells.
+static func is_running(pid: int) -> bool:
+	if DirAccess.dir_exists_absolute("/proc/self"):
+		return DirAccess.dir_exists_absolute("/proc/%d" % pid)
+	return OS.is_process_running(pid)
 
 
 ## The log of the run with this pid: the newest of Godot's logs that says "IrisCrashReport: run <pid>".

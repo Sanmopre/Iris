@@ -26,7 +26,7 @@ func _write(path: String, text: String) -> void:
 
 func _dead_pid() -> int:
 	var pid := 4000001
-	while OS.is_process_running(pid):
+	while IrisCrashReport.is_running(pid):
 		pid += 7
 	return pid
 
