@@ -2,8 +2,9 @@ extends SceneTree
 ## Windowed test of the sea (needs a real viewport for the tiles and the GPU wave generator):
 ##   godot --path project -s res://tests/test_ocean.gd --resolution 1280x720 [-- out.png]
 ## Loads main.tscn at the Punta Umbria beach (Huelva), waits for the tiles, then checks that the sea tiles carry the
-## ocean material and no other tile does, that the waves are generated, that the shore field gives 0 m on the beach and
-## hundreds of metres offshore (the coastline found by terrain probes), and that HAT/HOT sees the sea as water. Optionally saves a screenshot.
+## ocean material and no other tile does, that the waves are generated, that the shore field gives ~0 m on the beach and
+## hundreds of metres offshore (the coastline found by terrain probes, positive on the sea), that it carries the sea
+## tiles' surface height (the wave mesh sits on it), that the wave mesh is up at the sea's height, and that HAT/HOT sees the sea as water. Optionally saves a screenshot.
 
 var _failures := 0
 
@@ -61,8 +62,18 @@ func run() -> void:
 	var d_beach := ocean.shore.distance_at_ecef(beach)
 	var d_off := ocean.shore.distance_at_ecef(offshore)
 	check(ocean.shore.coast_segment_count() > 0, "coastline found (%d segments, %d edges waiting for terrain)" % [ocean.shore.coast_segment_count(), ocean.shore.pending_edge_count()])
-	check(d_beach >= 0.0 and d_beach < 80.0, "beach is next to the coastline (%.1f m)" % d_beach)
+	check(absf(d_beach) < 80.0, "beach is next to the coastline (%.1f m)" % d_beach)
 	check(d_off > 300.0, "offshore point is far from the coast (%.1f m)" % d_off)
+
+	print("== wave mesh")
+	var wave_mesh: MeshInstance3D = ocean.get_node_or_null("WaveMesh")
+	check(wave_mesh != null and wave_mesh.visible, "wave mesh shown near the sea")
+	check(absf(ocean.shore.sea_height_near(beach) - 51.5) < 3.0, "sea height from the sea tiles (%.1f m)" % ocean.shore.sea_height_near(beach))
+	var h_off := ocean.shore.field_height_at_ecef(offshore)
+	var h_beach := ocean.shore.field_height_at_ecef(beach)
+	check(absf(h_off - ocean.shore.sea_height_near(offshore)) < 1.0, "field carries the tiles' sea height offshore (%.2f m, tile %.2f m)" % [h_off, ocean.shore.sea_height_near(offshore)])
+	check(absf(h_beach - h_off) < 2.0, "and the nearest sea's height on the beach (%.2f m)" % h_beach)
+	check(ocean.material.get_shader_parameter(&"mesh_active") == true, "tiles leave the waves near the camera to the mesh")
 
 	print("== HAT/HOT")
 	var hh = main.get_node("HatHotService")
