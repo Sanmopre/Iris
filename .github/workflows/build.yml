@@ -238,7 +238,7 @@ jobs:
         if: runner.os == 'Windows'
         timeout-minutes: 15
         run: |
-          curl -sSfL -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download//mesa3d--release-msvc.7z
+          gh release download -R pal1000/mesa-dist-win -p '*-release-msvc.7z' -O mesa.7z
           7z x -y -omesa mesa.7z > /dev/null
           curl -sSfL -o vulkan.zip https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-runtime-components.zip
           7z e -y -ovulkan vulkan.zip '*/x64/vulkan-1.dll' > /dev/null
