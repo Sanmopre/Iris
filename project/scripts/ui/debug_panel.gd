@@ -398,6 +398,8 @@ func _build_pages() -> void:
 	if tileset != null:
 		_section(box, "Tileset (%s)" % tileset.name)
 		_info(box, "Class", func(): return tileset.get_class())
+		if not tileset.get_stream_stats().is_empty():
+			_info(box, "From the web", func(): return _stream_text(tileset.get_stream_stats()))
 		_properties(box, tileset, _own_properties(tileset))
 
 	if entities != null:
@@ -693,6 +695,13 @@ func _press_key(keycode: int) -> void:
 	var release := event.duplicate() as InputEventKey
 	release.pressed = false
 	Input.parse_input_event(release)
+
+
+## How a tileset from the web arrives, in a line.
+func _stream_text(stats: Dictionary) -> String:
+	var text := "%.1f MB in %d requests, %d from the disk, %d on their way" % [stats["downloaded_bytes"] / 1e6,
+			stats["requests"], stats["cache_hits"] + stats["used_offline"], stats["pending"]]
+	return text if stats["server_reachable"] else text + " (no answer from the server)"
 
 
 ## The editable properties a GDExtension / engine class adds over its base class.

@@ -76,6 +76,14 @@
       "items": { "$ref": "iris.config.StreamSettings" }
     }
 ,
+    "iris.config.Hours": {
+      "$id": "iris.config.Hours",
+      "description": "Long duration (hours, >= 0)",
+      "type": "number",
+      "x-element-type": { "type": "number" },
+      "minimum": 0.0
+    }
+,
     "iris.config.Configuration": {
       "$id": "iris.config.Configuration",
       "description": "config.yaml with the files it includes (sen_configuration.yaml, global_configuration.yaml, dead_reckoning_configuration.yaml, entity_mappings.yaml, display_configuration.yaml)",
@@ -92,6 +100,18 @@
         "tileset": {
           "description": "The 3D Tiles tileset.json Iris loads: absolute, relative to the configuration folder, or a URL; empty: no terrain",
           "type": "string"
+        },
+        "tilesetCachePath": {
+          "description": "Folder for the tiles of a tileset from the web: absolute, or relative to the configuration folder; empty: Iris' user data folder (tile_cache)",
+          "type": "string"
+        },
+        "tilesetCacheMegabytes": {
+          "description": "Largest size of that folder (megabytes; 0: no tiles are kept on disk); default 10240",
+          "type": "integer"
+        },
+        "tilesetCacheCheckHours": {
+          "description": "Tiles on disk younger than this are used without asking the server (hours; 0: always ask); default 24",
+          "$ref": "iris.config.Hours"
         },
         "modelsPath": {
           "description": "Folder of the external models (glTF and model.yaml), absolute or relative to the configuration folder; default: models in the configuration folder",

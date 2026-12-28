@@ -71,8 +71,13 @@ models folder that is not there.
 # Where Iris publishes its own objects: control, display, status, request_manager, eo_*, stream_*
 publishBus: "iris.control"
 
-# The 3D Tiles tileset.json Iris loads (absolute, or relative to this folder). "" loads no terrain.
+# The 3D Tiles tileset.json Iris loads (absolute, relative to this folder, or a web address). "" loads no terrain.
 tileset: "D:/terrain/spain/tileset.json"
+
+# Where tiles from the web are kept, how much of them, and for how many hours without asking the server again
+tilesetCachePath: "D:/tile_cache"
+tilesetCacheMegabytes: 10240
+tilesetCacheCheckHours: 24
 
 # The folder of external models (glTF + YAML descriptors). Absent: "models" in this folder, if there is one.
 modelsPath: "D:/iris_models"
@@ -103,6 +108,9 @@ debugMode: false
 |---|---|---|
 | `publishBus` | `ig.control` | The bus of Iris' own objects. The shipped configuration uses `iris.control` |
 | `tileset` | `""` | The terrain. It replaces the url of every `Cesium3DTileset` in the scene; `""` hides them |
+| `tilesetCachePath` | `tile_cache` in Iris' user data folder | Where tiles from the web are kept. [Terrain from a web server](../features/world.md#terrain-from-a-web-server) |
+| `tilesetCacheMegabytes` | `10240` | The largest size of that folder; the tiles not used for longest go first. `0`: nothing is kept |
+| `tilesetCacheCheckHours` | `24` | Tiles younger than this are used without asking the server. `0`: always ask |
 | `modelsPath` | `models/` if it exists | External models; a missing folder is a warning |
 | `streaming` | none | Video streams started at load. Ignored without the `godot_streaming` module. [Video streaming](../features/streaming.md#configuration) |
 | `currentQueries` | the list above | [Objects Iris consumes](../sen/consumed.md) |
