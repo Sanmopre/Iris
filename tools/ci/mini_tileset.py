@@ -1,4 +1,4 @@
-"""Writes a tileset of one tile for tests: a square of ground, 400 m wide, with rows of blocks and streets between them.
+"""Writes a tileset for tests, with a district of one tile: a square of ground, 400 m wide, with rows of blocks and streets between them.
 
 usage: python tools/ci/mini_tileset.py <folder> [lat lon height]
 """
@@ -49,13 +49,16 @@ def main():
                  -math.sin(p) * math.cos(l), -math.sin(p) * math.sin(l), math.cos(p), 0,
                  math.cos(p) * math.cos(l), math.cos(p) * math.sin(l), math.sin(p), 0,
                  (n + h) * math.cos(p) * math.cos(l), (n + h) * math.cos(p) * math.sin(l), (n * (1 - e2) + h) * math.sin(p), 1]
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "tile.glb"), "wb") as f:
+    # the layer "district", as the tiler writes it, and the tileset above it
+    dlat, dlon = 200 / 6371000, 200 / 6371000 / math.cos(p)
+    volume = {"region": [l - dlon, p - dlat, l + dlon, p + dlat, h - 5, h + 25]}
+    os.makedirs(os.path.join(folder, "district"), exist_ok=True)
+    with open(os.path.join(folder, "district", "tile.glb"), "wb") as f:
         f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
-    box = [0, 0, 8, 200, 0, 0, 0, 200, 0, 0, 0, 9]
-    with open(os.path.join(folder, "tileset.json"), "w") as f:
-        json.dump({"asset": {"version": "1.1"}, "geometricError": 500,
-                   "root": {"transform": transform, "boundingVolume": {"box": box}, "geometricError": 0, "refine": "REPLACE", "content": {"uri": "tile.glb"}}}, f)
+    for file, root in (("district/tileset.json", {"transform": transform, "geometricError": 0, "content": {"uri": "tile.glb"}}),
+                       ("tileset.json", {"geometricError": 500, "content": {"uri": "district/tileset.json"}})):
+        with open(os.path.join(folder, file), "w") as f:
+            json.dump({"asset": {"version": "1.1"}, "geometricError": 500, "root": {"boundingVolume": volume, "refine": "REPLACE", **root}}, f)
 
 
 main()

@@ -77,6 +77,9 @@ func _run() -> void:
 	RenderingServer.viewport_set_measure_render_time(_viewport, true)
 	_find_middle()
 	await _find_views()
+	if _views.is_empty():
+		_fail("no terrain at %.5f, %.5f: say where to stand with --at=<lat>,<lon>" % [_middle.x, _middle.y])
+		return
 	for i in _views.size():
 		_say("Speed test: view %d of %d" % [i + 1, _views.size()])
 		_results.append(await _measure(_views[i]))
@@ -130,6 +133,8 @@ func _find_views() -> void:
 	# From above first: the heights of the ground come from the tiles that are loaded
 	_place({"lat": _middle.x, "lon": _middle.y, "h": 1000.0, "heading": 0.0, "pitch": -89.0})
 	_load_seconds = await _wait_loaded()
+	if is_nan(_height(0, 0)):
+		return
 	_place({"lat": _middle.x, "lon": _middle.y, "h": _height(0, 0) + 110.0, "heading": 0.0, "pitch": -89.0})
 	_load_seconds += await _wait_loaded()
 	var n := int(REACH / GRID)

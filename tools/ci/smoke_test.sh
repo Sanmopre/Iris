@@ -53,7 +53,7 @@ SPEED="$(mktemp -d)"
 python "$(dirname "$0")/mini_tileset.py" "$SPEED/tiles" || exit 1
 OUT="$SPEED"
 command -v cygpath > /dev/null && OUT="$(cygpath -w "$SPEED")"
-timeout 300 "$EXE" --headless -- --speed-test="$OUT" --tileset="$OUT/tiles/tileset.json" --at=40.41265,-3.70895 --quick > "$LOG" 2>&1
+timeout 300 "$EXE" --headless -- --speed-test="$OUT" --tileset="$OUT/tiles/tileset.json" --quick > "$LOG" 2>&1
 SPEED_CODE=$?
 cat "$LOG"
 if [ "$SPEED_CODE" != 0 ] || ! grep -q "^street 1 " "$LOG" || ! ls "$SPEED"/*.zip > /dev/null 2>&1 || grep -q "SCRIPT ERROR" "$LOG"; then

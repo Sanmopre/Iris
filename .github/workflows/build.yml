@@ -232,6 +232,25 @@ jobs:
         id: package
         run: tools/ci/package.sh "build/${{ matrix.platform }}" "${{ matrix.platform }}"
 
+      # As on a PC: a double click on speed_test.bat with the three zips next to it, here with a tiny tileset in them.
+      # No graphics card: Windows' own software renderer draws
+      - name: speed_test.bat
+        if: runner.os == 'Windows'
+        timeout-minutes: 15
+        run: |
+          python tools/ci/mini_tileset.py build/mini/madrid_la_latina
+          APP="$(ls -d build/package/Iris-*-windows-x64)"
+          python - "$APP" <<'PY'
+          import os, sys, zipfile
+          files = [os.path.join(b, f) for b, _, fs in os.walk("build/mini") for f in fs]
+          for i in range(3):
+              with zipfile.ZipFile(f"{sys.argv[1]}/madrid_la_latina_{i + 1}.zip", "w") as z:
+                  for f in files[i::3]:
+                      z.write(f, os.path.relpath(f, "build/mini"))
+          PY
+          (cd "$APP" && cmd //c "speed_test.bat --quick" < /dev/null) | tee speed.log
+          grep -q "^street 1 " speed.log && ls "$APP"/speed-test-results/*.zip
+
       - uses: actions/upload-artifact@v7
         with:
           name: Iris-${{ matrix.platform }}-x64
