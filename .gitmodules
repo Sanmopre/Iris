@@ -7,3 +7,7 @@
 [submodule "godot_streaming"]
 	path = submodules/godot_streaming
 	url = https://github.com/Sanmopre/godot_streaming.git
+[submodule "submodules/talos-style"]
+	path = submodules/talos-style
+	url = https://github.com/Sanmopre/talos-style.git
+	branch = main

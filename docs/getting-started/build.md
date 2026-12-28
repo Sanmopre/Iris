@@ -14,6 +14,7 @@ cd Iris
 |---|---|---|
 | [godot_twin](https://github.com/Sanmopre/godot_twin) | `submodules/godot_twin` | `cesium_godot` (required) |
 | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) | `submodules/sen_gdscript` | `godot_sen` (required) |
+| [talos-style](https://github.com/Sanmopre/talos-style) | `submodules/talos-style` | `talos_style` (required; nothing to build) |
 | [godot_streaming](https://github.com/Sanmopre/godot_streaming) | `submodules/godot_streaming` | `godot_streaming` (optional) |
 
 ## Build the addons

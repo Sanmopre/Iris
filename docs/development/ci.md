@@ -14,9 +14,17 @@ STL objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 2
 | `cesium_godot` | `submodules/godot_twin` | `tools/ci/build_cesium.sh` (SCons + cesium-native + vcpkg) |
 | `godot_sen` | `submodules/sen_gdscript` | `build.bat` (MSVC) / `build.sh` (GCC 12) |
 | `godot_streaming` and FFmpeg (optional) | `submodules/godot_streaming` | `build.bat` / `build.sh`, with FFmpeg 8.1 LGPL shared (BtbN builds); then its C++ unit tests |
+| `talos_style` | `submodules/talos-style` | nothing to build |
 | Sen runtime | airbus/sen release | `tools/ci/fetch_sen.sh` |
 | Sen type sources | `project/sen_types/*/sen_sources/` | `tools/gen_types.sh`, inside `Iris.pck` |
 | Configuration, licences | `project/config/`, every component | `tools/ci/package.sh`: `config/`, `licenses/` |
+
+## The style
+
+The look of the interface and of this site is [talos-style](https://github.com/Sanmopre/talos-style), in
+`submodules/talos-style`. `.github/workflows/style.yml` looks for a newer version every hour: it checks that the parts
+Iris uses are still there, commits the new version to `main` and starts the build and this site. Nothing in Iris holds a
+copy of it. By hand: `git submodule update --remote submodules/talos-style`, and commit.
 
 ## Pipeline, per OS
 

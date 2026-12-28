@@ -80,14 +80,14 @@ func _create_view(index: int) -> Dictionary:
 	var label := Label.new()
 	label.name = "Label"
 	label.position = Vector2(8.0, 4.0)
-	label.add_theme_font_size_override(&"font_size", 16)
+	label.theme_type_variation = &"TalosHeading"
 	label.add_theme_constant_override(&"outline_size", 6)
-	label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	label.add_theme_color_override(&"font_outline_color", TalosTokens.BACK)
 	container.add_child(label)
 	var frame := ReferenceRect.new()
 	frame.name = "Frame"
 	frame.editor_only = false
-	frame.border_color = Color(1, 1, 1, 0.6)
+	frame.border_color = TalosTokens.LINE
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	container.add_child(frame)

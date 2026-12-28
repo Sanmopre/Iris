@@ -11,6 +11,7 @@ The Godot project is in `project/`, with addons from submodules:
 |---|---|---|
 | `cesium_godot` | [godot_twin](https://github.com/Sanmopre/godot_twin) (`submodules/godot_twin`) | Georeferenced 3D Tiles, atmosphere, clouds, weather, ocean, airport lights, multi-view cameras, terrain ray queries |
 | `godot_sen` | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) (`submodules/sen_gdscript`) | Sen bus bridge: the `Sen` autoload, publishing from GDScript, objects filled from YAML, the type generator |
+| `talos_style` | [talos-style](https://github.com/Sanmopre/talos-style) (`submodules/talos-style`) | The look of the interface and of the documentation: theme, glass panels, colours, font |
 | `godot_streaming` (optional) | [godot_streaming](https://github.com/Sanmopre/godot_streaming) (`submodules/godot_streaming`) | Live video streaming and recording of viewports, on FFmpeg |
 
 Contents: [Setup](#setup) · [Running](#running) · [Configuration](#configuration) · [Sen interface](#sen-interface) ·

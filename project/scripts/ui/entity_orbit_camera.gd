@@ -82,8 +82,8 @@ func _ready() -> void:
 	_hint_layer.layer = 5
 	add_child(_hint_layer)
 	_hint = Label.new()
-	_hint.add_theme_font_size_override(&"font_size", 15)
-	_hint.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_hint.theme_type_variation = &"TalosHeading"
+	_hint.add_theme_color_override(&"font_outline_color", TalosTokens.BACK)
 	_hint.add_theme_constant_override(&"outline_size", 5)
 	_hint.position = Vector2(12, 8)
 	_hint.visible = false

@@ -6,6 +6,10 @@ matching section below.
 
 ## Unreleased
 
+- **New look**: the debug panel, the quit dialog, the loading screen and the labels have the style of TALOS (dark glass,
+  amber for what is on, the font Manrope), and so has this site. It comes from the submodule
+  [talos-style](https://github.com/Sanmopre/talos-style) and follows it by itself. Run `python tools/link_addons.py`
+  once after updating. [The style](development/ci.md#the-style)
 - **Ships' wakes** on the sea: foam behind the stern and on the Kelvin arms, and a slick that stays for minutes after
   the ship has passed (effect kind `wake`; surface vessels get one by default). **USS Enterprise (CVN-65)** model
   (`cvn-65`, external) mapped to US aircraft carriers; `tests/demo_carrier_wake.gd` sails it off Huelva.

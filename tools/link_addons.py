@@ -2,6 +2,7 @@
 
     project/addons/cesium_godot -> submodules/godot_twin/godot_digital_twin/addons/cesium_godot
     project/addons/godot_sen    -> submodules/sen_gdscript/project/addons/godot_sen
+    project/addons/talos_style  -> submodules/talos-style/godot/addons/talos_style   (the look of the interface)
     project/addons/godot_streaming -> submodules/godot_streaming/project/addons/godot_streaming   (optional: only
                                    once it is built: submodules/godot_streaming/build.bat or build.sh; video streaming)
     submodules/godot_twin/test_project/addons/cesium_godot -> the same cesium_godot (godot_twin's own tests)
@@ -25,11 +26,13 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 CESIUM = os.path.join(ROOT, "submodules", "godot_twin", "godot_digital_twin", "addons", "cesium_godot")
 SEN = os.path.join(ROOT, "submodules", "sen_gdscript", "project", "addons", "godot_sen")
+STYLE = os.path.join(ROOT, "submodules", "talos-style", "godot", "addons", "talos_style")
 STREAMING = os.path.join(ROOT, "submodules", "godot_streaming", "project", "addons", "godot_streaming")
 # (link, target, copied with --copy)
 LINKS = [
     (os.path.join(ROOT, "project", "addons", "cesium_godot"), CESIUM, True),
     (os.path.join(ROOT, "project", "addons", "godot_sen"), SEN, True),
+    (os.path.join(ROOT, "project", "addons", "talos_style"), STYLE, True),
     (os.path.join(ROOT, "submodules", "godot_twin", "test_project", "addons", "cesium_godot"), CESIUM, False),
 ]
 # Linked only when built (an extension whose library is missing makes Godot report errors at every start):
