@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Speed test**: `Iris -- --speed-test` (or `speed_test.bat` on Windows) measures how fast a computer draws a tileset, by itself,
+  and what each effect costs. `--tileset=<tileset.json>` opens another tileset than the configured one.
+  [Speed test](development/performance.md#speed-test)
 - **New look**: the debug panel, the quit dialog, the loading screen and the labels have the style of TALOS (dark glass,
   amber for what is on, the font Manrope), and so has this site. It comes from the submodule
   [talos-style](https://github.com/Sanmopre/talos-style) and follows it by itself. Run `python tools/link_addons.py`
