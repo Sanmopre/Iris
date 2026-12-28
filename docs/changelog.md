@@ -6,6 +6,10 @@ matching section below.
 
 ## Unreleased
 
+- **Streets in the shade** are no longer almost black: by day the camera adapts to dark images, by up to 1.8 stops (node
+  `EyeAdaptation`; sensors read the same light as before), and the light of sunlit walls counts in the ambient light.
+- **Rooms at night**: the windows of detailed districts show lit rooms, more or fewer of them by the local time of day.
+  [Night](features/world.md#night)
 - **New look**: the debug panel, the quit dialog, the loading screen and the labels have the style of TALOS (dark glass,
   amber for what is on, the font Manrope), and so has this site. It comes from the submodule
   [talos-style](https://github.com/Sanmopre/talos-style) and follows it by itself. Run `python tools/link_addons.py`

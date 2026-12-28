@@ -67,6 +67,14 @@ After sunset the city lights up from the tileset's own data: **street lamps** of
 nearest the camera light the street below; **windows** of the building facades light up, more in the evening than at
 4 am (local solar time); the city's light **glows on the fog and the clouds**. The exposure keeps the moonlit scene
 readable, so lamps and windows stand out without glare. Settings on the debug panel's **Lights** page (Night lights).
+Detailed districts have their own pictures of **lit rooms** behind the windows, in four groups that go on and off with
+the same share of lit windows.
+
+## Shade by day
+
+The Atmosphere exposes for ground in the full sun. In a narrow street most of the image is in the shade, up to five
+times darker, so the main camera **adapts**: it brightens such an image by up to `max_gain` (node `EyeAdaptation`), and
+leaves bright images and the night as they are. It works on the finished image, so sensors are not affected.
 
 ## Precipitation and wind
 
