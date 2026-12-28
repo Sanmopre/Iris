@@ -233,11 +233,16 @@ jobs:
         run: tools/ci/package.sh "build/${{ matrix.platform }}" "${{ matrix.platform }}"
 
       # As on a PC: a double click on speed_test.bat with the three zips next to it, here with a tiny tileset in them.
-      # No graphics card: Windows' own software renderer draws
+      # No graphics card: Mesa's software Vulkan draws (Iris crashes on Windows' own one, the "Basic Render Driver")
       - name: speed_test.bat
         if: runner.os == 'Windows'
         timeout-minutes: 15
         run: |
+          curl -sSfL -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download//mesa3d--release-msvc.7z
+          7z x -y -omesa mesa.7z > /dev/null
+          curl -sSfL -o vulkan.zip https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-runtime-components.zip
+          7z e -y -ovulkan vulkan.zip '*/x64/vulkan-1.dll' > /dev/null
+          export PATH="$PWD/vulkan:$PATH" VK_DRIVER_FILES="$(cygpath -w "$PWD/mesa/x64/lvp_icd.x86_64.json")"
           python tools/ci/mini_tileset.py build/mini/madrid_la_latina
           APP="$(ls -d build/package/Iris-*-windows-x64)"
           python - "$APP" <<'PY'

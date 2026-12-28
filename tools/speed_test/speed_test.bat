@@ -16,4 +16,4 @@ set "TILES=--tileset=%~dp0speed-test\madrid_la_latina\tileset.json"
 :run
 echo Iris is measuring: leave its window in front, it closes by itself.
 if exist Iris.console.exe (Iris.console.exe -- --speed-test "%TILES%" %*) else (Iris.exe -- --speed-test "%TILES%" %*)
-if errorlevel 1 (echo The test did not finish& pause)
+if not "%errorlevel%"=="0" (echo The test did not finish, error %errorlevel%& pause)
