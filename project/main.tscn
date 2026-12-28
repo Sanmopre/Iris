@@ -91,6 +91,7 @@ generate_missing_normals_smooth = true
 create_physics_meshes = false
 build_ray_data = true
 light_emission_scale = 0.2
+lod_fade_seconds = 0.4
 ignore_khr_materials_unlit = true
 water_material = ExtResource("7_water")
 url = "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
