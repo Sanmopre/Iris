@@ -47,6 +47,19 @@ if grep -q "SCRIPT ERROR" "$LOG"; then
   echo "::error::script errors in the export"
   exit 1
 fi
+# The speed test (--speed-test), on a tileset of one tile: finds its streets, measures and writes its results. Without a
+# window the numbers mean nothing
+SPEED="$(mktemp -d)"
+python "$(dirname "$0")/mini_tileset.py" "$SPEED/tiles" || exit 1
+OUT="$SPEED"
+command -v cygpath > /dev/null && OUT="$(cygpath -w "$SPEED")"
+timeout 300 "$EXE" --headless -- --speed-test="$OUT" --tileset="$OUT/tiles/tileset.json" --quick > "$LOG" 2>&1
+SPEED_CODE=$?
+cat "$LOG"
+if [ "$SPEED_CODE" != 0 ] || ! grep -q "^street 1 " "$LOG" || ! ls "$SPEED"/*.zip > /dev/null 2>&1 || grep -q "SCRIPT ERROR" "$LOG"; then
+  echo "::error::the speed test failed (exit code $SPEED_CODE)"
+  exit 1
+fi
 if [ "$CODE" = 124 ]; then
   echo "::warning::Iris did not quit within 120 s (killed); libraries loaded fine"
 fi

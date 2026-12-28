@@ -77,7 +77,8 @@ func _init() -> void:
 		else:
 			push_error("IrisConfig: cannot read %s" % main)
 	debug_mode = str(config.get("debugMode", "false")).strip_edges().to_lower() in ["true", "1", "yes", "on"]
-	tileset_url = _resolve_tileset_url(str(config.get("tileset", "")).strip_edges())
+	var given = IrisSpeedTest.option("--tileset")
+	tileset_url = _absolute(str(given).replace("\\", "/")) if given else _resolve_tileset_url(str(config.get("tileset", "")).strip_edges())
 	var cache := str(config.get("tilesetCachePath", "")).strip_edges()
 	if not cache.is_empty():
 		tileset_cache_dir = cache if cache.is_absolute_path() else config_dir.path_join(cache).simplify_path()
@@ -111,6 +112,8 @@ func _enter_tree() -> void:
 	# node_added fires when a node enters the tree, before its _ready, so the tileset never loads the scene's
 	# path first.
 	get_tree().node_added.connect(_on_node_added)
+	if IrisSpeedTest.wanted():
+		add_child(IrisSpeedTest.new())
 
 
 func _on_node_added(node: Node) -> void:
