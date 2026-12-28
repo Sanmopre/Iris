@@ -9,25 +9,13 @@ exclude_docs: |
   src/
 copyright: Iris is developed at github.com/Sanmopre/Iris
 
+# Colours, font and glass of the site: https://github.com/Sanmopre/talos-style
+hooks: [submodules/talos-style/mkdocs/talos_style.py]
+
 theme:
   name: material
   logo: images/iris_icon.svg
   favicon: images/iris_icon.svg
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: indigo
-      accent: deep purple
-      toggle:
-        icon: material/weather-night
-        name: Dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: indigo
-      accent: deep purple
-      toggle:
-        icon: material/weather-sunny
-        name: Light mode
   features:
     - navigation.tabs
     - navigation.sections

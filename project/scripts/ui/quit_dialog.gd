@@ -1,6 +1,6 @@
 class_name QuitDialog
 extends CanvasLayer
-## Esc asks "Are you sure you want to quit?". Enter or the Quit button closes Iris; Esc again (or the
+## Esc asks "Quit Iris?". Enter or the Quit button closes Iris; Esc again (or the
 ## Resume button) hides the dialog and Iris carries on. Nothing is paused while it is shown: Sen and
 ## the clock keep running.
 ##
@@ -70,56 +70,55 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build() -> void:
-	var theme := Theme.new()
-	theme.default_font_size = 16
-
 	# Dims the view and keeps clicks off the camera while the dialog is shown
 	_root = ColorRect.new()
-	_root.color = Color(0.0, 0.0, 0.0, 0.45)
+	_root.color = Color(TalosTokens.BACK, 0.45)
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.theme = theme
 	add_child(_root)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.08, 0.11, 0.95)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(24)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", style)
+	var panel := TalosGlass.new()
+	panel.radius = TalosTokens.ROUND_DIALOG
+	panel.over_panels = true
+	panel.custom_minimum_size.x = 340
 	center.add_child(panel)
 
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 18)
+	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
 
-	var label := Label.new()
-	label.text = "Are you sure you want to quit?"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(label)
+	var title := Label.new()
+	title.text = "Quit Iris?"
+	title.theme_type_variation = &"TalosTitle"
+	box.add_child(title)
+
+	var note := Label.new()
+	note.text = "Sen and the clock keep running while this is open."
+	note.theme_type_variation = &"TalosNote"
+	box.add_child(note)
 
 	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 12)
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	buttons.add_theme_constant_override("separation", 6)
 	box.add_child(buttons)
 
-	var resume_button := _button("Resume (Esc)")
+	var resume_button := _button("Resume (Esc)", &"TalosQuiet")
 	resume_button.pressed.connect(resume)
 	buttons.add_child(resume_button)
 
-	_quit_button = _button("Quit (Enter)")
+	_quit_button = _button("Quit (Enter)", &"TalosPrimary")
 	_quit_button.pressed.connect(confirm)
 	buttons.add_child(_quit_button)
 
 
-func _button(text: String) -> Button:
+func _button(text: String, type: StringName) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(130, 36)
+	button.theme_type_variation = type
 	# The keys are handled above; focus would make Enter / Space press a button twice
 	button.focus_mode = Control.FOCUS_NONE
 	return button

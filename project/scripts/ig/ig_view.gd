@@ -113,7 +113,7 @@ func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
 	_frame = ReferenceRect.new()
 	_frame.name = "Frame"
 	_frame.editor_only = false
-	_frame.border_color = Color(1, 1, 1, 0.6)
+	_frame.border_color = TalosTokens.LINE
 	_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_frame)
@@ -121,9 +121,9 @@ func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
 	_label = Label.new()
 	_label.name = "Label"
 	_label.position = Vector2(8.0, 4.0)
-	_label.add_theme_font_size_override(&"font_size", 15)
+	_label.theme_type_variation = &"TalosHeading"
 	_label.add_theme_constant_override(&"outline_size", 6)
-	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_label.add_theme_color_override(&"font_outline_color", TalosTokens.BACK)
 	add_child(_label)
 
 	for property in obj.get_property_names():

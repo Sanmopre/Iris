@@ -8,9 +8,6 @@ extends CanvasLayer
 ## run (nothing cached) the tile count against `default_expected_tiles` also pushes it. It reaches 100 % only
 ## when loading has really finished: no tile loaded or created for `settle_frames` frames in a row.
 
-const BACKGROUND := Color("0b1020")
-const ACCENT := Color("5b6cff")
-const ACCENT_2 := Color("22d3ee")
 const ICON := preload("res://assets/boot_splash.png")
 const CACHE := "user://loading.cfg"
 
@@ -88,7 +85,7 @@ func _build() -> void:
 	add_child(_root)
 
 	var bg := ColorRect.new()
-	bg.color = BACKGROUND
+	bg.color = TalosTokens.BACK # as boot_splash/bg_color in project.godot
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(bg)
 
@@ -109,14 +106,6 @@ func _build() -> void:
 	_bar.offset_right = 180.0
 	_bar.offset_top = ICON.get_height() / 2.0 + 36.0
 	_bar.offset_bottom = _bar.offset_top + 6.0
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(1, 1, 1, 0.08)
-	back.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = ACCENT.lerp(ACCENT_2, 0.5)
-	fill.set_corner_radius_all(3)
-	_bar.add_theme_stylebox_override(&"background", back)
-	_bar.add_theme_stylebox_override(&"fill", fill)
 	_root.add_child(_bar)
 
 	_label = Label.new()
@@ -127,8 +116,7 @@ func _build() -> void:
 	_label.offset_right = 200.0
 	_label.offset_top = _bar.offset_bottom + 12.0
 	_label.offset_bottom = _label.offset_top + 24.0
-	_label.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.55))
-	_label.add_theme_font_size_override(&"font_size", 14)
+	_label.theme_type_variation = &"TalosSoft"
 	_root.add_child(_label)
 
 

@@ -5,9 +5,9 @@ name: docs
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "*.md", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "mkdocs.yml", "*.md", "submodules/talos-style", ".github/workflows/docs.yml"]
   pull_request:
-    paths: ["docs/**", "mkdocs.yml", "*.md", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "mkdocs.yml", "*.md", "submodules/talos-style", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: The style (submodules/talos-style)
+        run: git submodule update --init submodules/talos-style
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

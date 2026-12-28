@@ -51,6 +51,7 @@ const _ENGINE_PROPERTIES := ["max_fps", "time_scale", "physics_ticks_per_second"
 
 var _panel: PanelContainer
 var _open_button: Button
+var _open_glass: TalosGlass
 var _stats: Label
 var _page_buttons: HFlowContainer
 var _page_group := ButtonGroup.new()
@@ -96,6 +97,7 @@ func is_open() -> bool:
 func set_open(open: bool) -> void:
 	_panel.visible = open
 	_open_button.visible = not open
+	_open_glass.visible = not open
 	_release_focus()
 	if open:
 		_refresh(true)
@@ -133,34 +135,30 @@ func _process(delta: float) -> void:
 # --- Layout -----------------------------------------------------------------------------------------
 
 func _build() -> void:
-	var theme := Theme.new()
-	theme.default_font_size = 13
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.08, 0.11, 0.9)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(10)
-
+	var gap := TalosTokens.GAP
+	# A pill of glass: the button alone could not be read over a bright sky
+	_open_glass = TalosGlass.new()
+	_open_glass.radius = TalosTokens.CONTROL / 2.0
+	_open_glass.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_open_glass.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_open_glass.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_open_glass.offset_left = -gap
+	_open_glass.offset_right = -gap
+	_open_glass.offset_top = gap
+	add_child(_open_glass)
 	_open_button = Button.new()
 	_open_button.text = "Debug"
-	_open_button.theme = theme
 	_open_button.focus_mode = Control.FOCUS_NONE
-	_open_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_open_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_open_button.offset_left = -110
-	_open_button.offset_right = -16
-	_open_button.offset_top = 16
 	_open_button.pressed.connect(set_open.bind(true))
-	add_child(_open_button)
+	_open_glass.add_child(_open_button)
 
-	_panel = PanelContainer.new()
-	_panel.theme = theme
-	_panel.add_theme_stylebox_override("panel", style)
+	_panel = TalosGlass.new()
 	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_left = -panel_width - 16
-	_panel.offset_right = -16
-	_panel.offset_top = 16
-	_panel.offset_bottom = -16
+	_panel.offset_left = -panel_width - gap
+	_panel.offset_right = -gap
+	_panel.offset_top = gap
+	_panel.offset_bottom = -gap
 	add_child(_panel)
 
 	var box := VBoxContainer.new()
@@ -170,24 +168,30 @@ func _build() -> void:
 	var title_row := HBoxContainer.new()
 	box.add_child(title_row)
 	var title := Label.new()
-	title.text = "Debug   F3 / º: debug mode off"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text = "Debug"
+	title.theme_type_variation = &"TalosTitle"
 	title_row.add_child(title)
+	var note := Label.new()
+	note.text = "F3 / º: debug mode off"
+	note.theme_type_variation = &"TalosNote"
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	title_row.add_child(note)
 	var close := Button.new()
-	close.text = " × "
-	close.flat = true
+	close.text = "×"
+	close.theme_type_variation = &"TalosQuiet"
 	close.focus_mode = Control.FOCUS_NONE
 	close.tooltip_text = "Close the panel (F3: debug mode off)"
 	close.pressed.connect(set_open.bind(false))
 	title_row.add_child(close)
 
 	_stats = Label.new()
-	_stats.add_theme_color_override("font_color", Color(0.65, 0.85, 1.0))
+	_stats.theme_type_variation = &"TalosReading"
 	box.add_child(_stats)
 
 	_page_buttons = HFlowContainer.new()
-	_page_buttons.add_theme_constant_override("h_separation", 3)
-	_page_buttons.add_theme_constant_override("v_separation", 3)
+	_page_buttons.add_theme_constant_override("h_separation", 4)
+	_page_buttons.add_theme_constant_override("v_separation", 4)
 	box.add_child(_page_buttons)
 	box.add_child(HSeparator.new())
 
@@ -212,7 +216,6 @@ func _begin_page(title: String) -> VBoxContainer:
 	button.text = title
 	button.toggle_mode = true
 	button.button_group = _page_group
-	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.8, 0.45))
 	button.focus_mode = Control.FOCUS_NONE
 	var index := _pages.size()
 	button.pressed.connect(_select_page.bind(index))
@@ -226,7 +229,7 @@ func _begin_page(title: String) -> VBoxContainer:
 func _select_page(index: int) -> void:
 	for i in _pages.size():
 		_pages[i].visible = i == index
-	(_page_buttons.get_child(index) as Button).set_pressed_no_signal(true)
+		(_page_buttons.get_child(i) as Button).set_pressed_no_signal(i == index)
 	_current_page = _pages[index]
 	_release_focus()
 	_refresh(true)
@@ -235,7 +238,7 @@ func _select_page(index: int) -> void:
 func _section(box: Control, text: String) -> void:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.45))
+	label.theme_type_variation = &"TalosHeading"
 	if box.get_child_count() > 0:
 		box.add_child(HSeparator.new())
 	box.add_child(label)
@@ -247,7 +250,8 @@ func _row(box: Control, text: String, control: Control) -> HBoxContainer:
 	label.text = text
 	label.tooltip_text = text
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
-	label.custom_minimum_size.x = 150
+	label.theme_type_variation = &"TalosSoft"
+	label.custom_minimum_size.x = 165
 	label.clip_text = true
 	row.add_child(label)
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -258,6 +262,8 @@ func _row(box: Control, text: String, control: Control) -> HBoxContainer:
 
 func _buttons(box: Control, buttons: Array) -> void:
 	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
 	for entry in buttons:
 		var button := Button.new()
 		button.text = entry[0]
@@ -839,7 +845,7 @@ func _apply(target: Object, property: String, value, after: Callable) -> void:
 
 
 func _check_box(target: Object, property: String, after: Callable) -> Array:
-	var check := CheckBox.new()
+	var check := CheckButton.new()
 	check.focus_mode = Control.FOCUS_NONE
 	check.toggled.connect(func(on): _apply(target, property, on, after))
 	return [check, func(v): check.button_pressed = bool(v)]
@@ -891,7 +897,7 @@ func _text(target: Object, property: String, after: Callable) -> Array:
 func _color(target: Object, property: String, after: Callable) -> Array:
 	var picker := ColorPickerButton.new()
 	picker.focus_mode = Control.FOCUS_NONE
-	picker.custom_minimum_size.y = 22
+	picker.custom_minimum_size.y = TalosTokens.CONTROL
 	picker.color_changed.connect(func(c): _apply(target, property, c, after))
 	return [picker, func(v): picker.color = v]
 
