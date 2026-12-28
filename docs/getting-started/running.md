@@ -5,7 +5,7 @@
 Edit `config/sen_configuration.yaml` (next to the executable in a release; `project/config/` in the source tree):
 
 ```yaml
-# the 3D Tiles tileset.json Iris loads: absolute, or relative to the configuration folder. "" loads no terrain.
+# the 3D Tiles tileset.json Iris loads: absolute, relative to the configuration folder, or a web address. "" loads no terrain.
 tileset: "D:/terrain/spain/tileset.json"
 # the folder of external models (glTF + YAML descriptors). Absent: "models" in the configuration folder.
 modelsPath: "D:/iris_models"

@@ -49,7 +49,9 @@ func _process(delta: float) -> void:
 	var elapsed := (Time.get_ticks_msec() - _start) / 1000.0
 	var st: Dictionary = tileset.get_frame_stats()
 	var nodes := int(st.get("tile_nodes", 0))
-	var busy := int(st.get("load_queue", 0)) > 0 or int(st.get("tiles_created", 0)) > 0
+	# A tileset from the web: tiles on their way are in no queue
+	var on_their_way := int(tileset.get_stream_stats().get("pending", 0))
+	var busy := int(st.get("load_queue", 0)) > 0 or int(st.get("tiles_created", 0)) > 0 or on_their_way > 0
 	_quiet = 0 if busy or nodes == 0 else _quiet + 1
 
 	if (_quiet >= settle_frames and nodes > 0) or elapsed > timeout:

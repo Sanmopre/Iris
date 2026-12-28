@@ -9,6 +9,9 @@ matching section below.
 - **Speed test**: `Iris -- --speed-test` (or `speed_test.bat` on Windows) measures how fast a computer draws a tileset, by itself,
   and what each effect costs. `--tileset=<tileset.json>` opens another tileset than the configured one.
   [Speed test](development/performance.md#speed-test)
+- **Terrain from a web server**: `tileset` can be an `http://` or `https://` address. The tiles are kept on disk
+  (`tilesetCachePath`, `tilesetCacheMegabytes`, `tilesetCacheCheckHours`), so they load at once the next time, and
+  also when the server is away. [Terrain from a web server](features/world.md#terrain-from-a-web-server)
 - **New look**: the debug panel, the quit dialog, the loading screen and the labels have the style of TALOS (dark glass,
   amber for what is on, the font Manrope), and so has this site. It comes from the submodule
   [talos-style](https://github.com/Sanmopre/talos-style) and follows it by itself. Run `python tools/link_addons.py`

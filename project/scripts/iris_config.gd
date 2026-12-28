@@ -25,6 +25,11 @@ const DEFAULT_PUBLISH_BUS := "ig.control"
 
 ## The tileset Iris loads (sen_configuration.yaml: tileset, made absolute).
 var tileset_url := ""
+
+## The disk cache of a tileset from the web (tilesetCachePath, tilesetCacheMegabytes, tilesetCacheCheckHours).
+var tileset_cache_dir := "user://tile_cache"
+var tileset_cache_megabytes := 10240
+var tileset_cache_check_hours := 24.0
 ## The folder of external models (sen_configuration.yaml: modelsPath, made absolute; "" if none).
 var models_dir := ""
 ## Tileset nodes left without a url (tileset: ""), kept out of the cameras' lists.
@@ -74,6 +79,11 @@ func _init() -> void:
 	debug_mode = str(config.get("debugMode", "false")).strip_edges().to_lower() in ["true", "1", "yes", "on"]
 	var given = IrisSpeedTest.option("--tileset")
 	tileset_url = _absolute(str(given).replace("\\", "/")) if given else _resolve_tileset_url(str(config.get("tileset", "")).strip_edges())
+	var cache := str(config.get("tilesetCachePath", "")).strip_edges()
+	if not cache.is_empty():
+		tileset_cache_dir = cache if cache.is_absolute_path() else config_dir.path_join(cache).simplify_path()
+	tileset_cache_megabytes = maxi(_number("tilesetCacheMegabytes", tileset_cache_megabytes), 0)
+	tileset_cache_check_hours = maxf(_number("tilesetCacheCheckHours", tileset_cache_check_hours), 0.0)
 	models_dir = _resolve_models_dir(str(config.get("modelsPath", "")).strip_edges())
 
 
@@ -97,7 +107,7 @@ func _exit_tree() -> void:
 func _enter_tree() -> void:
 	if config_dir.is_empty():
 		return
-	print("IrisConfig: tileset ", tileset_url if not tileset_url.is_empty() else "(none)")
+	print("IrisConfig: tileset ", get_public_tileset_url() if not tileset_url.is_empty() else "(none)")
 	print("IrisConfig: models ", models_dir if not models_dir.is_empty() else "(none)")
 	# node_added fires when a node enters the tree, before its _ready, so the tileset never loads the scene's
 	# path first.
@@ -108,6 +118,9 @@ func _enter_tree() -> void:
 
 func _on_node_added(node: Node) -> void:
 	if node.is_class("Cesium3DTileset"):
+		node.set("disk_cache_path", tileset_cache_dir)
+		node.set("disk_cache_megabytes", tileset_cache_megabytes)
+		node.set("disk_cache_check_hours", tileset_cache_check_hours)
 		node.set("url", tileset_url)
 		if tileset_url.is_empty():
 			# No terrain: the cameras would ask a tileset without a url to load every frame
@@ -169,6 +182,21 @@ static func fill_object(object: SenLocalObjectBase, values: Dictionary, property
 	f.store_string(JSON.stringify(own)) # JSON is YAML
 	f.close()
 	return object.load_yaml(path)
+
+
+## A top-level number of the configuration; `default` where there is none (IrisConfigCheck reports what does not fit).
+func _number(key: String, default: float) -> float:
+	var text := str(config.get(key, default))
+	return text.to_float() if text.is_valid_float() else default
+
+
+## The tileset for others to see (the log, IrisControl): without the user name and password of a web address.
+func get_public_tileset_url() -> String:
+	var scheme := tileset_url.find("://")
+	if scheme < 0:
+		return tileset_url
+	var host := tileset_url.substr(scheme + 3).get_slice("/", 0)
+	return tileset_url.replace("://" + host, "://" + host.substr(host.rfind("@") + 1))
 
 
 ## A relative tileset path is relative to the configuration folder; URLs (http://...) are kept as they are.
