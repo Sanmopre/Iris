@@ -242,7 +242,10 @@ jobs:
           7z x -y -omesa mesa.7z > /dev/null
           curl -sSfL -o vulkan.zip https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-runtime-components.zip
           7z e -y -ovulkan vulkan.zip '*/x64/vulkan-1.dll' > /dev/null
-          export PATH="$PWD/vulkan:$PATH" VK_DRIVER_FILES="$(cygpath -w "$PWD/mesa/x64/lvp_icd.x86_64.json")"
+          export PATH="$PWD/vulkan:$PATH"
+          # In the registry: Vulkan ignores VK_DRIVER_FILES for administrators, which is what runs here
+          MSYS_NO_PATHCONV=1 reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' /f /t REG_DWORD /d 0 \
+            /v "$(cygpath -w "$PWD/mesa/x64/lvp_icd.x86_64.json")"
           python tools/ci/mini_tileset.py build/mini/madrid_la_latina
           APP="$(ls -d build/package/Iris-*-windows-x64)"
           python - "$APP" <<'PY'
