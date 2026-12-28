@@ -10,6 +10,30 @@ The optional modules add little: the EO camera costs about 1 ms per frame at 108
 costs only the GPU conversion and readback. A stream of the free camera renders the scene again, at the stream's
 frame rate ([Video streaming](../features/streaming.md#performance)).
 
+## Speed test
+
+Every build of Iris can measure itself, on any computer and any tileset:
+
+```bash
+Iris -- --speed-test                                # the tileset of the configuration
+Iris -- --speed-test --tileset=<tileset.json>       # another one (absolute path)
+```
+
+It takes about four minutes. Iris finds the detailed district of the tileset and measures it from the air, over the roofs, from
+three streets, while turning and in a flight, with V-Sync and the frame limit off. The slowest still view is measured again without
+shadows, SSIL, SSAO, glow and clouds, and at half the resolution, to see what each costs. The results are one zip, in
+`speed-test-results` next to Iris (or in its user folder): `results.txt`, `results.json` and a picture of every view.
+
+On Windows, `speed_test.bat` next to `Iris.exe` does it with a double click; with the files `madrid_la_latina_1.zip` to `_3.zip`
+in the same folder it unpacks and uses that tileset.
+
+| Option | |
+|---|---|
+| `--speed-test=<folder>` | Where the results go |
+| `--views=<results.json>` | Stand exactly where an earlier run stood, to compare two versions |
+| `--at=<lat>,<lon>` | The middle of the views, for a tileset without a district |
+| `--quick` | A few frames per view, to try it out |
+
 ## Benchmark
 
 `project/tests/bench.gd` measures fixed camera scenarios over Huelva, windowed with vsync off:

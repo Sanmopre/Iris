@@ -42,6 +42,7 @@ if [ -f "$ROOT/docs/Iris_Sen_ICD.pdf" ]; then
   cp "$ROOT/docs/Iris_Sen_ICD.pdf" "$STAGE/docs/"
 fi
 if [ "$PLATFORM" = windows ]; then
+  cp "$ROOT/tools/speed_test/speed_test.bat" "$STAGE/"
   CRT="${VC_CRT_DIR:-}"
   if [ -z "$CRT" ]; then
     # The newest VC\Redist\MSVC\<version>\x64\Microsoft.VC14x.CRT of any Visual Studio

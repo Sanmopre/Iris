@@ -9,6 +9,9 @@ matching section below.
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)
+- **Speed test**: `Iris -- --speed-test` (or `speed_test.bat` on Windows) measures how fast a computer draws a tileset, by itself,
+  and what each effect costs. `--tileset=<tileset.json>` opens another tileset than the configured one.
+  [Speed test](development/performance.md#speed-test)
 - **Terrain from a web server**: `tileset` can be an `http://` or `https://` address. The tiles are kept on disk
   (`tilesetCachePath`, `tilesetCacheMegabytes`, `tilesetCacheCheckHours`), so they load at once the next time, and
   also when the server is away. [Terrain from a web server](features/world.md#terrain-from-a-web-server)
