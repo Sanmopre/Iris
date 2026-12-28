@@ -8,8 +8,9 @@ if exist "speed-test\madrid_la_latina\tileset.json" goto found
 if not exist "madrid_la_latina_*.zip" goto run
 for %%n in (1 2 3) do if not exist "madrid_la_latina_%%n.zip" (echo madrid_la_latina_%%n.zip is missing next to this file& pause& exit /b 1)
 echo Unpacking La Latina, about a minute...
+rem (the tar of Windows: one of Git may come first on the PATH, and does not read zips)
 if not exist speed-test mkdir speed-test
-for %%n in (2 3 1) do tar -xf "madrid_la_latina_%%n.zip" -C speed-test || (echo madrid_la_latina_%%n.zip could not be unpacked: download it again& pause& exit /b 1)
+for %%n in (2 3 1) do "%SystemRoot%\System32\tar.exe" -xf "madrid_la_latina_%%n.zip" -C speed-test || (echo madrid_la_latina_%%n.zip could not be unpacked: download it again& pause& exit /b 1)
 :found
 set "TILES=--tileset=%~dp0speed-test\madrid_la_latina\tileset.json"
 :run
