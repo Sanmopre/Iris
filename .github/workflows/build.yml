@@ -232,6 +232,33 @@ jobs:
         id: package
         run: tools/ci/package.sh "build/${{ matrix.platform }}" "${{ matrix.platform }}"
 
+      # As on a PC: a double click on speed_test.bat with the three zips next to it, here with a tiny tileset in them.
+      # No graphics card: Mesa's software Vulkan draws (Iris crashes on Windows' own one, the "Basic Render Driver")
+      - name: speed_test.bat
+        if: runner.os == 'Windows'
+        timeout-minutes: 15
+        run: |
+          gh release download -R pal1000/mesa-dist-win -p '*-release-msvc.7z' -O mesa.7z
+          7z x -y -omesa mesa.7z > /dev/null
+          curl -sSfL -o vulkan.zip https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-runtime-components.zip
+          7z e -y -ovulkan vulkan.zip '*/x64/vulkan-1.dll' > /dev/null
+          export PATH="$PWD/vulkan:$PATH"
+          # In the registry: Vulkan ignores VK_DRIVER_FILES for administrators, which is what runs here
+          MSYS_NO_PATHCONV=1 reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' /f /t REG_DWORD /d 0 \
+            /v "$(cygpath -w "$PWD/mesa/x64/lvp_icd.x86_64.json")"
+          python tools/ci/mini_tileset.py build/mini/madrid_la_latina
+          APP="$(ls -d build/package/Iris-*-windows-x64)"
+          python - "$APP" <<'PY'
+          import os, sys, zipfile
+          files = [os.path.join(b, f) for b, _, fs in os.walk("build/mini") for f in fs]
+          for i in range(3):
+              with zipfile.ZipFile(f"{sys.argv[1]}/madrid_la_latina_{i + 1}.zip", "w") as z:
+                  for f in files[i::3]:
+                      z.write(f, os.path.relpath(f, "build/mini"))
+          PY
+          (cd "$APP" && cmd //c "speed_test.bat --quick" < /dev/null) | tee speed.log
+          grep -q "^street 1 " speed.log && ls "$APP"/speed-test-results/*.zip
+
       - uses: actions/upload-artifact@v7
         with:
           name: Iris-${{ matrix.platform }}-x64

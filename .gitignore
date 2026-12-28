@@ -26,3 +26,4 @@ site/
 
 # Launchers (tests/*.bat: demos and replays with local paths): never in the repository
 *.bat
+!/tools/speed_test/speed_test.bat

@@ -5,7 +5,7 @@ up in `main.tscn` and exposes its settings on the [debug panel](debug-panel.md).
 
 ## Terrain: 3D Tiles
 
-- **Tilesets.** Any `tileset.json` on disk (photogrammetry, CDB exports, city models; for example the output of
+- **Tilesets.** Any `tileset.json` on disk or [on a web server](#terrain-from-a-web-server) (photogrammetry, CDB exports, city models; for example the output of
   [spain_tileset_generator](https://github.com/Sanmopre/spain_tileset_generator)). `tileset` in
   `sen_configuration.yaml` names it. Tiles load on worker threads, with level-of-detail selection for every view
   together, vertex colours and per-feature metadata.
@@ -16,6 +16,37 @@ up in `main.tscn` and exposes its settings on the [debug panel](debug-panel.md).
 - **Loading screen.** While the first tiles load, a loading screen with a progress bar covers the view. The progress
   is paced by how long the last start took (kept in `user://loading.cfg`); it reaches 100 % only when no tile has
   loaded for a while.
+
+## Terrain from a web server
+
+`tileset` can be an address, so one machine holds the tiles and any number of Iris load what their cameras need:
+
+```yaml
+tileset: "https://tiles.example.org/world/tileset.json"
+```
+
+Any web server that gives out files will do. To try it on one computer, in the folder of the `tileset.json`:
+
+```
+python -m http.server 8003
+```
+
+The address is then `http://127.0.0.1:8003/tileset.json`.
+
+**The cache.** Iris keeps the tiles on disk (`tilesetCachePath`, up to `tilesetCacheMegabytes`), so a place seen before
+loads without downloading it again. At every start it asks the server whether the `tileset.json` changed. If it did,
+or once a tile is older than `tilesetCacheCheckHours`, Iris asks for the tile again, and the server sends it only if it
+is a new one. A tileset rebuilt without a new root `tileset.json` shows up after those hours at the latest; to see it at
+once, delete the folder.
+
+**Without the server** Iris uses the tiles on disk, whatever their age. For those it does not have, it keeps trying for
+five minutes; after that, the place stays coarse until Iris starts again.
+
+**A password.** `https://name:password@tiles.example.org/...` works with servers that ask for one (basic
+authentication). It is not in the log, in what Iris publishes or in the cache, but it is in the configuration file.
+Over plain `http` anybody on the way can read it.
+
+The debug panel shows the downloads on its **Rendering** page.
 
 ## Atmosphere, sun, moon and stars
 
