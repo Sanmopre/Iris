@@ -22,7 +22,7 @@ const GRID := 3.0  # m between the points where the ground is looked for
 const REACH := 75.0  # m from the middle
 const EYE := 1.7
 ## What is switched off, one at a time, in the slowest view
-const PARTS := ["shadows", "indirect light (SSIL)", "contact shadows (SSAO)", "glow", "half the resolution", "clouds"]
+const PARTS := ["shadows", "indirect light (SSIL)", "bounced light and reflections", "contact shadows (SSAO)", "glow", "half the resolution", "clouds"]
 
 var _main: Node
 var _cam
@@ -323,6 +323,9 @@ func _switch_off(part: String) -> Callable:
 			return off.call(_main.get_node("Sun"), "shadow_enabled", false)
 		"indirect light (SSIL)":
 			return off.call(env, "ssil_enabled", false) if env.ssil_enabled else Callable()
+		"bounced light and reflections":
+			var bounced := _main.get_node_or_null("BouncedLight")
+			return off.call(bounced, "enabled", false) if bounced != null and bounced.enabled else Callable()
 		"contact shadows (SSAO)":
 			return off.call(env, "ssao_enabled", false) if env.ssao_enabled else Callable()
 		"glow":
