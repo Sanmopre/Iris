@@ -1,18 +1,21 @@
 class_name LineOfSightService
 extends RefCounted
 ## Answers line of sight queries (ig_interface's requestSegmentLineOfSight / requestVectorLineOfSight and the
-## persistent LineOfSightSegmentRequest / LineOfSightVectorRequest, see line_of_sight_requests.stl) against what
-## Iris shows now. Made by HatHotService (HatHotService.line_of_sight), whose terrain raycasts it uses.
+## persistent LineOfSightSegmentRequest / LineOfSightVectorRequest, see line_of_sight_requests.stl) against the
+## terrain and the entities. Made by HatHotService (HatHotService.line_of_sight), whose terrain raycasts it uses.
 ##
 ## A line of sight runs from its source to its destination (segment) or along a direction from minRange to
 ## maxRange (vector), and stops at the first surface that blocks it:
-##   - the terrain (the tilesets: ground, buildings and everything else baked in the tiles): blocks when the
-##     material mask has solidGround, softGround, building, object or streamedObject; water surfaces (the tilesets'
-##     water material) when it has water. A surface the mask lets through is passed and the ray goes on.
+##   - the terrain. A tileset with a query layer (see HatHotService) tells apart, wherever the ray is: the ground
+##     (solidGround or softGround), water (water), buildings (building), other built things such as barriers, pylons and
+##     railways (object or streamedObject), trees (biomeTree) and bushes (biomeBush). Leaves let the ray through until
+##     it has crossed HatHotService.foliage_depth metres of them; trunks do not.
+##     Of other tilesets only the tiles loaded now are seen, as one kind: they block when the mask has solidGround,
+##     softGround, building, object or streamedObject, and their water surfaces when it has water; no trees.
+##     A surface the mask lets through is passed and the ray goes on.
 ##   - entities (dynamicObject): the box around the entity's model. Entities in front of the terrain hit are all
 ##     reported (nearest first); the source's and the destination's own entities are skipped.
-## Trees, bushes and particles are not hit (they have no geometry to query). Only loaded terrain is seen: a
-## line of sight over terrain not loaded yet passes through it.
+## Particles are not hit.
 ##
 ## The answer (ig_interface.LineOfSightResponseList, as dictionaries): one LineOfSight per hit, nearest first,
 ## with `visible` false; nothing hit: a single LineOfSight with `visible` true and nothing else set. Points are
@@ -114,27 +117,26 @@ func resolve(position: Dictionary) -> Dictionary:
 func _cast(from: Dictionary, dir: Vector3, start: float, end: float, drawn: float, mask: Dictionary,
 		coordinates: int, extended: bool, skip: Array, key: String) -> Dictionary:
 	var o: PackedFloat64Array = from.ecef
+	var direction := PackedFloat64Array([dir.x, dir.y, dir.z])
 	var origin := service._ecef_to_engine(o)
-	var engine_dir := (service._ecef_to_engine(_add(o, dir)) - origin).normalized()
-	var hits: Array[Dictionary] = [] # {range, position (engine), normal (engine), entity, terrain hit}
+	var engine_dir := (service.georeference.get_tx_ecef_to_engine().basis * dir).normalized()
+	var hits: Array[Dictionary] = [] # {range, ecef, normal (engine), entity, terrain hit}
 
 	# Terrain: the first surface the mask does not let through
 	var terrain_range := INF
 	var a := start
+	var layer_mask := _layer_mask(mask)
 	for pass_index in MAX_PASSES:
-		if a >= end:
-			break
-		var hit := service._raycast_terrain(origin + engine_dir * a, origin + engine_dir * end)
+		var hit := service.cast_ray(o, direction, a, end, layer_mask)
 		if hit.is_empty():
 			break
-		var r := (hit.position as Vector3 - origin).dot(engine_dir)
-		var material := service._material_of(hit)
-		if _blocks(material, mask):
-			terrain_range = r
-			hits.append({"range": r, "position": hit.position, "normal": hit.normal, "entity": null, "hit": hit,
+		var material := service._material_code(hit)
+		if hit.has("class") or _blocks(material, mask): # (a query layer has applied the mask)
+			terrain_range = hit.range
+			hits.append({"range": hit.range, "ecef": hit.ecef, "normal": hit.normal, "entity": null, "hit": hit,
 				"material": material})
 			break
-		a = r + 0.05
+		a = float(hit.range) + 0.05
 
 	# Entities in front of it
 	if bool(mask.get("dynamicObject", false)) and service.entity_manager != null:
@@ -153,14 +155,14 @@ func _cast(from: Dictionary, dir: Vector3, start: float, end: float, drawn: floa
 				continue
 			var position: Vector3 = entity.global_transform * (p as Vector3)
 			var normal := (entity.global_transform.basis * _box_normal(box, p)).normalized()
-			hits.append({"range": (position - origin).dot(engine_dir), "position": position, "normal": normal,
+			hits.append({"range": (position - origin).dot(engine_dir), "ecef": service._engine_to_ecef(position), "normal": normal,
 				"entity": entity, "hit": {}, "material": Material_.unknown})
 	hits.sort_custom(func(x, y): return x.range < y.range)
 
 	var response := []
 	var hit_ecef := []
 	for h in hits:
-		var e := service._engine_to_ecef(h.position)
+		var e: PackedFloat64Array = h.ecef
 		hit_ecef.append(e)
 		response.append(_line_of_sight(h, e, from, coordinates, extended))
 	if response.is_empty():
@@ -170,6 +172,22 @@ func _cast(from: Dictionary, dir: Vector3, start: float, end: float, drawn: floa
 	return {"response": response}
 
 
+## The material mask as TerrainQueryLayer.Mask bits.
+static func _layer_mask(mask: Dictionary) -> int:
+	const BITS := {
+		"solidGround": TerrainQueryLayer.MASK_GROUND, "softGround": TerrainQueryLayer.MASK_GROUND,
+		"water": TerrainQueryLayer.MASK_WATER, "building": TerrainQueryLayer.MASK_BUILDING,
+		"object": TerrainQueryLayer.MASK_OBJECT, "streamedObject": TerrainQueryLayer.MASK_OBJECT,
+		"biomeTree": TerrainQueryLayer.MASK_TREE, "biomeBush": TerrainQueryLayer.MASK_BUSH,
+	}
+	var bits := 0
+	for flag in BITS:
+		if bool(mask.get(flag, false)):
+			bits |= BITS[flag]
+	return bits
+
+
+## Whether a surface of the tiles shown stops the ray.
 func _blocks(material: int, mask: Dictionary) -> bool:
 	if material == Material_.water:
 		return bool(mask.get("water", false))
@@ -193,7 +211,7 @@ func _line_of_sight(h: Dictionary, e: PackedFloat64Array, from: Dictionary, coor
 	if extended:
 		var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
 		var n := service._normal_az_el(h.normal, lla[0], lla[1])
-		var c := _color_of(h.hit)
+		var c: Color = h.hit.color if h.hit.has("color") else _color_of(h.hit)
 		out.color = {"red": int(c.r8), "green": int(c.g8), "blue": int(c.b8), "alpha": int(c.a8)}
 		out.normal = {"azimuth": n.x, "elevation": n.y}
 		out.material = int(h.material)

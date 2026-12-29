@@ -1,0 +1,77 @@
+import "iris/common.stl"
+
+package iris;
+
+// Condition of a building
+enum BuildingState : u8
+{
+  intact,     // As built
+  damaged,    // Hit: a facade broken open, soot, rubble at its foot
+  collapsed,  // Only parts of its walls stand, around a heap of rubble
+}
+
+// List of building states
+sequence<BuildingState> BuildingStates;
+
+// A building of the tileset
+struct BuildingInfo
+{
+  ref             : string,            // Key of the building in the tileset, e.g. "w118189874" (OpenStreetMap way) or "r1629989" (relation)
+  district        : string,            // Detailed district of the tileset it belongs to
+  name            : string,            // Name; empty when it has none on the map
+  use             : string,            // Use, as in the source data (e.g. "1_residential"); empty when not known
+  position        : GeodeticPosition,  // Centre of its outline, at the height of the ground (WGS84 ellipsoid)
+  height          : DistanceM,         // Height from the ground to the highest roof when intact (metres)
+  levels          : u32,               // Floors above the ground (0 = not known)
+  yearBuilt       : u32,               // Year it was built (0 = not known)
+  state           : BuildingState,     // How it stands now
+  availableStates : BuildingStates     // States it can be shown in; only intact when the tileset has no others
+}
+
+// Optional for BuildingInfo
+optional<BuildingInfo> MaybeBuildingInfo;
+
+// List of buildings
+sequence<BuildingInfo> BuildingList;
+
+// A building that is not intact
+struct ChangedBuilding
+{
+  ref   : string,        // Key of the building
+  state : BuildingState  // How it stands now
+}
+
+// List of buildings that are not intact
+sequence<ChangedBuilding> ChangedBuildings;
+
+// The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether
+// it stands intact, damaged or collapsed. Published by Iris on its publish bus as "buildings". The buildings of other
+// tiles have no identity.
+class BuildingManager
+{
+  var buildingCount    : u32              [confirmed];  // Buildings with an identity in the tileset (0 until its list has been read)
+  var changedBuildings : ChangedBuildings [confirmed];  // Buildings that are not intact
+  var detonationDamage : bool             [writable];   // Explosions (MunitionDetonation events) damage the buildings they reach
+
+  // The building with this key; not set when there is none
+  fn getBuilding(ref : string) -> MaybeBuildingInfo;
+
+  // The building that covers a point of the map; not set when there is none. The height of the point does not matter
+  fn getBuildingAt(position : GeodeticPosition) -> MaybeBuildingInfo;
+
+  // The first thing on the line from source to destination, if it is a building; not set when it is something else, or
+  // nothing. Seen on the tiles loaded, as line of sight requests are
+  fn getBuildingOnLine(source : GeodeticPosition, destination : GeodeticPosition) -> MaybeBuildingInfo;
+
+  // The buildings within a distance of a point of the map, the nearest first (at most 1000)
+  fn getBuildingsNear(position : GeodeticPosition, radius : DistanceM) -> BuildingList;
+
+  // Shows a building in another state. Fails if there is no such building or it has no such state
+  fn setBuildingState(ref : string, state : BuildingState) -> MaybeError;
+
+  // Makes every building intact again
+  fn resetBuildings();
+
+  // A building was given another state, by a host or an explosion
+  event buildingChanged(ref : string, state : BuildingState, previous : BuildingState);
+}

@@ -146,15 +146,42 @@ JONSWAP/TMA spectrum, with whitecaps and foam. Each cascade fades into surface r
 pixel, so the sea does not sparkle from altitude. The sea state follows `sea_wind` (m/s: 5 slight, 10 moderate, 15
 rough, 20+ very rough), or the Atmosphere's wind when stronger.
 
-Near the coast, **shore waves** roll towards the coastline, break into foam and end in a swash line. Iris finds the
-coast from the sea tiles' open edges and builds a distance-to-coast field in an 8 km square around the camera.
+On **beaches**, waves come in, close up, break in patches, leave foam that dissolves, and run up and down the wet sand.
+The sea state sets their height. A beach is sand in the terrain's land-cover map next to the sea, with nothing built on it, that
+the open sea reaches: quays, piers, moles, rocks and harbour basins have no surf. Iris finds the coast from the sea tiles' open
+edges and builds the distances to the coast and to the beaches in an 8 km square around the camera.
 Rivers and lakes keep the tileset's own water material.
 
-## Airport lights
+## Runway and warning lights
 
-Materials marked as lights in the tileset (glTF `extras`: `light`) glow with their `KHR_materials_emissive_strength`,
-and each lamp gets a sprite that keeps at least 4 px wide and stays a point at distance, so runway and approach
-light rows stay visible from far away. They fade out at 6-15 km. `light_emission_scale` makes them brighter at night.
+The lamps of the tileset (glTF `extras`: `light`) stay points of light at any distance, and behave as the real ones do:
+
+- **PAPI**: each of the four units is white above its angle and red below it, 3.5° down to 2.5°. On a 3° slope the
+  pilot sees two white and two red; four red mean too low, four white too high. The angle is that of each camera, so every view
+  sees its own colours, and a sensor of another aircraft too.
+- **Runway lights** show each direction its colours: green threshold towards the approach, red end from the runway, the
+  yellow and red of the last part of the runway.
+- **Warning lights**: red lamps on wind turbines, pylons, masts, chimneys and tall buildings. Those of the tall ones flash 40
+  times a minute, all together, by the computer's UTC time: images side by side flash in step when their clocks agree.
+  Wind turbines flash white by day.
+
+How far a lamp is seen follows its strength and the haze and fog. `light_emission_scale` of the node `LocalTileset`
+makes them all brighter. The tileset needs to be made with a tiler that writes the behaviour of the lamps (its README, "Lights");
+the lamps of older tilesets shine to all sides, as before.
+
+## Switching lights
+
+A host switches or dims lights through the [`control` object](../sen/published.md):
+
+- `setLightGroup(group, level)`: a **group**, by its path. `airport/SVQ/09-27/papi` is one PAPI, `airport/SVQ/09-27` a
+  runway, `airport/SVQ` an airport, `obstruction` all the warning lights, `district/<name>` a detailed district,
+  `city/street_lamps` and `city/windows` the rest of the city. `lightGroups` lists those in the loaded tiles.
+  `resetLightGroups()` turns everything on again.
+- `setLightArea(area)`: the street lamps, lanterns, windows and rooms in a **circle on the ground**, such as a
+  neighbourhood without power. Up to 16 areas; `removeLightArea(name)` gives the light back. Runway and warning lights follow
+  their groups only.
+
+The debug panel's **Lights** page has buttons for the main groups.
 
 ## Time of day
 

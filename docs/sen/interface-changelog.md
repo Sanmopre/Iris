@@ -33,6 +33,23 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+## 1.4
+
+Added (a host written for 1.3 works unchanged):
+
+- `iris.BuildingManager`, published as `buildings`: the single buildings of the tileset's detailed districts. Which one is at a
+  place or on a line of sight, its name, use, height, floors and year, and its state: intact, damaged or collapsed
+  (`setBuildingState`, `resetBuildings`, the event `buildingChanged`, `changedBuildings`). Explosions damage buildings while
+  `detonationDamage` is on. See [Buildings](../features/buildings.md).
+- `ig_interface.Material` in HAT/HOT and line-of-sight answers now says what the surface is made of (asphalt, brick, glass,
+  grass...) where the tileset knows it. Until 1.3 it was only `water` or `unknown`; both are still answered.
+- `iris.IrisControl.setLightGroup(group, level)` and `resetLightGroups()`: switch or dim a group of lights, such as the
+  PAPI of a runway, an airport, the warning lights of tall structures or a district. `lightGroups` has the groups of the
+  loaded tiles, `lightGroupLevels` what was set.
+- `iris.IrisControl.setLightArea(area)` and `removeLightArea(name)`: the same for the street lamps, windows and rooms in a
+  circle on the ground (`iris.LightArea`). `lightAreas` has the areas set.
+- The types `iris.LightGroupLevel`, `LightGroupLevels`, `LightArea` and `LightAreas`.
+
 ## 1.3
 
 Added (a host written for 1.2 works unchanged):

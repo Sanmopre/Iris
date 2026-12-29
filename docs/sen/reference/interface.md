@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.3, generated"
+!!! note "Interface 1.4, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -10,6 +10,7 @@
     <pre>
       <code>
         ┬
+        ├───[iris.BuildingManager](#irisbuildingmanager "The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether it stands intact, damaged or collapsed. Published by Iris on its publish bus as \"buildings\". The buildings of other tiles have no identity.")
         ├───[iris.DisplayConfiguration](#irisdisplayconfiguration "Where the views go in Iris' window. Published by Iris on its publish bus as \"display\"; the host writes it to change the layout.")
         ├───[iris.EntityExtension](#irisentityextension "Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see IrisControl.createEntityExtension) as \"\<entity\>\_extension\". Iris tracks them but does not apply them to the rendering yet.")
         ├───[iris.ViewFeedback](#irisviewfeedback "What Iris makes of one of the host's views. Published by Iris on its publish bus as \"\<view\>\_feedback\" for every view it renders, and removed with the view.")
@@ -53,8 +54,9 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [CartesianPosition](#iriscartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")           | [GeodeticPosition](#irisgeodeticposition "Position on the Earth (WGS84)")        | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")         | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")|
-        | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")                  | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")          | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")            | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")|
+        | [BuildingInfo](#irisbuildinginfo "A building of the tileset")                | [ChangedBuilding](#irischangedbuilding "A building that is not intact")         | [CartesianPosition](#iriscartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")   | [GeodeticPosition](#irisgeodeticposition "Position on the Earth (WGS84)")|
+        | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")                 | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")               | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")          | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")|
+        | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")                    | [LightGroupLevel](#irislightgrouplevel "Brightness of a group of lights")         | [LightArea](#irislightarea "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own")           | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")|
         | [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")| [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")|
         | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")           | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [GimbalConfiguration](#irisgimbalconfiguration "The gimbal's mechanics, servo and tracker")|
         | [GimbalLookAt](#irisgimballookat "Function lookAt: looks at a geodetic point and holds it (geo-lock)")                | [GimbalTrack](#irisgimbaltrack "Function track: follows an entity, waiting for it while it is not there")             | [GimbalLockPoint](#irisgimballockpoint "Function lockPoint: holds the point of the terrain at the centre of the image when the function is given (and again whenever the joystick is released)")     | [GimbalAngles](#irisgimbalangles "Function angles: holds pan and tilt relative to the mount")|
@@ -92,7 +94,9 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [Viewports](#irisviewports "List of viewports")| [StringList](#irisstringlist "List of strings")| [EntityMappings](#irisentitymappings "List of entity mappings")| [EntityList](#irisentitylist "List of entities")|
+        | [BuildingStates](#irisbuildingstates "List of building states")| [BuildingList](#irisbuildinglist "List of buildings")    | [ChangedBuildings](#irischangedbuildings "List of buildings that are not intact")| [Viewports](#irisviewports "List of viewports")|
+        | [StringList](#irisstringlist "List of strings")    | [LightGroupLevels](#irislightgrouplevels "List of light groups")| [LightAreas](#irislightareas "List of light areas")      | [EntityMappings](#irisentitymappings "List of entity mappings")|
+        | [EntityList](#irisentitylist "List of entities")|
 
 
 
@@ -127,16 +131,16 @@
     === "ig_interface"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [CoordinateSystemType](#ig_interfacecoordinatesystemtype "Coordinate system a position is given in")| [Material](#ig_interfacematerial "Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown")| [AirportSize](#ig_interfaceairportsize "Size of an airport")| [HatHotRequestType](#ig_interfacehathotrequesttype "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")|
+        | [CoordinateSystemType](#ig_interfacecoordinatesystemtype "Coordinate system a position is given in")| [Material](#ig_interfacematerial "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say")| [AirportSize](#ig_interfaceairportsize "Size of an airport")| [HatHotRequestType](#ig_interfacehathotrequesttype "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")|
 
 
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")| [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")|
-        | [GimbalMode](#irisgimbalmode "What the gimbal is doing")      | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")    | [MirrorMode](#irismirrormode "Mirroring of a view's image")| [EoGainMode](#iriseogainmode "Gain control of an EO camera")|
-        | [IrGainMode](#irisirgainmode "Gain control of an IR camera")      | [IrPalette](#irisirpalette "Colour palette of the IR image")           | [IrDisplay](#irisirdisplay "What the IR image shows") | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")|
-        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
+        | [BuildingState](#irisbuildingstate "Condition of a building")       | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")|
+        | [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")    | [GimbalMode](#irisgimbalmode "What the gimbal is doing")      | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")    | [MirrorMode](#irismirrormode "Mirroring of a view's image")|
+        | [EoGainMode](#iriseogainmode "Gain control of an EO camera")          | [IrGainMode](#irisirgainmode "Gain control of an IR camera")      | [IrPalette](#irisirpalette "Colour palette of the IR image")           | [IrDisplay](#irisirdisplay "What the IR image shows")|
+        | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")| [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
 
 
 
@@ -149,6 +153,97 @@
 
 
 ## Classes
+
+### iris.BuildingManager
+
+The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether it stands intact, damaged or collapsed. Published by Iris on its publish bus as \\"buildings\\". The buildings of other tiles have no identity.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **buildingCount** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [u32](#u32) Buildings with an identity in the tileset (0 until its list has been read) |
+| **changedBuildings** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.ChangedBuildings](#irischangedbuildings) Buildings that are not intact |
+| **detonationDamage** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Explosions (MunitionDetonation events) damage the buildings they reach |
+
+**Methods**
+
+
+:octicons-triangle-right-16: **getBuilding** :material-truck-check:{ title="Confirmed" } [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+:   The building with this key; not set when there is none
+
+    Returns: [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | ref | [string](#string) |  |
+
+
+:octicons-triangle-right-16: **getBuildingAt** :material-truck-check:{ title="Confirmed" } [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+:   The building that covers a point of the map; not set when there is none. The height of the point does not matter
+
+    Returns: [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | position | [iris.GeodeticPosition](#irisgeodeticposition) |  |
+
+
+:octicons-triangle-right-16: **getBuildingOnLine** :material-truck-check:{ title="Confirmed" } [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+:   The first thing on the line from source to destination, if it is a building; not set when it is something else, or nothing. Seen on the tiles loaded, as line of sight requests are
+
+    Returns: [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | source | [iris.GeodeticPosition](#irisgeodeticposition) |  |
+    | destination | [iris.GeodeticPosition](#irisgeodeticposition) |  |
+
+
+:octicons-triangle-right-16: **getBuildingsNear** :material-truck-check:{ title="Confirmed" } [iris.BuildingList](#irisbuildinglist)
+
+:   The buildings within a distance of a point of the map, the nearest first (at most 1000)
+
+    Returns: [iris.BuildingList](#irisbuildinglist)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | position | [iris.GeodeticPosition](#irisgeodeticposition) |  |
+    | radius | [iris.DistanceM](#irisdistancem) |  |
+
+
+:octicons-triangle-right-16: **setBuildingState** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Shows a building in another state. Fails if there is no such building or it has no such state
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | ref | [string](#string) |  |
+    | state | [iris.BuildingState](#irisbuildingstate) |  |
+
+
+:octicons-triangle-right-16: **resetBuildings** :material-truck-check:{ title="Confirmed" }
+
+:   Makes every building intact again
+
+    Returns: nothing
+
+**Events**
+
+:octicons-triangle-right-16: **buildingChanged** :material-email-fast-outline:{ title="Best Effort" }
+
+:   A building was given another state, by a host or an explosion
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | ref | [string](#string) |  |
+    | state | [iris.BuildingState](#irisbuildingstate) |  |
+    | previous | [iris.BuildingState](#irisbuildingstate) |  |
 
 ### iris.DisplayConfiguration
 
@@ -310,6 +405,9 @@ Iris' control object: what Iris shows, where it takes its objects from, and its 
 | **enableStatus** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Publish Iris' status (memory, processor, frame timing) in its IrisStatus object |
 | **debugMode** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Show Iris' own UI: entity and view labels, the debug panel, the loading screen, hints, the quit dialog. Off: only the viewports and the entities |
 | **interfaceVersion** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Version of the Sen interface Iris implements (the iris and ig\_interface packages), \\"major.minor\\". The major changes when a host written for the previous one may break (a type, property, method or event removed, renamed or changed); the minor when something is only added. Hosts check the major. Changes per version: docs/sen/interface-changelog.md |
+| **lightGroups** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.StringList](#irisstringlist) Groups of lights in the tiles loaded now: the paths setLightGroup takes |
+| **lightGroupLevels** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.LightGroupLevels](#irislightgrouplevels) Brightness of the groups set with setLightGroup |
+| **lightAreas** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.LightAreas](#irislightareas) Areas set with setLightArea |
 
 **Methods**
 
@@ -358,6 +456,47 @@ Iris' control object: what Iris shows, where it takes its objects from, and its 
     | :-------- | :--- | :---------- |
     | entity | [string](#string) |  |
     | bus | [string](#string) |  |
+
+
+:octicons-triangle-right-16: **setLightGroup** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Switches (0, 1) or dims a group of lights and every group under it, also in tiles that load later: the PAPI of a runway (\\"airport/SVQ/09-27/papi\\"), an airport, the warning lights of tall structures (\\"obstruction\\"), a district. A longer path wins over a shorter one. Fails if the group has no name
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | group | [string](#string) |  |
+    | level | [iris.Fraction](#irisfraction) |  |
+
+
+:octicons-triangle-right-16: **resetLightGroups** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   All groups of lights at full brightness again
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+
+:octicons-triangle-right-16: **setLightArea** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Switches or dims the city lights (street lamps, lanterns, windows and rooms) in a circle on the ground. Setting an area again changes it; where areas overlap, the one set last counts. Fails if it has no name, or if 16 areas are set already
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | area | [iris.LightArea](#irislightarea) |  |
+
+
+:octicons-triangle-right-16: **removeLightArea** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Removes an area set with setLightArea: its lights are as before. Fails if there is none with that name
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | name | [string](#string) |  |
 
 ### iris.IrisStatus
 
@@ -635,6 +774,32 @@ Answer to a persistent HAT / HOT request at a point of an entity with model poin
 
 ### Structures
 
+### iris.BuildingInfo
+
+A building of the tileset
+
+| Field     | Description |
+| :-------- | :---------- |
+| **ref** | [string](#string) Key of the building in the tileset, e.g. \\"w118189874\\" (OpenStreetMap way) or \\"r1629989\\" (relation) |
+| **district** | [string](#string) Detailed district of the tileset it belongs to |
+| **name** | [string](#string) Name; empty when it has none on the map |
+| **use** | [string](#string) Use, as in the source data (e.g. \\"1\_residential\\"); empty when not known |
+| **position** | [iris.GeodeticPosition](#irisgeodeticposition) Centre of its outline, at the height of the ground (WGS84 ellipsoid) |
+| **height** | [iris.DistanceM](#irisdistancem) Height from the ground to the highest roof when intact (metres) |
+| **levels** | [u32](#u32) Floors above the ground (0 = not known) |
+| **yearBuilt** | [u32](#u32) Year it was built (0 = not known) |
+| **state** | [iris.BuildingState](#irisbuildingstate) How it stands now |
+| **availableStates** | [iris.BuildingStates](#irisbuildingstates) States it can be shown in; only intact when the tileset has no others |
+
+### iris.ChangedBuilding
+
+A building that is not intact
+
+| Field     | Description |
+| :-------- | :---------- |
+| **ref** | [string](#string) Key of the building |
+| **state** | [iris.BuildingState](#irisbuildingstate) How it stands now |
+
 ### iris.CartesianPosition
 
 Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)
@@ -701,6 +866,27 @@ A rectangle of Iris' window that shows one view
 | **camera** | [string](#string) Sen name of the view shown (one of IrisControl.availableCameras) |
 | **position** | [iris.ScreenPosition](#irisscreenposition) Top left corner of the viewport in the window (pixels) |
 | **size** | [iris.ScreenSize](#irisscreensize) Size of the viewport (pixels) |
+
+### iris.LightGroupLevel
+
+Brightness of a group of lights
+
+| Field     | Description |
+| :-------- | :---------- |
+| **group** | [string](#string) Path of the group, or the start of one: \\"airport/SVQ/09-27/papi\\", \\"airport/SVQ\\", \\"obstruction\\", \\"district/madrid\_latina\\", \\"city/street\_lamps\\", \\"city/windows\\" |
+| **level** | [iris.Fraction](#irisfraction) Brightness (0 off .. 1 as in the tileset) |
+
+### iris.LightArea
+
+A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own
+
+| Field     | Description |
+| :-------- | :---------- |
+| **name** | [string](#string) Name of the area, chosen by the host |
+| **latitude** | [iris.LatitudeDeg](#irislatitudedeg) Latitude of the centre (degrees, positive north) |
+| **longitude** | [iris.LongitudeDeg](#irislongitudedeg) Longitude of the centre (degrees, positive east) |
+| **radius** | [iris.DistanceM](#irisdistancem) Radius on the ground (metres) |
+| **level** | [iris.Fraction](#irisfraction) Brightness (0 off .. 1 as in the tileset) |
 
 ### iris.ResolutionConfiguration
 
@@ -2123,6 +2309,18 @@ Min value: 0.0
 
 ### Enumerations
 
+### iris.BuildingState
+
+Condition of a building
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| intact | 0 As built|
+| damaged | 1 Hit: a facade broken open, soot, rubble at its foot|
+| collapsed | 2 Only parts of its walls stand, around a heap of rubble|
+
 ### iris.ScalabilityValue
 
 Quality level of a rendering feature
@@ -2193,7 +2391,7 @@ Representation: [u8](#u8)
 
 ### ig_interface.Material
 
-Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown
+Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say
 
 Representation: [u8](#u8)
 
@@ -2423,6 +2621,33 @@ Representation: [u8](#u8)
 
 ### Sequences
 
+### iris.BuildingStates
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.BuildingState](#irisbuildingstate) |
+| Bounded | No |
+
+List of building states
+
+### iris.BuildingList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.BuildingInfo](#irisbuildinginfo) |
+| Bounded | No |
+
+List of buildings
+
+### iris.ChangedBuildings
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.ChangedBuilding](#irischangedbuilding) |
+| Bounded | No |
+
+List of buildings that are not intact
+
 ### iris.Viewports
 
 |  |  |
@@ -2440,6 +2665,24 @@ List of viewports
 | Bounded | No |
 
 List of strings
+
+### iris.LightGroupLevels
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.LightGroupLevel](#irislightgrouplevel) |
+| Bounded | No |
+
+List of light groups
+
+### iris.LightAreas
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.LightArea](#irislightarea) |
+| Bounded | No |
+
+List of light areas
 
 ### iris.EntityMappings
 
@@ -2544,6 +2787,12 @@ Answers for each model point (at most 10: IG models rarely define more contact p
 
 
 ### Optionals
+
+### iris.MaybeBuildingInfo
+
+Optional for BuildingInfo
+
+Optional Type: [iris.BuildingInfo](#irisbuildinginfo)
 
 ### iris.MaybeGeodeticPosition
 
