@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://scripts/iris/iris_gimbal.gd" id="22_gimbal"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/night_lights.gd" id="23_night"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/eye_adaptation.gd" id="24_eye"]
+[ext_resource type="Script" path="res://scripts/iris/iris_environment.gd" id="25_environment"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -203,6 +204,13 @@ tileset = NodePath("../CesiumGeoreference/LocalTileset")
 georeference = NodePath("../CesiumGeoreference")
 atmosphere = NodePath("../Atmosphere")
 map_size = 512
+
+[node name="IrisEnvironment" type="Node" parent="." node_paths=PackedStringArray("clock", "atmosphere", "clouds", "ocean")]
+script = ExtResource("25_environment")
+clock = NodePath("../CelestialClock")
+atmosphere = NodePath("../Atmosphere")
+clouds = NodePath("../VolumetricClouds")
+ocean = NodePath("../Ocean")
 
 [node name="QuitDialog" type="CanvasLayer" parent="."]
 script = ExtResource("16_quit")

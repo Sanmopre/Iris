@@ -63,7 +63,7 @@
 
 #summary(
   (link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], "Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse \"<request>_response\" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest", <t-ig_interface-BaseLineOfSightRequest>),
-  (link(<t-ig_interface-CelestialSphere>)[#"Celestial​Sphere"], "Time of the simulation, which places the sun, moon and stars. Published by the host; not read by Iris yet (Iris keeps its own clock)", <t-ig_interface-CelestialSphere>),
+  (link(<t-ig_interface-CelestialSphere>)[#"Celestial​Sphere"], "Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough", <t-ig_interface-CelestialSphere>),
   (link(<t-ig_interface-EntityHatHotExtendedResponse>)[#"Entity​Hat​Hot​Extended​Response"], "Answer to a persistent HAT / HOT request at a point of an entity with model points: also answers each of them. The points are the EntityHatHotRequest's modelPoints; when it gives none, for an extended request, the IG's own (Iris takes them from its configuration by entity class; none if the class has none)", <t-ig_interface-EntityHatHotExtendedResponse>),
   (link(<t-ig_interface-EntityHatHotResponse>)[#"Entity​Hat​Hot​Response"], "Answer to a persistent HAT / HOT request at a point of an entity, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"", <t-ig_interface-EntityHatHotResponse>),
   (link(<t-ig_interface-GeodeticHatHotResponse>)[#"Geodetic​Hat​Hot​Response"], "Answer to a persistent HAT / HOT request at a point on the Earth, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"", <t-ig_interface-GeodeticHatHotResponse>),
@@ -87,7 +87,7 @@
 )
 
 ==== #"CelestialSphere" #chip("classes", "class") <t-ig_interface-CelestialSphere>
-#prose("Time of the simulation, which places the sun, moon and stars. Published by the host; not read by Iris yet (Iris keeps its own clock)")
+#prose("Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough")
 #sen-table(
   columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
   table.header([*Name*], [*Type*], [*Flags*], [*Description*]),

@@ -37,6 +37,7 @@ little by hand.
 |---|---|---|
 | `WorldEnvironment`, `Sun`, `Moon` | | Environment and the two celestial lights |
 | `CelestialClock`, `CelestialLights`, `Atmosphere`, `VolumetricClouds`, `Ocean` | cesium_godot | Date and time, sun and moon, sky, clouds, sea |
+| `IrisEnvironment` | `iris/iris_environment.gd` | The weather and the time of a host, applied to the nodes above |
 | `CesiumGeoreference` / `LocalTileset` | cesium_godot | The globe and the terrain tileset |
 | `GeoCamera` | cesium_godot | The free camera; it carries the floating origin |
 | `BaseEntityManager` | `entities/base_entity_manager.gd` | Entities, models, effects, explosions |

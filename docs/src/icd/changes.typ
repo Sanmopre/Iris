@@ -33,6 +33,16 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+== Version 1.2
+
+Added (a host written for 1.1 works unchanged):
+
+- Iris reads `ig_interface.CelestialSphere`: the date and time of the host (Time of day).
+  The type is the same; until now nothing read it.
+
+Outside the two packages, Iris now also reads the weather of the NETN FOM (`netn.Weather` and its subclasses,
+Weather from the host).
+
 == Version 1.1
 
 Added (a host written for 1.0 works unchanged):

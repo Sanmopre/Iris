@@ -8,7 +8,7 @@ once.
 |---|---|---|
 | `SELECT rpr.BaseEntity FROM ig.result` | RPR entities | `BaseEntityManager`: dead reckoning, visuals, models, articulations, effects, labels ([Entities](../features/entities.md)) |
 | `SELECT base.MunitionEventSource FROM ig.result` | Munition event sources | An explosion for every `munitionDetonation` event ([Effects](../features/effects.md#explosions)) |
-| `SELECT * FROM ig.env` | `iris.BaseView` (`FreeView`, `AttachView`, `GimbalView`) and `iris.BaseSensor` (`ElectroOpticSensor`, `InfraredSensor`); `ig_interface.PersistentHatHotRequest` | `IgViewManager` ([Host views](../features/views.md)); `IgRequestManager` ([Terrain queries](../features/terrain-queries.md#persistent-requests)) |
+| `SELECT * FROM ig.env` | `iris.BaseView` (`FreeView`, `AttachView`, `GimbalView`) and `iris.BaseSensor` (`ElectroOpticSensor`, `InfraredSensor`); `ig_interface.PersistentHatHotRequest`; `ig_interface.CelestialSphere`, `netn.Weather` and its subclasses | `IgViewManager` ([Host views](../features/views.md)); `IgRequestManager` ([Terrain queries](../features/terrain-queries.md#persistent-requests)); `IrisEnvironment` ([Time of day](../features/world.md#time-of-day), [Weather from the host](../features/world.md#weather-from-the-host)) |
 | `SELECT * FROM iris.extensions` | `iris.EntityExtension` | `availableEntities.usingExtension` |
 | `SELECT * FROM iris.control`, `SELECT * FROM dcs.mission` | | Kept from the Unreal IG's configuration; not used yet |
 

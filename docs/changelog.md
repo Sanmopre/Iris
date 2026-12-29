@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Weather and time from the host**: Iris follows the weather objects of NETN-METOC (wind, rain, snow, hail, visibility, fog,
+  cloud layers, sea state) and the date and time of `ig_interface.CelestialSphere`, both on `ig.env`.
+  [Weather from the host](features/world.md#weather-from-the-host), [Time of day](features/world.md#time-of-day)
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)

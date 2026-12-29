@@ -135,5 +135,29 @@ light rows stay visible from far away. They fade out at 6-15 km. `light_emission
 ## Time of day
 
 Set the date and time on the debug panel's **Time** page (UTC, ±1 h / ±6 h steps, a time-lapse button), or through
-the `CelestialClock` node. Taking the time of day from the host (`ig_interface.CelestialSphere`) is on the
-[roadmap](../development/roadmap.md).
+the `CelestialClock` node.
+
+A host sets them with an `ig_interface.CelestialSphere` object on `ig.env`: `currentTime` (UTC) and `frozen`, which stops the
+clock. Between two updates the clock runs on by itself, and it is only set again when it is off by more than half a second,
+so one update a second is enough. When the object goes away, the clock runs on from there.
+
+## Weather from the host
+
+A host sets the weather with the objects of [NETN-METOC](https://github.com/AMSP-04/NETN-FOM) on `ig.env`:
+
+| Object | Property | In Iris |
+|---|---|---|
+| `netn.Weather`, `netn.LandSurface`, `netn.WaterSurface` | `wind` | Wind of the precipitation, the sea and the clouds. `direction` is where it comes from |
+| | `precipitation` | Rain (also freezing rain), hail or snow; 8 mm/h or more is the full intensity |
+| | `visibilityRange` | `visibility`, the haze |
+| | `haze` of the kind fog, ice fog, steam fog or mist | The fog layer, with `visibilityRange` as the visibility in it, or else the one that follows from `density` |
+| `netn.WaterSurface` | `seaState` | `sea_wind`. A stronger wind still raises the sea further |
+| `netn.TroposphereLayer` | `cloud`, `layer` | A cloud layer: up to three, and one sheet of cirrus. `noCloud` in every layer is a clear sky |
+| | `haze` of those kinds, `layer` | The fog layer, with its base and top |
+| | `wind` | The drift of the clouds, instead of the wind at the ground |
+
+Several objects are put together as NETN says: the average wind, snow before hail before rain with the average intensity, the
+shortest visibility. What no object says keeps Iris' own value, which also comes back when the objects are gone.
+
+Not used yet: the weather of a single place (an object with a `geoReference`), temperature, humidity, pressure, snow and ice on
+the ground, tides, currents and waves. Heights above mean sea level are taken as heights above the ellipsoid.
