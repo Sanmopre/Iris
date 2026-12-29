@@ -25,6 +25,7 @@
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/night_lights.gd" id="23_night"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/eye_adaptation.gd" id="24_eye"]
 [ext_resource type="Script" path="res://scripts/iris/iris_buildings.gd" id="26_buildings"]
+[ext_resource type="Script" path="res://scripts/iris/iris_environment.gd" id="25_environment"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/bounced_light.gd" id="25_bounced"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
@@ -219,6 +220,13 @@ georeference = NodePath("../CesiumGeoreference")
 hat_hot_service = NodePath("../HatHotService")
 entity_manager = NodePath("../BaseEntityManager")
 geo_camera = NodePath("../GeoCamera")
+
+[node name="IrisEnvironment" type="Node" parent="." node_paths=PackedStringArray("clock", "atmosphere", "clouds", "ocean")]
+script = ExtResource("25_environment")
+clock = NodePath("../CelestialClock")
+atmosphere = NodePath("../Atmosphere")
+clouds = NodePath("../VolumetricClouds")
+ocean = NodePath("../Ocean")
 
 [node name="QuitDialog" type="CanvasLayer" parent="."]
 script = ExtResource("16_quit")

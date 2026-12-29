@@ -13,6 +13,14 @@ matching section below.
   with its name, use, height, floors and year. Districts need to be made again with the new generator and tiler.
 - **What the ground is made of**: extended HAT/HOT and line-of-sight answers carry the real material (asphalt, paving, brick,
   glass, roof tiles, grass...) instead of only water or unknown. [Terrain queries](features/terrain-queries.md#materials)
+- **Weather and time from the host**: Iris follows the weather objects of NETN-METOC (wind, rain, snow, hail, visibility, fog,
+  cloud layers, sea state) and the date and time of `ig_interface.CelestialSphere`, both on `ig.env`.
+  [Weather from the host](features/world.md#weather-from-the-host), [Time of day](features/world.md#time-of-day)
+- **Camera data in the video, as real drones send it**: streams in MPEG-TS carry KLV metadata (MISB ST 0601) with every frame:
+  time, position, angles, field of view, and the ground in the middle and at the corners of the picture. It works with every encoder.
+  [KLV metadata](features/streaming.md#klv-metadata-misb-st-0601)
+- **Per-frame JSON metadata**: heading, pitch and roll of a camera attached to an entity are now the true ones (they were
+  relative to the entity), and all values are from the moment the picture was drawn.
 - **Bounced light and reflections** (node `BouncedLight`): sunlit walls light the shaded side of the street in their own
   colour, narrow streets and courtyards get less light from the sky, and windows reflect the street in front of them.
   Worked out while Iris runs, for maps of any size. [Bounced light](features/world.md#bounced-light-and-reflections)
@@ -26,7 +34,7 @@ matching section below.
   chimneys and tall buildings. Both need a tileset made with the new tiler.
   [Runway and warning lights](features/world.md#runway-and-warning-lights)
 - **Lights a host can switch**: groups (a PAPI, a runway, an airport, the warning lights, a district) with
-  `IrisControl.setLightGroup`, and the city's lights in a circle on the ground with `setLightArea`. Interface 1.2.
+  `IrisControl.setLightGroup`, and the city's lights in a circle on the ground with `setLightArea`. Interface 1.3.
   [Switching lights](features/world.md#switching-lights)
 - **Surf on beaches only**: waves come in one by one, break in patches, leave foam that dissolves and run up the wet sand. Quays,
   piers, moles, rocks and harbour basins no longer have rings of foam lines. Beaches come from the sand in the tileset's

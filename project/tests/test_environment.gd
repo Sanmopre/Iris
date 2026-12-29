@@ -1,0 +1,175 @@
+extends SceneTree
+## Headless test of IrisEnvironment: the weather (netn.*) and the time (ig_interface.CelestialSphere) of a host, with this
+## script acting as the host:
+##   godot --headless --path project -s res://tests/test_environment.gd
+##
+## Publishes the objects on ig.env, which Iris queries, and checks what reaches the clock, the atmosphere, the clouds and the
+## sea: every kind of precipitation, fog, cloud layers, several conditions together, the ones it has to leave alone, and
+## Iris' own values coming back when the host leaves.
+
+const TIMEOUT := 5.0
+const BUS := "ig.env"
+const Rain := SenNetnMetoc.PrecipitationTypeEnum32
+const Haze := SenNetnMetoc.HazeTypeEnum32
+const Cloud := SenNetnMetoc.CloudTypeEnum32
+
+var _failures := 0
+var _number := 0
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, what: String) -> void:
+	print("  ", "ok  " if ok else "FAIL", " ", what)
+	if not ok:
+		_failures += 1
+
+
+func until(condition: Callable, timeout := TIMEOUT) -> bool:
+	var start := Time.get_ticks_msec()
+	while not condition.call():
+		if Time.get_ticks_msec() - start > timeout * 1000.0:
+			return false
+		await process_frame
+	return true
+
+
+func near(a: float, b: float, tolerance := 0.01) -> bool:
+	return absf(a - b) <= tolerance
+
+
+func id() -> Dictionary:
+	_number += 1
+	var bytes := []
+	bytes.resize(16)
+	bytes.fill(_number)
+	return {"uniqueId": bytes, "nameNonSen": null, "serviceId": bytes, "geoReference": null}
+
+
+func run() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	main.get_node("DebugPanel").start_visible = false
+	root.add_child(main)
+	var environment: IrisEnvironment = main.get_node("IrisEnvironment")
+	var clock: CelestialClock = main.get_node("CelestialClock")
+	var air: Atmosphere = main.get_node("Atmosphere")
+	var clouds: VolumetricClouds = main.get_node("VolumetricClouds")
+	var ocean: Node = main.get_node("Ocean")
+	await process_frame
+
+	print("== time")
+	var noon := Time.get_unix_time_from_datetime_string("2026-06-21T12:00:00")
+	var sphere := SenCelestialSphere.CelestialSphereBase.new("time")
+	sphere.currentTime = int(noon) * 1000000000
+	sphere.frozen = true
+	check(sphere.publish(BUS) == OK, "ig_interface.CelestialSphere published")
+	check(await until(func(): return near(clock.unix_time, noon)), "the clock has the host's time (%s)" % clock.get_utc_string())
+	check(clock.paused, "a frozen time stops the clock")
+	sphere.frozen = false
+	check(await until(func(): return not clock.paused and clock.unix_time > noon + 0.1), "and it runs on by itself")
+	var before := clock.unix_time
+	sphere.currentTime = int((before - 0.2) * 1e9)
+	for i in 10:
+		await process_frame
+	check(clock.unix_time > before, "a late update does not turn it back")
+	sphere.currentTime = int((noon + 36000.0) * 1e9)
+	check(await until(func(): return near(clock.unix_time, noon + 36000.0, 2.0)), "ten hours later (%s)" % clock.get_utc_string())
+
+	print("== weather at the ground")
+	var own := {
+		"coverage": clouds.coverage, "floor": clouds.cloud_floor, "wind": clouds.wind, "sea": ocean.sea_wind,
+		"air_wind": air.wind_speed, "visibility": air.visibility, "extra": clouds.extra_layers.size(),
+	}
+	var weather := SenNetnMetoc.WeatherBase.new("weather")
+	weather.wind = {"direction": 270.0, "horizontalSpeed": 12.0, "verticalSpeed": 0.0}
+	weather.precipitation = {"type": Rain.rain, "intensity": 4.0}
+	weather.visibilityRange = 9000.0
+	check(weather.publish(BUS, id()) == OK, "netn.Weather published")
+	check(await until(func(): return environment.has_weather() and near(air.wind_speed, 12.0)), "wind speed (%.1f m/s)" % air.wind_speed)
+	check(near(air.wind_direction, 270.0, 0.1), "from the west (%.1f)" % air.wind_direction)
+	check(clouds.wind.is_equal_approx(Vector2(12, 0)), "the clouds drift to the east (%s)" % clouds.wind)
+	check(air.precipitation == Precipitation.Type.RAIN and near(air.precipitation_intensity, 0.5), "4 mm/h of rain is half the intensity")
+	check(near(air.visibility, 9000.0), "visibility 9 km")
+	check(near(clouds.coverage, own.coverage), "clouds that nobody tells of stay as they are")
+	for pair in [[Rain.snow, Precipitation.Type.SNOW], [Rain.hail, Precipitation.Type.HAIL],
+			[Rain.freezingRain, Precipitation.Type.RAIN], [Rain.noPrecipitation, Precipitation.Type.NONE]]:
+		weather.precipitation = {"type": pair[0], "intensity": 20.0}
+		check(await until(func(): return air.precipitation == pair[1]), "precipitation %s" % Rain.find_key(pair[0]))
+
+	print("== several together")
+	weather.precipitation = {"type": Rain.rain, "intensity": 8.0}
+	var second := SenNetnMetoc.LandSurfaceBase.new("land")
+	second.wind = {"direction": 0.0, "horizontalSpeed": 12.0, "verticalSpeed": 0.0}
+	second.precipitation = {"type": Rain.snow, "intensity": 2.0}
+	second.visibilityRange = 3000.0
+	check(second.publish(BUS, id()) == OK, "netn.LandSurface published")
+	check(await until(func(): return near(air.visibility, 3000.0)), "the shortest visibility")
+	check(near(air.wind_direction, 315.0, 0.1) and near(air.wind_speed, 12.0 / sqrt(2.0)), "the average wind (%.0f, %.1f m/s)"
+			% [air.wind_direction, air.wind_speed])
+	check(air.precipitation == Precipitation.Type.SNOW and near(air.precipitation_intensity, 0.25), "snow wins over rain")
+	second.unpublish()
+	check(await until(func(): return near(air.visibility, 9000.0) and air.precipitation == Precipitation.Type.RAIN), "the first one alone again")
+
+	print("== clouds and fog")
+	var fog := SenNetnMetoc.TroposphereLayerBase.new("fog")
+	fog.layer = {"base": 100.0, "thickness": 200.0}
+	fog.haze = {"type": Haze.fog, "density": 0.0}
+	fog.visibilityRange = 400.0
+	check(fog.publish(BUS, id()) == OK, "a netn.TroposphereLayer with fog published")
+	check(await until(func(): return near(air.fog_visibility, 400.0)), "fog visibility 400 m")
+	check(near(air.fog_base, 100.0) and near(air.fog_top, 300.0), "from 100 to 300 m")
+	check(near(air.visibility, 9000.0), "the haze stays at 9 km")
+	check(near(clouds.coverage, own.coverage), "a layer without clouds changes no clouds")
+	fog.haze = {"type": Haze.none, "density": 0.0}
+	check(await until(func(): return near(air.fog_visibility, 0.0)), "and it lifts")
+	var layers := []
+	for l in [["high", Cloud.cirrus, 25.0, 9000.0, 500.0], ["low", Cloud.stratus, 100.0, 600.0, 400.0], ["middle", Cloud.altocumulus, 50.0, 3000.0, 800.0]]:
+		var layer := SenNetnMetoc.TroposphereLayerBase.new(l[0])
+		layer.cloud = {"type": l[1], "coverage": l[2], "density": 0.0}
+		layer.layer = {"base": l[3], "thickness": l[4]}
+		layer.wind = {"direction": 180.0, "horizontalSpeed": 20.0, "verticalSpeed": 0.0}
+		check(layer.publish(BUS, id()) == OK, "%s clouds published" % l[0])
+		layers.append(layer)
+	check(await until(func(): return clouds.extra_layers.size() == 2), "three layers of clouds")
+	check(clouds.cloud_type == CloudLayer.Type.STRATUS and near(clouds.coverage, 1.0) and near(clouds.cloud_floor, 600.0)
+			and near(clouds.cloud_ceiling, 1000.0), "the lowest is the main one: stratus, overcast, 600 to 1000 m")
+	if clouds.extra_layers.size() == 2:
+		check(clouds.extra_layers[0].type == CloudLayer.Type.STRATOCUMULUS and near(clouds.extra_layers[0].coverage, 0.72)
+				and near(clouds.extra_layers[0].top, 3800.0), "then altocumulus, scattered, up to 3800 m")
+		check(clouds.extra_layers[1].type == CloudLayer.Type.CIRRUS, "and a sheet of cirrus")
+	check(clouds.wind.is_equal_approx(Vector2(0, 20)), "with the wind of the layers (%s)" % clouds.wind)
+	check(clouds.active_layers().size() == 3, "VolumetricClouds draws all three")
+	for layer in layers:
+		layer.cloud = {"type": Cloud.noCloud, "coverage": 0.0, "density": 0.0}
+	check(await until(func(): return clouds.active_layers().is_empty()), "noCloud in every layer: a clear sky")
+
+	print("== sea")
+	var sea := SenNetnMetoc.WaterSurfaceBase.new("sea")
+	sea.seaState = SenNetnMetoc.SeaStateEnum16.rough
+	check(sea.publish(BUS, id()) == OK, "netn.WaterSurface published")
+	check(await until(func(): return near(ocean.sea_wind, 15.0)), "a rough sea is raised by 15 m/s (%.1f)" % ocean.sea_wind)
+
+	print("== weather of one place")
+	var local := SenNetnMetoc.WeatherBase.new("local")
+	local.visibilityRange = 50.0
+	var statics := id()
+	statics["geoReference"] = SenNetnMetoc.GeoReferenceVariant.make(0, {"latitude": 40.0, "longitude": -3.0})
+	check(local.publish(BUS, statics) == OK, "netn.Weather with a geoReference published")
+	for i in 30:
+		await process_frame
+	check(near(air.visibility, 9000.0), "it does not count everywhere (visibility %.0f m)" % air.visibility)
+
+	print("== the host leaves")
+	for object in layers + [weather, fog, sea, local, sphere]:
+		object.unpublish()
+	check(await until(func(): return not environment.has_weather() and not environment.has_time()), "no objects left")
+	await process_frame
+	check(near(clouds.coverage, own.coverage) and near(clouds.cloud_floor, own.floor) and clouds.wind == own.wind
+			and clouds.extra_layers.size() == own.extra, "Iris' own clouds are back")
+	check(near(air.wind_speed, own.air_wind) and near(air.visibility, own.visibility) and near(ocean.sea_wind, own.sea)
+			and air.precipitation == Precipitation.Type.NONE, "and its own wind, visibility and sea")
+	check(not clock.paused and clock.unix_time > noon + 36000.0, "the clock runs on (%s)" % clock.get_utc_string())
+	print("== %s" % ("PASS" if _failures == 0 else "%d FAILURES" % _failures))
+	quit(1 if _failures > 0 else 0)

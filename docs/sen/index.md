@@ -10,7 +10,7 @@ video streams).
 | Bus | Direction | Objects |
 |---|---|---|
 | `ig.result` | Host → Iris | RPR entities (`rpr.BaseEntity` and derived), `base.MunitionEventSource` |
-| `ig.env` | Host → Iris | Views (`iris.FreeView`, `AttachView`, `GimbalView`), sensors (`iris.ElectroOpticSensor`, `InfraredSensor`) and persistent HAT/HOT requests (`ig_interface.PersistentHatHotRequest`) |
+| `ig.env` | Host → Iris | Views (`iris.FreeView`, `AttachView`, `GimbalView`), sensors (`iris.ElectroOpticSensor`, `InfraredSensor`), persistent HAT/HOT requests (`ig_interface.PersistentHatHotRequest`), the time (`ig_interface.CelestialSphere`) and the weather (`netn.Weather` and its subclasses) |
 | `iris.control` (`publishBus`) | Iris → host, writable by the host | `control`, `display`, `status`, `request_manager` and the `<request>_response` objects, `eo_*`, `stream_*` |
 | `iris.extensions` | Both | `iris.EntityExtension` |
 

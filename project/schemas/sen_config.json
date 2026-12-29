@@ -6941,7 +6941,7 @@
 "ig_interface.CelestialSphere":
 {
   "$id": "ig_interface.CelestialSphere",
-  "description": "Time of the simulation, which places the sun, moon and stars. Published by the host; not read by Iris yet (Iris keeps its own clock)",
+  "description": "Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough",
   "properties": {
     "currentTime": {
       "description": "Simulation time (UTC)",
