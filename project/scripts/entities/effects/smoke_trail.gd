@@ -11,11 +11,18 @@ extends MultiMeshInstance3D
 ##
 ## The node is top level (placed from the anchor every frame). release() stops it and frees it once the last puff
 ## has faded, re-parented under a keeper so the trail outlives its entity.
+##
+## A trail that is not emitting and has no puffs in the air costs nothing: it has no buffers until its first puff,
+## and does not process. Every entity has several, and most never smoke.
 
 const SMOKE_SHADER := preload("res://scripts/entities/effects/flare_smoke.gdshader")
 
 ## Emits while true.
-var emitting := true
+var emitting := true:
+	set(value):
+		emitting = value
+		if value:
+			set_process(true)
 ## The node whose position the puffs are left at (null: the parent).
 var source: Node3D
 ## A puff every `spacing` metres travelled ...
@@ -64,6 +71,11 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_georeference = IrisFx.find_georeference(self)
+
+
+## The puffs' buffer and material, at the first puff.
+func _build() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = SMOKE_SHADER
 	apply_look()
@@ -76,7 +88,6 @@ func _ready() -> void:
 	_multimesh.instance_count = max_puffs
 	_kill_all()
 	multimesh = _multimesh
-	_georeference = IrisFx.find_georeference(self)
 
 
 ## Applies the look variables (sizes, colours, lifetime...) to the material: after changing them.
@@ -100,6 +111,7 @@ func release(keeper: Node = null) -> void:
 		return
 	_released = true
 	emitting = false
+	set_process(true) # to free itself
 	if keeper != null and keeper.is_inside_tree() and get_parent() != keeper:
 		reparent(keeper, false)
 
@@ -118,6 +130,13 @@ func live_puffs() -> int:
 
 
 func _process(_delta: float) -> void:
+	if _anchor.is_empty() and not emitting:
+		# It has no puffs
+		if _released:
+			queue_free()
+		else:
+			set_process(false)
+		return
 	if _georeference == null:
 		_georeference = IrisFx.find_georeference(self)
 		if _georeference == null:
@@ -131,8 +150,6 @@ func _process(_delta: float) -> void:
 		_stopped_at = t
 		_last = PackedFloat64Array()
 	if _anchor.is_empty():
-		if _released:
-			queue_free()  # it never had a puff
 		return
 	var to_engine := _georeference.get_tx_ecef_to_engine().basis
 	var offset := Vector3(_anchor[0] - _georeference.get_ecef_x(), _anchor[1] - _georeference.get_ecef_y(),
@@ -154,11 +171,19 @@ func _process(_delta: float) -> void:
 				clampf(fire_luminance * exposure, fire_brightness_range.x, fire_brightness_range.y))
 	else:
 		set_instance_shader_parameter(&"fire_brightness", 0.0)
-	if _released and _stopped_at >= 0.0 and t - _stopped_at > lifetime + 0.5:
-		queue_free()
+	if _stopped_at >= 0.0 and t - _stopped_at > lifetime + 0.5:
+		if _released:
+			queue_free()
+		elif not emitting:
+			# Every puff has faded: asleep until it emits again, from a new anchor
+			_anchor = PackedFloat64Array()
+			visible = false
+			set_process(false)
 
 
 func _emit(ecef: PackedFloat64Array, t: float) -> void:
+	if _multimesh == null:
+		_build()
 	if _anchor.is_empty() or _last.is_empty():
 		if _anchor.is_empty():
 			_anchor = ecef.duplicate()
