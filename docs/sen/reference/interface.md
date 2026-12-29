@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.3, generated"
+!!! note "Interface 1.4, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -24,6 +24,7 @@
         ├───[iris.IrisControl](#irisiriscontrol "Iris' control object: what Iris shows, where it takes its objects from, and its configuration. Published by Iris on its publish bus as \"control\".")
         ├───[iris.IrisStatus](#irisirisstatus "How Iris runs. Published by Iris on its publish bus as \"status\", updated twice a second while IrisControl.enableStatus is on.")
         ├───[iris.VideoStream](#irisvideostream "Live video of one of Iris' pictures (the godot\_streaming module), published by Iris on its publish bus as \"stream\_\<source\>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).")
+        ├───[ig_interface.AirportManager](#ig_interfaceairportmanager "Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by the IG as \"airport\_manager\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain may have been loaded since (Runway.measured)")
         ├───[ig_interface.CelestialSphere](#ig_interfacecelestialsphere "Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough")
         ├─┬─[ig_interface.BaseLineOfSightRequest](#ig_interfacebaselineofsightrequest "Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse \"\<request\>\_response\" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest")
         │ ├───[ig_interface.LineOfSightVectorRequest](#ig_interfacelineofsightvectorrequest "Line of sight along a direction from the source")
@@ -42,10 +43,12 @@
     === "ig_interface"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [Color](#ig_interfacecolor "Colour of a pixel")              | [AzimAndElev](#ig_interfaceazimandelev "Direction of a surface normal")       | [CartesianPosition](#ig_interfacecartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")        | [GeodeticPosition](#ig_interfacegeodeticposition "Position on the Earth (WGS84)")|
-        | [Orientation](#ig_interfaceorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame")        | [GeodeticSituation](#ig_interfacegeodeticsituation "Position on the Earth and orientation") | [LineOfSightEntityPosition](#ig_interfacelineofsightentityposition "Point of an entity")| [MaterialMask](#ig_interfacematerialmask "What a line of sight hits (true) or passes through (false)")|
-        | [LineOfSight](#ig_interfacelineofsight "One point where a line of sight hits something")        | [BodyOffset](#ig_interfacebodyoffset "Point of an entity, from its reference point, in its body axes (x right, y forward, z up)")        | [GeodeticHatHotRequest](#ig_interfacegeodetichathotrequest "HAT / HOT request at a point on the Earth")    | [HatHotModelPoint](#ig_interfacehathotmodelpoint "Point of an entity's model, such as a wheel's contact point")|
-        | [EntityHatHotRequest](#ig_interfaceentityhathotrequest "HAT / HOT request at a point of an entity")| [HatHotResponseBody](#ig_interfacehathotresponsebody "Answer to a HAT / HOT request, from the terrain loaded in the IG along the local vertical of the point (points far from the cameras may have no terrain loaded, or only coarse tiles)")|
+        | [Color](#ig_interfacecolor "Colour of a pixel")             | [AzimAndElev](#ig_interfaceazimandelev "Direction of a surface normal")              | [CartesianPosition](#ig_interfacecartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")| [GeodeticPosition](#ig_interfacegeodeticposition "Position on the Earth (WGS84)")|
+        | [Orientation](#ig_interfaceorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame")       | [GeodeticSituation](#ig_interfacegeodeticsituation "Position on the Earth and orientation")        | [RunwayDirection](#ig_interfacerunwaydirection "One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start")  | [Runway](#ig_interfacerunway "Runway of an airport")|
+        | [AirportFrequency](#ig_interfaceairportfrequency "Radio frequency of an airport")  | [Airport](#ig_interfaceairport "Airport with its runways")                  | [AirportSummary](#ig_interfaceairportsummary "Airport in a list: what is needed to choose one")   | [AirportQuery](#ig_interfaceairportquery "Which airports to look for")|
+        | [AirportStart](#ig_interfaceairportstart "Where an aircraft starts: what a host needs for its initial conditions")      | [LineOfSightEntityPosition](#ig_interfacelineofsightentityposition "Point of an entity")| [MaterialMask](#ig_interfacematerialmask "What a line of sight hits (true) or passes through (false)")     | [LineOfSight](#ig_interfacelineofsight "One point where a line of sight hits something")|
+        | [BodyOffset](#ig_interfacebodyoffset "Point of an entity, from its reference point, in its body axes (x right, y forward, z up)")        | [GeodeticHatHotRequest](#ig_interfacegeodetichathotrequest "HAT / HOT request at a point on the Earth")    | [HatHotModelPoint](#ig_interfacehathotmodelpoint "Point of an entity's model, such as a wheel's contact point") | [EntityHatHotRequest](#ig_interfaceentityhathotrequest "HAT / HOT request at a point of an entity")|
+        | [HatHotResponseBody](#ig_interfacehathotresponsebody "Answer to a HAT / HOT request, from the terrain loaded in the IG along the local vertical of the point (points far from the cameras may have no terrain loaded, or only coarse tiles)")|
 
 
     === "iris"
@@ -84,7 +87,8 @@
     === "ig_interface"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [StringList](#ig_interfacestringlist "List of strings")| [LineOfSightResponseList](#ig_interfacelineofsightresponselist "Points where a line of sight hits something")| [HatHotModelPointList](#ig_interfacehathotmodelpointlist "Model points of an entity (at most 10)")| [HatHotResponseBodyList](#ig_interfacehathotresponsebodylist "Answers for each model point (at most 10: IG models rarely define more contact points)")|
+        | [StringList](#ig_interfacestringlist "List of strings")        | [RunwayProfile](#ig_interfacerunwayprofile "Heights along a runway, evenly spaced from the start of its first direction to the start of its second one")          | [RunwayList](#ig_interfacerunwaylist "Runways of an airport")          | [AirportFrequencyList](#ig_interfaceairportfrequencylist "Radio frequencies of an airport")|
+        | [AirportSummaryList](#ig_interfaceairportsummarylist "Airports, the nearest first")| [LineOfSightResponseList](#ig_interfacelineofsightresponselist "Points where a line of sight hits something")| [HatHotModelPointList](#ig_interfacehathotmodelpointlist "Model points of an entity (at most 10)")| [HatHotResponseBodyList](#ig_interfacehathotresponsebodylist "Answers for each model point (at most 10: IG models rarely define more contact points)")|
 
 
     === "iris"
@@ -103,6 +107,7 @@
         | [Metersf64](#ig_interfacemetersf64 "Quantities: lengths Height, coordinate or offset (metres, any sign)")   | [RangeM](#ig_interfacerangem "Distance along a line of sight (metres, \>= 0)")          | [RollDeg](#ig_interfacerolldeg "Quantities: angles Roll angle (degrees, positive right side down)")           | [PitchDeg](#ig_interfacepitchdeg "Pitch angle (degrees, positive nose up)")|
         | [YawDeg](#ig_interfaceyawdeg "Yaw angle (degrees, positive right)")      | [LatitudeDeg](#ig_interfacelatitudedeg "Latitude (degrees, positive north)")     | [LongitudeDeg](#ig_interfacelongitudedeg "Longitude (degrees, positive east)")      | [AzimuthDeg](#ig_interfaceazimuthdeg "Azimuth of a direction (degrees, positive right / east)")|
         | [ElevationDeg](#ig_interfaceelevationdeg "Elevation of a direction (degrees, positive up)")| [NormalAzimuthDeg](#ig_interfacenormalazimuthdeg "Azimuth of a surface normal from true north (degrees, clockwise)")| [NormalElevationDeg](#ig_interfacenormalelevationdeg "Elevation of a surface normal above the local horizon (degrees; 90: flat ground)")| [RequestUpdatePeriod](#ig_interfacerequestupdateperiod "Quantities: other Period of a persistent request (frames of the IG, \>= 1)")|
+        | [RunwayMeters](#ig_interfacerunwaymeters "Quantities Length along a runway, or its width (metres, \>= 0)")| [TrueHeadingDeg](#ig_interfacetrueheadingdeg "Heading from true north (degrees, clockwise)")  | [GlideAngleDeg](#ig_interfaceglideangledeg "Angle of an approach above the horizon (degrees)")|
 
 
     === "iris"
@@ -124,9 +129,9 @@
 
 === "Enumerations"
     === "ig_interface"
-        | | | |
-        | :-- | :-- | :-- |
-        | [CoordinateSystemType](#ig_interfacecoordinatesystemtype "Coordinate system a position is given in")| [Material](#ig_interfacematerial "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say")| [HatHotRequestType](#ig_interfacehathotrequesttype "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")|
+        | | | | |
+        | :-- | :-- | :-- | :-- |
+        | [CoordinateSystemType](#ig_interfacecoordinatesystemtype "Coordinate system a position is given in")| [Material](#ig_interfacematerial "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say")| [AirportSize](#ig_interfaceairportsize "Size of an airport")| [HatHotRequestType](#ig_interfacehathotrequesttype "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")|
 
 
     === "iris"
@@ -524,6 +529,70 @@ Live video of one of Iris' pictures (the godot\_streaming module), published by 
 | **fps** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Frames per second |
 | **targetBitrateKbps** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Target bitrate (kilobits per second; 0: from the picture size and frame rate) |
 | **status** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.VideoStreamStatus](#irisvideostreamstatus) What the stream does now, updated once a second while enabled |
+
+### ig_interface.AirportManager
+
+Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by the IG as \\"airport\_manager\\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain may have been loaded since (Runway.measured)
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **currentAirports** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.AirportSummaryList](#ig_interfaceairportsummarylist) Airports within currentRange of a view the IG renders, updated about once a second |
+| **currentRange** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) Metres around the views that count for currentAirports |
+| **airportCount** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Airports in the database |
+| **source** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Where the data comes from, and its date |
+
+**Methods**
+
+
+:octicons-triangle-right-16: **getAirport** :material-truck-check:{ title="Confirmed" } [ig_interface.MaybeAirport](#ig_interfacemaybeairport)
+
+:   An airport by its ICAO, local or IATA code (upper or lower case); not set if there is none
+
+    Returns: [ig_interface.MaybeAirport](#ig_interfacemaybeairport)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | code | [string](#string) |  |
+
+
+:octicons-triangle-right-16: **findAirports** :material-truck-check:{ title="Confirmed" } [ig_interface.AirportSummaryList](#ig_interfaceairportsummarylist)
+
+:   The airports around a point
+
+    Returns: [ig_interface.AirportSummaryList](#ig_interfaceairportsummarylist)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | query | [ig_interface.AirportQuery](#ig_interfaceairportquery) |  |
+
+
+:octicons-triangle-right-16: **getTakeOffStart** :material-truck-check:{ title="Confirmed" } [ig_interface.MaybeAirportStart](#ig_interfacemaybeairportstart)
+
+:   Where an aircraft stands before the take-off: on the middle line of a runway, so many metres after its start. runway: a direction such as \\"09\\"; empty: the longest runway
+
+    Returns: [ig_interface.MaybeAirportStart](#ig_interfacemaybeairportstart)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | airport | [string](#string) |  |
+    | runway | [string](#string) |  |
+    | metersFromStart | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) |  |
+
+
+:octicons-triangle-right-16: **getApproachStart** :material-truck-check:{ title="Confirmed" } [ig_interface.MaybeAirportStart](#ig_interfacemaybeairportstart)
+
+:   Where an aircraft is on its final approach: in line with the runway, this far before the place where one may land, on a glide path of this angle (degrees, usually 3) that ends there. The pitch is that of the path, so negative
+
+    Returns: [ig_interface.MaybeAirportStart](#ig_interfacemaybeairportstart)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | airport | [string](#string) |  |
+    | runway | [string](#string) |  |
+    | distance | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) |  |
+    | glideAngle | [ig_interface.GlideAngleDeg](#ig_interfaceglideangledeg) |  |
 
 ### ig_interface.CelestialSphere
 
@@ -1342,6 +1411,96 @@ What a stream does now
 | **encodeMs** | [iris.Milliseconds](#irismilliseconds) Encode time per frame, on the stream's own thread (milliseconds) |
 | **error** | [string](#string) The last error; empty if none |
 
+### ig_interface.RunwayDirection
+
+One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start
+
+| Field     | Description |
+| :-------- | :---------- |
+| **name** | [string](#string) What is painted on it, such as \\"09\\" or \\"27R\\" |
+| **start** | [ig_interface.GeodeticPosition](#ig_interfacegeodeticposition) Middle of the edge where the runway begins (WGS84; its height as Runway.measured says) |
+| **heading** | [ig_interface.TrueHeadingDeg](#ig_interfacetrueheadingdeg) True heading of the runway in this direction (degrees, clockwise) |
+| **displaced** | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) Metres from the start to where one may land (0: right at the start) |
+
+### ig_interface.Runway
+
+Runway of an airport
+
+| Field     | Description |
+| :-------- | :---------- |
+| **first** | [ig_interface.RunwayDirection](#ig_interfacerunwaydirection) One direction, the one with the lower number |
+| **second** | [ig_interface.RunwayDirection](#ig_interfacerunwaydirection) The opposite direction |
+| **length** | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) From one start to the other (metres) |
+| **width** | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) Width (metres; 0: not known) |
+| **surface** | [string](#string) Its surface as published, such as \\"ASP\\" (asphalt), \\"CON\\" (concrete) or \\"GRS\\" (grass) |
+| **paved** | [bool](#bool) The surface is asphalt or concrete |
+| **lighted** | [bool](#bool) It has lights |
+| **measured** | [bool](#bool) The heights are those of the terrain the IG shows, or showed there last; else they are the published ones |
+| **profile** | [ig_interface.RunwayProfile](#ig_interfacerunwayprofile) Heights above the WGS84 ellipsoid (metres) along it; empty while not measured |
+
+### ig_interface.AirportFrequency
+
+Radio frequency of an airport
+
+| Field     | Description |
+| :-------- | :---------- |
+| **name** | [string](#string) What it is for, such as \\"TWR\\", \\"GND\\" or \\"ATIS\\" |
+| **megahertz** | [f64](#f64) Frequency (MHz) |
+
+### ig_interface.Airport
+
+Airport with its runways
+
+| Field     | Description |
+| :-------- | :---------- |
+| **code** | [string](#string) ICAO code, such as \\"LEZL\\"; a local code where there is none |
+| **iata** | [string](#string) IATA code, such as \\"SVQ\\"; empty if it has none |
+| **name** | [string](#string) Name |
+| **town** | [string](#string) Town it serves |
+| **country** | [string](#string) ISO country code, such as \\"ES\\" |
+| **size** | [ig_interface.AirportSize](#ig_interfaceairportsize) Size |
+| **position** | [ig_interface.GeodeticPosition](#ig_interfacegeodeticposition) Reference point (WGS84) |
+| **runways** | [ig_interface.RunwayList](#ig_interfacerunwaylist) Runways, the longest first |
+| **frequencies** | [ig_interface.AirportFrequencyList](#ig_interfaceairportfrequencylist) Radio frequencies |
+
+### ig_interface.AirportSummary
+
+Airport in a list: what is needed to choose one
+
+| Field     | Description |
+| :-------- | :---------- |
+| **code** | [string](#string) ICAO code, for AirportManager.getAirport |
+| **name** | [string](#string) Name |
+| **size** | [ig_interface.AirportSize](#ig_interfaceairportsize) Size |
+| **position** | [ig_interface.GeodeticPosition](#ig_interfacegeodeticposition) Reference point (WGS84) |
+| **longestRunway** | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) Length of its longest runway (metres) |
+| **distance** | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) Metres from the point asked for (in AirportManager.currentAirports: from the nearest view) |
+| **onTerrain** | [bool](#bool) The IG shows terrain below all its runways now, so that they are measured |
+
+### ig_interface.AirportQuery
+
+Which airports to look for
+
+| Field     | Description |
+| :-------- | :---------- |
+| **center** | [ig_interface.GeodeticPosition](#ig_interfacegeodeticposition) Around this point (WGS84; its height does not matter) |
+| **range** | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) Not farther away than this (metres) |
+| **minimumRunway** | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) With a runway of at least this length (metres; 0: any) |
+| **pavedOnly** | [bool](#bool) With such a runway of asphalt or concrete |
+| **maximum** | [u16](#u16) At most so many (1 .. 64) |
+
+### ig_interface.AirportStart
+
+Where an aircraft starts: what a host needs for its initial conditions
+
+| Field     | Description |
+| :-------- | :---------- |
+| **airport** | [string](#string) Code of the airport |
+| **runway** | [string](#string) Direction of the runway, such as \\"09\\" |
+| **situation** | [ig_interface.GeodeticSituation](#ig_interfacegeodeticsituation) Where, and which way it looks: along the runway, level (roll 0). On the runway the position is on its surface: add the height of the aircraft's reference point above its wheels |
+| **runwayLeft** | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) Metres of runway ahead (for an approach: from where one may land to the end) |
+| **measured** | [bool](#bool) The height comes from the terrain the IG shows; else from the published heights |
+
 ### ig_interface.LineOfSightEntityPosition
 
 Point of an entity
@@ -2110,6 +2269,42 @@ Unit:  none
 
 Min value: 0.0
 
+### ig_interface.RunwayMeters
+
+Quantities Length along a runway, or its width (metres, \>= 0)
+
+Representation: f64
+
+Unit:  m
+
+
+
+Min value: 0.0
+
+### ig_interface.TrueHeadingDeg
+
+Heading from true north (degrees, clockwise)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 360.0
+
+Min value: 0.0
+
+### ig_interface.GlideAngleDeg
+
+Angle of an approach above the horizon (degrees)
+
+Representation: f64
+
+Unit:  deg
+
+Max value: 20.0
+
+Min value: 0.0
+
 
 
 ### Enumerations
@@ -2398,6 +2593,18 @@ Representation: [u8](#u8)
 | highQuality | 2 Best picture, for recording or review|
 | lowBandwidth | 3 Smallest bitrate, for constrained links|
 
+### ig_interface.AirportSize
+
+Size of an airport
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| small | 0 Airfields and small airports|
+| medium | 1 Airports with scheduled flights, and military ones|
+| large | 2 Main airports|
+
 ### ig_interface.HatHotRequestType
 
 What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set
@@ -2503,6 +2710,46 @@ List of entities
 | Bounded | No |
 
 List of strings
+
+### ig_interface.RunwayProfile
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.Metersf64](#ig_interfacemetersf64) |
+| Bounded | Yes |
+| Max size | 33 |
+
+Heights along a runway, evenly spaced from the start of its first direction to the start of its second one
+
+### ig_interface.RunwayList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.Runway](#ig_interfacerunway) |
+| Bounded | Yes |
+| Max size | 12 |
+
+Runways of an airport
+
+### ig_interface.AirportFrequencyList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.AirportFrequency](#ig_interfaceairportfrequency) |
+| Bounded | Yes |
+| Max size | 24 |
+
+Radio frequencies of an airport
+
+### ig_interface.AirportSummaryList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.AirportSummary](#ig_interfaceairportsummary) |
+| Bounded | Yes |
+| Max size | 64 |
+
+Airports, the nearest first
 
 ### ig_interface.LineOfSightResponseList
 
@@ -2636,6 +2883,18 @@ Optional Type: [iris.EoStages](#iriseostages)
 If not set, every stage is on but symbology
 
 Optional Type: [iris.IrStages](#irisirstages)
+
+### ig_interface.MaybeAirport
+
+Optional for Airport
+
+Optional Type: [ig_interface.Airport](#ig_interfaceairport)
+
+### ig_interface.MaybeAirportStart
+
+Optional for AirportStart: not set if there is no such airport or runway
+
+Optional Type: [ig_interface.AirportStart](#ig_interfaceairportstart)
 
 ### ig_interface.MaybeEntityName
 

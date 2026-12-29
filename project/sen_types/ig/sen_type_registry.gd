@@ -5,6 +5,7 @@ extends RefCounted
 
 ## qualified Sen class name -> [script path, inner class name]
 const CLASSES := {
+	"ig_interface.AirportManager": ["res://sen_types/ig/airports.gd", "AirportManager"],
 	"ig_interface.BaseLineOfSightRequest": ["res://sen_types/ig/line_of_sight_requests.gd", "BaseLineOfSightRequest"],
 	"ig_interface.CelestialSphere": ["res://sen_types/ig/celestial_sphere.gd", "CelestialSphere"],
 	"ig_interface.EntityHatHotExtendedResponse": ["res://sen_types/ig/terrain_requests.gd", "EntityHatHotExtendedResponse"],
@@ -19,6 +20,7 @@ const CLASSES := {
 
 ## qualified Sen class name -> [script path, inner base class to implement it in GDScript]
 const BASES := {
+	"ig_interface.AirportManager": ["res://sen_types/ig/airports.gd", "AirportManagerBase"],
 	"ig_interface.BaseLineOfSightRequest": ["res://sen_types/ig/line_of_sight_requests.gd", "BaseLineOfSightRequestBase"],
 	"ig_interface.CelestialSphere": ["res://sen_types/ig/celestial_sphere.gd", "CelestialSphereBase"],
 	"ig_interface.EntityHatHotExtendedResponse": ["res://sen_types/ig/terrain_requests.gd", "EntityHatHotExtendedResponseBase"],
@@ -33,6 +35,12 @@ const BASES := {
 
 ## qualified Sen struct/enum/variant name -> [script path, inner name]
 const TYPES := {
+	"ig_interface.Airport": ["res://sen_types/ig/airports.gd", "Airport"],
+	"ig_interface.AirportFrequency": ["res://sen_types/ig/airports.gd", "AirportFrequency"],
+	"ig_interface.AirportQuery": ["res://sen_types/ig/airports.gd", "AirportQuery"],
+	"ig_interface.AirportSize": ["res://sen_types/ig/airports.gd", "AirportSize"],
+	"ig_interface.AirportStart": ["res://sen_types/ig/airports.gd", "AirportStart"],
+	"ig_interface.AirportSummary": ["res://sen_types/ig/airports.gd", "AirportSummary"],
 	"ig_interface.AzimAndElev": ["res://sen_types/ig/basic_types.gd", "AzimAndElev"],
 	"ig_interface.BodyOffset": ["res://sen_types/ig/terrain_requests.gd", "BodyOffset"],
 	"ig_interface.CartesianPosition": ["res://sen_types/ig/basic_types.gd", "CartesianPosition"],
@@ -52,6 +60,8 @@ const TYPES := {
 	"ig_interface.MaterialMask": ["res://sen_types/ig/line_of_sight_requests.gd", "MaterialMask"],
 	"ig_interface.Orientation": ["res://sen_types/ig/basic_types.gd", "Orientation_"],
 	"ig_interface.RequestPosition": ["res://sen_types/ig/line_of_sight_requests.gd", "RequestPosition"],
+	"ig_interface.Runway": ["res://sen_types/ig/airports.gd", "Runway"],
+	"ig_interface.RunwayDirection": ["res://sen_types/ig/airports.gd", "RunwayDirection"],
 }
 
 static var _cache := {}

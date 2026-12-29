@@ -1,0 +1,138 @@
+import "ig_interface/basic_types.stl"
+
+package ig_interface;
+
+// Quantities
+quantity<f64, m>    RunwayMeters        [min: 0.0];                   // Length along a runway, or its width (metres, >= 0)
+quantity<f64, deg>  TrueHeadingDeg      [min: 0.0,    max: 360.0];    // Heading from true north (degrees, clockwise)
+quantity<f64, deg>  GlideAngleDeg       [min: 0.0,    max: 20.0];     // Angle of an approach above the horizon (degrees)
+
+// Size of an airport
+enum AirportSize : u8
+{
+  small,   // Airfields and small airports
+  medium,  // Airports with scheduled flights, and military ones
+  large    // Main airports
+}
+
+// One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start
+struct RunwayDirection
+{
+  name      : string,            // What is painted on it, such as "09" or "27R"
+  start     : GeodeticPosition,  // Middle of the edge where the runway begins (WGS84; its height as Runway.measured says)
+  heading   : TrueHeadingDeg,    // True heading of the runway in this direction (degrees, clockwise)
+  displaced : RunwayMeters       // Metres from the start to where one may land (0: right at the start)
+}
+
+// Heights along a runway, evenly spaced from the start of its first direction to the start of its second one
+sequence<Metersf64, 33> RunwayProfile;
+
+// Runway of an airport
+struct Runway
+{
+  first    : RunwayDirection,  // One direction, the one with the lower number
+  second   : RunwayDirection,  // The opposite direction
+  length   : RunwayMeters,     // From one start to the other (metres)
+  width    : RunwayMeters,     // Width (metres; 0: not known)
+  surface  : string,           // Its surface as published, such as "ASP" (asphalt), "CON" (concrete) or "GRS" (grass)
+  paved    : bool,             // The surface is asphalt or concrete
+  lighted  : bool,             // It has lights
+  measured : bool,             // The heights are those of the terrain the IG shows, or showed there last; else they are the published ones
+  profile  : RunwayProfile     // Heights above the WGS84 ellipsoid (metres) along it; empty while not measured
+}
+
+// Runways of an airport
+sequence<Runway, 12> RunwayList;
+
+// Radio frequency of an airport
+struct AirportFrequency
+{
+  name      : string,  // What it is for, such as "TWR", "GND" or "ATIS"
+  megahertz : f64      // Frequency (MHz)
+}
+
+// Radio frequencies of an airport
+sequence<AirportFrequency, 24> AirportFrequencyList;
+
+// Airport with its runways
+struct Airport
+{
+  code        : string,               // ICAO code, such as "LEZL"; a local code where there is none
+  iata        : string,               // IATA code, such as "SVQ"; empty if it has none
+  name        : string,               // Name
+  town        : string,               // Town it serves
+  country     : string,               // ISO country code, such as "ES"
+  size        : AirportSize,          // Size
+  position    : GeodeticPosition,     // Reference point (WGS84)
+  runways     : RunwayList,           // Runways, the longest first
+  frequencies : AirportFrequencyList  // Radio frequencies
+}
+
+// Optional for Airport
+optional<Airport> MaybeAirport;
+
+// Airport in a list: what is needed to choose one
+struct AirportSummary
+{
+  code          : string,            // ICAO code, for AirportManager.getAirport
+  name          : string,            // Name
+  size          : AirportSize,       // Size
+  position      : GeodeticPosition,  // Reference point (WGS84)
+  longestRunway : RunwayMeters,      // Length of its longest runway (metres)
+  distance      : RunwayMeters,      // Metres from the point asked for (in AirportManager.currentAirports: from the nearest view)
+  onTerrain     : bool               // The IG shows terrain below all its runways now, so that they are measured
+}
+
+// Airports, the nearest first
+sequence<AirportSummary, 64> AirportSummaryList;
+
+// Which airports to look for
+struct AirportQuery
+{
+  center        : GeodeticPosition,  // Around this point (WGS84; its height does not matter)
+  range         : RunwayMeters,      // Not farther away than this (metres)
+  minimumRunway : RunwayMeters,      // With a runway of at least this length (metres; 0: any)
+  pavedOnly     : bool,              // With such a runway of asphalt or concrete
+  maximum       : u16                // At most so many (1 .. 64)
+}
+
+// Where an aircraft starts: what a host needs for its initial conditions
+struct AirportStart
+{
+  airport   : string,             // Code of the airport
+  runway    : string,             // Direction of the runway, such as "09"
+  situation : GeodeticSituation,  // Where, and which way it looks: along the runway, level (roll 0). On the runway the position is on its surface: add the height of the aircraft's reference point above its wheels
+  runwayLeft : RunwayMeters,      // Metres of runway ahead (for an approach: from where one may land to the end)
+  measured  : bool                // The height comes from the terrain the IG shows; else from the published heights
+}
+
+// Optional for AirportStart: not set if there is no such airport or runway
+optional<AirportStart> MaybeAirportStart;
+
+// Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by
+// the IG as "airport_manager" on its publish bus (Iris: the publishBus of sen_configuration.yaml).
+// All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a
+// runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the
+// published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain
+// may have been loaded since (Runway.measured)
+class AirportManager
+{
+  // An airport by its ICAO, local or IATA code (upper or lower case); not set if there is none
+  fn getAirport(code: string) -> MaybeAirport;
+
+  // The airports around a point
+  fn findAirports(query: AirportQuery) -> AirportSummaryList;
+
+  // Where an aircraft stands before the take-off: on the middle line of a runway, so many metres after its
+  // start. runway: a direction such as "09"; empty: the longest runway
+  fn getTakeOffStart(airport: string, runway: string, metersFromStart: RunwayMeters) -> MaybeAirportStart;
+
+  // Where an aircraft is on its final approach: in line with the runway, this far before the place where one may land,
+  // on a glide path of this angle (degrees, usually 3) that ends there. The pitch is that of the path, so negative
+  fn getApproachStart(airport: string, runway: string, distance: RunwayMeters, glideAngle: GlideAngleDeg) -> MaybeAirportStart;
+
+  var currentAirports : AirportSummaryList;       // Airports within currentRange of a view the IG renders, updated about once a second
+  var currentRange    : RunwayMeters  [writable]; // Metres around the views that count for currentAirports
+  var airportCount    : u32           [static];   // Airports in the database
+  var source          : string        [static];   // Where the data comes from, and its date
+}

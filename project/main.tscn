@@ -25,6 +25,7 @@
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/night_lights.gd" id="23_night"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/eye_adaptation.gd" id="24_eye"]
 [ext_resource type="Script" path="res://scripts/iris/iris_buildings.gd" id="26_buildings"]
+[ext_resource type="Script" path="res://scripts/airports/airport_manager.gd" id="25_airports"]
 [ext_resource type="Script" path="res://scripts/iris/iris_environment.gd" id="25_environment"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/bounced_light.gd" id="25_bounced"]
 
@@ -171,6 +172,12 @@ entity_manager = NodePath("../BaseEntityManager")
 [node name="IgRequestManager" type="Node" parent="." node_paths=PackedStringArray("hat_hot_service")]
 script = ExtResource("13_igreq")
 hat_hot_service = NodePath("../HatHotService")
+
+[node name="IgAirportManager" type="Node" parent="." node_paths=PackedStringArray("hat_hot_service", "geo_camera", "view_manager")]
+script = ExtResource("25_airports")
+hat_hot_service = NodePath("../HatHotService")
+geo_camera = NodePath("../GeoCamera")
+view_manager = NodePath("../IgViewManager")
 
 [node name="IgViewManager" type="CanvasLayer" parent="." node_paths=PackedStringArray("entity_manager", "geo_camera")]
 script = ExtResource("14_igviews")

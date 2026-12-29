@@ -13,6 +13,9 @@ matching section below.
   with its name, use, height, floors and year. Districts need to be made again with the new generator and tiler.
 - **What the ground is made of**: extended HAT/HOT and line-of-sight answers carry the real material (asphalt, paving, brick,
   glass, roof tiles, grass...) instead of only water or unknown. [Terrain queries](features/terrain-queries.md#materials)
+- **Airports for hosts**: the object `airport_manager` tells any program on Sen the airports of the world, their runways
+  with heights measured on the terrain shown, and where an aircraft starts on a runway or on its final approach. Your
+  own airports go in `airports.json` in the configuration folder. [Airports](features/airports.md)
 - **Weather and time from the host**: Iris follows the weather objects of NETN-METOC (wind, rain, snow, hail, visibility, fog,
   cloud layers, sea state) and the date and time of `ig_interface.CelestialSphere`, both on `ig.env`.
   [Weather from the host](features/world.md#weather-from-the-host), [Time of day](features/world.md#time-of-day)
@@ -34,7 +37,7 @@ matching section below.
   chimneys and tall buildings. Both need a tileset made with the new tiler.
   [Runway and warning lights](features/world.md#runway-and-warning-lights)
 - **Lights a host can switch**: groups (a PAPI, a runway, an airport, the warning lights, a district) with
-  `IrisControl.setLightGroup`, and the city's lights in a circle on the ground with `setLightArea`. Interface 1.3.
+  `IrisControl.setLightGroup`, and the city's lights in a circle on the ground with `setLightArea`. Interface 1.4.
   [Switching lights](features/world.md#switching-lights)
 - **Surf on beaches only**: waves come in one by one, break in patches, leave foam that dissolves and run up the wet sand. Quays,
   piers, moles, rocks and harbour basins no longer have rings of foam lines. Beaches come from the sand in the tileset's

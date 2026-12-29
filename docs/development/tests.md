@@ -17,6 +17,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_hat_hot` | HAT/HOT on synthetic terrain: geodetic and entity requests, every type, model points, persistent requests, the debug drawing's signal |
 | `test_line_of_sight` | Line of sight on synthetic terrain: vectors and segments, ranges, the material mask (water), entity boxes (the source's own skipped), entity coordinates, extended answers, errors, the debug drawing's signal |
 | `test_buildings` | Buildings of a tileset the test writes, acting as a host: `buildings` over Sen, every method and its errors, the states and their event, explosions; the material of a surface from its id and its land-cover class |
+| `test_airports` | The airport database: codes, search, the user's own file and its mistakes; the `airport_manager`'s answers without terrain and measured on synthetic terrain, and as a host over Sen |
 | `test_models` | Model descriptors, placement, every articulation motion and Sen end to end, with a model the test writes itself |
 | `test_effects` | Entities on a test bus: effects switched by every RPR attribute, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
 | `test_eo` | The EO module: profiles, optics, stages, enable / disable restoring the camera, 1000 toggles without leaks, several cameras, the Iris glue and the `eo_*` Sen objects |

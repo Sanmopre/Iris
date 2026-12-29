@@ -85,6 +85,7 @@ nav:
       - Video streaming: features/streaming.md
       - Terrain queries (HAT/HOT, line of sight): features/terrain-queries.md
       - Buildings: features/buildings.md
+      - Airports: features/airports.md
       - Debug panel: features/debug-panel.md
   - Sen interface:
       - sen/index.md
