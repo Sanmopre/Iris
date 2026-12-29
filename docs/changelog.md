@@ -9,6 +9,11 @@ matching section below.
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)
+- **Streets in the shade** are no longer almost black: by day the camera adapts to dark images, by up to 1.8 stops (node
+  `EyeAdaptation`; sensors read the same light as before), and the light of sunlit walls counts in the ambient light.
+- **Lanterns and tall road lights** of detailed districts light their streets at night, which were black before.
+- **Rooms at night**: the windows of detailed districts show lit rooms, more or fewer of them by the local time of day.
+  [Night](features/world.md#night)
 - **Speed test**: `Iris -- --speed-test` (or `speed_test.bat` on Windows) measures how fast a computer draws a tileset, by itself,
   and what each effect costs. `--tileset=<tileset.json>` opens another tileset than the configured one.
   [Speed test](development/performance.md#speed-test)
