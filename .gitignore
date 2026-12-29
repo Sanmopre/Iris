@@ -10,6 +10,9 @@
 # Sen type sources copied by the generator (tools/gen_types.sh); the originals are in project/types/
 /project/sen_types/*/sen_sources/
 
+# The style of the performance report: copied by tools/link_addons.py
+/project/scripts/performance/report/talos.css
+
 # Build outputs (exports, CI packages)
 /build/
 /dist/
@@ -27,3 +30,4 @@ site/
 # Launchers (tests/*.bat: demos and replays with local paths): never in the repository
 *.bat
 !/tools/speed_test/speed_test.bat
+!/tools/performance/performance_test.bat

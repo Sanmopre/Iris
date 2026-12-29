@@ -10,9 +10,61 @@ The optional modules add little: the EO camera costs about 1 ms per frame at 108
 costs only the GPU conversion and readback. A stream of the free camera renders the scene again, at the stream's
 frame rate ([Video streaming](../features/streaming.md#performance)).
 
+## Performance test
+
+It measures everything Iris spends time on, by itself, in about ten minutes, and writes a page to read and a file to compare:
+
+```bash
+Iris -d -- --performance-test                               # the tileset of the configuration
+Iris -d -- --performance-test --tileset=<tileset.json> --label="new trees"
+```
+
+On Windows, `performance_test.bat` next to `Iris.exe` does it with a double click; it takes the zips of La Latina as
+`speed_test.bat` does.
+
+| Part (`--only=`) | |
+|---|---|
+| `world` | The views of the speed test: from the air, over the roofs, in the streets, turning, flying |
+| `conditions` | A street by day, by night, in the rain, through the infrared and the EO camera |
+| `effects` | The slowest view with one effect off at a time: what each costs, and how sure that is |
+| `sen` | A host in a second process publishes 100, 400 and 1000 aircraft over Sen, asks for heights and lines of sight, and opens views; then the battle demo |
+| (always) | The steps of the start, the loading of the terrain |
+
+Every scenario is measured twice. First as it is: these are the frame times reported. Then it is taken apart:
+
+- **Main thread**: the time of every node's `_process`, by class, the engine's own work and the drawing commands. All of the frame is
+  accounted for. Inside the larger nodes, zones tell more.
+- **Graphics card**: the time of every step (shadows, SSAO, opaque objects, water, haze, upscaling...). The names come from the
+  engine and need its option `-d` before `--`; without it the steps are told apart roughly.
+
+The results are in `performance-reports/<time>` next to Iris (or in its user folder):
+
+| File | |
+|---|---|
+| `report.html` | The page, in the TALOS style. One file with everything in it, to open or to send |
+| `run.json` | All results. `metrics` has every number by a fixed name, with its unit, which direction is better, and its standard error |
+| `trace.json` | The timeline of a usual and of the slowest frame of each scenario, for [ui.perfetto.dev](https://ui.perfetto.dev) |
+
+**Comparing.** A run compares itself with the newest earlier one of the same computer, window, tileset and length, and stands
+where that one stood. Any other `run.json` can be dropped on the page. A number counts as changed from 3 %, 0.1 of its unit
+and three standard errors. `python tools/performance/compare.py <before> <now>` does the same in a terminal and exits with 1 if
+something got worse.
+
+| Option | |
+|---|---|
+| `--performance-test=<folder>` | Where the reports go |
+| `--label=<text>` | A name for the run |
+| `--baseline=<run.json>` | The run to compare with, or `none` |
+| `--inside` | The host runs inside Iris instead of in a second process |
+| `--quick`, `--at`, `--views` | As for the speed test |
+
+**A new piece of work** is told apart from the rest of its node with `IrisProfiler.begin(&"Part: what it does")` and
+`IrisProfiler.end()` around it (they cost nothing to speak of while no test runs). A new class gets its part in
+`IrisFrameProfiler.PARTS`, and an effect that can be switched off its line in `IrisPerformanceTest._switch_off`.
+
 ## Speed test
 
-Every build of Iris can measure itself, on any computer and any tileset:
+The short version, without Sen and without looking inside a frame. Its zip is small enough to send:
 
 ```bash
 Iris -- --speed-test                                # the tileset of the configuration

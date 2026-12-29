@@ -6,6 +6,10 @@ matching section below.
 
 ## Unreleased
 
+- **Performance test**: `Iris -d -- --performance-test` (or `performance_test.bat` on Windows) finds out where every millisecond
+  goes: scripts, tiles, drawing, each step of the graphics card, Sen with up to 1000 aircraft, requests and the start. It writes a
+  report page in the TALOS style and compares itself with the run before.
+  [Performance test](development/performance.md#performance-test)
 - **Bounced light and reflections** (node `BouncedLight`): sunlit walls light the shaded side of the street in their own
   colour, narrow streets and courtyards get less light from the sky, and windows reflect the street in front of them.
   Worked out while Iris runs, for maps of any size. [Bounced light](features/world.md#bounced-light-and-reflections)

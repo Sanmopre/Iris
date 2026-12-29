@@ -128,12 +128,16 @@ func _process(_delta: float) -> void:
 		var p: Dictionary = _persistent[id]
 		if p.object != null and frame >= p.next_frame:
 			p.next_frame = frame + p.period
+			IrisProfiler.begin(&"Requests: standing heights")
 			_update_persistent(p)
+			IrisProfiler.end()
 	for id in _los:
 		var l: Dictionary = _los[id]
 		if l.object != null and frame >= l.next_frame:
 			l.next_frame = frame + l.period
+			IrisProfiler.begin(&"Requests: standing lines of sight")
 			_update_los(l)
+			IrisProfiler.end()
 
 
 # -------------------------------------------------------------------------------------------------
@@ -377,7 +381,9 @@ func _update_los(l: Dictionary, emit := true) -> void:
 
 ## requestHatHot: one answer, now.
 func request_hat_hot(request: Dictionary) -> Dictionary:
+	IrisProfiler.begin(&"Requests: heights asked")
 	var result := hat_hot_service.query_request(_plain(request))
+	IrisProfiler.end()
 	if verbose and not result.valid:
 		print("[IgRequestManager] requestHatHot: %s" % result.error)
 	return result.to_response_body()
@@ -386,13 +392,19 @@ func request_hat_hot(request: Dictionary) -> Dictionary:
 ## requestSegmentLineOfSight / requestVectorLineOfSight: one answer, now. {"response": Array} or {"error": String}.
 func request_segment_line_of_sight(source: Dictionary, destination: Dictionary, mask: Dictionary,
 		coordinates: int) -> Dictionary:
-	return hat_hot_service.line_of_sight.segment(_plain(source), _plain(destination), _plain(mask), coordinates)
+	IrisProfiler.begin(&"Requests: lines of sight asked")
+	var answer: Dictionary = hat_hot_service.line_of_sight.segment(_plain(source), _plain(destination), _plain(mask), coordinates)
+	IrisProfiler.end()
+	return answer
 
 
 func request_vector_line_of_sight(source: Dictionary, azimuth: float, elevation: float, min_range: float,
 		max_range: float, mask: Dictionary, coordinates: int) -> Dictionary:
-	return hat_hot_service.line_of_sight.vector(_plain(source), azimuth, elevation, min_range, max_range, _plain(mask),
-		coordinates)
+	IrisProfiler.begin(&"Requests: lines of sight asked")
+	var answer: Dictionary = hat_hot_service.line_of_sight.vector(_plain(source), azimuth, elevation, min_range, max_range,
+		_plain(mask), coordinates)
+	IrisProfiler.end()
+	return answer
 
 
 func _update_persistent(p: Dictionary) -> void:

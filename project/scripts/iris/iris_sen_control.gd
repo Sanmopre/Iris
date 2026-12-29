@@ -158,7 +158,9 @@ func _process(delta: float) -> void:
 	_status_wait -= delta
 	if control.enableStatus and _status_wait <= 0.0:
 		_status_wait = status_period
+		IrisProfiler.begin(&"Sen: status")
 		_sample_status(delta, false)
+		IrisProfiler.end()
 
 
 ## The queries in use (IrisControl.currentQueries).
@@ -270,12 +272,14 @@ func _on_object_added(obj: SenObject) -> void:
 		_remote_extensions[entity] = obj
 		_set_using_extension(entity, true)
 		return
+	IrisProfiler.begin(&"Sen: objects that come")
 	if view_manager != null:
 		view_manager.add_object(obj)
 	if request_manager != null:
 		request_manager.add_object(obj)
 	if entity_manager != null:
 		entity_manager.add_object(obj)
+	IrisProfiler.end()
 
 
 func _on_object_removed(obj: SenObject) -> void:
@@ -292,18 +296,22 @@ func _on_object_removed(obj: SenObject) -> void:
 				_remote_extensions.erase(entity)
 				_set_using_extension(entity, false)
 		return
+	IrisProfiler.begin(&"Sen: objects that go")
 	if view_manager != null:
 		view_manager.remove_object(obj)
 	if request_manager != null:
 		request_manager.remove_object(obj)
 	if entity_manager != null:
 		entity_manager.remove_object(obj)
+	IrisProfiler.end()
 
 
 func _on_entity_added(entity: SenEntity) -> void:
 	var entity_name := entity.sen_object.get_name()
 	_entities.append({"entity": entity_name, "usingExtension": _extension_for(entity.sen_object) != ""})
+	IrisProfiler.begin(&"Sen: list of entities")
 	control.availableEntities = _entities.duplicate(true)
+	IrisProfiler.end()
 
 
 func _on_entity_removed(entity: SenEntity) -> void:

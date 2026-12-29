@@ -55,8 +55,10 @@ func get_lla() -> PackedFloat64Array:
 
 ## Feeds a new RPR spatial variant (any Spatial*Struct alternative) to the dead reckoner.
 func set_spatial(spatial) -> void:
+	IrisProfiler.begin(&"Sen: entity updates")
 	reckoner.update_spatial(spatial, Time.get_ticks_usec() * 1e-6)
 	has_spatial = reckoner.has_spatial()
+	IrisProfiler.end()
 
 
 ## Takes the dead-reckoned, smoothed situation at `time` (seconds) as the shown one.
