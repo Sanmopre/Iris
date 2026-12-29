@@ -54,7 +54,8 @@ publishes; a host can add and remove queries at run time with `IrisControl.addNe
   [`ig.result`], [Host → Iris], [RPR entities (`rpr.BaseEntity` and derived); `base.MunitionEventSource` for detonations],
   [`ig.env`], [Host → Iris], [Views (`iris.FreeView`, `AttachView`, `GimbalView`), sensors (`iris.ElectroOpticSensor`,
     `InfraredSensor`), persistent terrain requests (`ig_interface.PersistentHatHotRequest`,
-    `LineOfSightSegmentRequest`, `LineOfSightVectorRequest`)],
+    `LineOfSightSegmentRequest`, `LineOfSightVectorRequest`), the date and time (`ig_interface.CelestialSphere`), the
+    weather of NETN-METOC (`netn.Weather`, `LandSurface`, `WaterSurface`, `TroposphereLayer`)],
   [`iris.control`], [Iris → host, writable by the host],
     [`control` (`iris.IrisControl`), `display` (`iris.DisplayConfiguration`), `status` (`iris.IrisStatus`),
     `request_manager` (`ig_interface.RequestManager`), `<request>_response`, `<view>_feedback` (`iris.ViewFeedback`),

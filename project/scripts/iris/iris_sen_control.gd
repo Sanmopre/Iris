@@ -42,6 +42,7 @@ const DISPLAY_PROPERTIES := ["viewports", "windowSize", "windowPosition"]
 @export var entity_manager: BaseEntityManager
 @export var view_manager: IgViewManager
 @export var request_manager: IgRequestManager
+@export var environment: IrisEnvironment
 @export var control_name := "control"
 @export var display_name := "display"
 @export var status_name := "status"
@@ -80,6 +81,8 @@ func _ready() -> void:
 		view_manager = _find_node("IgViewManager") as IgViewManager
 	if request_manager == null:
 		request_manager = _find_node("IgRequestManager") as IgRequestManager
+	if environment == null:
+		environment = _find_node("IrisEnvironment") as IrisEnvironment
 	var config_node := get_node_or_null(^"/root/IrisConfig")
 	var config: Dictionary = config_node.config if config_node != null else {}
 	publish_bus = config_node.get_publish_bus() if config_node != null else "ig.control"
@@ -270,6 +273,8 @@ func _on_object_added(obj: SenObject) -> void:
 		_remote_extensions[entity] = obj
 		_set_using_extension(entity, true)
 		return
+	if environment != null and environment.add_object(obj):
+		return
 	if view_manager != null:
 		view_manager.add_object(obj)
 	if request_manager != null:
@@ -291,6 +296,8 @@ func _on_object_removed(obj: SenObject) -> void:
 			if _remote_extensions[entity] == obj:
 				_remote_extensions.erase(entity)
 				_set_using_extension(entity, false)
+		return
+	if environment != null and environment.remove_object(obj):
 		return
 	if view_manager != null:
 		view_manager.remove_object(obj)

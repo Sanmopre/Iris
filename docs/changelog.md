@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Weather and time from the host**: Iris follows the weather objects of NETN-METOC (wind, rain, snow, hail, visibility, fog,
+  cloud layers, sea state) and the date and time of `ig_interface.CelestialSphere`, both on `ig.env`.
+  [Weather from the host](features/world.md#weather-from-the-host), [Time of day](features/world.md#time-of-day)
 - **Camera data in the video, as real drones send it**: streams in MPEG-TS carry KLV metadata (MISB ST 0601) with every frame:
   time, position, angles, field of view, and the ground in the middle and at the corners of the picture. It works with every encoder.
   [KLV metadata](features/streaming.md#klv-metadata-misb-st-0601)
