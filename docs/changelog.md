@@ -11,13 +11,16 @@ matching section below.
   [KLV metadata](features/streaming.md#klv-metadata-misb-st-0601)
 - **Per-frame JSON metadata**: heading, pitch and roll of a camera attached to an entity are now the true ones (they were
   relative to the entity), and all values are from the moment the picture was drawn.
+- **Bounced light and reflections** (node `BouncedLight`): sunlit walls light the shaded side of the street in their own
+  colour, narrow streets and courtyards get less light from the sky, and windows reflect the street in front of them.
+  Worked out while Iris runs, for maps of any size. [Bounced light](features/world.md#bounced-light-and-reflections)
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)
 - **Repeated pieces of detailed districts** (window frames, plants, cars, people) also show where the tiles keep them packed in
   shared files. They were missing before.
 - **Streets in the shade** are no longer almost black: by day the camera adapts to dark images, by up to 1.8 stops (node
-  `EyeAdaptation`; sensors read the same light as before), and the light of sunlit walls counts in the ambient light.
+  `EyeAdaptation`; it works on the finished image, so sensors are not affected).
   A frame that takes long to draw no longer makes the brightness flash.
 - **Lanterns and tall road lights** of detailed districts light their streets at night, which were black before.
 - **Rooms at night**: the windows of detailed districts show lit rooms, more or fewer of them by the local time of day.

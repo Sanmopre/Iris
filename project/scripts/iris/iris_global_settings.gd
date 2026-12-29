@@ -14,11 +14,11 @@ extends RefCounted
 ##     shadowQuality             directional shadow atlas size, soft shadow filter quality
 ##     antiAliasingQuality       FSR 2 already gives temporal AA; cinematic adds MSAA 2x
 ##     postProcessingQuality     SSAO quality
-##     globalIlluminationQuality SSIL quality
+##     globalIlluminationQuality SSIL quality; bounced light (BouncedLight) from medium
+##     reflectionQuality         windows that reflect the street (BouncedLight) from medium
 ##     textureQuality            anisotropic filtering
 ##     viewDistanceQuality       3D Tiles maximum screen space error (x4 low ... x0.75 cinematic of the tileset's own)
-##   overallQuality, reflectionQuality (Godot 4.7 has no SSR quality setting), visualEffectQuality, foliageQuality and
-##   shadingQuality have no counterpart in Iris (not applied).
+##   overallQuality, visualEffectQuality, foliageQuality and shadingQuality have no counterpart in Iris (not applied).
 ## Window settings are skipped when the command line sets the window (--windowed, --fullscreen, --resolution,
 ## --position, -f, -w) or there is no window (--headless).
 
@@ -59,7 +59,8 @@ static func apply(cfg: Dictionary, node: Node) -> void:
 	var msaa := Viewport.MSAA_2X if _level(scalability, "antiAliasingQuality") == CINEMATIC else Viewport.MSAA_DISABLED
 	var viewports: Array[Viewport] = [window]
 	for sub in node.get_tree().root.find_children("*", "SubViewport", true, false):
-		if not (sub as SubViewport).disable_3d:
+		# (own_render_settings: pictures that something works with, not shown)
+		if not (sub as SubViewport).disable_3d and not sub.has_meta(&"own_render_settings"):
 			viewports.append(sub)
 	for vp in viewports:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
@@ -79,6 +80,9 @@ static func apply(cfg: Dictionary, node: Node) -> void:
 	RenderingServer.environment_set_ssao_quality(mini(ssao, 3), ssao < HIGH, 0.5, 2, 50.0, 300.0)
 	var ssil := _level(scalability, "globalIlluminationQuality")
 	RenderingServer.environment_set_ssil_quality(mini(ssil, 3), ssil < HIGH, 0.5, 4, 50.0, 300.0)
+	for light in node.get_tree().get_nodes_in_group(&"bounced_light"):
+		light.enabled = ssil > LOW
+		light.reflections = _level(scalability, "reflectionQuality") > LOW
 
 	var sse_factor: float = [4.0, 2.0, 1.5, 1.0, 0.75][_level(scalability, "viewDistanceQuality")]
 	for tileset in node.get_tree().root.find_children("*", "Cesium3DTileset", true, false):
