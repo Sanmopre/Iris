@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://scripts/iris/iris_ir.gd" id="21_ir"]
 [ext_resource type="Script" path="res://scripts/iris/iris_gimbal.gd" id="22_gimbal"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/night_lights.gd" id="23_night"]
+[ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/eye_adaptation.gd" id="24_eye"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -106,6 +107,7 @@ atmosphere = NodePath("../Atmosphere")
 [node name="Atmosphere" type="Node" parent="." unique_id=678393709 node_paths=PackedStringArray("celestial_lights", "world_environment")]
 script = ExtResource("3_v6pvk")
 parameters = SubResource("Resource_okvta")
+ambient_scale = 1.4
 celestial_lights = NodePath("../CelestialLights")
 world_environment = NodePath("../WorldEnvironment")
 
@@ -124,6 +126,11 @@ script = ExtResource("23_night")
 atmosphere = NodePath("../Atmosphere")
 tileset = NodePath("../CesiumGeoreference/LocalTileset")
 clock = NodePath("../CelestialClock")
+
+[node name="EyeAdaptation" type="Node" parent="." node_paths=PackedStringArray("atmosphere", "camera")]
+script = ExtResource("24_eye")
+atmosphere = NodePath("../Atmosphere")
+camera = NodePath("../GeoCamera")
 
 [node name="GeoCamera" type="Camera3D" parent="." unique_id=42233770 node_paths=PackedStringArray("georeference", "tilesets")]
 near = 1.0
