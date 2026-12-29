@@ -39,6 +39,7 @@ const SHARED := {
 	"Ocean": {"not": ["sea_osm_id", "map_size", "wave_mesh", "mesh_radius", "mesh_spacing", "mesh_resolution", "mesh_max_height",
 		"shore_waves", "wakes"]},
 	"NightLights": {"not": ["lamp_lights"]},
+	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"BaseEntityManager": {"only": ["effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale"]},
 }
 
