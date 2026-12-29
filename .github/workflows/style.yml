@@ -1,5 +1,5 @@
 # Takes over new versions of the style (submodules/talos-style, https://github.com/Sanmopre/talos-style): commits them to
-# main, then starts the build and the documentation, which a push made with this token would not start by itself.
+# main with the PDFs made again in it, then starts the build and the documentation, which a push made with this token would not start by itself.
 name: style
 
 on:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,10 +28,12 @@ jobs:
           git submodule update --init --remote submodules/talos-style
           git diff --quiet -- submodules/talos-style && echo "already the newest" && exit 0
           python tools/ci/check_style.py
+          pip install --quiet typst reportlab
+          tools/gen_pdfs.sh
           VERSION="$(git -C submodules/talos-style log -1 --format='%h %s')"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Style: talos-style $VERSION" -- submodules/talos-style
+          git commit -m "Style: talos-style $VERSION" -- submodules/talos-style docs/*.pdf
           git push origin HEAD:main
           echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Build Iris and its documentation with it

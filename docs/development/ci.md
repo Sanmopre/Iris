@@ -23,8 +23,11 @@ STL objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 2
 
 The look of the interface and of this site is [talos-style](https://github.com/Sanmopre/talos-style), in
 `submodules/talos-style`. `.github/workflows/style.yml` looks for a newer version every hour: it checks that the parts
-Iris uses are still there, commits the new version to `main` and starts the build and this site. Nothing in Iris holds a
-copy of it. By hand: `git submodule update --remote submodules/talos-style`, and commit.
+Iris uses are still there, makes the PDFs of `docs/` again (`tools/gen_pdfs.sh`), commits both to `main` and starts the
+build and this site. Nothing in Iris holds a
+copy of it. By hand: `git submodule update --remote submodules/talos-style`, `tools/gen_pdfs.sh`, and commit.
+The [browsable interface reference](../sen/reference/browse/index.html) takes it through `docs/sen/reference/browse.css`,
+which lies over the CSS of Sen's generator.
 
 ## Pipeline, per OS
 
@@ -62,7 +65,8 @@ reference pages and `docs/Iris_Sen_ICD.pdf`) and `tools/gen_schemas.sh`, and com
 | `tools/link_addons.py [--copy]` | Links (CI: copies) the addons into `project/addons` |
 | `tools/gen_types.sh` | Sen GDScript types and source copies from `project/types` |
 | `tools/gen_schemas.sh` | The configuration's JSON schemas (`project/schemas`) with `sen generate json`; CI fails if they are stale |
-| `tools/gen_docs.sh [--no-pdf]` | The interface and configuration reference (`sen generate mkdocs`, `html`) and the ICD (`sen generate typst`, compiled with `pip install typst`); CI fails if the text is stale |
+| `tools/gen_docs.sh [--no-pdf]` | The interface and configuration reference (`sen generate mkdocs`, `html`) and the ICD (`sen generate typst`); CI fails if the text is stale |
+| `tools/gen_pdfs.sh [icd \| roadmap]` | The PDFs of `docs/` in the TALOS style (`pip install typst reportlab`); the workflow `style` runs it when the style changes |
 | `tools/ci/fetch_sen.sh`, `build_cesium.sh`, `install_godot.sh` | The Sen release, `cesium_godot`, Godot |
 | `tools/ci/run_tests.sh <tests>` | Headless tests |
 | `tools/ci/smoke_test.sh <dir>` | Smoke test of an export: `--check-config` on its configuration, then a run that publishes Iris' objects |
