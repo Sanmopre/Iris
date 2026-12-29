@@ -15,6 +15,9 @@ extensions. [writable] members can be set by a host; Iris applies the value and 
 | `removeQuery(query)` | Closes the query. Objects no other query delivers are removed from Iris |
 | `createEntityExtension(entity, bus)` | Publishes `<entity>_extension` on `bus`. Errors: it already exists, no bus |
 | `deleteEntityExtension(entity, bus)` | Removes an extension Iris published. Errors: not found, a different bus |
+| `lightGroups` | The groups of lights in the loaded tiles, looked up every second |
+| `setLightGroup(group, level)`, `resetLightGroups()` | Brightness (0 off .. 1) of a group and everything under it, also in tiles that load later; `lightGroupLevels` has what was set. Error: no name ([Switching lights](../features/world.md#switching-lights)) |
+| `setLightArea(area)`, `removeLightArea(name)` | Brightness of the city's lights in a circle on the ground; `lightAreas` has the areas set. Errors: no name, 16 areas already, no such area |
 | `globalConfiguration` [writable] | Applied at start and on every remote set ([Global settings](../configuration/global-settings.md)) |
 | `deadReckoningConfiguration` [writable] | Applied to the entity manager and every entity shown ([Entities](../features/entities.md#dead-reckoning-and-smoothing)) |
 | `entityMappings` | DIS code → model name, any string ([External models](../features/models.md)) |

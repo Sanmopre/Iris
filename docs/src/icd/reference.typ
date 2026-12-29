@@ -2,14 +2,14 @@
 
 = Model overview
 
-#prose("183 types in 2 packages. 23 classes in 15 independent hierarchies.")
+#prose("187 types in 2 packages. 23 classes in 15 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
   ([#h(0pt)#"ig_interface"], [54], [10], [14], [3], [2], [4], [12], [9]),
-  ([#h(0pt)#"iris"], [129], [13], [44], [14], [1], [4], [43], [10]),
+  ([#h(0pt)#"iris"], [133], [13], [46], [14], [1], [6], [43], [10]),
 )
 
 *Class hierarchy across all packages*
@@ -647,7 +647,7 @@
 
 = #"iris"
 
-#prose[129 types.]
+#prose[133 types.]
 
 #section("Object classes", "classes")
 
@@ -783,6 +783,9 @@
   [#mono("enable​Status")], link(<t-bool>)[#"bool"], [RW D BE], "Publish Iris' status (memory, processor, frame timing) in its IrisStatus object",
   [#mono("debug​Mode")], link(<t-bool>)[#"bool"], [RW D BE], "Show Iris' own UI: entity and view labels, the debug panel, the loading screen, hints, the quit dialog. Off: only the viewports and the entities",
   [#mono("interface​Version")], link(<t-string>)[#"string"], [RO S BE], "Version of the Sen interface Iris implements (the iris and ig_interface packages), \"major.minor\". The major changes when a host written for the previous one may break (a type, property, method or event removed, renamed or changed); the minor when something is only added. Hosts check the major. Changes per version: docs/sen/interface-changelog.md",
+  [#mono("light​Groups")], link(<t-iris-StringList>)[#"String​List"], [RO D C], "Groups of lights in the tiles loaded now: the paths setLightGroup takes",
+  [#mono("light​Group​Levels")], link(<t-iris-LightGroupLevels>)[#"Light​Group​Levels"], [RO D C], "Brightness of the groups set with setLightGroup",
+  [#mono("light​Areas")], link(<t-iris-LightAreas>)[#"Light​Areas"], [RO D C], "Areas set with setLightArea",
 )
 #sen-table(
   columns: (COL-NAME, 0.55fr, 1fr),
@@ -791,6 +794,10 @@
   [#mono("remove​Query")], [#mono[(#"query": #link(<t-string>)[#"string"]) \u{2192} #link(<t-string>)[#"string"]]], "Removes a query added before; the objects no other query delivers go away. Fails if there is no such query",
   [#mono("create​Entity​Extension")], [#mono[(#"entity": #link(<t-string>)[#"string"], #"bus": #link(<t-string>)[#"string"]) \u{2192} #link(<t-string>)[#"string"]]], "Creates and publishes an EntityExtension for an entity, as \"<entity>_extension\" on bus. Fails if one is there",
   [#mono("delete​Entity​Extension")], [#mono[(#"entity": #link(<t-string>)[#"string"], #"bus": #link(<t-string>)[#"string"]) \u{2192} #link(<t-string>)[#"string"]]], "Removes an EntityExtension made with createEntityExtension. Fails if there is none",
+  [#mono("set​Light​Group")], [#mono[(#"group": #link(<t-string>)[#"string"], #"level": #link(<t-iris-Fraction>)[#"Fraction"]) \u{2192} #link(<t-string>)[#"string"]]], "Switches (0, 1) or dims a group of lights and every group under it, also in tiles that load later: the PAPI of a runway (\"airport/SVQ/09-27/papi\"), an airport, the warning lights of tall structures (\"obstruction\"), a district. A longer path wins over a shorter one. Fails if the group has no name",
+  [#mono("reset​Light​Groups")], [#mono[() \u{2192} #link(<t-string>)[#"string"]]], "All groups of lights at full brightness again",
+  [#mono("set​Light​Area")], [#mono[(#"area": #link(<t-iris-LightArea>)[#"Light​Area"]) \u{2192} #link(<t-string>)[#"string"]]], "Switches or dims the city lights (street lamps, lanterns, windows and rooms) in a circle on the ground. Setting an area again changes it; where areas overlap, the one set last counts. Fails if it has no name, or if 16 areas are set already",
+  [#mono("remove​Light​Area")], [#mono[(#"name": #link(<t-string>)[#"string"]) \u{2192} #link(<t-string>)[#"string"]]], "Removes an area set with setLightArea: its lights are as before. Fails if there is none with that name",
 )
 
 ==== #"IrisStatus" #chip("classes", "class") <t-iris-IrisStatus>
@@ -868,6 +875,8 @@
   (link(<t-iris-InfraredFeedback>)[#"Infrared​Feedback"], "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)", <t-iris-InfraredFeedback>),
   (link(<t-iris-IrStages>)[#"Ir​Stages"], "The IR camera's pipeline stages, each one on or off", <t-iris-IrStages>),
   (link(<t-iris-IrStatus>)[#"Ir​Status"], "What an IR camera does now (published by Iris in ViewFeedback, twice a second)", <t-iris-IrStatus>),
+  (link(<t-iris-LightArea>)[#"Light​Area"], "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own", <t-iris-LightArea>),
+  (link(<t-iris-LightGroupLevel>)[#"Light​Group​Level"], "Brightness of a group of lights", <t-iris-LightGroupLevel>),
   (link(<t-iris-MemoryInfo>)[#"Memory​Info"], "Memory of the machine and of Iris", <t-iris-MemoryInfo>),
   (link(<t-iris-MemoryStatus>)[#"Memory​Status"], "Use of one kind of memory", <t-iris-MemoryStatus>),
   (link(<t-iris-Orientation>)[#"Orientation"], "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame", <t-iris-Orientation>),
@@ -1298,6 +1307,29 @@
 )
 #facts[Named by #link(<t-iris-InfraredFeedback>)[#"Infrared​Feedback"].]
 
+==== #"LightArea" #chip("structures", "structure") <t-iris-LightArea>
+#prose("A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("name")], link(<t-string>)[#"string"], "Name of the area, chosen by the host",
+  [#mono("latitude")], link(<t-iris-LatitudeDeg>)[#"Latitude​Deg"], "Latitude of the centre (degrees, positive north)",
+  [#mono("longitude")], link(<t-iris-LongitudeDeg>)[#"Longitude​Deg"], "Longitude of the centre (degrees, positive east)",
+  [#mono("radius")], link(<t-iris-DistanceM>)[#"Distance​M"], "Radius on the ground (metres)",
+  [#mono("level")], link(<t-iris-Fraction>)[#"Fraction"], "Brightness (0 off .. 1 as in the tileset)",
+)
+#facts[Named by #link(<t-iris-IrisControl>)[#"Iris​Control"], #link(<t-iris-LightAreas>)[#"Light​Areas"].]
+
+==== #"LightGroupLevel" #chip("structures", "structure") <t-iris-LightGroupLevel>
+#prose("Brightness of a group of lights")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("group")], link(<t-string>)[#"string"], "Path of the group, or the start of one: \"airport/SVQ/09-27/papi\", \"airport/SVQ\", \"obstruction\", \"district/madrid_latina\", \"city/street_lamps\", \"city/windows\"",
+  [#mono("level")], link(<t-iris-Fraction>)[#"Fraction"], "Brightness (0 off .. 1 as in the tileset)",
+)
+#facts[Named by #link(<t-iris-LightGroupLevels>)[#"Light​Group​Levels"].]
+
 ==== #"MemoryInfo" #chip("structures", "structure") <t-iris-MemoryInfo>
 #prose("Memory of the machine and of Iris")
 #sen-table(
@@ -1654,6 +1686,8 @@
 #summary(
   (link(<t-iris-EntityList>)[#"Entity​List"], "List of entities", <t-iris-EntityList>),
   (link(<t-iris-EntityMappings>)[#"Entity​Mappings"], "List of entity mappings", <t-iris-EntityMappings>),
+  (link(<t-iris-LightAreas>)[#"Light​Areas"], "List of light areas", <t-iris-LightAreas>),
+  (link(<t-iris-LightGroupLevels>)[#"Light​Group​Levels"], "List of light groups", <t-iris-LightGroupLevels>),
   (link(<t-iris-StringList>)[#"String​List"], "List of strings", <t-iris-StringList>),
   (link(<t-iris-Viewports>)[#"Viewports"], "List of viewports", <t-iris-Viewports>),
 )
@@ -1666,6 +1700,16 @@
 ==== #"EntityMappings" #chip("sequences", "sequence") <t-iris-EntityMappings>
 #prose("List of entity mappings")
 #declared[#kw[sequence]\<#link(<t-iris-EntityMapping>)[#"Entity​Mapping"]\> #"Entity​Mappings"#";"]
+#facts[Named by #link(<t-iris-IrisControl>)[#"Iris​Control"].]
+
+==== #"LightAreas" #chip("sequences", "sequence") <t-iris-LightAreas>
+#prose("List of light areas")
+#declared[#kw[sequence]\<#link(<t-iris-LightArea>)[#"Light​Area"]\> #"Light​Areas"#";"]
+#facts[Named by #link(<t-iris-IrisControl>)[#"Iris​Control"].]
+
+==== #"LightGroupLevels" #chip("sequences", "sequence") <t-iris-LightGroupLevels>
+#prose("List of light groups")
+#declared[#kw[sequence]\<#link(<t-iris-LightGroupLevel>)[#"Light​Group​Level"]\> #"Light​Group​Levels"#";"]
 #facts[Named by #link(<t-iris-IrisControl>)[#"Iris​Control"].]
 
 ==== #"StringList" #chip("sequences", "sequence") <t-iris-StringList>
@@ -1774,7 +1818,7 @@
 ==== #"DistanceM" #chip("quantities", "quantity") <t-iris-DistanceM>
 #prose("Distance (metres, >= 0)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"m"$)\> #"Distance​M"#";"#text(fill: luma(140), "// min 0")]
-#facts[Named by #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"].]
+#facts[Named by #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-LightArea>)[#"Light​Area"].]
 
 ==== #"ElevationDeg" #chip("quantities", "quantity") <t-iris-ElevationDeg>
 #prose("Elevation from the local horizon (degrees, positive up)")
@@ -1804,7 +1848,7 @@
 ==== #"Fraction" #chip("quantities", "quantity") <t-iris-Fraction>
 #prose("Ratio from 0 (none) to 1 (all)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"]\> #"Fraction"#";"#text(fill: luma(140), "// min 0, max 1")]
-#facts[Named by #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"].]
+#facts[Named by #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"], #link(<t-iris-IrisControl>)[#"Iris​Control"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-LightGroupLevel>)[#"Light​Group​Level"].]
 
 ==== #"FrustumAngleDeg" #chip("quantities", "quantity") <t-iris-FrustumAngleDeg>
 #prose("Angle of a frustum edge from the view axis (degrees)")
@@ -1849,12 +1893,12 @@
 ==== #"LatitudeDeg" #chip("quantities", "quantity") <t-iris-LatitudeDeg>
 #prose("Latitude (degrees, positive north)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Latitude​Deg"#";"#text(fill: luma(140), "// min -90, max 90")]
-#facts[Named by #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-iris-GimbalLookAtGround>)[#"Gimbal​Look​At​Ground"].]
+#facts[Named by #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-iris-GimbalLookAtGround>)[#"Gimbal​Look​At​Ground"], #link(<t-iris-LightArea>)[#"Light​Area"].]
 
 ==== #"LongitudeDeg" #chip("quantities", "quantity") <t-iris-LongitudeDeg>
 #prose("Longitude (degrees, positive east)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Longitude​Deg"#";"#text(fill: luma(140), "// min -180, max 180")]
-#facts[Named by #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-iris-GimbalLookAtGround>)[#"Gimbal​Look​At​Ground"].]
+#facts[Named by #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-iris-GimbalLookAtGround>)[#"Gimbal​Look​At​Ground"], #link(<t-iris-LightArea>)[#"Light​Area"].]
 
 ==== #"MaxDegreesPerSecond" #chip("quantities", "quantity") <t-iris-MaxDegreesPerSecond>
 #prose("Highest angular rate (degrees per second, >= 0)")
@@ -2148,6 +2192,10 @@
   (link(<t-iris-KilobitsPerSecond>)[#"iris.​Kilobits​Per​Second"], <t-iris-KilobitsPerSecond>),
   (link(<t-iris-Kilometers>)[#"iris.​Kilometers"], <t-iris-Kilometers>),
   (link(<t-iris-LatitudeDeg>)[#"iris.​Latitude​Deg"], <t-iris-LatitudeDeg>),
+  (link(<t-iris-LightArea>)[#"iris.​Light​Area"], <t-iris-LightArea>),
+  (link(<t-iris-LightAreas>)[#"iris.​Light​Areas"], <t-iris-LightAreas>),
+  (link(<t-iris-LightGroupLevel>)[#"iris.​Light​Group​Level"], <t-iris-LightGroupLevel>),
+  (link(<t-iris-LightGroupLevels>)[#"iris.​Light​Group​Levels"], <t-iris-LightGroupLevels>),
   (link(<t-iris-LongitudeDeg>)[#"iris.​Longitude​Deg"], <t-iris-LongitudeDeg>),
   (link(<t-iris-MaxDegreesPerSecond>)[#"iris.​Max​Degrees​Per​Second"], <t-iris-MaxDegreesPerSecond>),
   (link(<t-iris-MaybeClip>)[#"iris.​Maybe​Clip"], <t-iris-MaybeClip>),

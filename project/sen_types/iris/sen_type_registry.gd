@@ -86,6 +86,8 @@ const TYPES := {
 	"iris.IrPalette": ["res://sen_types/iris/ir.gd", "IrPalette"],
 	"iris.IrStages": ["res://sen_types/iris/ir.gd", "IrStages"],
 	"iris.IrStatus": ["res://sen_types/iris/ir.gd", "IrStatus"],
+	"iris.LightArea": ["res://sen_types/iris/common.gd", "LightArea"],
+	"iris.LightGroupLevel": ["res://sen_types/iris/common.gd", "LightGroupLevel"],
 	"iris.MemoryInfo": ["res://sen_types/iris/status.gd", "MemoryInfo"],
 	"iris.MemoryPressureStatus": ["res://sen_types/iris/status.gd", "MemoryPressureStatus"],
 	"iris.MemoryStatus": ["res://sen_types/iris/status.gd", "MemoryStatus"],

@@ -13,7 +13,7 @@ work, and values that change by themselves (the clock, the camera, the lights) a
 |---|---|
 | **Weather** | Precipitation (rain, hail, snow), its intensity and particle scale, wind speed and direction; cloud coverage, density, floor, ceiling and wind; sea wind, its direction and whitecaps |
 | **Time** | The UTC date and time, −6 h … +12 h steps, a time-lapse button; every `CelestialClock` setting |
-| **Lights** | The celestial lights (sun, moon) and each light's colour and energy |
+| **Lights** | The celestial lights (sun, moon) and each light's colour and energy; the night lights, and buttons that switch groups of lights |
 | **Atmosphere** | The atmosphere and its medium parameters (scattering, absorption...) |
 | **Clouds** | Every volumetric cloud setting (layer, lighting, quality) |
 | **Water** | The ocean, its shader, and the tileset's water shader for rivers and lakes |

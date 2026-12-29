@@ -3,7 +3,7 @@ extends SceneTree
 ## and light_sprites):
 ##   godot --path project -s res://tests/test_airport_lights.gd --resolution 1280x720 [-- <screenshot dir> [lat lon height [heading [utc [pitch]]]]]
 ## Loads main.tscn over Madrid-Barajas at night, waits for the tiles, then checks that the airport lights have
-## light materials with their emissive strength (> 1, so they reach the glow), and that light_emission_scale rescales
+## light materials with their emissive strength (> 1, so they reach the glow), that their group switches them, and that light_emission_scale rescales
 ## the materials already loaded, the lamps' and their sprites'. With a directory, saves the view at scale 1 and 3.
 
 var _failures := 0
@@ -67,8 +67,14 @@ func run() -> void:
 		strengths[snappedf(m.get_meta("emissive_strength"), 0.01)] = true
 	check(lights.all(func(m): return float(m.get_meta("emissive_strength")) > 1.0),
 			"emissive strength from the tiles, above 1 (%s)" % [strengths.keys()])
+	# The clock is at night: lamps for the day (white flashes of wind turbines) are off
+	lights = lights.filter(func(m): return int(m.get_meta("light_hours", 0)) != 2)
 	check(lights.all(func(m): return is_equal_approx(_energy(m), float(m.get_meta("emissive_strength")) * ts.light_emission_scale)),
 			"energy = strength x light_emission_scale (%.1f)" % ts.light_emission_scale)
+	ts.set_light_group_level("airport", 0.0)
+	var runway := lights.filter(func(m): return str(m.get_meta("light_group", "")).begins_with("airport/"))
+	check(runway.size() > 0 and runway.all(func(m): return _energy(m) == 0.0), "the group airport switches %d materials off" % runway.size())
+	ts.clear_light_group_levels()
 	if args.size() > 0:
 		root.get_texture().get_image().save_png(args[0].path_join("lights_x1.png"))
 	ts.light_emission_scale = 3.0

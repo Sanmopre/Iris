@@ -216,6 +216,60 @@ class Viewport_ extends SenStruct:
 
 # sequence StringList -> string
 
+## Brightness of a group of lights
+class LightGroupLevel extends SenStruct:
+	const SEN_TYPE := "iris.LightGroupLevel"
+	## Path of the group, or the start of one: "airport/SVQ/09-27/papi", "airport/SVQ", "obstruction", "district/madrid_latina", "city/street_lamps", "city/windows"
+	var group: String = ""
+	## Brightness (0 off .. 1 as in the tileset)
+	var level: float = 0.0
+
+	static func from_dict(d: Dictionary) -> LightGroupLevel:
+		var s := LightGroupLevel.new()
+		if d.has("group"):
+			s.group = d["group"]
+		if d.has("level"):
+			s.level = d["level"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"group": _plain(group), "level": _plain(level)}
+
+# sequence LightGroupLevels -> iris.LightGroupLevel
+
+## A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own
+class LightArea extends SenStruct:
+	const SEN_TYPE := "iris.LightArea"
+	## Name of the area, chosen by the host
+	var name: String = ""
+	## Latitude of the centre (degrees, positive north)
+	var latitude: float = 0.0
+	## Longitude of the centre (degrees, positive east)
+	var longitude: float = 0.0
+	## Radius on the ground (metres)
+	var radius: float = 0.0
+	## Brightness (0 off .. 1 as in the tileset)
+	var level: float = 0.0
+
+	static func from_dict(d: Dictionary) -> LightArea:
+		var s := LightArea.new()
+		if d.has("name"):
+			s.name = d["name"]
+		if d.has("latitude"):
+			s.latitude = d["latitude"]
+		if d.has("longitude"):
+			s.longitude = d["longitude"]
+		if d.has("radius"):
+			s.radius = d["radius"]
+		if d.has("level"):
+			s.level = d["level"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"name": _plain(name), "latitude": _plain(latitude), "longitude": _plain(longitude), "radius": _plain(radius), "level": _plain(level)}
+
+# sequence LightAreas -> iris.LightArea
+
 ## Quality level of a rendering feature
 ## Sen enum `iris.ScalabilityValue`
 enum ScalabilityValue {
