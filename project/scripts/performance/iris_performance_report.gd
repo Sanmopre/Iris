@@ -29,12 +29,13 @@ static func metrics(run: Dictionary) -> Dictionary:
 		out[key] = {"value": value, "unit": unit, "better": better}
 		if error > 0.0:
 			out[key]["error"] = error
+	# measured only once, or by few frames: these vary from run to run by themselves
 	for name in run.start.milestones:
-		add.call("start/%s" % name, run.start.milestones[name], "ms")
-	add.call("start/Terrain loaded in", run.start.terrain_s, "s")
+		add.call("start/%s" % name, run.start.milestones[name], "ms", "lower", 0.05 * run.start.milestones[name])
+	add.call("start/Terrain loaded in", run.start.terrain_s, "s", "lower", 0.05 * run.start.terrain_s)
 	for s in run.scenarios:
 		add.call(s.id + "/frame", s.frame.mean_ms, "ms", "lower", s.frame.error_ms)
-		add.call(s.id + "/frame p99", s.frame.p99_ms, "ms")
+		add.call(s.id + "/frame p99", s.frame.p99_ms, "ms", "lower", 0.03 * s.frame.p99_ms)
 		if s.counters.gpu_ms > 0.0:
 			add.call(s.id + "/graphics card", s.counters.gpu_ms, "ms")
 		add.call(s.id + "/drawing commands", s.counters.render_cpu_ms, "ms")
@@ -50,7 +51,7 @@ static func metrics(run: Dictionary) -> Dictionary:
 		add.call("sen/%d aircraft/time per update" % c.aircraft, c.update_us, "µs")
 		if c.has("update_age_ms"):
 			add.call("sen/%d aircraft/age of an update" % c.aircraft, c.update_age_ms.median, "ms")
-		add.call("sen/%d aircraft/longest frame while they come" % c.aircraft, c.come_worst_ms, "ms")
+		add.call("sen/%d aircraft/longest frame while they come" % c.aircraft, c.come_worst_ms, "ms", "lower", 0.05 * c.come_worst_ms)
 	for c in run.sen.get("calls", []):
 		var key := "sen/%s, %d at a time" % [c.what, c.together]
 		if not c.ms.is_empty():

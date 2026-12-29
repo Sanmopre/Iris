@@ -294,8 +294,10 @@ func _measure_effects() -> void:
 		var back := _switch_off(part)
 		if not back.is_valid():
 			continue
+		await _adapt()
 		var without := await _cost(view)
 		back.call()
+		await _adapt()
 		# everything on again, before and after: so a slow drift of the computer does not count as an effect
 		var again := await _cost(view)
 		var ms: float = (all.frame.mean_ms + again.frame.mean_ms) / 2.0 - without.frame.mean_ms
@@ -303,6 +305,12 @@ func _measure_effects() -> void:
 		_costs.append({"name": part, "view": view.name, "ms": ms, "error_ms": maxf(error, absf(all.frame.mean_ms - again.frame.mean_ms) / 2.0),
 			"gpu_ms": (all.gpu_ms + again.gpu_ms) / 2.0 - without.gpu_ms, "cpu_ms": (all.cpu_ms + again.cpu_ms) / 2.0 - without.cpu_ms})
 		all = again
+
+
+## Time for what an effect leaves behind (light that was gathered, clouds of the frames before) to go or to come back.
+func _adapt() -> void:
+	if not _quick:
+		await get_tree().create_timer(1.0).timeout
 
 
 func _cost(view: Dictionary) -> Dictionary:

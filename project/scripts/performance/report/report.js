@@ -112,11 +112,11 @@ function findings() {
   const [work, cost] = Object.entries(sums).sort((a, b) => b[1] - a[1])[0] ?? [];
   if (work && cost > 0.05) add("", `${plain(work)} is the heaviest script`, `${ms(cost)} of a frame in the views (${work.split(":")[0]}).`);
   const effect = [...run.effects].filter(e => e.ms > 3 * e.error_ms).sort((a, b) => b.ms - a.ms)[0];
-  if (effect) add(effect.ms > GOAL / 4 ? "notice" : "", effect.name.startsWith("half") ? `Half the resolution would save ${ms(effect.ms)}` : `The ${effect.name} cost ${ms(effect.ms)}`, `Measured in ${effect.view}, by switching it off.`);
+  if (effect) add(effect.ms > GOAL / 4 ? "notice" : "", effect.name.startsWith("half") ? `Half the resolution would save ${ms(effect.ms)}` : `Most expensive effect: ${effect.name}, ${ms(effect.ms)}`, `Measured in ${effect.view}, by switching it off.`);
   const gpu = hasGpu && steps(slowest)[0];
   if (gpu) add("", `${gpu.name} is the longest step of the graphics card`, `${ms(gpu.ms)}, ${num(100 * gpu.ms / gpuOf(slowest), 0)} % of its time in ${slowest.name} (${gpu.of}).`);
   const c = slowest.counters;
-  if (c.draws_shadows > 0.5 * c.draws) add("", `Shadows are ${num(100 * c.draws_shadows / c.draws, 0)} % of the draws`, `${num(c.draws_shadows)} of ${num(c.draws)} in ${slowest.name}, with ${num(c.triangles_shadows_m)} of ${num(c.triangles_m)} million triangles.`);
+  if (c.draws > 500 && c.draws_shadows > 0.5 * c.draws) add("", `Shadows are ${num(100 * c.draws_shadows / c.draws, 0)} % of the draws`, `${num(c.draws_shadows)} of ${num(c.draws)} in ${slowest.name}, with ${num(c.triangles_shadows_m)} of ${num(c.triangles_m)} million triangles.`);
   const hitch = [...run.scenarios].sort((a, b) => b.frame.hitches - a.frame.hitches)[0];
   if (hitch?.frame.hitches) add("notice", `${hitch.name} stutters`, `${hitch.frame.hitches} of ${hitch.frame.frames} frames took more than twice as long as usual, the longest ${ms(hitch.frame.worst_ms)}.`);
   const crowds = run.sen.crowds ?? [];
@@ -298,6 +298,7 @@ function comparison() {
   const common = Object.keys(run.metrics).filter(k => before.metrics[k]).length;
   const body = [];
   if (other.length) body.push(el("p", { class: "problem", style: "padding-bottom:10px" }, `Not the same conditions: ${other.map(k => `${k.replace("_", " ")} ${before.computer[k]} then, ${run.computer[k]} now`).join("; ")}.`));
+  if (run.run.quick) body.push(el("p", { class: "note", style: "padding-bottom:10px" }, "These were quick runs of a few frames: many of these changes are chance."));
   if (list.length) {
     let kind = "all";
     const holder = el("div"), show = () => holder.replaceChildren(table(["", "before", "now", "change"], list.filter(x => kind === "all" || x[1].worse === (kind === "worse")).map(([k, c]) => [k.replaceAll("/", " · "), `${num(c.before)} ${c.unit}`, `${num(c.now)} ${c.unit}`, changed(k)])));
