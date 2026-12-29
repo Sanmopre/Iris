@@ -225,7 +225,7 @@ The single buildings of the tileset's detailed districts: which one is at a plac
 
 :   Makes every building intact again
 
-    Returns: [void](#void)
+    Returns: nothing
 
 **Events**
 

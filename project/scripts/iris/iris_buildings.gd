@@ -152,7 +152,20 @@ func _on_state_changed(ref: String, state: String, previous: String) -> void:
 	_publish_changes = true
 	if _object != null:
 		_object.emit_buildingChanged(ref, STATE_NAMES.find(state), STATE_NAMES.find(previous))
+	_tell_query_layer(ref, state)
 	building_changed.emit(ref, state, previous)
+
+
+## Heights and lines of sight away from the cameras come from a layer of their own, where a building is a block: a collapsed one is
+## as low there as its heap of rubble (scripts/damage.py of the generator).
+func _tell_query_layer(ref: String, state: String) -> void:
+	if hat_hot_service == null or not hat_hot_service.has_method(&"set_building_top"):
+		return
+	if state == "collapsed":
+		var b := buildings.get_building(ref)
+		hat_hot_service.call(&"set_building_top", ref, float(b.ground) + clampf(float(b.height) * 0.25, 1.1, 5.0))
+	else:
+		hat_hot_service.call(&"clear_building_top", ref)
 
 
 ## A TileBuildings building as iris.BuildingInfo; null for {}.
