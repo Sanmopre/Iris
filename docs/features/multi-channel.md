@@ -4,6 +4,10 @@ One scene can be shown by several computers, each running Iris and drawing its p
 cockpit. One computer, the main one, leads. The others, called channels, follow it over the network and show the same frame at the
 same moment.
 
+![Two pictures side by side: aircraft, smoke, clouds and town go on across the edge](../images/two_computers.jpg)
+
+*Two copies of Iris side by side; the edge between them is in the middle of the smoke.*
+
 Several views on one computer need none of this: see [Host views](views.md) and [Display and views](../configuration/display.md).
 
 ## Setting it up
