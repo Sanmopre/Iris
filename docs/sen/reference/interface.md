@@ -51,18 +51,18 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [BuildingInfo](#irisbuildinginfo "A building of the tileset")        | [ChangedBuilding](#irischangedbuilding "A building that is not intact")        | [CartesianPosition](#iriscartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")           | [GeodeticPosition](#irisgeodeticposition "Position on the Earth (WGS84)")|
-        | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")         | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")              | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")                  | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")|
-        | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")            | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")| [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")|
-        | [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")    | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")|
-        | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [GimbalConfiguration](#irisgimbalconfiguration "The gimbal's mechanics, servo and tracker")    | [GimbalLookAt](#irisgimballookat "Function lookAt: looks at a geodetic point and holds it (geo-lock)")                | [GimbalTrack](#irisgimbaltrack "Function track: follows an entity, waiting for it while it is not there")|
-        | [GimbalLockPoint](#irisgimballockpoint "Function lockPoint: holds the point of the terrain at the centre of the image when the function is given (and again whenever the joystick is released)")     | [GimbalAngles](#irisgimbalangles "Function angles: holds pan and tilt relative to the mount")           | [GimbalAzimuthElevation](#irisgimbalazimuthelevation "Function azimuthElevation: holds a direction in space")      | [GimbalRates](#irisgimbalrates "Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight")|
-        | [GimbalStow](#irisgimbalstow "Function stow: parks at the configuration's stow angles")          | [GimbalLookAtGround](#irisgimballookatground "Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it")     | [GimbalScan](#irisgimbalscan "Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`")                  | [GimbalRelease](#irisgimbalrelease "Function release: no demand; the gimbal stops driving and the camera points along the mount")|
-        | [GimbalJoystick](#irisgimbaljoystick "Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).")      | [GimbalStatus](#irisgimbalstatus "Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)")           | [GimbalFeedback](#irisgimbalfeedback "What Iris makes of a GimbalView (published by Iris in ViewFeedback)")              | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")|
-        | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")                 | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")               | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")                    | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")|
-        | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")            | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")               | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")            | [MemoryStatus](#irismemorystatus "Use of one kind of memory")|
-        | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")          | [GPUInfo](#irisgpuinfo "Graphics adapter")                | [CPUInfo](#iriscpuinfo "Processor")                     | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")|
-        | [EngineInfo](#irisengineinfo "Frame timing")          | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
+        | [BuildingInfo](#irisbuildinginfo "A building of the tileset")                | [ChangedBuilding](#irischangedbuilding "A building that is not intact")         | [CartesianPosition](#iriscartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")   | [GeodeticPosition](#irisgeodeticposition "Position on the Earth (WGS84)")|
+        | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")                 | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")               | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")          | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")|
+        | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")                    | [LightGroupLevel](#irislightgrouplevel "Brightness of a group of lights")         | [LightArea](#irislightarea "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own")           | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")|
+        | [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")| [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")|
+        | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")           | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [GimbalConfiguration](#irisgimbalconfiguration "The gimbal's mechanics, servo and tracker")|
+        | [GimbalLookAt](#irisgimballookat "Function lookAt: looks at a geodetic point and holds it (geo-lock)")                | [GimbalTrack](#irisgimbaltrack "Function track: follows an entity, waiting for it while it is not there")             | [GimbalLockPoint](#irisgimballockpoint "Function lockPoint: holds the point of the terrain at the centre of the image when the function is given (and again whenever the joystick is released)")     | [GimbalAngles](#irisgimbalangles "Function angles: holds pan and tilt relative to the mount")|
+        | [GimbalAzimuthElevation](#irisgimbalazimuthelevation "Function azimuthElevation: holds a direction in space")      | [GimbalRates](#irisgimbalrates "Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight")             | [GimbalStow](#irisgimbalstow "Function stow: parks at the configuration's stow angles")          | [GimbalLookAtGround](#irisgimballookatground "Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it")|
+        | [GimbalScan](#irisgimbalscan "Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`")                  | [GimbalRelease](#irisgimbalrelease "Function release: no demand; the gimbal stops driving and the camera points along the mount")           | [GimbalJoystick](#irisgimbaljoystick "Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).")      | [GimbalStatus](#irisgimbalstatus "Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)")|
+        | [GimbalFeedback](#irisgimbalfeedback "What Iris makes of a GimbalView (published by Iris in ViewFeedback)")              | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")                    | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")                 | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")|
+        | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")                    | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")    | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")            | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")|
+        | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")            | [MemoryStatus](#irismemorystatus "Use of one kind of memory")            | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")          | [GPUInfo](#irisgpuinfo "Graphics adapter")|
+        | [CPUInfo](#iriscpuinfo "Processor")                     | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")              | [EngineInfo](#irisengineinfo "Frame timing")          | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
 
 
 
@@ -90,8 +90,9 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [BuildingStates](#irisbuildingstates "List of building states")| [BuildingList](#irisbuildinglist "List of buildings")  | [ChangedBuildings](#irischangedbuildings "List of buildings that are not intact")| [Viewports](#irisviewports "List of viewports")|
-        | [StringList](#irisstringlist "List of strings")    | [EntityMappings](#irisentitymappings "List of entity mappings")| [EntityList](#irisentitylist "List of entities")|
+        | [BuildingStates](#irisbuildingstates "List of building states")| [BuildingList](#irisbuildinglist "List of buildings")    | [ChangedBuildings](#irischangedbuildings "List of buildings that are not intact")| [Viewports](#irisviewports "List of viewports")|
+        | [StringList](#irisstringlist "List of strings")    | [LightGroupLevels](#irislightgrouplevels "List of light groups")| [LightAreas](#irislightareas "List of light areas")      | [EntityMappings](#irisentitymappings "List of entity mappings")|
+        | [EntityList](#irisentitylist "List of entities")|
 
 
 
@@ -399,6 +400,9 @@ Iris' control object: what Iris shows, where it takes its objects from, and its 
 | **enableStatus** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Publish Iris' status (memory, processor, frame timing) in its IrisStatus object |
 | **debugMode** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Show Iris' own UI: entity and view labels, the debug panel, the loading screen, hints, the quit dialog. Off: only the viewports and the entities |
 | **interfaceVersion** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Version of the Sen interface Iris implements (the iris and ig\_interface packages), \\"major.minor\\". The major changes when a host written for the previous one may break (a type, property, method or event removed, renamed or changed); the minor when something is only added. Hosts check the major. Changes per version: docs/sen/interface-changelog.md |
+| **lightGroups** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.StringList](#irisstringlist) Groups of lights in the tiles loaded now: the paths setLightGroup takes |
+| **lightGroupLevels** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.LightGroupLevels](#irislightgrouplevels) Brightness of the groups set with setLightGroup |
+| **lightAreas** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.LightAreas](#irislightareas) Areas set with setLightArea |
 
 **Methods**
 
@@ -447,6 +451,47 @@ Iris' control object: what Iris shows, where it takes its objects from, and its 
     | :-------- | :--- | :---------- |
     | entity | [string](#string) |  |
     | bus | [string](#string) |  |
+
+
+:octicons-triangle-right-16: **setLightGroup** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Switches (0, 1) or dims a group of lights and every group under it, also in tiles that load later: the PAPI of a runway (\\"airport/SVQ/09-27/papi\\"), an airport, the warning lights of tall structures (\\"obstruction\\"), a district. A longer path wins over a shorter one. Fails if the group has no name
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | group | [string](#string) |  |
+    | level | [iris.Fraction](#irisfraction) |  |
+
+
+:octicons-triangle-right-16: **resetLightGroups** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   All groups of lights at full brightness again
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+
+:octicons-triangle-right-16: **setLightArea** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Switches or dims the city lights (street lamps, lanterns, windows and rooms) in a circle on the ground. Setting an area again changes it; where areas overlap, the one set last counts. Fails if it has no name, or if 16 areas are set already
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | area | [iris.LightArea](#irislightarea) |  |
+
+
+:octicons-triangle-right-16: **removeLightArea** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Removes an area set with setLightArea: its lights are as before. Fails if there is none with that name
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | name | [string](#string) |  |
 
 ### iris.IrisStatus
 
@@ -752,6 +797,27 @@ A rectangle of Iris' window that shows one view
 | **camera** | [string](#string) Sen name of the view shown (one of IrisControl.availableCameras) |
 | **position** | [iris.ScreenPosition](#irisscreenposition) Top left corner of the viewport in the window (pixels) |
 | **size** | [iris.ScreenSize](#irisscreensize) Size of the viewport (pixels) |
+
+### iris.LightGroupLevel
+
+Brightness of a group of lights
+
+| Field     | Description |
+| :-------- | :---------- |
+| **group** | [string](#string) Path of the group, or the start of one: \\"airport/SVQ/09-27/papi\\", \\"airport/SVQ\\", \\"obstruction\\", \\"district/madrid\_latina\\", \\"city/street\_lamps\\", \\"city/windows\\" |
+| **level** | [iris.Fraction](#irisfraction) Brightness (0 off .. 1 as in the tileset) |
+
+### iris.LightArea
+
+A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own
+
+| Field     | Description |
+| :-------- | :---------- |
+| **name** | [string](#string) Name of the area, chosen by the host |
+| **latitude** | [iris.LatitudeDeg](#irislatitudedeg) Latitude of the centre (degrees, positive north) |
+| **longitude** | [iris.LongitudeDeg](#irislongitudedeg) Longitude of the centre (degrees, positive east) |
+| **radius** | [iris.DistanceM](#irisdistancem) Radius on the ground (metres) |
+| **level** | [iris.Fraction](#irisfraction) Brightness (0 off .. 1 as in the tileset) |
 
 ### iris.ResolutionConfiguration
 
@@ -2392,6 +2458,24 @@ List of viewports
 | Bounded | No |
 
 List of strings
+
+### iris.LightGroupLevels
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.LightGroupLevel](#irislightgrouplevel) |
+| Bounded | No |
+
+List of light groups
+
+### iris.LightAreas
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.LightArea](#irislightarea) |
+| Bounded | No |
+
+List of light areas
 
 ### iris.EntityMappings
 
