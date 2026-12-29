@@ -49,6 +49,7 @@ matching section below.
   shared files. They were missing before.
 - **Streets in the shade** are no longer almost black: by day the camera adapts to dark images, by up to 1.8 stops (node
   `EyeAdaptation`; it works on the finished image, so sensors are not affected).
+  Bright clouds in view no longer darken the street, and the shadow of clouds no longer blackens what houses already shade.
   A frame that takes long to draw no longer makes the brightness flash.
 - **Lanterns and tall road lights** of detailed districts light their streets at night, which were black before.
 - **Infrared of detailed districts**: every part of the Blender districts now has its own material (paint, bare metal, glass, leaves,
