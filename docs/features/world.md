@@ -103,6 +103,30 @@ readable, so lamps and windows stand out without glare. Settings on the debug pa
 Detailed districts have their own pictures of **lit rooms** behind the windows, in four groups that go on and off with
 the same share of lit windows.
 
+## Bounced light and reflections
+
+Sunlit walls and paving light the shaded side of a street, in their own colour, and places that see little of the sky
+(narrow streets, courtyards, under a balcony) get less of its light. **Windows reflect the street** in front of them, also
+the part behind the camera, instead of an empty sky. At night the light of lamps bounces the same way.
+
+The node `BouncedLight` works it out while Iris runs, nothing is baked. It draws small pictures of the surroundings (one a
+frame, about 20 in all), turns them into two boxes of voxels around the camera (192 m wide with 1 m voxels, 768 m wide
+with 4 m voxels) and follows rays through them. It does so again when the camera has moved on, when the sun has moved half
+a degree, or when tiles have loaded. Farther away than the larger box, surfaces get the light of the whole sky.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `enabled` | on | Bounced light and reflections |
+| `strength` | 1 | 1 = as in reality, 0 = none |
+| `reflections` | on | Windows and other smooth surfaces reflect the surroundings |
+| `mirror_distance` | 4 | New pictures for the reflections every so many metres |
+| `volume_distance` | 16 | The light is worked out again every so many metres |
+| `sun_step` | 0.5 | ... and when the sun has moved by so many degrees |
+
+They are on the debug panel's **Lights** page. The quality levels `globalIlluminationQuality: low` and
+`reflectionQuality: low` switch them off ([Global settings](../configuration/global-settings.md#scalability-levels)). It
+takes about 350 MB of video memory. Models of entities do not get bounced light, but streets reflect them.
+
 ## Shade by day
 
 The Atmosphere exposes for ground in the full sun. In a narrow street most of the image is in the shade, up to five
@@ -135,5 +159,29 @@ light rows stay visible from far away. They fade out at 6-15 km. `light_emission
 ## Time of day
 
 Set the date and time on the debug panel's **Time** page (UTC, ±1 h / ±6 h steps, a time-lapse button), or through
-the `CelestialClock` node. Taking the time of day from the host (`ig_interface.CelestialSphere`) is on the
-[roadmap](../development/roadmap.md).
+the `CelestialClock` node.
+
+A host sets them with an `ig_interface.CelestialSphere` object on `ig.env`: `currentTime` (UTC) and `frozen`, which stops the
+clock. Between two updates the clock runs on by itself, and it is only set again when it is off by more than half a second,
+so one update a second is enough. When the object goes away, the clock runs on from there.
+
+## Weather from the host
+
+A host sets the weather with the objects of [NETN-METOC](https://github.com/AMSP-04/NETN-FOM) on `ig.env`:
+
+| Object | Property | In Iris |
+|---|---|---|
+| `netn.Weather`, `netn.LandSurface`, `netn.WaterSurface` | `wind` | Wind of the precipitation, the sea and the clouds. `direction` is where it comes from |
+| | `precipitation` | Rain (also freezing rain), hail or snow; 8 mm/h or more is the full intensity |
+| | `visibilityRange` | `visibility`, the haze |
+| | `haze` of the kind fog, ice fog, steam fog or mist | The fog layer, with `visibilityRange` as the visibility in it, or else the one that follows from `density` |
+| `netn.WaterSurface` | `seaState` | `sea_wind`. A stronger wind still raises the sea further |
+| `netn.TroposphereLayer` | `cloud`, `layer` | A cloud layer: up to three, and one sheet of cirrus. `noCloud` in every layer is a clear sky |
+| | `haze` of those kinds, `layer` | The fog layer, with its base and top |
+| | `wind` | The drift of the clouds, instead of the wind at the ground |
+
+Several objects are put together as NETN says: the average wind, snow before hail before rain with the average intensity, the
+shortest visibility. What no object says keeps Iris' own value, which also comes back when the objects are gone.
+
+Not used yet: the weather of a single place (an object with a `geoReference`), temperature, humidity, pressure, snow and ice on
+the ground, tides, currents and waves. Heights above mean sea level are taken as heights above the ellipsoid.

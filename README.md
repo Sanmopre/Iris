@@ -86,7 +86,7 @@ How `globalConfiguration` maps to Godot (`scripts/iris/iris_global_settings.gd`)
 (skipped when the command line sets the window, or headless); every `superResolution` method maps to FSR 2
 (`screenPercentage` = 3D scale); scalability levels map to shadow atlas and soft-shadow quality, SSAO, SSIL, anisotropic
 filtering, MSAA (`cinematic` anti-aliasing) and the 3D Tiles maximum screen-space error (view distance). `epic` is the
-project's own settings. Not applied: `overallQuality`, `reflectionQuality`, `visualEffectQuality`, `foliageQuality`,
+project's own settings. Not applied: `overallQuality`, `visualEffectQuality`, `foliageQuality`,
 `shadingQuality`; `useCommitTimeAsOrigin` and `algorithm` of the dead-reckoning configuration (each RPR spatial
 carries its own algorithm).
 
@@ -358,14 +358,14 @@ phases. Next steps, in order:
 1. **Release 0.1.0**: logs to file, warnings for ignored configuration values, licences and attributions, a run
    on a clean Windows PC and a Linux desktop (done: the configuration check, installers, crash reports, the versioned
    Sen interface and its ICD).
-2. **IG control over Sen**: IG modes and status (to agree with the hosts), commit-time dead reckoning, time of day
-   from `ig_interface.CelestialSphere`, MSL heights in requests.
+2. **IG control over Sen**: IG modes and status (to agree with the hosts), commit-time dead reckoning, MSL heights in
+   requests (done: time of day from `ig_interface.CelestialSphere`).
 3. **Scale**: an entity-count benchmark, dead reckoning in C++, compressed textures on the GPU, a performance budget
    checked per release.
 4. **What the trainee sees**: external models for the common entity types, entity state (damage, lights,
-   afterburner, attached parts), ground clamping, weather from NETN-METOC, visibility and several cloud layers, night
-   lighting.
-5. Later: terrain queries independent of the views, model hot parts in IR, KLV video metadata, weapon fire effects,
+   afterburner, attached parts), ground clamping, the weather of a single place (done: weather from NETN-METOC,
+   visibility, cloud layers, night lighting).
+5. Later: terrain queries independent of the views, model hot parts in IR, weapon fire effects,
    multi-channel (sync, warping, blending), hardening and delivery.
 
 Done recently: debug mode (all operator UI off by default), the physical thermal IR camera, host views with gimbals

@@ -1,9 +1,10 @@
 """Builds docs/Iris_IG_Architecture_and_Roadmap.pdf.
 
-    python docs/src/make_roadmap_pdf.py        (needs reportlab)
+    python docs/src/make_roadmap_pdf.py        (needs reportlab; tools/gen_pdfs.sh runs it)
 
 The text lives here so the document can be updated and rebuilt with the code.
 """
+import sys
 from pathlib import Path
 
 from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
@@ -12,50 +13,57 @@ from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import (CondPageBreak, Image, KeepTogether, PageBreak, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "Iris_IG_Architecture_and_Roadmap.pdf"
-SCREENSHOT = Path("C:/Repos/spain_tileset_generator/docs/images/huelva_city.jpg")
+SCREENSHOT = ROOT / "docs" / "images" / "huelva_city.jpg"
 
-FONTS = Path("C:/Windows/Fonts")
-pdfmetrics.registerFont(TTFont("Sans", str(FONTS / "segoeui.ttf")))
-pdfmetrics.registerFont(TTFont("Sans-Bold", str(FONTS / "segoeuib.ttf")))
-pdfmetrics.registerFont(TTFont("Sans-Italic", str(FONTS / "segoeuii.ttf")))
-pdfmetrics.registerFont(TTFont("Sans-BoldItalic", str(FONTS / "segoeuiz.ttf")))
-pdfmetrics.registerFont(TTFont("Mono", str(FONTS / "consola.ttf")))
-pdfmetrics.registerFontFamily("Sans", normal="Sans", bold="Sans-Bold", italic="Sans-Italic",
-                              boldItalic="Sans-BoldItalic")
+# Colours and fonts: https://github.com/Sanmopre/talos-style
+sys.path.insert(0, str(ROOT / "submodules" / "talos-style" / "pdf"))
+import talos_pdf  # noqa: E402
 
-INK = colors.HexColor("#1f2933")
-MUTED = colors.HexColor("#5b6670")
-ACCENT = colors.HexColor("#2b5797")
-RULE = colors.HexColor("#d5dbe1")
-FILL = colors.HexColor("#f2f5f8")
-DONE = colors.HexColor("#2e7d4f")
-PARTIAL = colors.HexColor("#b7791f")
-MISSING = colors.HexColor("#b03a2e")
+talos_pdf.register_fonts()
+
+
+def colour(name, on="back"):
+    return colors.HexColor(talos_pdf.colour(name, on))
+
+
+BACK = colour("back")
+PANEL = colour("list")
+INK = colour("ink")
+MUTED = colour("soft")
+ACCENT = colour("cyan")
+RULE = colour("line")
+FILL = colour("well")
+STRIPE = colors.HexColor("#0d1013")
+DONE = colour("hud.green")
+PARTIAL = colour("hud.amber")
+MISSING = colour("hud.alarm")
+DONE_TEXT = f"<font color='{talos_pdf.colour('hud.green')}'>[done]</font>"
+PARTIAL_TEXT = f"<font color='{talos_pdf.colour('hud.amber')}'>[partial]</font>"
+ITALIC = f"<font color='{talos_pdf.colour('cyan')}'>"
 
 S = {
-    "title": ParagraphStyle("title", fontName="Sans-Bold", fontSize=28, leading=34, textColor=INK),
-    "subtitle": ParagraphStyle("subtitle", fontName="Sans", fontSize=14, leading=19, textColor=MUTED),
-    "h1": ParagraphStyle("h1", fontName="Sans-Bold", fontSize=17, leading=22, textColor=ACCENT,
-                         spaceBefore=6, spaceAfter=8),
-    "h2": ParagraphStyle("h2", fontName="Sans-Bold", fontSize=12.5, leading=16, textColor=INK,
-                         spaceBefore=10, spaceAfter=4),
-    "body": ParagraphStyle("body", fontName="Sans", fontSize=9.6, leading=13.6, textColor=INK,
+    "title": ParagraphStyle("title", fontName="Talos-Bold", fontSize=28, leading=34, textColor=INK),
+    "subtitle": ParagraphStyle("subtitle", fontName="Talos", fontSize=13, leading=18, textColor=MUTED),
+    "h1": ParagraphStyle("h1", fontName="Talos-Bold", fontSize=19, leading=24, textColor=INK,
+                         spaceBefore=6, spaceAfter=8, keepWithNext=1),
+    "h2": ParagraphStyle("h2", fontName="Talos-Bold", fontSize=12.5, leading=16, textColor=INK,
+                         spaceBefore=10, spaceAfter=4, keepWithNext=1),
+    "body": ParagraphStyle("body", fontName="Talos", fontSize=9.6, leading=13.6, textColor=INK,
                            spaceAfter=5, alignment=TA_LEFT),
-    "bullet": ParagraphStyle("bullet", fontName="Sans", fontSize=9.6, leading=13.4, textColor=INK,
+    "bullet": ParagraphStyle("bullet", fontName="Talos", fontSize=9.6, leading=13.4, textColor=INK,
                              leftIndent=12, bulletIndent=2, spaceAfter=2),
-    "cell": ParagraphStyle("cell", fontName="Sans", fontSize=8.4, leading=11, textColor=INK),
-    "cellb": ParagraphStyle("cellb", fontName="Sans-Bold", fontSize=8.4, leading=11, textColor=INK),
-    "head": ParagraphStyle("head", fontName="Sans-Bold", fontSize=8.4, leading=11, textColor=colors.white),
-    "caption": ParagraphStyle("caption", fontName="Sans-Italic", fontSize=8.4, leading=11, textColor=MUTED,
-                              spaceAfter=8),
-    "code": ParagraphStyle("code", fontName="Mono", fontSize=8, leading=10.5, textColor=INK,
+    "cell": ParagraphStyle("cell", fontName="Talos", fontSize=8.4, leading=11, textColor=INK),
+    "cellb": ParagraphStyle("cellb", fontName="Talos-Bold", fontSize=8.4, leading=11, textColor=INK),
+    "head": ParagraphStyle("head", fontName="Talos-Bold", fontSize=8.4, leading=11, textColor=ACCENT),
+    "caption": ParagraphStyle("caption", fontName="Talos", fontSize=8.4, leading=11, textColor=MUTED,
+                              spaceBefore=4, spaceAfter=8),
+    "code": ParagraphStyle("code", fontName="TalosMono", fontSize=8, leading=10.5, textColor=INK,
                            backColor=FILL, borderPadding=5, leftIndent=5, rightIndent=5,
                            spaceBefore=3, spaceAfter=8),
 }
@@ -63,12 +71,17 @@ S = {
 WIDTH = A4[0] - 36 * mm
 
 
+def markup(text):
+    """Manrope has no italics: what <i> sets apart is cyan. It has no ↔ either."""
+    return text.replace("<i>", ITALIC).replace("</i>", "</font>").replace("↔", "<font name='TalosMono'>↔</font>")
+
+
 def p(text, style="body"):
-    return Paragraph(text, S[style])
+    return Paragraph(markup(text), S[style])
 
 
 def bullets(items):
-    return [Paragraph(t, S["bullet"], bulletText="•") for t in items]
+    return [Paragraph(markup(t), S["bullet"], bulletText="•") for t in items]
 
 
 def code(text):
@@ -90,15 +103,15 @@ def table(rows, widths, status_col=None, zebra=True):
             elif c == status_col:
                 out.append(status(cell))
             elif isinstance(cell, str):
-                out.append(Paragraph(cell, S["cellb"] if c == 0 else S["cell"]))
+                out.append(Paragraph(markup(cell), S["cellb"] if c == 0 else S["cell"]))
             else:
                 out.append(cell)
         data.append(out)
     t = Table(data, colWidths=[w * WIDTH for w in widths], repeatRows=1)
     style = [
-        ("BACKGROUND", (0, 0), (-1, 0), ACCENT),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.9, ACCENT),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LINEBELOW", (0, 0), (-1, -1), 0.4, RULE),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.4, RULE),
         ("TOPPADDING", (0, 0), (-1, -1), 3.5),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
         ("LEFTPADDING", (0, 0), (-1, -1), 4),
@@ -106,18 +119,20 @@ def table(rows, widths, status_col=None, zebra=True):
     ]
     if zebra:
         for r in range(2, len(rows), 2):
-            style.append(("BACKGROUND", (0, r), (-1, r), FILL))
+            style.append(("BACKGROUND", (0, r), (-1, r), STRIPE))
     t.setStyle(TableStyle(style))
     return t
 
 
 # ---------------------------------------------------------------- diagrams
 
-def _box(d, x, y, w, h, title, lines=(), fill=colors.white, stroke=ACCENT, title_colour=INK):
+def _box(d, x, y, w, h, title, lines=(), fill=PANEL, stroke=ACCENT, title_colour=INK):
     d.add(Rect(x, y, w, h, rx=4, ry=4, fillColor=fill, strokeColor=stroke, strokeWidth=0.9))
-    d.add(String(x + 6, y + h - 12, title, fontName="Sans-Bold", fontSize=8.6, fillColor=title_colour))
+    d.add(String(x + 6, y + h - 12, title, fontName="Talos-Bold", fontSize=8.6, fillColor=title_colour))
+    # as large as the longest line allows
+    size = min([7.2] + [7.2 * (w - 10) / stringWidth(line, "Talos", 7.2) for line in lines])
     for i, line in enumerate(lines):
-        d.add(String(x + 6, y + h - 24 - i * 10, line, fontName="Sans", fontSize=7.2, fillColor=MUTED))
+        d.add(String(x + 6, y + h - 24 - i * 10, line, fontName="Talos", fontSize=size, fillColor=MUTED))
 
 
 def _arrow(d, x1, y1, x2, y2, label=None, colour=INK, label_dx=4, label_dy=3):
@@ -129,16 +144,16 @@ def _arrow(d, x1, y1, x2, y2, label=None, colour=INK, label_dx=4, label_dy=3):
                    x2 - s * math.cos(a + 0.4), y2 - s * math.sin(a + 0.4)],
                   fillColor=colour, strokeColor=colour, strokeWidth=0.5))
     if label:
-        d.add(String((x1 + x2) / 2 + label_dx, (y1 + y2) / 2 + label_dy, label, fontName="Sans-Italic",
+        d.add(String((x1 + x2) / 2 + label_dx, (y1 + y2) / 2 + label_dy, label, fontName="Talos",
                      fontSize=7, fillColor=MUTED))
 
 
 def architecture_diagram():
     W, H = WIDTH, 345
     d = Drawing(W, H)
-    pale = colors.HexColor("#e8eef7")
-    green = colors.HexColor("#e7f3ec")
-    sand = colors.HexColor("#fbf3e4")
+    pale = colors.HexColor("#101b24")
+    green = colors.HexColor("#10231a")
+    sand = colors.HexColor("#262013")
 
     # Sen side
     _box(d, 0, 268, 150, 70, "Simulation hosts (Sen)",
@@ -147,9 +162,9 @@ def architecture_diagram():
     _arrow(d, 150, 303, 196, 303, "ether")
 
     # Iris process
-    d.add(Rect(196, 8, W - 196, 330, rx=6, ry=6, fillColor=colors.HexColor("#fafbfc"),
-               strokeColor=INK, strokeWidth=1.1))
-    d.add(String(204, 326, "Iris process (Godot 4.7, Forward+)", fontName="Sans-Bold", fontSize=9,
+    d.add(Rect(196, 8, W - 196, 330, rx=6, ry=6, fillColor=colors.HexColor("#080d12"),
+               strokeColor=RULE, strokeWidth=1.1))
+    d.add(String(204, 326, "Iris process (Godot 4.7, Forward+)", fontName="Talos-Bold", fontSize=9,
                  fillColor=INK))
 
     bx = 206
@@ -170,7 +185,7 @@ def architecture_diagram():
     # Digital twin addon
     d.add(Rect(bx, 16, bw, 154, rx=4, ry=4, fillColor=pale, strokeColor=ACCENT, strokeWidth=0.9))
     d.add(String(bx + 6, 158, "godot_twin  (addon cesium_godot)",
-                 fontName="Sans-Bold", fontSize=8.6, fillColor=INK))
+                 fontName="Talos-Bold", fontSize=8.6, fillColor=INK))
     cw = (bw - 24) / 3
     cells = [
         ("Georeference", ["Floating origin at", "the camera, ECEF"]),
@@ -183,7 +198,7 @@ def architecture_diagram():
     for i, (t, lines) in enumerate(cells):
         cx = bx + 6 + (i % 3) * (cw + 6)
         cy = 86 if i < 3 else 22
-        _box(d, cx, cy, cw, 60, t, lines, fill=colors.white)
+        _box(d, cx, cy, cw, 60, t, lines, fill=PANEL)
 
     # tileset pipeline
     _box(d, 0, 120, 150, 98, "spain_tileset_generator",
@@ -192,7 +207,7 @@ def architecture_diagram():
          fill=sand, stroke=PARTIAL)
     _arrow(d, 75, 120, 75, 72, None)
     _box(d, 0, 22, 150, 50, "tiles/world/tileset.json",
-         ["Offline, on disk. Huelva 50 km,", "Madrid + Barajas, backgrounds"], fill=colors.white, stroke=MUTED)
+         ["Offline, on disk. Huelva 50 km,", "Madrid + Barajas, backgrounds"], fill=PANEL, stroke=MUTED)
     _arrow(d, 150, 47, bx, 47, "loaded", label_dx=-10, label_dy=4)
     return d
 
@@ -211,11 +226,11 @@ def frame_diagram():
     w = (W - 5 * 12) / 6
     for i, (t, a, b) in enumerate(steps):
         x = i * (w + 12)
-        _box(d, x, 18, w, 52, t, [a, b], fill=FILL if i % 2 else colors.white)
+        _box(d, x, 18, w, 52, t, [a, b], fill=PANEL)
         if i < 5:
             _arrow(d, x + w, 44, x + w + 12, 44)
     d.add(String(0, 4, "One frame, in order. Positions stay double-precision ECEF until the last step "
-                       "into the engine frame.", fontName="Sans-Italic", fontSize=7.4, fillColor=MUTED))
+                       "into the engine frame.", fontName="Talos", fontSize=7.4, fillColor=MUTED))
     return d
 
 
@@ -248,11 +263,11 @@ def gantt():
     for wk in range(0, weeks + 1, 4):
         x = label_w + wk * scale
         d.add(Line(x, 6, x, top, strokeColor=RULE, strokeWidth=0.5))
-        d.add(String(x - 4, top + 3, f"{wk}", fontName="Sans", fontSize=7, fillColor=MUTED))
-    d.add(String(label_w - 40, top + 3, "week", fontName="Sans-Italic", fontSize=7, fillColor=MUTED))
+        d.add(String(x - 4, top + 3, f"{wk}", fontName="Talos", fontSize=7, fillColor=MUTED))
+    d.add(String(label_w - 40, top + 3, "week", fontName="Talos", fontSize=7, fillColor=MUTED))
     for i, (name, start, length, colour) in enumerate(PHASES):
         y = top - (i + 1) * row
-        d.add(String(0, y + 4, name, fontName="Sans", fontSize=8, fillColor=INK))
+        d.add(String(0, y + 4, name, fontName="Talos", fontSize=8, fillColor=INK))
         d.add(Rect(label_w + start * scale, y + 1, length * scale, row - 6, rx=2, ry=2,
                    fillColor=colour, strokeColor=None))
         if PROGRESS[i] > 0:
@@ -264,10 +279,20 @@ def gantt():
 # ---------------------------------------------------------------- page furniture
 
 def on_page(canvas, doc):
-    if doc.page == 1:
-        return
     canvas.saveState()
-    canvas.setFont("Sans", 7.5)
+    canvas.setFillColor(BACK)
+    canvas.rect(0, 0, *A4, stroke=0, fill=1)
+    # a little light behind the page, as on the documentation site
+    canvas.radialGradient(A4[0] - 3 * mm, A4[1] - 10 * mm, 95 * mm, (colors.HexColor("#0f212b"), BACK), extend=False)
+    canvas.radialGradient(5 * mm, 20 * mm, 90 * mm, (colors.HexColor("#09141c"), BACK), extend=False)
+    if doc.page == 1:
+        canvas.setStrokeColor(colour("amber"))
+        canvas.setLineWidth(2.4)
+        canvas.setLineCap(1)
+        canvas.line(18 * mm + 7, A4[1] - 62 * mm, 42 * mm, A4[1] - 62 * mm)
+        canvas.restoreState()
+        return
+    canvas.setFont("Talos", 7.5)
     canvas.setFillColor(MUTED)
     canvas.drawString(18 * mm, 10 * mm, "Iris – Image Generator: architecture and roadmap")
     canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"{doc.page}")
@@ -287,7 +312,7 @@ def build():
               p("Project overview, architecture, current state and roadmap to a complete IG", "subtitle"),
               Spacer(1, 14 * mm)]
     if SCREENSHOT.exists():
-        img = Image(str(SCREENSHOT), width=WIDTH, height=WIDTH * 0.5625)
+        img = Image(str(SCREENSHOT), width=WIDTH, height=WIDTH * 555 / 1280)
         img.hAlign = "LEFT"
         story += [img, p("Huelva, 10 × 10 km, generated by spain_tileset_generator and rendered in Godot "
                          "with godot_twin.", "caption")]
@@ -370,7 +395,7 @@ def build():
                    "persistent, drawn in debug mode. Answers depend on the tiles the views loaded"],
                   ["Effects, lighting, sensors", "Partial", "Engine and weapon effects, airport lights, FFT ocean; "
                    "EO camera simulation, physical thermal IR from the tileset's materials, gimbals"],
-                  ["Video streaming", "Done", "Window, free camera and every view; hardware encoders; no KLV"],
+                  ["Video streaming", "Done", "Window, free camera and every view; hardware encoders; KLV"],
               ], [0.30, 0.11, 0.59], status_col=1),
               CondPageBreak(110 * mm)]
 
@@ -634,32 +659,32 @@ def build():
 
     phases = [
         ("Phase 0 — Foundations: IG control over Sen", "≈ 6 weeks", [
-            "<font color='#2e7d4f'>[done]</font> <b>sen-gdscript: publish objects from GDScript</b> (local objects with properties, events and "
+            f"{DONE_TEXT} <b>sen-gdscript: publish objects from GDScript</b> (local objects with properties, events and "
             "methods implemented by a GDScript callable). Live test against a Sen consumer.",
             "<b>sen-gdscript: expose the commit time</b> of updates, so dead reckoning starts from the "
             "producer's time (Sen's <i>useCommitTimeAsOrigin</i>).",
-            "<font color='#b7791f'>[partial]</font> <b>Iris STL package</b> "
+            f"{PARTIAL_TEXT} <b>Iris STL package</b> "
             "(<i>project/types/stl/iris</i>, GDScript in <i>project/sen_types/iris</i>): control, display, "
             "status, views, sensors, feedback done; IgControl and IgStatus still to agree with the hosts.",
             "<b>IgController</b> node: modes (standby / operate / reset / shutdown), database selection, "
             "date/time and time scale from Sen into CelestialClock, IgStatus with frame counter and frame "
             "time published every frame.",
-            "<font color='#2e7d4f'>[done]</font> <b>Configuration</b>: a YAML configuration folder (buses, "
+            f"{DONE_TEXT} <b>Configuration</b>: a YAML configuration folder (buses, "
             "tileset, models, display layout, quality, streaming, debug mode) read at start, next to the "
             "executable in builds. A configuration check is still to do.",
-            "<font color='#2e7d4f'>[done]</font> <b>Exported build</b> that runs without the editor, built and smoke-tested in CI for "
+            f"{DONE_TEXT} <b>Exported build</b> that runs without the editor, built and smoke-tested in CI for "
             "Windows and Linux, released on tags; operator UI off by default (debug mode). Logs to file still "
             "to do.",
         ], "A test host switches Iris to operate, sets the time and reads IgStatus."),
         ("Phase 1 — Core IG: eyepoints, models, environment", "≈ 12 weeks", [
-            "<font color='#2e7d4f'>[done]</font> <b>Host-driven eyepoint</b>: View objects attach the main camera to an entity (ownship) with "
+            f"{DONE_TEXT} <b>Host-driven eyepoint</b>: View objects attach the main camera to an entity (ownship) with "
             "an offset and relative angles, using the dead-reckoned entity so the view is smooth; geodetic "
             "views for the instructor. GeoCamera fly mode stays as a debug mode.",
-            "<font color='#b7791f'>[partial]</font> <b>Model library</b>: a data file mapping RPR EntityType (kind / domain / country / category / "
+            f"{PARTIAL_TEXT} <b>Model library</b>: a data file mapping RPR EntityType (kind / domain / country / category / "
             "subcategory / specific, with wildcards) to scenes, with fallbacks to the current class cubes. "
             "First set of models: A400M, fighter, helicopter, trucks, ships, human, munitions. Done: glTF "
             "+ YAML descriptors loaded at run time, chosen by DIS type; the starter set is still to do.",
-            "<font color='#b7791f'>[partial]</font> <b>Entity state</b>: appearance bits (damage states, smoke, flaming, lights, afterburner, "
+            f"{PARTIAL_TEXT} <b>Entity state</b>: appearance bits (damage states, smoke, flaming, lights, afterburner, "
             "landing gear), articulated parts (RPR ArticulatedParameters → named nodes in the model), "
             "attached parts, markings. Done: articulated parts, smoke, flames, afterburner.",
             "<b>Ground clamping</b> of ground vehicles and humans (height and slope from the terrain), "
@@ -672,29 +697,29 @@ def build():
         ], "The A400 recording flown from the cockpit view with a real model, the weather set from a METOC "
            "object, at a steady 60 Hz."),
         ("Phase 2 — Terrain queries", "≈ 6 weeks", [
-            "<font color='#2e7d4f'>[done]</font> <b>HAT / HOT</b> by lat/lon: height, surface normal and material (land-cover class from the "
+            f"{DONE_TEXT} <b>HAT / HOT</b> by lat/lon: height, surface normal and material (land-cover class from the "
             "terrain metadata) answered through TerrainQuery.",
-            "<font color='#2e7d4f'>[done]</font> <b>Line of sight</b> (segment and vector, one-off and "
+            f"{DONE_TEXT} <b>Line of sight</b> (segment and vector, one-off and "
             "persistent): terrain and buildings, water by the material mask, entities by their model's box. "
             "Vegetation is not hit.",
             "<b>Resolution guarantee</b>: queries must not depend on what the view happens to have loaded. "
             "Options: load the highest-LOD tile under the query on demand, or a dedicated height service "
             "over the workspace DEM. Decide by measuring accuracy vs. latency.",
             "<b>Collision detection</b> for entities against terrain and buildings, reported as Sen events.",
-            "<font color='#b7791f'>[partial]</font> Batch requests (done: up to 10 model points per entity "
+            f"{PARTIAL_TEXT} Batch requests (done: up to 10 model points per entity "
             "request) and a latency target (persistent requests are answered every frame).",
         ], "The host's flight model lands on the runway using Iris HOT; LOS results match a reference."),
         ("Phase 3 — Effects and lighting", "≈ 10 weeks", [
-            "<font color='#b7791f'>[partial]</font> <b>Weapon effects</b> from RPR WeaponFire / MunitionDetonation (detonations done): muzzle flash, explosions by "
+            f"{PARTIAL_TEXT} <b>Weapon effects</b> from RPR WeaponFire / MunitionDetonation (detonations done): muzzle flash, explosions by "
             "warhead and size, debris, smoke columns, craters/scorch decals, tracers.",
-            "<font color='#2e7d4f'>[done]</font> <b>Entity effects</b>: smoke and fire from appearance, engine exhaust, afterburner, contrails "
+            f"{DONE_TEXT} <b>Entity effects</b>: smoke and fire from appearance, engine exhaust, afterburner, contrails "
             "by altitude and temperature, rotor down-wash dust, ship wakes, chaff and flares.",
             "<b>Entity lights</b>: navigation, strobe, landing and search lights.",
-            "<font color='#2e7d4f'>[done]</font> <b>Database night lighting</b>: street lamps of the furniture layer (glow, "
+            f"{DONE_TEXT} <b>Database night lighting</b>: street lamps of the furniture layer (glow, "
             "sprites, real lights near the camera), lit windows by local time, city glow on fog and clouds, "
             "airport lights. Later: distant culture lights where the tileset has no buildings.",
             "<b>Surface weather</b>: wet surfaces and puddles under rain, snow cover.",
-            "<font color='#b7791f'>[partial]</font> <b>Sea state</b> from METOC WaterSurface: wave height and direction, shoreline foam.",
+            f"{PARTIAL_TEXT} <b>Sea state</b> from METOC WaterSurface: wave height and direction, shoreline foam.",
         ], "A night sortie over Huelva with lit streets, a detonation and a ship wake."),
         ("Phase 4 — Multi-channel and display system", "≈ 10 weeks", [
             "<b>Distributed IG</b>: one Iris per projector or monitor on separate machines, each a Sen "
@@ -703,18 +728,18 @@ def build():
             "swap-lock where the hardware allows), and identical extrapolation in every channel.",
             "<b>Display correction</b>: geometric warping and edge blending meshes per channel for curved "
             "screens; distortion correction for collimated or HMD optics.",
-            "<font color='#b7791f'>[partial]</font> <b>Quality presets</b> (global settings from the configuration) per channel (cloud resolution, haze steps, shadow distance, "
+            f"{PARTIAL_TEXT} <b>Quality presets</b> (global settings from the configuration) per channel (cloud resolution, haze steps, shadow distance, "
             "precipitation density).",
         ], "Three channels on three PCs, seamless across the seams in a moving view."),
         ("Phase 5 — Sensors", "≈ 10 weeks", [
-            "<font color='#b7791f'>[partial]</font> <b>NVG</b>: intensified green image from the visible scene and light points, gain, noise, "
+            f"{PARTIAL_TEXT} <b>NVG</b>: intensified green image from the visible scene and light points, gain, noise, "
             "halos and blooming.",
-            "<font color='#2e7d4f'>[done]</font> <b>IR / FLIR</b> (except per-model hot spots): temperature per material class (land-cover classes, building and road "
+            f"{DONE_TEXT} <b>IR / FLIR</b> (except per-model hot spots): temperature per material class (land-cover classes, building and road "
             "materials, water), per entity (engine and exhaust hot spots), and by time of day; white-hot / "
             "black-hot, gain and level, sensor noise.",
-            "<font color='#2e7d4f'>[done]</font> <b>EO</b>: a physically based EO camera (zoom lens, haze, "
+            f"{DONE_TEXT} <b>EO</b>: a physically based EO camera (zoom lens, haze, "
             "turbulence, glare, noise, AGC), with the tile LOD following the zoom.",
-            "<font color='#2e7d4f'>[done]</font> Sensors per view from Sen, on host-driven gimbals (track, "
+            f"{DONE_TEXT} Sensors per view from Sen, on host-driven gimbals (track, "
             "scan, stow).",
         ], "An IR view of the A400 and a vehicle over Huelva, switched from the host."),
         ("Phase 6 — Hardening, validation and delivery", "≈ 10 weeks", [
@@ -722,11 +747,11 @@ def build():
             "<b>Latency and timing</b>: end-to-end transport delay (host update → photon) measured and "
             "reported; long-run soak tests (memory, tile cache, entity churn).",
             "<b>Failure handling</b>: host loss, bus loss, bad data; IG keeps rendering and reports it.",
-            "<font color='#b7791f'>[partial]</font> <b>Delivery</b> (documentation site done): installer or package, operator manual, Sen interface control document "
+            f"{PARTIAL_TEXT} <b>Delivery</b> (documentation site done): installer or package, operator manual, Sen interface control document "
             "(the STL package plus conventions), licences and data attributions (ODbL, CC BY).",
         ], "A release that a site can install and integrate against the interface document alone."),
         ("Database track — in parallel", "throughout", [
-            "<font color='#2e7d4f'>[done]</font> <b>Airports</b>: runways, taxiways, markings and lights from OSM aeroway data, then Huelva and "
+            f"{DONE_TEXT} <b>Airports</b>: runways, taxiways, markings and lights from OSM aeroway data, then Huelva and "
             "the airfields the training needs.",
             "<b>Scale</b>: the generator's open milestone M7 (implicit tiling, KTX2 textures, meshopt, "
             "resumable tiler) to reach province scale; a coarse global background beyond Spain.",
@@ -859,7 +884,7 @@ def build():
                   "<b>What the trainee sees</b>: a model starter set, entity state (damage, lights, attached "
                   "parts), ground clamping, METOC weather onto the visibility, fog and cloud layer controls, "
                   "weapon fire effects.",
-                  "<b>Sensors and data</b>: model hot parts in IR, KLV video metadata, terrain queries "
+                  "<b>Sensors and data</b>: model hot parts in IR, terrain queries "
                   "independent of the views.",
                   "<b>Multi-channel</b>: frame-locked channels on several PCs, warping and blending.",
               ]),

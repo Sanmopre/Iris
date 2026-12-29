@@ -57,10 +57,10 @@ Levels: `low`, `medium`, `high`, `epic`, `cinematic`. `epic` is the project's ow
 |---|---|
 | `shadowQuality` | Shadow atlas size and soft-shadow quality |
 | `postProcessingQuality` | SSAO quality |
-| `globalIlluminationQuality` | SSIL quality |
+| `globalIlluminationQuality` | SSIL quality. `low` also switches the [bounced light](../features/world.md#bounced-light-and-reflections) off |
+| `reflectionQuality` | `low`: windows reflect the sky only, not the street |
 | `textureQuality` | Anisotropic filtering |
 | `antiAliasingQuality` | MSAA 2x at `cinematic` |
 | `viewDistanceQuality` | The 3D Tiles maximum screen-space error: how detailed distant terrain is |
 
-Not applied: `overallQuality`, `reflectionQuality` (Godot 4.7 has no SSR quality setting), `visualEffectQuality`,
-`foliageQuality`, `shadingQuality`.
+Not applied: `overallQuality`, `visualEffectQuality`, `foliageQuality`, `shadingQuality`.
