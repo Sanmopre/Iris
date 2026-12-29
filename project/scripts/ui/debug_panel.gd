@@ -283,6 +283,14 @@ func _info(box: Control, text: String, getter: Callable) -> void:
 	_infos.append({getter = getter, label = value, page = _page})
 
 
+## Switches a group of lights off, or on again. Through the control object, so that hosts see it.
+func _switch_lights(night: Node, group: String) -> void:
+	var level := 0.0 if float(night.call("light_level", group)) > 0.0 else 1.0
+	var control := _find("IrisSenControl")
+	if control == null or control.get("control") == null or control.call("set_light_group", group, level) != "":
+		night.call("set_light_group", group, level)
+
+
 # --- Pages ------------------------------------------------------------------------------------------
 
 func _build_pages() -> void:
@@ -353,6 +361,11 @@ func _build_pages() -> void:
 			_info(box, "Lamps", func(): return "%d known, %d lit by a light, windows %d %% lit" % [
 					night.get("lamp_count"), night.get("lights_placed"), roundi(night.get("lit_fraction") * 100.0)])
 			_properties(box, night)
+			_section(box, "Light groups")
+			_info(box, "In the loaded tiles", func(): return ", ".join(night.call("light_groups")))
+			_buttons(box, [["Airports", "airport"], ["Warning lights", "obstruction"], ["Street lamps", "city/street_lamps"],
+					["Windows", "city/windows"], ["Districts", "district"]].map(func(entry):
+				return [entry[0], func(): _switch_lights(night, entry[1])]))
 
 	if atmosphere != null:
 		box = _begin_page("Atmosphere")

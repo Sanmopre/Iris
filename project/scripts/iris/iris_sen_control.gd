@@ -20,6 +20,9 @@ extends Node
 ##            modelsPath          [static] the folder of external models (sen_configuration.yaml: modelsPath)
 ##            enableStatus        [writable] whether `status` is updated
 ##            debugMode           [writable] Iris' own UI on screen (IrisConfig.set_debug_mode)
+##            lightGroups         the groups of lights in the loaded tiles; setLightGroup / resetLightGroups switch or dim
+##                                them (lightGroupLevels), setLightArea / removeLightArea the city's lights in a circle on
+##                                the ground (lightAreas): NightLights
 ##   display  iris.DisplayConfiguration
 ##            viewports           [writable] the views' layout in the window (IgViewManager.set_viewports)
 ##            windowSize, windowPosition [writable] the window, when it is windowed
@@ -49,6 +52,8 @@ const DISPLAY_PROPERTIES := ["viewports", "windowSize", "windowPosition"]
 @export var status_period := 0.5
 ## addNewQuery waits this long (seconds) for Sen to reject a query before accepting it.
 @export var query_check_time := 0.3
+## Seconds between looks at the light groups of the loaded tiles (IrisControl.lightGroups).
+@export var light_groups_period := 1.0
 ## Apply globalConfiguration to Godot (window, quality, time scale...). Off: only published.
 @export var apply_global_configuration := true
 @export var verbose := true
@@ -60,6 +65,9 @@ var status: SenStatus.IrisStatusBase
 
 var _sampler := IrisStatusSampler.new()
 var _status_wait := 0.0
+var _night_lights: NightLights
+var _light_levels := {} # light group -> level, in the order they were set
+var _light_groups_wait := 0.0
 var _queries: Array[String] = []
 var _subscriptions := {} # query -> SenSubscription
 var _refs := {} # Sen object id -> number of queries that deliver it
@@ -80,6 +88,7 @@ func _ready() -> void:
 		view_manager = _find_node("IgViewManager") as IgViewManager
 	if request_manager == null:
 		request_manager = _find_node("IgRequestManager") as IgRequestManager
+	_night_lights = _find_node("NightLights") as NightLights
 	var config_node := get_node_or_null(^"/root/IrisConfig")
 	var config: Dictionary = config_node.config if config_node != null else {}
 	publish_bus = config_node.get_publish_bus() if config_node != null else "ig.control"
@@ -159,6 +168,12 @@ func _process(delta: float) -> void:
 	if control.enableStatus and _status_wait <= 0.0:
 		_status_wait = status_period
 		_sample_status(delta, false)
+	_light_groups_wait -= delta
+	if _night_lights != null and _light_groups_wait <= 0.0:
+		_light_groups_wait = light_groups_period
+		var groups := Array(_night_lights.light_groups())
+		if groups != Array(control.lightGroups):
+			control.lightGroups = groups
 
 
 ## The queries in use (IrisControl.currentQueries).
@@ -226,6 +241,61 @@ func delete_entity_extension(entity: String, bus: String) -> String:
 	if verbose:
 		print("[IrisSenControl] extension %s_extension removed from %s" % [entity, bus])
 	return ""
+
+
+func set_light_group(group: String, level: float) -> String:
+	var path := group.strip_edges().trim_suffix("/")
+	if path.is_empty():
+		return "The group has no name"
+	if _night_lights == null:
+		return "This scene has no night lights"
+	_night_lights.set_light_group(path, level)
+	_light_levels.erase(path)
+	_light_levels[path] = clampf(level, 0.0, 1.0)
+	_publish_light_levels()
+	return ""
+
+
+func reset_light_groups() -> String:
+	if _night_lights == null:
+		return "This scene has no night lights"
+	_night_lights.clear_light_groups()
+	_light_levels.clear()
+	_publish_light_levels()
+	return ""
+
+
+func set_light_area(area: Dictionary) -> String:
+	var area_name := str(area.get("name", "")).strip_edges()
+	if area_name.is_empty():
+		return "The area has no name"
+	if _night_lights == null:
+		return "This scene has no night lights"
+	if not _night_lights.set_light_area(area_name, float(area.get("latitude", 0.0)), float(area.get("longitude", 0.0)),
+			float(area.get("radius", 0.0)), float(area.get("level", 0.0))):
+		return "There are %d light areas already" % NightLights.MAX_AREAS
+	_publish_light_areas()
+	return ""
+
+
+func remove_light_area(area_name: String) -> String:
+	if _night_lights == null or not _night_lights.clear_light_area(area_name.strip_edges()):
+		return "There is no light area '%s'" % area_name
+	_publish_light_areas()
+	return ""
+
+
+func _publish_light_levels() -> void:
+	control.lightGroupLevels = _light_levels.keys().map(func(group): return {"group": group, "level": _light_levels[group]})
+	if verbose:
+		print("[IrisSenControl] light groups: %s" % _light_levels)
+
+
+func _publish_light_areas() -> void:
+	var areas := _night_lights.light_areas()
+	control.lightAreas = areas.keys().map(func(n): return (areas[n] as Dictionary).merged({"name": n}))
+	if verbose:
+		print("[IrisSenControl] light areas: %s" % areas)
 
 
 # -------------------------------------------------------------------------------------------------
@@ -506,6 +576,22 @@ class _Control extends SenIris.IrisControlBase:
 	func _createEntityExtension(entity: String, bus: String):
 		var node := _node()
 		return _result(node.create_entity_extension(entity, bus)) if node != null else "Iris is shutting down"
+
+	func _setLightGroup(group: String, level: float):
+		var node := _node()
+		return _result(node.set_light_group(group, level)) if node != null else "Iris is shutting down"
+
+	func _resetLightGroups():
+		var node := _node()
+		return _result(node.reset_light_groups()) if node != null else "Iris is shutting down"
+
+	func _setLightArea(area: SenCommon.LightArea):
+		var node := _node()
+		return _result(node.set_light_area(area.to_dict())) if node != null else "Iris is shutting down"
+
+	func _removeLightArea(area_name: String):
+		var node := _node()
+		return _result(node.remove_light_area(area_name)) if node != null else "Iris is shutting down"
 
 	func _deleteEntityExtension(entity: String, bus: String):
 		var node := _node()

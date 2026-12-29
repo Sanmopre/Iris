@@ -19,6 +19,10 @@ class IrisControl
   var debugMode                  : bool                       [writable];   // Show Iris' own UI: entity and view labels, the debug panel, the loading screen, hints, the quit dialog. Off: only the viewports and the entities
   var interfaceVersion           : string                     [static];     // Version of the Sen interface Iris implements (the iris and ig_interface packages), "major.minor". The major changes when a host written for the previous one may break (a type, property, method or event removed, renamed or changed); the minor when something is only added. Hosts check the major. Changes per version: docs/sen/interface-changelog.md
 
+  var lightGroups                : StringList                 [confirmed];  // Groups of lights in the tiles loaded now: the paths setLightGroup takes
+  var lightGroupLevels           : LightGroupLevels           [confirmed];  // Brightness of the groups set with setLightGroup
+  var lightAreas                 : LightAreas                 [confirmed];  // Areas set with setLightArea
+
   // Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the
   // views, the sensors and the extensions. Fails if the query is not valid or already there
   fn addNewQuery(query : string) -> MaybeError;
@@ -31,4 +35,19 @@ class IrisControl
 
   // Removes an EntityExtension made with createEntityExtension. Fails if there is none
   fn deleteEntityExtension(entity : string, bus : string) -> MaybeError;
+
+  // Switches (0, 1) or dims a group of lights and every group under it, also in tiles that load later: the PAPI of a
+  // runway ("airport/SVQ/09-27/papi"), an airport, the warning lights of tall structures ("obstruction"), a district. A longer
+  // path wins over a shorter one. Fails if the group has no name
+  fn setLightGroup(group : string, level : Fraction) -> MaybeError;
+
+  // All groups of lights at full brightness again
+  fn resetLightGroups() -> MaybeError;
+
+  // Switches or dims the city lights (street lamps, lanterns, windows and rooms) in a circle on the ground. Setting an area
+  // again changes it; where areas overlap, the one set last counts. Fails if it has no name, or if 16 areas are set already
+  fn setLightArea(area : LightArea) -> MaybeError;
+
+  // Removes an area set with setLightArea: its lights are as before. Fails if there is none with that name
+  fn removeLightArea(name : string) -> MaybeError;
 }

@@ -10761,6 +10761,30 @@
       "x-tags": [],
       "x-transport-mode": "::sen::TransportMode::multicast"
     },
+    "lightAreas": {
+      "$ref": "iris.LightAreas",
+      "description": "Areas set with setLightArea",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "lightGroupLevels": {
+      "$ref": "iris.LightGroupLevels",
+      "description": "Brightness of the groups set with setLightGroup",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "lightGroups": {
+      "$ref": "iris.StringList",
+      "description": "Groups of lights in the tiles loaded now: the paths setLightGroup takes",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
     "modelsPath": {
       "description": "Folder of the external models (glTF files and their model.yaml descriptors) Iris loads",
       "type": "string",
@@ -10928,6 +10952,93 @@
         "$ref": "iris.MaybeError"
       },
       "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "group",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "level",
+          "type": {
+            "$ref": "iris.Fraction"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Switches (0, 1) or dims a group of lights and every group under it, also in tiles that load later: the PAPI of a runway (\"airport/SVQ/09-27/papi\"), an airport, the warning lights of tall structures (\"obstruction\"), a district. A longer path wins over a shorter one. Fails if the group has no name",
+      "localOnly": false,
+      "name": "setLightGroup",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeError"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [],
+      "constant": false,
+      "deferred": false,
+      "description": "All groups of lights at full brightness again",
+      "localOnly": false,
+      "name": "resetLightGroups",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeError"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "area",
+          "type": {
+            "$ref": "iris.LightArea"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Switches or dims the city lights (street lamps, lanterns, windows and rooms) in a circle on the ground. Setting an area again changes it; where areas overlap, the one set last counts. Fails if it has no name, or if 16 areas are set already",
+      "localOnly": false,
+      "name": "setLightArea",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeError"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "name",
+          "type": {
+            "type": "string"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Removes an area set with setLightArea: its lights are as before. Fails if there is none with that name",
+      "localOnly": false,
+      "name": "removeLightArea",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeError"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
     }
   ]
 },
@@ -11022,6 +11133,68 @@
     "type": "number"
   },
   "x-unit": "deg"
+},
+"iris.LightArea":
+{
+  "$id": "iris.LightArea",
+  "description": "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own",
+  "properties": {
+    "latitude": {
+      "$ref": "iris.LatitudeDeg",
+      "description": "Latitude of the centre (degrees, positive north)"
+    },
+    "level": {
+      "$ref": "iris.Fraction",
+      "description": "Brightness (0 off .. 1 as in the tileset)"
+    },
+    "longitude": {
+      "$ref": "iris.LongitudeDeg",
+      "description": "Longitude of the centre (degrees, positive east)"
+    },
+    "name": {
+      "description": "Name of the area, chosen by the host",
+      "type": "string"
+    },
+    "radius": {
+      "$ref": "iris.DistanceM",
+      "description": "Radius on the ground (metres)"
+    }
+  },
+  "type": "object"
+},
+"iris.LightAreas":
+{
+  "$id": "iris.LightAreas",
+  "description": "List of light areas",
+  "items": {
+    "$ref": "iris.LightArea"
+  },
+  "type": "array"
+},
+"iris.LightGroupLevel":
+{
+  "$id": "iris.LightGroupLevel",
+  "description": "Brightness of a group of lights",
+  "properties": {
+    "group": {
+      "description": "Path of the group, or the start of one: \"airport/SVQ/09-27/papi\", \"airport/SVQ\", \"obstruction\", \"district/madrid_latina\", \"city/street_lamps\", \"city/windows\"",
+      "type": "string"
+    },
+    "level": {
+      "$ref": "iris.Fraction",
+      "description": "Brightness (0 off .. 1 as in the tileset)"
+    }
+  },
+  "type": "object"
+},
+"iris.LightGroupLevels":
+{
+  "$id": "iris.LightGroupLevels",
+  "description": "List of light groups",
+  "items": {
+    "$ref": "iris.LightGroupLevel"
+  },
+  "type": "array"
 },
 "iris.LongitudeDeg":
 {

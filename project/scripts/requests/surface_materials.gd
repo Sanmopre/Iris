@@ -25,8 +25,11 @@ static var _class_maps := {} # Texture2D instance id -> [WeakRef, Image]
 
 
 ## The tileset's id for the surface a ray hit (the result of Cesium3DTileset.raycast; `material` is what the surface
-## is drawn with), or "" when the tileset does not say.
+## is drawn with) or a hit in a query layer (its `landcover` is the class of the ground), or "" when the tileset does not say.
 static func id_of(hit: Dictionary, material: Material = null) -> String:
+	var land := int(hit.get("landcover", -1))
+	if CLASSES.has(land):
+		return CLASSES[land]
 	if hit.has("uv") and material != null and material.has_meta(&"landcover_class_texture"):
 		var id := _class_at(material.get_meta(&"landcover_class_texture") as Texture2D, hit.uv)
 		if not id.is_empty():

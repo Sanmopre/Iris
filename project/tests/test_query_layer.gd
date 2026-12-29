@@ -46,7 +46,7 @@ func run() -> void:
 	var p := _at(-100, -100)
 	var r := service.query_geodetic(p[0], p[1], 1050.0)
 	check(r.valid and near(r.hot, 50.0, 0.02) and near(r.hat, 1000.0, 0.02), "ground: HOT 50, HAT 1000 (%s)" % r)
-	check(near(r.normal_elevation, 90.0, 0.1) and r.material == MAT.unknown, "  normal up, material unknown (%s, %s)" % [r.normal_elevation, r.material])
+	check(near(r.normal_elevation, 90.0, 0.1) and r.material == MAT.soil, "  normal up, material soil (%s, %s)" % [r.normal_elevation, r.material])
 	p = _at(-150, 100)
 	r = service.query_geodetic(p[0], p[1], 1050.0)
 	check(near(r.hot, 49.0, 0.02) and r.material == MAT.water, "water: HOT 49, material water (%s, %s)" % [r.hot, r.material])
@@ -69,6 +69,10 @@ func run() -> void:
 	var hit := service.raycast_terrain(engine_at(_at(0, 0)[0], _at(0, 0)[1], 200.0), engine_at(_at(0, 0)[0], _at(0, 0)[1], 0.0))
 	check(hit.get("name") == "house 7" and hit.get("surface_material") == "roof_tile" and hit.get("class") == TerrainQueryLayer.MASK_BUILDING,
 			"a hit names the building, its material and its class (%s, %s, %s)" % [hit.get("name"), hit.get("surface_material"), hit.get("class")])
+
+	check(TileBuildings.ref_of_hit(hit) == "house 7" and service.surface_id_of(hit) == "roof_tile" and service._material_code(hit) == MAT.clay,
+			"  as hits of the tiles do (%s, %s, %s)" % [TileBuildings.ref_of_hit(hit), service.surface_id_of(hit), service._material_code(hit)])
+	check(service._material_code({"class": TerrainQueryLayer.MASK_GROUND, "surface_material": "terrain", "landcover": 5}) == MAT.grass, "  ground of a land-cover class: grass")
 
 	# Lines of sight. West to east at 60 m through the building
 	_los(los, _p(-50, 0, 60), _p(50, 0, 60), ALL, 40.0, "through the building")

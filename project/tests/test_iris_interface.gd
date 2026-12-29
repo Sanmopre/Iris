@@ -12,6 +12,7 @@ extends SceneTree
 ##     laid out where display.viewports puts it;
 ##   - calls addNewQuery / removeQuery (valid, duplicate, no bus, does not parse) and createEntityExtension /
 ##     deleteEntityExtension (with their errors);
+##   - switches light groups and areas (setLightGroup, setLightArea and their opposites, with their errors);
 ##   - sets the writable properties (globalConfiguration, deadReckoningConfiguration, enableStatus, debugMode, viewports) and
 ##     checks Iris applied them; status updates while enableStatus is on and stops when it is off.
 
@@ -203,6 +204,25 @@ func run() -> void:
 	check(await call_ok(control.deleteEntityExtension("F-18_1", "iris.extensions")) == null, "deleteEntityExtension(F-18_1)")
 	check(await until(func(): return _entity(control, "F-18_1") != null and not _entity(control, "F-18_1").usingExtension),
 		"F-18_1 no longer usingExtension")
+
+	print("== lights")
+	var night: NightLights = main.get_node("NightLights")
+	var tiles: Cesium3DTileset = main.get_node("CesiumGeoreference/LocalTileset")
+	check(await call_ok(control.setLightGroup("airport/TST/09-27", 0.0)) == null, "setLightGroup(airport/TST/09-27, 0)")
+	check(tiles.get_light_group_level("airport/TST/09-27/papi") == 0.0, "the PAPI under it is off")
+	check(tiles.get_light_group_level("airport/TST/18-36/papi") == 1.0, "the other runway's is not")
+	check(await until(func(): return control.lightGroupLevels.size() == 1 and control.lightGroupLevels[0].group == "airport/TST/09-27" \
+			and control.lightGroupLevels[0].level == 0.0), "lightGroupLevels has it")
+	r = await call_ok(control.setLightGroup(" ", 0.0))
+	check(r is String and "no name" in r, "without a name: %s" % r)
+	check(await call_ok(control.resetLightGroups()) == null and tiles.get_light_group_level("airport/TST/09-27/papi") == 1.0, "resetLightGroups()")
+	var area := SenCommon.LightArea.from_dict({"name": "blackout", "latitude": 40.0, "longitude": -3.0, "radius": 500.0, "level": 0.0})
+	check(await call_ok(control.setLightArea(area)) == null, "setLightArea(blackout)")
+	check(night.light_areas().get("blackout", {}).get("radius", 0.0) == 500.0, "Iris has the area")
+	check(await until(func(): return control.lightAreas.size() == 1 and control.lightAreas[0].name == "blackout"), "lightAreas has it")
+	check(await call_ok(control.removeLightArea("blackout")) == null and night.light_areas().is_empty(), "removeLightArea(blackout)")
+	r = await call_ok(control.removeLightArea("blackout"))
+	check(r is String and "no light area" in r, "twice: %s" % r)
 
 	print("== writable properties")
 	var g2 := control.globalConfiguration

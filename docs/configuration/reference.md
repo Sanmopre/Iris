@@ -19,10 +19,11 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [CartesianPosition](#iriscartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")           | [GeodeticPosition](#irisgeodeticposition "Position on the Earth (WGS84)")        | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")         | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")|
-        | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")                  | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")          | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")            | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")|
-        | [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")| [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")|
-        | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")           | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
+        | [CartesianPosition](#iriscartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")   | [GeodeticPosition](#irisgeodeticposition "Position on the Earth (WGS84)")       | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")                 | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")|
+        | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")          | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")         | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")                    | [LightGroupLevel](#irislightgrouplevel "Brightness of a group of lights")|
+        | [LightArea](#irislightarea "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own")           | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")| [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")|
+        | [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")    | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")|
+        | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
 
 
     === "iris.config"
@@ -44,7 +45,8 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [Viewports](#irisviewports "List of viewports")| [StringList](#irisstringlist "List of strings")| [EntityMappings](#irisentitymappings "List of entity mappings")| [EntityList](#irisentitylist "List of entities")|
+        | [Viewports](#irisviewports "List of viewports")     | [StringList](#irisstringlist "List of strings")| [LightGroupLevels](#irislightgrouplevels "List of light groups")| [LightAreas](#irislightareas "List of light areas")|
+        | [EntityMappings](#irisentitymappings "List of entity mappings")| [EntityList](#irisentitylist "List of entities")|
 
 
     === "iris.config"
@@ -236,6 +238,27 @@ A rectangle of Iris' window that shows one view
 | **camera** | [string](#string) Sen name of the view shown (one of IrisControl.availableCameras) |
 | **position** | [iris.ScreenPosition](#irisscreenposition) Top left corner of the viewport in the window (pixels) |
 | **size** | [iris.ScreenSize](#irisscreensize) Size of the viewport (pixels) |
+
+### iris.LightGroupLevel
+
+Brightness of a group of lights
+
+| Field     | Description |
+| :-------- | :---------- |
+| **group** | [string](#string) Path of the group, or the start of one: \\"airport/SVQ/09-27/papi\\", \\"airport/SVQ\\", \\"obstruction\\", \\"district/madrid\_latina\\", \\"city/street\_lamps\\", \\"city/windows\\" |
+| **level** | [iris.Fraction](#irisfraction) Brightness (0 off .. 1 as in the tileset) |
+
+### iris.LightArea
+
+A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own
+
+| Field     | Description |
+| :-------- | :---------- |
+| **name** | [string](#string) Name of the area, chosen by the host |
+| **latitude** | [iris.LatitudeDeg](#irislatitudedeg) Latitude of the centre (degrees, positive north) |
+| **longitude** | [iris.LongitudeDeg](#irislongitudedeg) Longitude of the centre (degrees, positive east) |
+| **radius** | [iris.DistanceM](#irisdistancem) Radius on the ground (metres) |
+| **level** | [iris.Fraction](#irisfraction) Brightness (0 off .. 1 as in the tileset) |
 
 ### iris.ResolutionConfiguration
 
@@ -840,6 +863,24 @@ List of viewports
 | Bounded | No |
 
 List of strings
+
+### iris.LightGroupLevels
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.LightGroupLevel](#irislightgrouplevel) |
+| Bounded | No |
+
+List of light groups
+
+### iris.LightAreas
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.LightArea](#irislightarea) |
+| Bounded | No |
+
+List of light areas
 
 ### iris.EntityMappings
 

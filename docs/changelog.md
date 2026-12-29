@@ -21,6 +21,13 @@ matching section below.
   material mask tells ground, buildings and other objects apart. It needs the small folder `query/` that the tileset generator
   now makes (`tiler query --out <tileset folder>` for a tileset you have); without it, queries work as before.
   [Terrain queries](features/terrain-queries.md#how-it-works)
+- **Runway lights with direction**: a PAPI turns from red to white with the pilot's angle, and runway lights show each
+  direction its own colours. **Warning lights**: red lamps, steady or flashing together, on wind turbines, pylons, masts,
+  chimneys and tall buildings. Both need a tileset made with the new tiler.
+  [Runway and warning lights](features/world.md#runway-and-warning-lights)
+- **Lights a host can switch**: groups (a PAPI, a runway, an airport, the warning lights, a district) with
+  `IrisControl.setLightGroup`, and the city's lights in a circle on the ground with `setLightArea`. Interface 1.2.
+  [Switching lights](features/world.md#switching-lights)
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)
