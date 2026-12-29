@@ -127,6 +127,11 @@ func _scenario(group: String, what: String, view: Dictionary, picture := true) -
 		await get_tree().process_frame
 	_profiler.start(true)
 	await _record(deep_view, 10)
+	# the graphics card's times come some frames late
+	for i in 12:
+		if _profiler.gpu_frame_count() >= 2 or DisplayServer.get_name() == "headless":
+			break
+		await get_tree().process_frame
 	_profiler.stop()
 	s["profile"] = _profiler.result()
 	s["profile"]["overhead_ms"] = s.profile.frame_ms - s.frame.mean_ms

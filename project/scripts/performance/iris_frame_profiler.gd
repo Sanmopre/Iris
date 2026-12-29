@@ -23,7 +23,7 @@ const PARTS := {
 	"SenClient": "Sen", "IrisSenControl": "Sen", "IgRequestManager": "Requests", "HatHotDebugDraw": "Requests",
 	"BaseEntityManager": "Entities", "EntityEffects": "Entities", "SmokeTrail": "Entities", "ExhaustEffect": "Entities",
 	"DetonationEffect": "Entities", "FlareEffect": "Entities", "ArticulationDriver": "Entities", "EntityViews": "Entities",
-	"GeoViews": "Terrain", "Cesium3DTileset": "Terrain", "TerrainQueryLayer": "Requests",
+	"GeoViews": "Terrain", "Cesium3DTileset": "Terrain", "IrisBuildings": "Terrain", "TerrainQueryLayer": "Requests",
 	"GeoCamera": "Cameras", "GeoViewCamera": "Cameras", "IgViewManager": "Cameras", "IgView": "Cameras", "EntityOrbitCamera": "Cameras",
 	"Atmosphere": "Sky and light", "CelestialLights": "Sky and light", "CelestialClock": "Sky and light",
 	"EyeAdaptation": "Sky and light", "BouncedLight": "Sky and light", "NightLights": "Sky and light",
@@ -136,6 +136,11 @@ func stop() -> void:
 
 func frame_count() -> int:
 	return _frames.size()
+
+
+## Frames of which the graphics card's times have come.
+func gpu_frame_count() -> int:
+	return _gpu.size()
 
 
 # ------------------------------------------------------------------------------------------------- main thread

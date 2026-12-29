@@ -66,6 +66,8 @@ const usual = world.length ? world : run.scenarios;
 const slowest = usual.reduce((a, b) => b.frame.mean_ms > a.frame.mean_ms ? b : a, usual[0]);
 const scripts = s => Object.entries(s.profile.parts).reduce((a, [k, v]) => a + (["Drawing", "Test", "Engine"].includes(k) ? 0 : v), 0);
 
+const heldBack = s => s.limit === "mixed" ? "several things at once" : /^a /.test(s.limit) ? s.limit : "the " + s.limit;
+
 function top_() {
   const tiles = [];
   const tile = (name, value, unit, key, tip) => tiles.length < 9 && tiles.push(el("div", { class: "tile", tip }, el("span", {}, name), el("b", {}, quantity(value, unit)), changed(key) ?? el("span", {}, tip ?? "")));
@@ -92,7 +94,7 @@ function top_() {
   return el("section", { id: "top" },
     el("div", { class: "glass hero" },
       el("div", { class: "verdict" }, el("p", {}, world.length ? "All views together" : "All scenarios together"), el("div", { class: "big" }, num(fps, fps < 10 ? 1 : 0), el("small", {}, "frames per second")),
-        el("p", {}, `${fast} of ${usual.length} reach 60 frames per second. The slowest, ${slowest.name}, is held back by ${/^(a |mixed)/.test(slowest.limit) ? slowest.limit.replace("mixed", "several things at once") : "the " + slowest.limit}.`)),
+        el("p", {}, `${fast} of ${usual.length} reach 60 frames per second. The slowest, ${slowest.name}, is held back by ${heldBack(slowest)}.`)),
       el("div", { class: "tiles" }, tiles)),
     el("div", { class: "readout facts" }, [c.graphics_card, c.processor, c.system, c.window + (c.scale_3d !== 1 ? `, 3D at ${num(c.scale_3d * 100, 0)} %` : ""), "tileset " + c.tileset, "Iris " + (run.run.iris || "?"), run.run.when, run.run.label].filter(Boolean).map(t => el("span", {}, t))),
     run.problems.length > 0 && el("ol", { class: "events" }, run.problems.map(p => el("li", { "data-level": "notice" }, el("span", {}, p)))));
@@ -112,7 +114,7 @@ function findings() {
   const effect = [...run.effects].filter(e => e.ms > 3 * e.error_ms).sort((a, b) => b.ms - a.ms)[0];
   if (effect) add(effect.ms > GOAL / 4 ? "notice" : "", effect.name.startsWith("half") ? `Half the resolution would save ${ms(effect.ms)}` : `The ${effect.name} cost ${ms(effect.ms)}`, `Measured in ${effect.view}, by switching it off.`);
   const gpu = hasGpu && steps(slowest)[0];
-  if (gpu) add("", `${gpu.name} takes most of the graphics card`, `${ms(gpu.ms)}, ${num(100 * gpu.ms / gpuOf(slowest), 0)} % of its time in ${slowest.name}.`);
+  if (gpu) add("", `${gpu.name} is the longest step of the graphics card`, `${ms(gpu.ms)}, ${num(100 * gpu.ms / gpuOf(slowest), 0)} % of its time in ${slowest.name} (${gpu.of}).`);
   const hitch = [...run.scenarios].sort((a, b) => b.frame.hitches - a.frame.hitches)[0];
   if (hitch?.frame.hitches) add("notice", `${hitch.name} stutters`, `${hitch.frame.hitches} of ${hitch.frame.frames} frames took more than twice as long as usual, the longest ${ms(hitch.frame.worst_ms)}.`);
   const crowds = run.sen.crowds ?? [];
@@ -142,7 +144,7 @@ function bars(rows, { max, goals = [], unit = "ms" } = {}) {
   for (const r of rows) {
     if (r.group && r.group !== group) out.push(el("span", { class: "group" }, group = r.group));
     out.push(el("div", { class: r.pick && "pick", onclick: r.pick }, el("span", { class: "name" }, r.name, r.note && el("small", {}, r.note)),
-      el("div", { class: "track" }, r.stacks.map((s, i) => el("div", { class: "stack" + (i || r.thin ? " thin" : "") }, s.filter(b => b.ms > 0).map(b => el("i", { style: `--c:${b.c};width:${Math.min(100, 100 * b.ms / max)}%`, tip: b.tip })))),
+      el("div", { class: "track" }, r.stacks.map((s, i) => el("div", { class: "stack" + (i || r.thin ? " thin" : "") }, s.filter(b => b.ms > 0.002 * max).map(b => el("i", { style: `--c:${b.c};width:${Math.min(100, 100 * b.ms / max)}%`, tip: b.tip })))),
         r.error > 0 && el("i", { class: "whisker", style: `left:${100 * Math.max(0, r.at - r.error) / max}%;width:${100 * (Math.min(max, r.at + r.error) - Math.max(0, r.at - r.error)) / max}%` }),
         goals.filter(g => g < max).map(g => el("span", { class: "goal", style: `left:${100 * g / max}%` }))),
       el("span", { class: "value" }, r.value)));
@@ -157,19 +159,24 @@ function frames() {
   const rows = run.scenarios.map(s => ({ name: s.name, group: GROUPS[s.group], pick: () => { choose(s); document.getElementById("scenarios").scrollIntoView(); },
     value: [num(s.frame.fps), el("small", {}, " fps  "), changed(s.id + "/frame")],
     stacks: [stack(s), ...(hasGpu ? [[{ ms: gpuOf(s), c: "rgb(255 255 255 / .75)", tip: [["Graphics card", ms(gpuOf(s))]] }]] : [])] }));
-  return panel("Where a frame goes", "The time of one frame on the main thread" + (hasGpu ? ", and below it that of the graphics card, which works at the same time" : "") + ". Dashed: 60 and 30 frames per second. Click a line to look inside.",
+  return panel("Where a frame goes", "The time of one frame on the main thread" + (hasGpu ? ", and below it that of the graphics card, which works at the same time (if it takes longer, the drawing waits for it)" : "") + ". Dashed: 60 and 30 frames per second. Click a line to look inside.",
     legend(hasGpu ? [...used, ["Graphics card", "rgb(255 255 255 / .75)"]] : used), bars(rows, { goals: [GOAL, 2 * GOAL] }));
 }
 
-/// Steps of the graphics card, without those that contain others.
+// Steps of the graphics card, without those that contain others; and what each picture (or computation) takes in all.
 function steps(s) {
-  const sums = {};
+  const out = [];
   for (const r of s.profile.gpu) {
     const inside = s.profile.gpu.filter(o => o.path.startsWith(r.path + "/") && !o.path.slice(r.path.length + 1).includes("/")).reduce((a, o) => a + o.ms, 0);
-    const own = r.ms - inside;
-    if (own > 0.0005) { const n = plain(r.path) + (inside ? " (rest)" : ""); (sums[n] ??= { name: n, ms: 0, paths: [] }).ms += own; sums[n].paths.push(r.path); }
+    const picture = r.path.split("/").find(p => p.startsWith("Picture: "));
+    if (r.ms - inside > 0.0005) out.push({ name: plain(r.path) + (inside ? ", the rest" : ""), of: picture ? (picture === "Picture: Window" ? "the picture" : picture.slice(9)) : "computed for all pictures", ms: r.ms - inside, path: r.path });
   }
-  return Object.values(sums).sort((a, b) => b.ms - a.ms);
+  return out.sort((a, b) => b.ms - a.ms);
+}
+function pictureSums(list) {
+  const sums = {};
+  for (const g of list) sums[g.of] = (sums[g.of] ?? 0) + g.ms;
+  return Object.entries(sums).sort((a, b) => b[1] - a[1]);
 }
 
 function samples(s) {
@@ -209,7 +216,7 @@ function choose(s) {
   document.querySelector(".explorer .one").replaceChildren(...one(s));
 }
 function one(s) {
-  const f = s.frame, c = s.counters, facts = [["Mean", ms(f.mean_ms)], ["Usual (median)", ms(f.median_ms)], ["99 % are below", ms(f.p99_ms)], ["Longest", ms(f.worst_ms)], ["Stutters", num(f.hitches)], ["Held back by", s.limit]];
+  const f = s.frame, c = s.counters, facts = [["Mean", ms(f.mean_ms)], ["Usual (median)", ms(f.median_ms)], ["99 % are below", ms(f.p99_ms)], ["Longest", ms(f.worst_ms)], ["Stutters", num(f.hitches)], ["Held back by", heldBack(s)]];
   if (c.draws) facts.push(["Draws", `${num(c.draws)} (${num(c.draws_shadows)} for shadows)`], ["Triangles", `${num(c.triangles_m)} million`], ["Video memory", `${num(c.video_memory_mb)} MB`]);
   facts.push(["Tiles", num(c.tiles)], ["Nodes", num(c.nodes)]);
   const picture = pictures[s.id], timeline = s.profile.timeline ?? {}, t = timeline[which] ?? Object.values(timeline)[0];
@@ -222,7 +229,7 @@ function one(s) {
     el("div", { class: gpu.length ? "two" : "" },
       el("div", {}, el("h3", {}, "Main thread, by piece of work"), bars(most.map(r => ({ name: plain(r.path), note: short(r.path).split(":")[0], value: num(r.self_ms) + " ms", thin: true,
         stacks: [[{ ms: r.self_ms, c: colour(short(r.path)), tip: [[short(r.path), ms(r.self_ms)], ["With what it calls", ms(r.ms)], ["Longest", ms(r.worst_ms)], ["Calls per frame", num(r.calls)]] }]] })))),
-      gpu.length > 0 && el("div", {}, el("h3", {}, "Graphics card, by step"), bars(gpu.slice(0, 14).map(g => ({ name: g.name, value: num(g.ms) + " ms", thin: true, stacks: [[{ ms: g.ms, c: "rgb(255 255 255 / .75)", tip: [[g.name, ms(g.ms)], ["Share", num(100 * g.ms / gpuOf(s), 0) + " %"], ...g.paths.slice(0, 3).map(p => [p, ""])] }]] }))))),
+      gpu.length > 0 && el("div", {}, el("h3", {}, "Graphics card, by step"), pictureSums(gpu).length > 1 && el("p", { class: "note" }, pictureSums(gpu).map(([n, v]) => `${n}: ${ms(v)}`).join("; ") + "."), bars(gpu.slice(0, 12).map(g => ({ name: g.name, note: g.of, value: num(g.ms) + " ms", thin: true, stacks: [[{ ms: g.ms, c: "rgb(255 255 255 / .75)", tip: [[g.name, ms(g.ms)], ["Share", num(100 * g.ms / gpuOf(s), 0) + " %"]] }]] }))))),
     el("details", {}, el("summary", {}, "As tables"), table(["Main thread", "own ms", "with calls ms", "95 % below", "longest", "calls"], s.profile.cpu.map(r => [[el("span", { class: "depth" }, "· ".repeat(r.path.split("/").length - 1)), short(r.path)], num(r.self_ms, 3), num(r.ms, 3), num(r.p95_ms, 3), num(r.worst_ms, 3), num(r.calls)])),
       s.profile.gpu.length > 0 && table(["Graphics card", "ms", "ms to prepare"], s.profile.gpu.map(r => [[el("span", { class: "depth" }, "· ".repeat(r.path.split("/").length - 1)), short(r.path)], num(r.ms, 3), num(r.cpu_ms, 3)]))),
   ].filter(Boolean);
@@ -232,7 +239,7 @@ function scenarios() {
   for (const [group, title] of Object.entries(GROUPS)) {
     const of = run.scenarios.filter(s => s.group === group);
     if (of.length) list.append(el("h3", {}, title), el("ul", { class: "rows" }, of.map(s => el("li", { style: s.frame.mean_ms > GOAL ? "--team:var(--amber)" : null },
-      el("button", { "data-id": s.id, "aria-pressed": "false", onclick: () => choose(s) }, el("b", {}, s.name), el("span", { class: "num" }, num(s.frame.mean_ms) + " ms"), el("small", {}, changed(s.id + "/frame") ?? "Held back by " + s.limit))))));
+      el("button", { "data-id": s.id, "aria-pressed": "false", onclick: () => choose(s) }, el("b", {}, s.name), el("span", { class: "num" }, num(s.frame.mean_ms) + " ms"), el("small", {}, changed(s.id + "/frame") ?? "Held back by " + heldBack(s)))))));
   }
   return el("div", { class: "glass" }, el("div", { class: "head" }, el("div", {}, el("h2", {}, "Every scenario"), el("p", {}, "An amber mark: longer than a sixtieth of a second."))), el("div", { class: "explorer" }, list, el("div", { class: "one" })));
 }
