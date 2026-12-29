@@ -49,12 +49,34 @@ looked up by Sen object name; extended entity requests also report contact point
 | `hot` | `hot`: ellipsoid height of the terrain (metres) |
 | `extended` | `hat`, `hot`, `material` and `normal` (azimuth clockwise from north, elevation above the horizontal; 90° = flat) |
 
-`material` is `water` for surfaces drawn with a tileset's water material (sea, rivers, lakes), and the default
-material otherwise.
+`material` is what the surface is made of, see [Materials](#materials).
 
 !!! warning "Heights are ellipsoid heights"
     HAT/HOT heights are WGS84 ellipsoid heights, like the tileset's geometry and entity positions, not heights above
     mean sea level.
+
+## Materials
+
+The tileset says what each surface is made of (its materials carry an id, and the terrain has a map of land-cover classes).
+Iris answers with the nearest `ig_interface.Material`, in extended HAT/HOT answers and in extended line-of-sight answers:
+
+| In the tileset | Answer |
+|---|---|
+| asphalt, concrete, brick, glass, gravel, sand, soil, grass, snow, rock, wood, steel, aluminium, rubber, plastic | The same |
+| Road paint | `paint` |
+| Paving stones, stone | `rock` |
+| Plastered walls | `cement` |
+| Roof tiles, porcelain | `clay` |
+| Sheet metal; painted metal | `metal`; `metalPainted` |
+| Awnings, clothes | `fabric` |
+| Trees and bushes | `vegetationGeneric` |
+| Wetland | `mud` |
+| Lamps, solar panels | `glass` |
+| Sea, rivers, lakes | `water` |
+| Terrain whose class is not known | `soil` |
+| Something the tileset does not name | `unknown` (`HatHotService.default_material`) |
+
+The debug panel's **Buildings** page shows the tileset's own name of the surface in the centre of the view.
 
 ## How it works
 

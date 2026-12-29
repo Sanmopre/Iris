@@ -7650,7 +7650,7 @@
 "ig_interface.Material":
 {
   "$id": "ig_interface.Material",
-  "description": "Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown",
+  "description": "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say",
   "enum": [
     "unknown",
     "steelStainless",
@@ -8446,6 +8446,297 @@
   "x-is-interface": false,
   "x-methods": []
 },
+"iris.BuildingInfo":
+{
+  "$id": "iris.BuildingInfo",
+  "description": "A building of the tileset",
+  "properties": {
+    "availableStates": {
+      "$ref": "iris.BuildingStates",
+      "description": "States it can be shown in; only intact when the tileset has no others"
+    },
+    "district": {
+      "description": "Detailed district of the tileset it belongs to",
+      "type": "string"
+    },
+    "height": {
+      "$ref": "iris.DistanceM",
+      "description": "Height from the ground to the highest roof when intact (metres)"
+    },
+    "levels": {
+      "description": "Floors above the ground (0 = not known)",
+      "type": "integer"
+    },
+    "name": {
+      "description": "Name; empty when it has none on the map",
+      "type": "string"
+    },
+    "position": {
+      "$ref": "iris.GeodeticPosition",
+      "description": "Centre of its outline, at the height of the ground (WGS84 ellipsoid)"
+    },
+    "ref": {
+      "description": "Key of the building in the tileset, e.g. \"w118189874\" (OpenStreetMap way) or \"r1629989\" (relation)",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "iris.BuildingState",
+      "description": "How it stands now"
+    },
+    "use": {
+      "description": "Use, as in the source data (e.g. \"1_residential\"); empty when not known",
+      "type": "string"
+    },
+    "yearBuilt": {
+      "description": "Year it was built (0 = not known)",
+      "type": "integer"
+    }
+  },
+  "type": "object"
+},
+"iris.BuildingList":
+{
+  "$id": "iris.BuildingList",
+  "description": "List of buildings",
+  "items": {
+    "$ref": "iris.BuildingInfo"
+  },
+  "type": "array"
+},
+"iris.BuildingManager":
+{
+  "$id": "iris.BuildingManager",
+  "description": "The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether it stands intact, damaged or collapsed. Published by Iris on its publish bus as \"buildings\". The buildings of other tiles have no identity.",
+  "properties": {
+    "buildingCount": {
+      "description": "Buildings with an identity in the tileset (0 until its list has been read)",
+      "type": "integer",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "changedBuildings": {
+      "$ref": "iris.ChangedBuildings",
+      "description": "Buildings that are not intact",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "detonationDamage": {
+      "description": "Explosions (MunitionDetonation events) damage the buildings they reach",
+      "type": "boolean",
+      "x-category": "dynamicRW",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    }
+  },
+  "required": [],
+  "type": "object",
+  "x-constructor": {
+    "args": [],
+    "name": "constructorBuildingManager"
+  },
+  "x-events": [
+    {
+      "args": [
+        {
+          "name": "ref",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "state",
+          "type": {
+            "$ref": "iris.BuildingState"
+          }
+        },
+        {
+          "name": "previous",
+          "type": {
+            "$ref": "iris.BuildingState"
+          }
+        }
+      ],
+      "description": "A building was given another state, by a host or an explosion",
+      "name": "buildingChanged",
+      "transportMode": "::sen::TransportMode::multicast"
+    }
+  ],
+  "x-is-interface": false,
+  "x-methods": [
+    {
+      "args": [
+        {
+          "name": "ref",
+          "type": {
+            "type": "string"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "The building with this key; not set when there is none",
+      "localOnly": false,
+      "name": "getBuilding",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeBuildingInfo"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "position",
+          "type": {
+            "$ref": "iris.GeodeticPosition"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "The building that covers a point of the map; not set when there is none. The height of the point does not matter",
+      "localOnly": false,
+      "name": "getBuildingAt",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeBuildingInfo"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "source",
+          "type": {
+            "$ref": "iris.GeodeticPosition"
+          }
+        },
+        {
+          "name": "destination",
+          "type": {
+            "$ref": "iris.GeodeticPosition"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "The first thing on the line from source to destination, if it is a building; not set when it is something else, or nothing. Seen on the tiles loaded, as line of sight requests are",
+      "localOnly": false,
+      "name": "getBuildingOnLine",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeBuildingInfo"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "position",
+          "type": {
+            "$ref": "iris.GeodeticPosition"
+          }
+        },
+        {
+          "name": "radius",
+          "type": {
+            "$ref": "iris.DistanceM"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "The buildings within a distance of a point of the map, the nearest first (at most 1000)",
+      "localOnly": false,
+      "name": "getBuildingsNear",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.BuildingList"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "ref",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "state",
+          "type": {
+            "$ref": "iris.BuildingState"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Shows a building in another state. Fails if there is no such building or it has no such state",
+      "localOnly": false,
+      "name": "setBuildingState",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeError"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [],
+      "constant": false,
+      "deferred": false,
+      "description": "Makes every building intact again",
+      "localOnly": false,
+      "name": "resetBuildings",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "type": "null"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    }
+  ]
+},
+"iris.BuildingState":
+{
+  "$id": "iris.BuildingState",
+  "description": "Condition of a building",
+  "enum": [
+    "intact",
+    "damaged",
+    "collapsed"
+  ],
+  "x-enum": {
+    "collapsed": 2,
+    "damaged": 1,
+    "intact": 0
+  }
+},
+"iris.BuildingStates":
+{
+  "$id": "iris.BuildingStates",
+  "description": "List of building states",
+  "items": {
+    "$ref": "iris.BuildingState"
+  },
+  "type": "array"
+},
 "iris.CPUInfo":
 {
   "$id": "iris.CPUInfo",
@@ -8516,6 +8807,31 @@
     "type": "number"
   },
   "x-unit": "degC"
+},
+"iris.ChangedBuilding":
+{
+  "$id": "iris.ChangedBuilding",
+  "description": "A building that is not intact",
+  "properties": {
+    "ref": {
+      "description": "Key of the building",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "iris.BuildingState",
+      "description": "How it stands now"
+    }
+  },
+  "type": "object"
+},
+"iris.ChangedBuildings":
+{
+  "$id": "iris.ChangedBuildings",
+  "description": "List of buildings that are not intact",
+  "items": {
+    "$ref": "iris.ChangedBuilding"
+  },
+  "type": "array"
 },
 "iris.Clip":
 {
@@ -10729,6 +11045,19 @@
     "type": "number"
   },
   "x-unit": "deg_per_s"
+},
+"iris.MaybeBuildingInfo":
+{
+  "$id": "iris.MaybeBuildingInfo",
+  "description": "Optional for BuildingInfo",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "iris.BuildingInfo"
+    }
+  ]
 },
 "iris.MaybeClip":
 {

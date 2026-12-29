@@ -54,6 +54,21 @@ persistent (`LineOfSightSegmentRequest` / `LineOfSightVectorRequest` objects, an
 objects on the same bus). See
 [Terrain queries](../features/terrain-queries.md).
 
+## `buildings` (`iris.BuildingManager`)
+
+The single buildings of the tileset's detailed districts. See [Buildings](../features/buildings.md).
+
+| Member | Behaviour |
+|---|---|
+| `buildingCount` | Buildings with an identity; 0 until the tileset's list has been read, or when it has none |
+| `changedBuildings` | `{ref, state}` of every building that is not intact |
+| `detonationDamage` [writable] | Explosions damage the buildings they reach |
+| `getBuilding(ref)`, `getBuildingAt(position)`, `getBuildingOnLine(source, destination)` | A `BuildingInfo`, or not set |
+| `getBuildingsNear(position, radius)` | Up to 1000, the nearest first |
+| `setBuildingState(ref, state)` | Intact, damaged or collapsed. Errors: no such building, no such state in the tileset |
+| `resetBuildings()` | Every building intact |
+| `buildingChanged(ref, state, previous)` | Event: a building was given another state |
+
 ## `<view>_feedback` (`iris.ViewFeedback`)
 
 One per host view: what Iris does with it. `status` (empty while it renders, else why not: an entity or a sensor not

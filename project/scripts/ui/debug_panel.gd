@@ -461,6 +461,10 @@ func _build_pages() -> void:
 	if streaming != null and IrisStreaming.available():
 		_streaming_page(streaming)
 
+	var buildings := _find("IrisBuildings") as IrisBuildings
+	if buildings != null:
+		_buildings_page(buildings)
+
 	if hat_hot != null or requests != null:
 		box = _begin_page("Requests")
 		if hat_hot != null:
@@ -469,6 +473,47 @@ func _build_pages() -> void:
 		if requests != null:
 			_section(box, "IG request manager")
 			_properties(box, requests)
+
+
+## The building in the centre of the free-fly camera's view (IrisBuildings): what is known of it, and its states.
+func _buildings_page(buildings: IrisBuildings) -> void:
+	var box := _begin_page("Buildings")
+	var look := {"frame": -1, "building": {}, "hit": {}}
+	var seen := func() -> Dictionary: # one ray for all the lines of a refresh
+		if look.frame != Engine.get_process_frames():
+			look.merge(buildings.looked_at(), true)
+			look.frame = Engine.get_process_frames()
+		return look
+	var known := func(text: Callable) -> Callable:
+		return func():
+			var b: Dictionary = seen.call().building
+			return "-" if b.is_empty() else text.call(b)
+	_section(box, "In the centre of the view")
+	_info(box, "Building", known.call(func(b): return b.name if not b.name.is_empty() else "no name"))
+	_info(box, "Key", known.call(func(b): return b.ref))
+	_info(box, "Use", known.call(func(b): return b.use.trim_prefix(b.use.get_slice("_", 0) + "_").replace("_", " ") if not b.use.is_empty() else "not known"))
+	_info(box, "Height", known.call(func(b): return "%.1f m, %s" % [b.height, "%d floors" % b.levels if b.levels > 0 else "floors not known"]))
+	_info(box, "Built", known.call(func(b): return str(b.year_built) if b.year_built > 0 else "not known"))
+	_info(box, "State", known.call(func(b): return b.state + (" (changing)" if buildings.buildings.is_changing(b.ref) else "")))
+	_info(box, "Surface", func():
+		var hit: Dictionary = seen.call().hit
+		if hit.is_empty():
+			return "nothing there"
+		var id := buildings.hat_hot_service.surface_id_of(hit)
+		return id.replace("_", " ") if not id.is_empty() else "not known")
+	_info(box, "Distance", func():
+		var hit: Dictionary = seen.call().hit
+		return "-" if hit.is_empty() else "%.1f m" % buildings.geo_camera.global_position.distance_to(hit.position))
+	var to := func(state: String) -> Callable:
+		return func():
+			var b: Dictionary = buildings.looked_at().building
+			if not b.is_empty():
+				buildings.set_state(b.ref, state)
+	_buttons(box, [["Intact", to.call("intact")], ["Damage", to.call("damaged")], ["Collapse", to.call("collapsed")]])
+	_section(box, "All")
+	_info(box, "Buildings", func(): return "%d known, %d changed" % [buildings.buildings.count(), buildings.buildings.get_changed().size()])
+	_buttons(box, [["All intact", func(): buildings.buildings.reset()]])
+	_properties(box, buildings, ["detonation_damage"])
 
 
 ## EO camera of the free-fly camera (IrisEo, the optional iris_eo module): on/off, profile, status, every setting

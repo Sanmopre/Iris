@@ -6,6 +6,13 @@ matching section below.
 
 ## Unreleased
 
+- **Damaged and collapsed buildings**: the buildings of detailed districts can be shown damaged or collapsed, one by one. A host does it
+  over Sen (`iris.BuildingManager`, object `buildings`), explosions do it by themselves (`detonationDamage`), and so does the
+  debug panel's **Buildings** page. Shadows, heights and lines of sight follow. [Buildings](features/buildings.md)
+- **Every building has an identity**: Iris says which building is at a place, on a line of sight or in the centre of the view,
+  with its name, use, height, floors and year. Districts need to be made again with the new generator and tiler.
+- **What the ground is made of**: extended HAT/HOT and line-of-sight answers carry the real material (asphalt, paving, brick,
+  glass, roof tiles, grass...) instead of only water or unknown. [Terrain queries](features/terrain-queries.md#materials)
 - **Bounced light and reflections** (node `BouncedLight`): sunlit walls light the shaded side of the street in their own
   colour, narrow streets and courtyards get less light from the sky, and windows reflect the street in front of them.
   Worked out while Iris runs, for maps of any size. [Bounced light](features/world.md#bounced-light-and-reflections)

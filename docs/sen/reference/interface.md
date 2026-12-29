@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.1, generated"
+!!! note "Interface 1.2, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -10,6 +10,7 @@
     <pre>
       <code>
         ┬
+        ├───[iris.BuildingManager](#irisbuildingmanager "The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether it stands intact, damaged or collapsed. Published by Iris on its publish bus as \"buildings\". The buildings of other tiles have no identity.")
         ├───[iris.DisplayConfiguration](#irisdisplayconfiguration "Where the views go in Iris' window. Published by Iris on its publish bus as \"display\"; the host writes it to change the layout.")
         ├───[iris.EntityExtension](#irisentityextension "Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see IrisControl.createEntityExtension) as \"\<entity\>\_extension\". Iris tracks them but does not apply them to the rendering yet.")
         ├───[iris.ViewFeedback](#irisviewfeedback "What Iris makes of one of the host's views. Published by Iris on its publish bus as \"\<view\>\_feedback\" for every view it renders, and removed with the view.")
@@ -50,17 +51,18 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [CartesianPosition](#iriscartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")           | [GeodeticPosition](#irisgeodeticposition "Position on the Earth (WGS84)")        | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")         | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")|
-        | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")                  | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")          | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")            | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")|
-        | [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")| [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")|
-        | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")           | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [GimbalConfiguration](#irisgimbalconfiguration "The gimbal's mechanics, servo and tracker")|
-        | [GimbalLookAt](#irisgimballookat "Function lookAt: looks at a geodetic point and holds it (geo-lock)")                | [GimbalTrack](#irisgimbaltrack "Function track: follows an entity, waiting for it while it is not there")             | [GimbalLockPoint](#irisgimballockpoint "Function lockPoint: holds the point of the terrain at the centre of the image when the function is given (and again whenever the joystick is released)")     | [GimbalAngles](#irisgimbalangles "Function angles: holds pan and tilt relative to the mount")|
-        | [GimbalAzimuthElevation](#irisgimbalazimuthelevation "Function azimuthElevation: holds a direction in space")      | [GimbalRates](#irisgimbalrates "Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight")             | [GimbalStow](#irisgimbalstow "Function stow: parks at the configuration's stow angles")          | [GimbalLookAtGround](#irisgimballookatground "Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it")|
-        | [GimbalScan](#irisgimbalscan "Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`")                  | [GimbalRelease](#irisgimbalrelease "Function release: no demand; the gimbal stops driving and the camera points along the mount")           | [GimbalJoystick](#irisgimbaljoystick "Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).")      | [GimbalStatus](#irisgimbalstatus "Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)")|
-        | [GimbalFeedback](#irisgimbalfeedback "What Iris makes of a GimbalView (published by Iris in ViewFeedback)")              | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")                    | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")                 | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")|
-        | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")                    | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")    | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")            | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")|
-        | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")            | [MemoryStatus](#irismemorystatus "Use of one kind of memory")            | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")          | [GPUInfo](#irisgpuinfo "Graphics adapter")|
-        | [CPUInfo](#iriscpuinfo "Processor")                     | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")              | [EngineInfo](#irisengineinfo "Frame timing")          | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
+        | [BuildingInfo](#irisbuildinginfo "A building of the tileset")        | [ChangedBuilding](#irischangedbuilding "A building that is not intact")        | [CartesianPosition](#iriscartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")           | [GeodeticPosition](#irisgeodeticposition "Position on the Earth (WGS84)")|
+        | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")         | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")              | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")                  | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")|
+        | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")            | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")| [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")|
+        | [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")    | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")|
+        | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [GimbalConfiguration](#irisgimbalconfiguration "The gimbal's mechanics, servo and tracker")    | [GimbalLookAt](#irisgimballookat "Function lookAt: looks at a geodetic point and holds it (geo-lock)")                | [GimbalTrack](#irisgimbaltrack "Function track: follows an entity, waiting for it while it is not there")|
+        | [GimbalLockPoint](#irisgimballockpoint "Function lockPoint: holds the point of the terrain at the centre of the image when the function is given (and again whenever the joystick is released)")     | [GimbalAngles](#irisgimbalangles "Function angles: holds pan and tilt relative to the mount")           | [GimbalAzimuthElevation](#irisgimbalazimuthelevation "Function azimuthElevation: holds a direction in space")      | [GimbalRates](#irisgimbalrates "Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight")|
+        | [GimbalStow](#irisgimbalstow "Function stow: parks at the configuration's stow angles")          | [GimbalLookAtGround](#irisgimballookatground "Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it")     | [GimbalScan](#irisgimbalscan "Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`")                  | [GimbalRelease](#irisgimbalrelease "Function release: no demand; the gimbal stops driving and the camera points along the mount")|
+        | [GimbalJoystick](#irisgimbaljoystick "Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).")      | [GimbalStatus](#irisgimbalstatus "Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)")           | [GimbalFeedback](#irisgimbalfeedback "What Iris makes of a GimbalView (published by Iris in ViewFeedback)")              | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")|
+        | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")                 | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")               | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")                    | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")|
+        | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")            | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")               | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")            | [MemoryStatus](#irismemorystatus "Use of one kind of memory")|
+        | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")          | [GPUInfo](#irisgpuinfo "Graphics adapter")                | [CPUInfo](#iriscpuinfo "Processor")                     | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")|
+        | [EngineInfo](#irisengineinfo "Frame timing")          | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
 
 
 
@@ -88,7 +90,8 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [Viewports](#irisviewports "List of viewports")| [StringList](#irisstringlist "List of strings")| [EntityMappings](#irisentitymappings "List of entity mappings")| [EntityList](#irisentitylist "List of entities")|
+        | [BuildingStates](#irisbuildingstates "List of building states")| [BuildingList](#irisbuildinglist "List of buildings")  | [ChangedBuildings](#irischangedbuildings "List of buildings that are not intact")| [Viewports](#irisviewports "List of viewports")|
+        | [StringList](#irisstringlist "List of strings")    | [EntityMappings](#irisentitymappings "List of entity mappings")| [EntityList](#irisentitylist "List of entities")|
 
 
 
@@ -122,16 +125,16 @@
     === "ig_interface"
         | | | |
         | :-- | :-- | :-- |
-        | [CoordinateSystemType](#ig_interfacecoordinatesystemtype "Coordinate system a position is given in")| [Material](#ig_interfacematerial "Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown")| [HatHotRequestType](#ig_interfacehathotrequesttype "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")|
+        | [CoordinateSystemType](#ig_interfacecoordinatesystemtype "Coordinate system a position is given in")| [Material](#ig_interfacematerial "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say")| [HatHotRequestType](#ig_interfacehathotrequesttype "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")|
 
 
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")| [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")|
-        | [GimbalMode](#irisgimbalmode "What the gimbal is doing")      | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")    | [MirrorMode](#irismirrormode "Mirroring of a view's image")| [EoGainMode](#iriseogainmode "Gain control of an EO camera")|
-        | [IrGainMode](#irisirgainmode "Gain control of an IR camera")      | [IrPalette](#irisirpalette "Colour palette of the IR image")           | [IrDisplay](#irisirdisplay "What the IR image shows") | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")|
-        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
+        | [BuildingState](#irisbuildingstate "Condition of a building")       | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")|
+        | [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")    | [GimbalMode](#irisgimbalmode "What the gimbal is doing")      | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")    | [MirrorMode](#irismirrormode "Mirroring of a view's image")|
+        | [EoGainMode](#iriseogainmode "Gain control of an EO camera")          | [IrGainMode](#irisirgainmode "Gain control of an IR camera")      | [IrPalette](#irisirpalette "Colour palette of the IR image")           | [IrDisplay](#irisirdisplay "What the IR image shows")|
+        | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")| [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
 
 
 
@@ -144,6 +147,97 @@
 
 
 ## Classes
+
+### iris.BuildingManager
+
+The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether it stands intact, damaged or collapsed. Published by Iris on its publish bus as \\"buildings\\". The buildings of other tiles have no identity.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **buildingCount** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [u32](#u32) Buildings with an identity in the tileset (0 until its list has been read) |
+| **changedBuildings** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.ChangedBuildings](#irischangedbuildings) Buildings that are not intact |
+| **detonationDamage** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Explosions (MunitionDetonation events) damage the buildings they reach |
+
+**Methods**
+
+
+:octicons-triangle-right-16: **getBuilding** :material-truck-check:{ title="Confirmed" } [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+:   The building with this key; not set when there is none
+
+    Returns: [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | ref | [string](#string) |  |
+
+
+:octicons-triangle-right-16: **getBuildingAt** :material-truck-check:{ title="Confirmed" } [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+:   The building that covers a point of the map; not set when there is none. The height of the point does not matter
+
+    Returns: [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | position | [iris.GeodeticPosition](#irisgeodeticposition) |  |
+
+
+:octicons-triangle-right-16: **getBuildingOnLine** :material-truck-check:{ title="Confirmed" } [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+:   The first thing on the line from source to destination, if it is a building; not set when it is something else, or nothing. Seen on the tiles loaded, as line of sight requests are
+
+    Returns: [iris.MaybeBuildingInfo](#irismaybebuildinginfo)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | source | [iris.GeodeticPosition](#irisgeodeticposition) |  |
+    | destination | [iris.GeodeticPosition](#irisgeodeticposition) |  |
+
+
+:octicons-triangle-right-16: **getBuildingsNear** :material-truck-check:{ title="Confirmed" } [iris.BuildingList](#irisbuildinglist)
+
+:   The buildings within a distance of a point of the map, the nearest first (at most 1000)
+
+    Returns: [iris.BuildingList](#irisbuildinglist)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | position | [iris.GeodeticPosition](#irisgeodeticposition) |  |
+    | radius | [iris.DistanceM](#irisdistancem) |  |
+
+
+:octicons-triangle-right-16: **setBuildingState** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Shows a building in another state. Fails if there is no such building or it has no such state
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | ref | [string](#string) |  |
+    | state | [iris.BuildingState](#irisbuildingstate) |  |
+
+
+:octicons-triangle-right-16: **resetBuildings** :material-truck-check:{ title="Confirmed" }
+
+:   Makes every building intact again
+
+    Returns: nothing
+
+**Events**
+
+:octicons-triangle-right-16: **buildingChanged** :material-email-fast-outline:{ title="Best Effort" }
+
+:   A building was given another state, by a host or an explosion
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | ref | [string](#string) |  |
+    | state | [iris.BuildingState](#irisbuildingstate) |  |
+    | previous | [iris.BuildingState](#irisbuildingstate) |  |
 
 ### iris.DisplayConfiguration
 
@@ -565,6 +659,32 @@ Answer to a persistent HAT / HOT request at a point of an entity with model poin
 ## Data Types
 
 ### Structures
+
+### iris.BuildingInfo
+
+A building of the tileset
+
+| Field     | Description |
+| :-------- | :---------- |
+| **ref** | [string](#string) Key of the building in the tileset, e.g. \\"w118189874\\" (OpenStreetMap way) or \\"r1629989\\" (relation) |
+| **district** | [string](#string) Detailed district of the tileset it belongs to |
+| **name** | [string](#string) Name; empty when it has none on the map |
+| **use** | [string](#string) Use, as in the source data (e.g. \\"1\_residential\\"); empty when not known |
+| **position** | [iris.GeodeticPosition](#irisgeodeticposition) Centre of its outline, at the height of the ground (WGS84 ellipsoid) |
+| **height** | [iris.DistanceM](#irisdistancem) Height from the ground to the highest roof when intact (metres) |
+| **levels** | [u32](#u32) Floors above the ground (0 = not known) |
+| **yearBuilt** | [u32](#u32) Year it was built (0 = not known) |
+| **state** | [iris.BuildingState](#irisbuildingstate) How it stands now |
+| **availableStates** | [iris.BuildingStates](#irisbuildingstates) States it can be shown in; only intact when the tileset has no others |
+
+### iris.ChangedBuilding
+
+A building that is not intact
+
+| Field     | Description |
+| :-------- | :---------- |
+| **ref** | [string](#string) Key of the building |
+| **state** | [iris.BuildingState](#irisbuildingstate) How it stands now |
 
 ### iris.CartesianPosition
 
@@ -1928,6 +2048,18 @@ Min value: 0.0
 
 ### Enumerations
 
+### iris.BuildingState
+
+Condition of a building
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| intact | 0 As built|
+| damaged | 1 Hit: a facade broken open, soot, rubble at its foot|
+| collapsed | 2 Only parts of its walls stand, around a heap of rubble|
+
 ### iris.ScalabilityValue
 
 Quality level of a rendering feature
@@ -1998,7 +2130,7 @@ Representation: [u8](#u8)
 
 ### ig_interface.Material
 
-Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown
+Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say
 
 Representation: [u8](#u8)
 
@@ -2216,6 +2348,33 @@ Representation: [u8](#u8)
 
 ### Sequences
 
+### iris.BuildingStates
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.BuildingState](#irisbuildingstate) |
+| Bounded | No |
+
+List of building states
+
+### iris.BuildingList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.BuildingInfo](#irisbuildinginfo) |
+| Bounded | No |
+
+List of buildings
+
+### iris.ChangedBuildings
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.ChangedBuilding](#irischangedbuilding) |
+| Bounded | No |
+
+List of buildings that are not intact
+
 ### iris.Viewports
 
 |  |  |
@@ -2297,6 +2456,12 @@ Answers for each model point (at most 10: IG models rarely define more contact p
 
 
 ### Optionals
+
+### iris.MaybeBuildingInfo
+
+Optional for BuildingInfo
+
+Optional Type: [iris.BuildingInfo](#irisbuildinginfo)
 
 ### iris.MaybeGeodeticPosition
 
