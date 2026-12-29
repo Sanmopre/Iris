@@ -14,6 +14,13 @@ matching section below.
   goes: scripts, tiles, drawing, each step of the graphics card, Sen with up to 1000 aircraft, requests and the start. It writes a
   report page in the TALOS style and compares itself with the run before.
   [Performance test](development/performance.md#performance-test)
+- **Faster shadows, same picture**: the shadows of a detailed district are cast by simple shapes, made while a tile loads, instead of by
+  every drawn detail: a street of La Latina in full HD draws 11 instead of 46 million shadow triangles, in 2,200 instead of 7,800
+  draws. Detailed repeated objects get simpler shapes in the distance: 5.8 instead of 12.5 million triangles in the picture itself.
+  [Shadow shapes](https://github.com/Sanmopre/godot_twin#readme)
+- **Cheaper aircraft**: smoke trails and engine flames that are off no longer cost time or memory, entities at rest are not worked
+  out again every frame, the motion of moving ones takes less, and the list of entities on Sen is sent once per frame instead of
+  once per entity.
 - **Aircraft that left** no longer cost time: their smoke trails stayed for ever when they had never smoked (5 nodes per
   aircraft; found by the performance test).
 - **Damaged and collapsed buildings**: the buildings of detailed districts can be shown damaged or collapsed, one by one. A host does it

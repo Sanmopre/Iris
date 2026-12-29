@@ -86,6 +86,7 @@ var _smooth := Situation.new()
 var _has_spatial := false
 var _cached: Situation
 var _cached_time := -1.0
+var _resting := false # nothing moves until the next spatial: the smoothed situation is the last one
 
 
 func has_spatial() -> bool:
@@ -137,11 +138,16 @@ func update_spatial(spatial, time: float) -> void:
 	_last = s
 	_has_spatial = true
 	_cached_time = -1.0
+	_resting = false
 
 
 ## The extrapolated (and, for world-referenced algorithms, smoothed) situation at `time`.
 func situation(time: float) -> Situation:
 	if _cached != null and _cached_time == time:
+		return _cached
+	if _resting:
+		_cached.time = time
+		_cached_time = time
 		return _cached
 	var update := _apply_algorithm(_algorithm, _last, time)
 	if _is_body_referenced(_algorithm) or not smoothing:
@@ -302,27 +308,44 @@ func _smooth_towards(update: Situation) -> void:
 	if update.is_frozen or update.time - _smooth.time > max_delta_time \
 			or sqrt(dx * dx + dy * dy + dz * dz) > max_distance:
 		_smooth = update.copy()
+		_resting = update.is_frozen
 		return
 
 	var s := _smooth
 	var delta := update.time - s.time
+	if delta <= 1e-6:
+		s.time = update.time
+		s.is_frozen = update.is_frozen
+		return
+	var t := position_convergence_time
+	var to := orientation_convergence_time if _has_rates else unrated_orientation_convergence_time
+	var damping := orientation_damping if _has_rates else unrated_orientation_damping
+	# The rotations stay quaternions between the steps (Sen goes through Euler angles each time): this runs for every
+	# entity in every frame, more often the slower the frame is
+	var smoothed := quat_from_orientation(s.orientation)
+	var updated := quat_from_orientation(update.orientation)
+	var turn := updated * update.angular_velocity # world axes
+	var turn_rate := turn.length()
+	var turn_axis := turn / turn_rate if turn_rate >= 1e-7 else Vector3.ZERO
+	var delta_theta := Vector3.ZERO
 	while delta > 1e-6:
 		var step := minf(smoothing_interval, delta)
 		# Negative: from the update back to the end of this step
 		var time_from_update := -delta + step
 
 		# Position: a critically damped pull towards the extrapolated update
-		_extrapolate_location_world(s, s, step)
-		s.velocity = s.velocity + s.acceleration * step
+		var half_step2 := 0.5 * step * step
+		s.x += s.velocity.x * step + s.acceleration.x * half_step2
+		s.y += s.velocity.y * step + s.acceleration.y * half_step2
+		s.z += s.velocity.z * step + s.acceleration.z * half_step2
+		s.velocity += s.acceleration * step
 		var half_t2 := 0.5 * time_from_update * time_from_update
 		var p1 := Vector3(update.x + update.velocity.x * time_from_update + update.acceleration.x * half_t2 - s.x,
 				update.y + update.velocity.y * time_from_update + update.acceleration.y * half_t2 - s.y,
 				update.z + update.velocity.z * time_from_update + update.acceleration.z * half_t2 - s.z)
 		var v1 := update.velocity + update.acceleration * time_from_update
-		var a1 := update.acceleration
-		var t := position_convergence_time
 		# (p1 + v1 t + a1 t^2/2 - p0 - v0 t) 2/t^2 + (v1 - v0) damping, with p1 already relative to p0
-		s.acceleration = (p1 + v1 * t + a1 * 0.5 * t * t - s.velocity * t) * 2.0 / (t * t) \
+		s.acceleration = (p1 + v1 * t + update.acceleration * 0.5 * t * t - s.velocity * t) * 2.0 / (t * t) \
 				+ (v1 - s.velocity) * position_damping
 		# A stopped entity sits exactly on the update
 		if not _has_velocity(s.velocity) and not _has_velocity(s.acceleration):
@@ -332,38 +355,32 @@ func _smooth_towards(update: Situation) -> void:
 			s.velocity = Vector3.ZERO
 			s.acceleration = Vector3.ZERO
 
-		# Orientation: the same pull on the rotation
-		s.orientation = extrapolate_orientation(s.orientation, step, s.angular_velocity, s.angular_acceleration)
-		s.angular_velocity = s.angular_velocity + s.angular_acceleration * step
-		var from_smoothed := quat_from_orientation(s.orientation).inverse()
-		var target := quat_from_orientation(extrapolate_orientation(update.orientation, time_from_update,
-				update.angular_velocity, update.angular_acceleration))
+		# Orientation: the same pull on the rotation (extrapolate_orientation, on quaternions)
+		var spin := smoothed * (s.angular_velocity + s.angular_acceleration * 0.5 * step)
+		var spin_rate := spin.length()
+		if spin_rate >= 1e-7:
+			smoothed = (Quaternion(spin / spin_rate, spin_rate * step) * smoothed).normalized()
+		s.angular_velocity += s.angular_acceleration * step
+		var from_smoothed := smoothed.inverse()
+		var target := Quaternion(turn_axis, turn_rate * time_from_update) * updated if turn_rate >= 1e-7 else updated
 		# Sen q01 = fromSmoothed * target (OSG order) = target * fromSmoothed (Godot order)
 		var q01 := target * from_smoothed
-		var rotation := _angle_axis(q01)
-		var axis: Vector3 = rotation[1]
-		var angle: float = rotation[0]
-		var delta_theta := from_smoothed * (axis * angle)
-		var omega0 := s.angular_velocity
-		var omega1 := update.angular_velocity + update.angular_acceleration * time_from_update
-		var to := orientation_convergence_time if _has_rates else unrated_orientation_convergence_time
-		var damping := orientation_damping if _has_rates else unrated_orientation_damping
-		s.angular_acceleration = (delta_theta + (omega1 - omega0) * to) * 2.0 / (to * to) \
-				+ (omega1 - omega0) * damping
+		# Sen Quat::getRotate: the angle in -pi..pi about the unit axis
+		var sin_half := sqrt(q01.x * q01.x + q01.y * q01.y + q01.z * q01.z)
+		delta_theta = Vector3.ZERO
+		if sin_half != 0.0:
+			var angle := 2.0 * atan2(sin_half, q01.w)
+			if angle > PI:
+				angle -= TAU
+			delta_theta = from_smoothed * (Vector3(q01.x, q01.y, q01.z) * (angle / sin_half))
+		var omega := update.angular_velocity - s.angular_velocity
+		s.angular_acceleration = (delta_theta + omega * to) * 2.0 / (to * to) + omega * damping
 
 		s.time += step
 		delta -= step
+	s.orientation = euler_from_quat(smoothed)
+	_resting = s.velocity == Vector3.ZERO and s.acceleration == Vector3.ZERO and update.velocity == Vector3.ZERO \
+			and update.acceleration == Vector3.ZERO and update.angular_velocity == Vector3.ZERO \
+			and s.angular_velocity.length_squared() < 1e-10 and delta_theta.length_squared() < 1e-10
 	s.time = update.time
 	s.is_frozen = update.is_frozen
-
-
-## Sen Quat::getRotate: [angle in -pi..pi, unit axis].
-static func _angle_axis(q: Quaternion) -> Array:
-	var sin_half := sqrt(q.x * q.x + q.y * q.y + q.z * q.z)
-	var angle := 2.0 * atan2(sin_half, q.w)
-	if angle > PI:
-		angle -= TAU
-	elif angle < -PI:
-		angle += TAU
-	var axis := Vector3(q.x, q.y, q.z) / sin_half if sin_half != 0.0 else Vector3(0, 0, 1)
-	return [angle, axis]

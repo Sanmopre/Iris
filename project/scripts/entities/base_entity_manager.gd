@@ -458,10 +458,7 @@ func place_on_origin() -> void:
 		# Offset from the origin in double precision, then into the engine frame
 		var offset := Vector3(entity.ecef[0] - ox, entity.ecef[1] - oy, entity.ecef[2] - oz)
 		var body := entity.body_axes_ecef()
-		var forward := (ecef_to_engine * body[0]).normalized()
-		var right := (ecef_to_engine * body[1]).normalized()
-		var down := (ecef_to_engine * body[2]).normalized()
-		var basis := Basis(right, -down, -forward)
+		var basis := (ecef_to_engine * Basis(body[1], -body[2], -body[0])).orthonormalized() # right, up, back
 		entity.global_transform = Transform3D(basis, ecef_to_engine * offset)
 		if entity.label != null:
 			# Local vertical (geocentric: within 0.2 degrees of the geodetic one) into the body frame

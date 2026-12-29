@@ -38,6 +38,7 @@ var keeper: Node
 
 var _entity: SenEntity
 var _points := {} # kind -> Array[Dictionary] {anchor: Node3D, target: Dictionary, base: Vector3, dir: Vector3, size}
+var _moving_points: Array[Dictionary] = [] # those on a node or bone of the visual, which may be animated
 var _exhausts: Array[ExhaustEffect] = []
 var _trails := {} # role -> Array[SmokeTrail]
 var _fire_lights: Array[OmniLight3D] = []
@@ -91,6 +92,7 @@ func rebuild() -> void:
 		for p in _points[kind]:
 			(p.anchor as Node).queue_free()
 	_points.clear()
+	_moving_points.clear()
 	if _entity == null:
 		return
 	_build_points()
@@ -195,6 +197,8 @@ func _add_point(kind: String, target: Dictionary, base: Vector3, dir: Vector3, s
 	if not _points.has(kind):
 		_points[kind] = []
 	_points[kind].append(p)
+	if not target.is_empty():
+		_moving_points.append(p)
 	_place(p)
 
 
@@ -399,10 +403,8 @@ func _refresh() -> void:
 func _process(delta: float) -> void:
 	if _entity == null:
 		return
-	for kind in _points:
-		for p in _points[kind]:
-			if not (p.target as Dictionary).is_empty():
-				_place(p)
+	for p in _moving_points:
+		_place(p)
 	if _state.get("fire", false) and not _fire_lights.is_empty():
 		var exposure := IrisFx.exposure(get_tree())
 		var t := Time.get_ticks_msec() * 0.001
