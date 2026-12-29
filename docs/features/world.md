@@ -13,6 +13,8 @@ up in `main.tscn` and exposes its settings on the [debug panel](debug-panel.md).
   Earth (engine coordinates are 32-bit; positions are kept as ECEF doubles).
 - **View distance.** The 3D Tiles maximum screen-space error sets how detailed distant terrain is. The
   `viewDistanceQuality` level changes it ([Global settings](../configuration/global-settings.md)).
+- **Soft changes of detail.** A finer or simpler version of a tile fades in over the old one (`lod_fade_seconds` of the
+  node `LocalTileset`, 0.4 s).
 - **Loading screen.** While the first tiles load, a loading screen with a progress bar covers the view. The progress
   is paced by how long the last start took (kept in `user://loading.cfg`); it reaches 100 % only when no tile has
   loaded for a while.
