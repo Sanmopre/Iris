@@ -2,14 +2,14 @@
 
 Hosts often need the terrain under a point: to put vehicles on the ground, to check clearance, to know if a
 munition hit water; or whether one point sees another. Iris answers **HAT** (height above terrain), **HOT** (height
-of terrain) and **line of sight** queries against what it has loaded, through the `ig_interface.RequestManager` it
+of terrain) and **line of sight** queries anywhere in the tileset, whatever its cameras look at, through the `ig_interface.RequestManager` it
 publishes as `request_manager` on the publish bus.
 
 ## Requests
 
 | Method | Answer |
 |---|---|
-| `requestHatHot(request)` | A `HatHotResponseBody`, at once, from the terrain loaded now |
+| `requestHatHot(request)` | A `HatHotResponseBody`, at once |
 | `requestSegmentLineOfSight(source, destination, materialMask, responseCoordinateSystem)` | A `LineOfSightResponseList`, at once (see [Line of sight](#line-of-sight)); fails for an unknown entity |
 | `requestVectorLineOfSight(source, azimuth, elevation, minRange, maxRange, materialMask, responseCoordinateSystem)` | The same, along a direction |
 
@@ -81,13 +81,27 @@ The debug panel's **Buildings** page shows the tileset's own name of the surface
 ## How it works
 
 A ray along the local vertical (the ellipsoid normal) at the query's latitude and longitude, from high above down,
-against the tiles shown now. The tiles' triangles and a BVH are built on the tile loading threads, so a query costs
-about 0.03 ms and nothing on the main thread.
+against one of two things:
 
-!!! note "Only loaded terrain answers"
-    Iris queries what it has loaded for its views. Points far from every camera may have no tiles (the response is
-    not valid: "no terrain loaded under the point") or only coarse ones (less accurate heights). Terrain queries
-    independent of the views are on the [roadmap](../development/roadmap.md).
+- **The query layer**, when the tileset has one: the folder `query/` next to its `tileset.json`. It holds the ground,
+  water, buildings, other built things and tree crowns without pictures, in small files that are read when a query first
+  needs them (those near the start ahead of time). It answers anywhere in the tileset, where no camera has ever looked,
+  and always the same for the same point.
+- **The tiles shown now**, for a tileset without one and for terrain from a web server. Points far from every camera may
+  have no tiles (the response is not valid: "no terrain loaded under the point") or only coarse ones (less accurate
+  heights).
+
+!!! tip "Making the query layer"
+    The [tileset generator](https://github.com/Sanmopre/spain_tileset_generator) makes it with every tileset. For a
+    tileset made before: `tiler query --out <tileset folder>`, which takes seconds. Run it again after changing a layer.
+
+Street furniture (lamps, signs, parked cars) and the small parts of buildings, such as balconies, are not in the layer.
+
+| Setting of the node `HatHotService` | |
+|---|---|
+| `source` | `AUTO` (as above), `TILES` (only the tiles shown) or `LAYER` (only query layers), for comparisons |
+| `foliage_depth` | metres of leaves a line of sight goes through before they hide what is behind: 1.5 |
+| `layer_memory` | memory for the files of a query layer, in MB: 512 |
 
 ## Line of sight
 
@@ -99,13 +113,24 @@ entity points (`name`, and `offset`: `x` forward, `y` right, `z` up, metres). It
 
 | Surface | Blocks when the mask has |
 |---|---|
-| The tilesets' terrain (ground, buildings, everything baked in the tiles) | `solidGround`, `softGround`, `building`, `object` or `streamedObject` |
-| Water (surfaces with the tileset's water material) | `water` |
+| Ground, with its roads | `solidGround` or `softGround` |
+| Water | `water` |
+| Buildings | `building` |
+| Other built things: walls and fences, railways, pylons, bridge parts | `object` or `streamedObject` |
+| Trees | `biomeTree` |
+| Bushes | `biomeBush` |
 | Entities: the box around the model | `dynamicObject` |
 
 Entities in front of the terrain hit are all reported, nearest first; the source's and the destination's own
 entities are skipped, and a segment ends 25 cm short of its destination so that the ground a destination stands on
-does not hide it. Trees, bushes and particles are not hit, and terrain that is not loaded yet is not seen.
+does not hide it. Leaves are not solid: a line of sight goes through 1.5 m of them (`foliage_depth`) before it stops, so
+it passes the thin edge of a crown; trunks stop it at once. Crowns are simple shapes of the right place and size, not
+single leaves. Particles are not hit.
+
+!!! note "Tilesets without a query layer"
+    Only the tiles shown are seen, and all their surfaces count as one kind: they block when the mask has any of
+    `solidGround`, `softGround`, `building`, `object` or `streamedObject` (water surfaces: `water`). Trees and bushes are
+    not hit, and terrain that is not loaded yet is seen through.
 
 The answer is one `LineOfSight` per hit (`visible` false, `entityCollided` for an entity, `intersection` and
 `range`), or a single one with `visible` true when nothing was hit. Points are given in the
@@ -115,7 +140,7 @@ The answer is one `LineOfSight` per hit (`visible` false, `entityCollided` for a
 
 In debug mode (++f3++, or `IrisControl.debugMode`) Iris draws every query it answers, persistent, one-off or its
 own. HAT/HOT: a **green** dot at the query point, a **white** line along the ray down to the terrain and a **red**
-dot where it hits (no line or red dot when no terrain is loaded under the point). Line of sight: a **green** dot at
+dot where it hits (no line or red dot when there is no terrain under the point). Line of sight: a **green** dot at
 the source, a **white** line to the destination or the maximum range, and a **red** dot at every point hit. Each point shows its latest
 answer; points not queried again for half a second go away. The dots keep about the same size on screen and are
 drawn over the scene.

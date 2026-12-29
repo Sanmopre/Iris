@@ -16,6 +16,11 @@ matching section below.
 - **Bounced light and reflections** (node `BouncedLight`): sunlit walls light the shaded side of the street in their own
   colour, narrow streets and courtyards get less light from the sky, and windows reflect the street in front of them.
   Worked out while Iris runs, for maps of any size. [Bounced light](features/world.md#bounced-light-and-reflections)
+- **Height and line of sight anywhere**: HAT/HOT and line of sight requests are answered in the whole tileset, also
+  where no camera has loaded anything, and trees and bushes now block a line of sight (`biomeTree`, `biomeBush`). The
+  material mask tells ground, buildings and other objects apart. It needs the small folder `query/` that the tileset generator
+  now makes (`tiler query --out <tileset folder>` for a tileset you have); without it, queries work as before.
+  [Terrain queries](features/terrain-queries.md#how-it-works)
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)

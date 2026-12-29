@@ -1,14 +1,16 @@
 class_name HatHotService
 extends Node
-## Answers HAT/HOT queries (height above terrain / height of terrain) against the loaded terrain, the Godot side
+## Answers HAT/HOT queries (height above terrain / height of terrain) against the terrain, the Godot side
 ## of ig_interface's RequestManager.requestHatHot (see ig_interface/terrain_requests.stl). Sen is not involved
 ## here: a later RequestManager implementation only has to turn the Sen request into one of these calls and
 ## HatHotResult.to_response_body() into the HatHotResponseBody it returns.
 ##
 ## How: a ray along the local vertical (the WGS84 ellipsoid normal) at the query's latitude / longitude, from
-## `ray_top` down to `ray_bottom` (ellipsoid heights), against the tiles shown now: Cesium3DTileset.raycast for
-## tilesets with build_ray_data (built on the load workers, no main-thread cost), else the tile colliders
-## (create_physics_meshes). The first terrain hit gives:
+## `ray_top` down to `ray_bottom` (ellipsoid heights). A tileset with a query layer (the folder query/ next to its
+## tileset.json, made by `tiler query` of spain_tileset_generator; TerrainQueryLayer) answers from that: anywhere in
+## the tileset, whatever the cameras have loaded, always the same for the same point. Other tilesets answer from the
+## tiles shown now: Cesium3DTileset.raycast with build_ray_data (built on the load workers, no main-thread cost), else
+## the tile colliders (create_physics_meshes). The first terrain hit gives:
 ##   hot      = ellipsoid height of the hit point
 ##   hat      = query height - hot (the query point may be below the terrain: negative)
 ##   normal   = hit normal as azimuth (deg, clockwise from north, 0..360) / elevation (deg above the horizon)
@@ -21,11 +23,14 @@ extends Node
 ## In Iris' debug mode a HatHotDebugDraw child shows the latest queries: the query point or line of sight source
 ## (green), the ray (white) and the hits (red).
 ##
-## Only terrain that is loaded can be queried: points far from the camera may have no tiles (result not valid,
-## "no terrain loaded under the point") or only coarse ones (less accurate heights).
+## Without a query layer only terrain that is loaded can be queried: points far from the camera may have no tiles
+## (result not valid, "no terrain loaded under the point") or only coarse ones (less accurate heights).
 
 const RequestType := SenTerrainRequests.HatHotRequestType
 const MaterialCode := SenBasicTypes.Material_
+
+## What answers for a tileset: its query layer if it has one, else the tiles shown (AUTO); only the tiles; only layers.
+enum Source { AUTO, TILES, LAYER }
 
 @export var georeference: CesiumGeoreference
 ## Tilesets whose colliders count as terrain. Empty = any collider (used by tests).
@@ -37,6 +42,12 @@ const MaterialCode := SenBasicTypes.Material_
 ## ... down to this one.
 @export var ray_bottom := -500.0
 @export_flags_3d_physics var collision_mask := 0xFFFFFFFF
+## Where answers come from (TILES and LAYER are for comparisons and tests).
+@export var source: Source = Source.AUTO
+## Metres of leaves a line of sight goes through before they hide what is behind (query layers only; trunks always do).
+@export_range(0.0, 20.0, 0.1, "suffix:m") var foliage_depth := 1.5
+## Memory for the files of a query layer. They are read ahead at the start, nearest first, up to this.
+@export_range(16, 8192, 16, "suffix:MB") var layer_memory := 512
 ## Material code for terrain that does not say what it is made of (an ig_interface.Material value).
 @export var default_material: MaterialCode = MaterialCode.unknown
 ## Optional: func(node: MeshInstance3D, surface: int, material: Material) -> int (Material_ code) or null to
@@ -52,6 +63,8 @@ signal line_of_sight_queried(key: String, source: PackedFloat64Array, end: Packe
 
 ## Line of sight queries on the same terrain.
 var line_of_sight := LineOfSightService.new(self)
+
+var _layers := {} # tileset instance id -> [url, TerrainQueryLayer or null]
 
 
 func _enter_tree() -> void:
@@ -74,6 +87,7 @@ func _ready() -> void:
 			push_warning("HatHotService: tileset %s has neither build_ray_data nor create_physics_meshes: its terrain cannot be queried" % tileset.name)
 		for shape in tileset.find_children("*", "CollisionShape3D", true, false):
 			_make_rays_hit(shape)
+		query_layer(tileset) # opened now, not at the first query
 
 
 ## Cesium3DTile builds its collider with an inverted winding (Cesium3DTile::create_trimesh_shape_inverse_winding),
@@ -95,6 +109,49 @@ static func _make_rays_hit(shape: CollisionShape3D) -> void:
 	var concave := shape.shape as ConcavePolygonShape3D
 	if concave and not concave.backface_collision:
 		concave.backface_collision = true
+
+
+# -------------------------------------------------------------------------------------------------
+# Query layers
+
+## The query layer of a tileset: the folder query/ next to its tileset.json. Null when it has none (or the tileset
+## comes from a web server).
+func query_layer(tileset: Cesium3DTileset) -> TerrainQueryLayer:
+	var id := tileset.get_instance_id()
+	var url: String = tileset.url
+	var known: Array = _layers.get(id, [])
+	if not known.is_empty() and known[0] == url:
+		return known[1]
+	var layer: TerrainQueryLayer = null
+	var folder := url.trim_prefix("file://").get_base_dir().path_join("query")
+	if not url.is_empty() and not url.begins_with("http") and FileAccess.file_exists(folder.path_join("index.json")):
+		layer = TerrainQueryLayer.new()
+		layer.memory_limit = layer_memory
+		if layer.open(folder):
+			print("HatHotService: terrain queries anywhere from %s (%d files)" % [folder, layer.get_stats().tiles])
+			if georeference != null:
+				var o := GeoViewCamera.ecef_to_lla(georeference.get_ecef_x(), georeference.get_ecef_y(), georeference.get_ecef_z())
+				layer.preload(o[0], o[1], layer_memory)
+		else:
+			push_warning("HatHotService: cannot use the query layer %s: only loaded terrain is queried" % folder)
+			layer = null
+	_layers[id] = [url, layer]
+	return layer
+
+
+## A building that lost its upper part: queries go through what was above `ellipsoid_height` (-INF: all of it).
+## `building`: its reference in the tileset ("name" of a hit). Query layers only.
+func set_building_top(building: String, ellipsoid_height: float) -> void:
+	for known in _layers.values():
+		if known[1] != null:
+			known[1].set_building_top(building, ellipsoid_height)
+
+
+## The building is whole again.
+func clear_building_top(building: String) -> void:
+	for known in _layers.values():
+		if known[1] != null:
+			known[1].clear_building_top(building)
 
 
 # -------------------------------------------------------------------------------------------------
@@ -183,15 +240,13 @@ func _query_terrain(lat: float, lon: float, alt: float, type: int) -> HatHotResu
 	if georeference == null or not georeference.is_inside_tree():
 		return HatHotResult.invalid("no georeference")
 	var top := maxf(ray_top, alt + 100.0)
-	var from := _ecef_to_engine(GeoViewCamera.lla_to_ecef(lat, lon, top))
-	var to := _ecef_to_engine(GeoViewCamera.lla_to_ecef(lat, lon, ray_bottom))
-	var hit := _raycast_terrain(from, to)
+	var hit := cast_ray(GeoViewCamera.lla_to_ecef(lat, lon, top), _down(lat, lon), 0.0, top - ray_bottom)
 	if hit.is_empty():
-		var r := HatHotResult.invalid("no terrain loaded under the point")
+		var r := HatHotResult.invalid("no terrain under the point" if _covered(lat, lon) else "no terrain loaded under the point")
 		r.query_lla = PackedFloat64Array([lat, lon, alt])
 		return r
 
-	var e := _engine_to_ecef(hit.position)
+	var e: PackedFloat64Array = hit.ecef
 	var terrain := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
 	var r := HatHotResult.new()
 	r.valid = true
@@ -207,32 +262,100 @@ func _query_terrain(lat: float, lon: float, alt: float, type: int) -> HatHotResu
 		var n := _normal_az_el(hit.normal, terrain[0], terrain[1])
 		r.normal_azimuth = n.x
 		r.normal_elevation = n.y
-		r.material = _material_of(hit)
+		r.material = _material_code(hit)
 	return r
 
 
-## First terrain hit between two engine points (e.g. along a camera's view): {position, normal, node, surface,
-## collider} or {} (no loaded terrain on the segment).
+## First terrain hit between two engine points (e.g. along a camera's view): the keys of cast_ray, or {}.
 func raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:
 	return _raycast_terrain(from, to)
 
 
-## First terrain hit between two engine points: {position, normal, node, surface, collider} or {}, with the
-## surface_material, uv and feature of Cesium3DTileset.raycast where it gives them.
-## Tilesets with build_ray_data are queried directly (no physics); other terrain through physics colliders.
 func _raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:
+	var a := _engine_to_ecef(from)
+	var b := _engine_to_ecef(to)
+	var d := PackedFloat64Array([b[0] - a[0], b[1] - a[1], b[2] - a[2]])
+	return cast_ray(a, d, 0.0, sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]))
+
+
+## First terrain hit from `start` to `end` metres along a ray (`origin` and `direction` in ECEF; the direction of any
+## length): {} or
+##   range, ecef (PackedFloat64Array), position and normal (engine)
+##   node, surface, collider: what was hit of the tiles shown (null, -1, null for a hit in a query layer)
+## and what is known about the surface:
+##   surface_material, uv, feature: as in Cesium3DTileset.raycast (from a query layer no uv, and of the feature only a building's ref)
+##   class (a TerrainQueryLayer.Mask bit), color, name (the building's reference or ""), landcover: from a query layer only
+## `mask` (TerrainQueryLayer.Mask bits) chooses what stops the ray in query layers; tiles stop it whatever they are.
+func cast_ray(origin: PackedFloat64Array, direction: PackedFloat64Array, start: float, end: float,
+		mask: int = TerrainQueryLayer.MASK_SURFACES) -> Dictionary:
+	var length := sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2])
+	if length <= 0.0 or end <= start:
+		return {}
 	var best := {}
+	var in_tiles: Array[Cesium3DTileset] = []
 	for tileset in tilesets:
-		if tileset and tileset.build_ray_data:
+		if tileset == null:
+			continue
+		var layer: TerrainQueryLayer = query_layer(tileset) if source != Source.TILES else null
+		if layer == null:
+			if source != Source.LAYER:
+				in_tiles.append(tileset)
+			continue
+		var h := layer.raycast(origin, direction, start, end, mask, foliage_depth)
+		if not h.is_empty():
+			end = h.range # anything else must be nearer
+			best = {"range": h.range, "ecef": h.position, "position": _ecef_to_engine(h.position),
+					"normal": georeference.get_tx_ecef_to_engine().basis * (h.normal as Vector3), "node": null, "surface": -1,
+					"collider": null, "class": h["class"], "surface_material": h.surface_material, "color": h.color,
+					"name": h.name, "landcover": h.landcover}
+			if h["class"] == TerrainQueryLayer.MASK_BUILDING and not str(h.name).is_empty():
+				best.feature = {"ref": h.name} # which building it is, as the tiles say it (TileBuildings.ref_of_hit)
+		elif not layer.get_missing_files().is_empty():
+			in_tiles.append(tileset)
+	if source == Source.LAYER or mask & TerrainQueryLayer.MASK_SURFACES == 0 or (in_tiles.is_empty() and not tilesets.is_empty()):
+		return best
+
+	# The tiles shown, in engine coordinates: those with build_ray_data directly, others through physics colliders
+	var from := _ecef_to_engine(_along(origin, direction, start / length))
+	var to := _ecef_to_engine(_along(origin, direction, end / length))
+	var hit := {}
+	for tileset in in_tiles:
+		if tileset.build_ray_data:
 			var h: Dictionary = tileset.raycast(from, to)
 			if not h.is_empty():
-				best = {"position": h.position, "normal": h.normal, "node": h.node, "surface": h.surface, "collider": null}
-				for key in ["surface_material", "uv", "feature"]:
-					if h.has(key):
-						best[key] = h[key]
-				to = h.position  # anything else must be nearer
+				hit = h
+				hit.collider = null
+				to = h.position
 	var phys := _raycast_colliders(from, to)
-	return phys if not phys.is_empty() else best
+	if not phys.is_empty():
+		hit = phys
+	if hit.is_empty():
+		return best
+	hit.ecef = _engine_to_ecef(hit.position)
+	hit.range = start + from.distance_to(hit.position)
+	return hit
+
+
+static func _along(origin: PackedFloat64Array, direction: PackedFloat64Array, t: float) -> PackedFloat64Array:
+	return PackedFloat64Array([origin[0] + direction[0] * t, origin[1] + direction[1] * t, origin[2] + direction[2] * t])
+
+
+## The local vertical at a point, downwards (ECEF, in doubles).
+static func _down(lat: float, lon: float) -> PackedFloat64Array:
+	var la := deg_to_rad(lat)
+	var lo := deg_to_rad(lon)
+	return PackedFloat64Array([-cos(la) * cos(lo), -cos(la) * sin(lo), -sin(la)])
+
+
+## Whether a query layer has the ground at a point (nothing needs to be loaded there).
+func _covered(lat: float, lon: float) -> bool:
+	if source == Source.TILES:
+		return false
+	for tileset in tilesets:
+		var layer: TerrainQueryLayer = query_layer(tileset) if tileset else null
+		if layer != null and layer.covers(lat, lon):
+			return true
+	return false
 
 
 func _raycast_colliders(from: Vector3, to: Vector3) -> Dictionary:
@@ -267,11 +390,19 @@ func _is_terrain(collider: Object) -> bool:
 	return false
 
 
+## The ig_interface.Material code for a hit of cast_ray().
+func _material_code(hit: Dictionary) -> int:
+	if int(hit.get("class", 0)) == TerrainQueryLayer.MASK_WATER:
+		return MaterialCode.water
+	return _material_of(hit)
+
+
 ## The tileset's own name for what a surface is made of ("asphalt", "roof_tile"...: SurfaceMaterials), "" when not known:
 ## `hit` as raycast_terrain() gives it.
 func surface_id_of(hit: Dictionary) -> String:
 	var mat := _drawn_with(hit)
-	return "water" if mat != null and _is_water_material(mat) else SurfaceMaterials.id_of(hit, mat)
+	var water := int(hit.get("class", 0)) == TerrainQueryLayer.MASK_WATER or (mat != null and _is_water_material(mat))
+	return "water" if water else SurfaceMaterials.id_of(hit, mat)
 
 
 func _drawn_with(hit: Dictionary) -> Material:
