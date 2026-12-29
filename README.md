@@ -256,7 +256,7 @@ textures at 2K or below (runtime textures are not GPU-compressed).
   debug panel's Effects page (F3), which also spawns test explosions and runs a demo (two jets, missiles, a burning
   wreck, a tank) on a local bus. Effect points per model: `effects` in the descriptor (`models_extensions.md` 9.2).
 - World: 3D Tiles terrain, sky and lighting for any date and time, volumetric clouds, rain/hail/snow, FFT ocean and
-  shore waves, airport lights.
+  surf on the beaches, airport lights.
 - Sensors: a fake infrared (white/black hot; F6, or the fallback of an `iris.InfraredSensor` without the IR module).
 - EO camera simulation (optional module `project/addons/iris_eo`, see its README): sensor, zoom lens, haze and
   turbulence, sun glare (veil, bloom, diffraction spikes, ghosts, blooming, CCD smear, occlusion by buildings),

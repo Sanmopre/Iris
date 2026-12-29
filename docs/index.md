@@ -62,7 +62,7 @@ folder and the libraries it needs. You don't need a Godot editor to run it.
     ---
 
     Physically based atmosphere for any date and time, real sun, moon and stars, volumetric clouds, rain, hail and
-    snow, FFT ocean waves with breaking shore waves, glowing airport lights.
+    snow, FFT ocean waves with surf on the beaches, glowing airport lights.
 
     [:octicons-arrow-right-24: World](features/world.md)
 
