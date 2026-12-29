@@ -6,6 +6,11 @@ matching section below.
 
 ## Unreleased
 
+- **Camera data in the video, as real drones send it**: streams in MPEG-TS carry KLV metadata (MISB ST 0601) with every frame:
+  time, position, angles, field of view, and the ground in the middle and at the corners of the picture. It works with every encoder.
+  [KLV metadata](features/streaming.md#klv-metadata-misb-st-0601)
+- **Per-frame JSON metadata**: heading, pitch and roll of a camera attached to an entity are now the true ones (they were
+  relative to the entity), and all values are from the moment the picture was drawn.
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)
