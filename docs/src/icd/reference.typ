@@ -2,14 +2,14 @@
 
 = Model overview
 
-#prose("183 types in 2 packages. 23 classes in 15 independent hierarchies.")
+#prose("191 types in 2 packages. 24 classes in 16 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
   ([#h(0pt)#"ig_interface"], [54], [10], [14], [3], [2], [4], [12], [9]),
-  ([#h(0pt)#"iris"], [129], [13], [44], [14], [1], [4], [43], [10]),
+  ([#h(0pt)#"iris"], [137], [14], [46], [15], [1], [7], [43], [11]),
 )
 
 *Class hierarchy across all packages*
@@ -32,6 +32,7 @@
   ("├── ", link(<t-iris-AttachView>)[#"iris.​Attach​View"], <t-iris-AttachView>),
   ("├── ", link(<t-iris-FreeView>)[#"iris.​Free​View"], <t-iris-FreeView>),
   ("└── ", link(<t-iris-GimbalView>)[#"iris.​Gimbal​View"], <t-iris-GimbalView>),
+  ("", link(<t-iris-BuildingManager>)[#"iris.​Building​Manager"], <t-iris-BuildingManager>),
   ("", link(<t-iris-DisplayConfiguration>)[#"iris.​Display​Configuration"], <t-iris-DisplayConfiguration>),
   ("", link(<t-iris-EntityExtension>)[#"iris.​Entity​Extension"], <t-iris-EntityExtension>),
   ("", link(<t-iris-IrisControl>)[#"iris.​Iris​Control"], <t-iris-IrisControl>),
@@ -371,7 +372,7 @@
 #summary(
   (link(<t-ig_interface-CoordinateSystemType>)[#"Coordinate​System​Type"], "Coordinate system a position is given in", <t-ig_interface-CoordinateSystemType>),
   (link(<t-ig_interface-HatHotRequestType>)[#"Hat​Hot​Request​Type"], "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set", <t-ig_interface-HatHotRequestType>),
-  (link(<t-ig_interface-Material>)[#"Material"], "Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown", <t-ig_interface-Material>),
+  (link(<t-ig_interface-Material>)[#"Material"], "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say", <t-ig_interface-Material>),
 )
 
 ==== #"CoordinateSystemType" #chip("enumerations", "enumeration") <t-ig_interface-CoordinateSystemType>
@@ -394,7 +395,7 @@
 #facts[Named by #link(<t-ig_interface-EntityHatHotRequest>)[#"Entity​Hat​Hot​Request"], #link(<t-ig_interface-GeodeticHatHotRequest>)[#"Geodetic​Hat​Hot​Request"].]
 
 ==== #"Material" #chip("enumerations", "enumeration") <t-ig_interface-Material>
-#prose("Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown")
+#prose("Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say")
 #facts[Held as #mono("u8").]
 #enum-columns(3,
   ("unknown", [0]),
@@ -647,7 +648,7 @@
 
 = #"iris"
 
-#prose[129 types.]
+#prose[137 types.]
 
 #section("Object classes", "classes")
 
@@ -655,6 +656,7 @@
   (link(<t-iris-AttachView>)[#"Attach​View"], "View attached to an entity: it moves and turns with it", <t-iris-AttachView>),
   (link(<t-iris-BaseSensor>)[#"Base​Sensor"], "Base Sensor object. Interface from which ElectroOpticSensor and InfraredSensor inherit. A sensor is what a view sees through: the host publishes a sensor object and names it in a view's sensorObject, and Iris renders that view as the sensor would see it. Several views can share one sensor. A sensor object holds the sensor's settings only: what Iris makes of them is published by Iris in each view's ViewFeedback.", <t-iris-BaseSensor>),
   (link(<t-iris-BaseView>)[#"Base​View"], "Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.", <t-iris-BaseView>),
+  (link(<t-iris-BuildingManager>)[#"Building​Manager"], "The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether it stands intact, damaged or collapsed. Published by Iris on its publish bus as \"buildings\". The buildings of other tiles have no identity.", <t-iris-BuildingManager>),
   (link(<t-iris-DisplayConfiguration>)[#"Display​Configuration"], "Where the views go in Iris' window. Published by Iris on its publish bus as \"display\"; the host writes it to change the layout.", <t-iris-DisplayConfiguration>),
   (link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], "Simulated electro-optical camera (the iris_eo module): the image of the views that name it in sensorObject is made as such a camera would make it (lens, sensor, gain control, video). Published by the host.", <t-iris-ElectroOpticSensor>),
   (link(<t-iris-EntityExtension>)[#"Entity​Extension"], "Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see IrisControl.createEntityExtension) as \"<entity>_extension\". Iris tracks them but does not apply them to the rendering yet.", <t-iris-EntityExtension>),
@@ -688,6 +690,31 @@
   [#mono("clip")], link(<t-iris-Clip>)[#"Clip"], [RO D BE], "Near and far planes; not set: Iris' own",
   [#mono("mirror")], link(<t-iris-MirrorMode>)[#"Mirror​Mode"], [RO D BE], "Mirroring of the image",
   [#mono("sensor​Object")], link(<t-string>)[#"string"], [RO D C], "Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image",
+)
+
+==== #"BuildingManager" #chip("classes", "class") <t-iris-BuildingManager>
+#prose("The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether it stands intact, damaged or collapsed. Published by Iris on its publish bus as \"buildings\". The buildings of other tiles have no identity.")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
+  table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
+  [#mono("building​Count")], link(<t-u32>)[#"u32"], [RO D C], "Buildings with an identity in the tileset (0 until its list has been read)",
+  [#mono("changed​Buildings")], link(<t-iris-ChangedBuildings>)[#"Changed​Buildings"], [RO D C], "Buildings that are not intact",
+  [#mono("detonation​Damage")], link(<t-bool>)[#"bool"], [RW D BE], "Explosions (MunitionDetonation events) damage the buildings they reach",
+)
+#sen-table(
+  columns: (COL-NAME, 0.766667fr, 1fr),
+  table.header([*Method*], [*Signature*], [*Description*]),
+  [#mono("get​Building")], [#mono[(#"ref": #link(<t-string>)[#"string"]) \u{2192} #link(<t-iris-BuildingInfo>)[#"Building​Info"]]], "The building with this key; not set when there is none",
+  [#mono("get​Building​At")], [#mono[(#"position": #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"]) \u{2192} #link(<t-iris-BuildingInfo>)[#"Building​Info"]]], "The building that covers a point of the map; not set when there is none. The height of the point does not matter",
+  [#mono("get​Building​On​Line")], [#mono[(#"source": #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"], #"destination": #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"]) \u{2192} #link(<t-iris-BuildingInfo>)[#"Building​Info"]]], "The first thing on the line from source to destination, if it is a building; not set when it is something else, or nothing. Seen on the tiles loaded, as line of sight requests are",
+  [#mono("get​Buildings​Near")], [#mono[(#"position": #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"], #"radius": #link(<t-iris-DistanceM>)[#"Distance​M"]) \u{2192} #link(<t-iris-BuildingList>)[#"Building​List"]]], "The buildings within a distance of a point of the map, the nearest first (at most 1000)",
+  [#mono("set​Building​State")], [#mono[(#"ref": #link(<t-string>)[#"string"], #"state": #link(<t-iris-BuildingState>)[#"Building​State"]) \u{2192} #link(<t-string>)[#"string"]]], "Shows a building in another state. Fails if there is no such building or it has no such state",
+  [#mono("reset​Buildings")], [#mono[()]], "Makes every building intact again",
+)
+#sen-table(
+  columns: (COL-NAME, 1fr, 1fr),
+  table.header([*Event*], [*Payload*], [*Description*]),
+  [#mono("building​Changed")], [#mono[(#"ref": #link(<t-string>)[#"string"], #"state": #link(<t-iris-BuildingState>)[#"Building​State"], #"previous": #link(<t-iris-BuildingState>)[#"Building​State"])]], "A building was given another state, by a host or an explosion",
 )
 
 ==== #"DisplayConfiguration" #chip("classes", "class") <t-iris-DisplayConfiguration>
@@ -836,8 +863,10 @@
 #section("Fixed records", "structures")
 
 #summary(
+  (link(<t-iris-BuildingInfo>)[#"Building​Info"], "A building of the tileset", <t-iris-BuildingInfo>),
   (link(<t-iris-CPUInfo>)[#"CPUInfo"], "Processor", <t-iris-CPUInfo>),
   (link(<t-iris-CartesianPosition>)[#"Cartesian​Position"], "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)", <t-iris-CartesianPosition>),
+  (link(<t-iris-ChangedBuilding>)[#"Changed​Building"], "A building that is not intact", <t-iris-ChangedBuilding>),
   (link(<t-iris-Clip>)[#"Clip"], "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn", <t-iris-Clip>),
   (link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections", <t-iris-DeadReckoningConfiguration>),
   (link(<t-iris-ElectroOpticFeedback>)[#"Electro​Optic​Feedback"], "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)", <t-iris-ElectroOpticFeedback>),
@@ -882,6 +911,24 @@
   (link(<t-iris-Viewport>)[#"Viewport"], "A rectangle of Iris' window that shows one view", <t-iris-Viewport>),
 )
 
+==== #"BuildingInfo" #chip("structures", "structure") <t-iris-BuildingInfo>
+#prose("A building of the tileset")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("ref")], link(<t-string>)[#"string"], "Key of the building in the tileset, e.g. \"w118189874\" (OpenStreetMap way) or \"r1629989\" (relation)",
+  [#mono("district")], link(<t-string>)[#"string"], "Detailed district of the tileset it belongs to",
+  [#mono("name")], link(<t-string>)[#"string"], "Name; empty when it has none on the map",
+  [#mono("use")], link(<t-string>)[#"string"], "Use, as in the source data (e.g. \"1_residential\"); empty when not known",
+  [#mono("position")], link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"], "Centre of its outline, at the height of the ground (WGS84 ellipsoid)",
+  [#mono("height")], link(<t-iris-DistanceM>)[#"Distance​M"], "Height from the ground to the highest roof when intact (metres)",
+  [#mono("levels")], link(<t-u32>)[#"u32"], "Floors above the ground (0 = not known)",
+  [#mono("year​Built")], link(<t-u32>)[#"u32"], "Year it was built (0 = not known)",
+  [#mono("state")], link(<t-iris-BuildingState>)[#"Building​State"], "How it stands now",
+  [#mono("available​States")], link(<t-iris-BuildingStates>)[#"Building​States"], "States it can be shown in; only intact when the tileset has no others",
+)
+#facts[Named by #link(<t-iris-BuildingList>)[#"Building​List"], #link(<t-iris-BuildingManager>)[#"Building​Manager"].]
+
 ==== #"CPUInfo" #chip("structures", "structure") <t-iris-CPUInfo>
 #prose("Processor")
 #sen-table(
@@ -908,6 +955,16 @@
   [#mono("z")], link(<t-iris-MetersF64>)[#"Meters​F64"], "Above the entity's origin (metres)",
 )
 #facts[Named by #link(<t-iris-EntityExtension>)[#"Entity​Extension"], #link(<t-iris-GimbalView>)[#"Gimbal​View"], #link(<t-iris-Situation>)[#"Situation"].]
+
+==== #"ChangedBuilding" #chip("structures", "structure") <t-iris-ChangedBuilding>
+#prose("A building that is not intact")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("ref")], link(<t-string>)[#"string"], "Key of the building",
+  [#mono("state")], link(<t-iris-BuildingState>)[#"Building​State"], "How it stands now",
+)
+#facts[Named by #link(<t-iris-ChangedBuildings>)[#"Changed​Buildings"].]
 
 ==== #"Clip" #chip("structures", "structure") <t-iris-Clip>
 #prose("Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")
@@ -1079,7 +1136,7 @@
   [#mono("lon")], link(<t-iris-LongitudeDeg>)[#"Longitude​Deg"], "Longitude (degrees, positive east)",
   [#mono("alt")], link(<t-iris-MetersF64>)[#"Meters​F64"], "Height above the WGS84 ellipsoid (metres)",
 )
-#facts[Named by #link(<t-iris-FreeView>)[#"Free​View"], #link(<t-iris-GimbalLookAt>)[#"Gimbal​Look​At"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"].]
+#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-FreeView>)[#"Free​View"], #link(<t-iris-GimbalLookAt>)[#"Gimbal​Look​At"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"].]
 
 ==== #"GimbalAngles" #chip("structures", "structure") <t-iris-GimbalAngles>
 #prose("Function angles: holds pan and tilt relative to the mount")
@@ -1448,6 +1505,7 @@
 #section("Enumerations", "enumerations")
 
 #summary(
+  (link(<t-iris-BuildingState>)[#"Building​State"], "Condition of a building", <t-iris-BuildingState>),
   (link(<t-iris-EoGainMode>)[#"Eo​Gain​Mode"], "Gain control of an EO camera", <t-iris-EoGainMode>),
   (link(<t-iris-GimbalMode>)[#"Gimbal​Mode"], "What the gimbal is doing", <t-iris-GimbalMode>),
   (link(<t-iris-GimbalTrackState>)[#"Gimbal​Track​State"], "How the tracker sees the target (mode track)", <t-iris-GimbalTrackState>),
@@ -1463,6 +1521,16 @@
   (link(<t-iris-VideoCodec>)[#"Video​Codec"], "Video codec of a stream", <t-iris-VideoCodec>),
   (link(<t-iris-VideoQuality>)[#"Video​Quality"], "Encoder tuning of a stream", <t-iris-VideoQuality>),
 )
+
+==== #"BuildingState" #chip("enumerations", "enumeration") <t-iris-BuildingState>
+#prose("Condition of a building")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("intact", [0]),
+  ("damaged", [1]),
+  ("collapsed", [2]),
+)
+#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-BuildingStates>)[#"Building​States"], #link(<t-iris-ChangedBuilding>)[#"Changed​Building"].]
 
 ==== #"EoGainMode" #chip("enumerations", "enumeration") <t-iris-EoGainMode>
 #prose("Gain control of an EO camera")
@@ -1652,11 +1720,29 @@
 #section("Arrays", "sequences")
 
 #summary(
+  (link(<t-iris-BuildingList>)[#"Building​List"], "List of buildings", <t-iris-BuildingList>),
+  (link(<t-iris-BuildingStates>)[#"Building​States"], "List of building states", <t-iris-BuildingStates>),
+  (link(<t-iris-ChangedBuildings>)[#"Changed​Buildings"], "List of buildings that are not intact", <t-iris-ChangedBuildings>),
   (link(<t-iris-EntityList>)[#"Entity​List"], "List of entities", <t-iris-EntityList>),
   (link(<t-iris-EntityMappings>)[#"Entity​Mappings"], "List of entity mappings", <t-iris-EntityMappings>),
   (link(<t-iris-StringList>)[#"String​List"], "List of strings", <t-iris-StringList>),
   (link(<t-iris-Viewports>)[#"Viewports"], "List of viewports", <t-iris-Viewports>),
 )
+
+==== #"BuildingList" #chip("sequences", "sequence") <t-iris-BuildingList>
+#prose("List of buildings")
+#declared[#kw[sequence]\<#link(<t-iris-BuildingInfo>)[#"Building​Info"]\> #"Building​List"#";"]
+#facts[Named by #link(<t-iris-BuildingManager>)[#"Building​Manager"].]
+
+==== #"BuildingStates" #chip("sequences", "sequence") <t-iris-BuildingStates>
+#prose("List of building states")
+#declared[#kw[sequence]\<#link(<t-iris-BuildingState>)[#"Building​State"]\> #"Building​States"#";"]
+#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"].]
+
+==== #"ChangedBuildings" #chip("sequences", "sequence") <t-iris-ChangedBuildings>
+#prose("List of buildings that are not intact")
+#declared[#kw[sequence]\<#link(<t-iris-ChangedBuilding>)[#"Changed​Building"]\> #"Changed​Buildings"#";"]
+#facts[Named by #link(<t-iris-BuildingManager>)[#"Building​Manager"].]
 
 ==== #"EntityList" #chip("sequences", "sequence") <t-iris-EntityList>
 #prose("List of entities")
@@ -1774,7 +1860,7 @@
 ==== #"DistanceM" #chip("quantities", "quantity") <t-iris-DistanceM>
 #prose("Distance (metres, >= 0)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"m"$)\> #"Distance​M"#";"#text(fill: luma(140), "// min 0")]
-#facts[Named by #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"].]
+#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"].]
 
 ==== #"ElevationDeg" #chip("quantities", "quantity") <t-iris-ElevationDeg>
 #prose("Elevation from the local horizon (degrees, positive up)")
@@ -1944,6 +2030,7 @@
 #section("Optionals", "optionals")
 
 #summary(
+  (link(<t-iris-MaybeBuildingInfo>)[#"Maybe​Building​Info"], "Optional for BuildingInfo", <t-iris-MaybeBuildingInfo>),
   (link(<t-iris-MaybeClip>)[#"Maybe​Clip"], "If not set, Iris' own planes: the near plane from the camera's height above the terrain, the far plane at the horizon", <t-iris-MaybeClip>),
   (link(<t-iris-MaybeElectroOpticFeedback>)[#"Maybe​Electro​Optic​Feedback"], "Optional for ElectroOpticFeedback", <t-iris-MaybeElectroOpticFeedback>),
   (link(<t-iris-MaybeEoStages>)[#"Maybe​Eo​Stages"], "If not set, every stage is on but symbology", <t-iris-MaybeEoStages>),
@@ -1955,6 +2042,10 @@
   (link(<t-iris-MaybeInfraredFeedback>)[#"Maybe​Infrared​Feedback"], "Optional for InfraredFeedback", <t-iris-MaybeInfraredFeedback>),
   (link(<t-iris-MaybeIrStages>)[#"Maybe​Ir​Stages"], "If not set, every stage is on but symbology", <t-iris-MaybeIrStages>),
 )
+
+==== #"MaybeBuildingInfo" #chip("optionals", "optional") <t-iris-MaybeBuildingInfo>
+#prose("Optional for BuildingInfo")
+#declared[#kw[optional]\<#link(<t-iris-BuildingInfo>)[#"Building​Info"]\> #"Maybe​Building​Info"#";"]
 
 ==== #"MaybeClip" #chip("optionals", "optional") <t-iris-MaybeClip>
 #prose("If not set, Iris' own planes: the near plane from the camera's height above the terrain, the far plane at the horizon")
@@ -2076,9 +2167,16 @@
   (link(<t-iris-AzimuthDeg>)[#"iris.​Azimuth​Deg"], <t-iris-AzimuthDeg>),
   (link(<t-iris-BaseSensor>)[#"iris.​Base​Sensor"], <t-iris-BaseSensor>),
   (link(<t-iris-BaseView>)[#"iris.​Base​View"], <t-iris-BaseView>),
+  (link(<t-iris-BuildingInfo>)[#"iris.​Building​Info"], <t-iris-BuildingInfo>),
+  (link(<t-iris-BuildingList>)[#"iris.​Building​List"], <t-iris-BuildingList>),
+  (link(<t-iris-BuildingManager>)[#"iris.​Building​Manager"], <t-iris-BuildingManager>),
+  (link(<t-iris-BuildingState>)[#"iris.​Building​State"], <t-iris-BuildingState>),
+  (link(<t-iris-BuildingStates>)[#"iris.​Building​States"], <t-iris-BuildingStates>),
   (link(<t-iris-CPUInfo>)[#"iris.​CPUInfo"], <t-iris-CPUInfo>),
   (link(<t-iris-CartesianPosition>)[#"iris.​Cartesian​Position"], <t-iris-CartesianPosition>),
   (link(<t-iris-Celsius>)[#"iris.​Celsius"], <t-iris-Celsius>),
+  (link(<t-iris-ChangedBuilding>)[#"iris.​Changed​Building"], <t-iris-ChangedBuilding>),
+  (link(<t-iris-ChangedBuildings>)[#"iris.​Changed​Buildings"], <t-iris-ChangedBuildings>),
   (link(<t-iris-Clip>)[#"iris.​Clip"], <t-iris-Clip>),
   (link(<t-iris-Damping>)[#"iris.​Damping"], <t-iris-Damping>),
   (link(<t-iris-DeadReckoningConfiguration>)[#"iris.​Dead​Reckoning​Configuration"], <t-iris-DeadReckoningConfiguration>),
@@ -2150,6 +2248,7 @@
   (link(<t-iris-LatitudeDeg>)[#"iris.​Latitude​Deg"], <t-iris-LatitudeDeg>),
   (link(<t-iris-LongitudeDeg>)[#"iris.​Longitude​Deg"], <t-iris-LongitudeDeg>),
   (link(<t-iris-MaxDegreesPerSecond>)[#"iris.​Max​Degrees​Per​Second"], <t-iris-MaxDegreesPerSecond>),
+  (link(<t-iris-MaybeBuildingInfo>)[#"iris.​Maybe​Building​Info"], <t-iris-MaybeBuildingInfo>),
   (link(<t-iris-MaybeClip>)[#"iris.​Maybe​Clip"], <t-iris-MaybeClip>),
   (link(<t-iris-MaybeElectroOpticFeedback>)[#"iris.​Maybe​Electro​Optic​Feedback"], <t-iris-MaybeElectroOpticFeedback>),
   (link(<t-iris-MaybeEoStages>)[#"iris.​Maybe​Eo​Stages"], <t-iris-MaybeEoStages>),

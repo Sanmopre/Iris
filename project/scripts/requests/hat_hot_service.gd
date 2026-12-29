@@ -12,8 +12,8 @@ extends Node
 ##   hot      = ellipsoid height of the hit point
 ##   hat      = query height - hot (the query point may be below the terrain: negative)
 ##   normal   = hit normal as azimuth (deg, clockwise from north, 0..360) / elevation (deg above the horizon)
-##   material = water for surfaces drawn with a tileset's water material, else `default_material`
-##              (or what `material_resolver` says)
+##   material = what the tileset says the surface is made of (SurfaceMaterials), water for surfaces drawn with its water
+##              material, else `default_material` (or what `material_resolver` says)
 ## Heights are ellipsoid heights, like the tileset geometry and SenEntity positions (not mean sea level).
 ##
 ## Line of sight queries go through `line_of_sight` (LineOfSightService), on the same terrain.
@@ -37,7 +37,7 @@ const MaterialCode := SenBasicTypes.Material_
 ## ... down to this one.
 @export var ray_bottom := -500.0
 @export_flags_3d_physics var collision_mask := 0xFFFFFFFF
-## Material code for terrain that is not water (an ig_interface.Material value).
+## Material code for terrain that does not say what it is made of (an ig_interface.Material value).
 @export var default_material: MaterialCode = MaterialCode.unknown
 ## Optional: func(node: MeshInstance3D, surface: int, material: Material) -> int (Material_ code) or null to
 ## fall back to the default rules. For classifying terrain from tile metadata or material names later.
@@ -217,7 +217,8 @@ func raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:
 	return _raycast_terrain(from, to)
 
 
-## First terrain hit between two engine points: {position, normal, node, surface, collider} or {}.
+## First terrain hit between two engine points: {position, normal, node, surface, collider} or {}, with the
+## surface_material, uv and feature of Cesium3DTileset.raycast where it gives them.
 ## Tilesets with build_ray_data are queried directly (no physics); other terrain through physics colliders.
 func _raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:
 	var best := {}
@@ -226,6 +227,9 @@ func _raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:
 			var h: Dictionary = tileset.raycast(from, to)
 			if not h.is_empty():
 				best = {"position": h.position, "normal": h.normal, "node": h.node, "surface": h.surface, "collider": null}
+				for key in ["surface_material", "uv", "feature"]:
+					if h.has(key):
+						best[key] = h[key]
 				to = h.position  # anything else must be nearer
 	var phys := _raycast_colliders(from, to)
 	return phys if not phys.is_empty() else best
@@ -263,19 +267,33 @@ func _is_terrain(collider: Object) -> bool:
 	return false
 
 
+## The tileset's own name for what a surface is made of ("asphalt", "roof_tile"...: SurfaceMaterials), "" when not known:
+## `hit` as raycast_terrain() gives it.
+func surface_id_of(hit: Dictionary) -> String:
+	var mat := _drawn_with(hit)
+	return "water" if mat != null and _is_water_material(mat) else SurfaceMaterials.id_of(hit, mat)
+
+
+func _drawn_with(hit: Dictionary) -> Material:
+	var node: MeshInstance3D = hit.get("node")
+	var surface: int = hit.get("surface", -1)
+	if node and surface >= 0 and node.mesh and surface < node.mesh.get_surface_count():
+		return node.get_active_material(surface)
+	return null
+
+
 func _material_of(hit: Dictionary) -> int:
 	var node: MeshInstance3D = hit.get("node")
 	var surface: int = hit.get("surface", -1)
-	var mat: Material = null
-	if node and surface >= 0 and node.mesh and surface < node.mesh.get_surface_count():
-		mat = node.get_active_material(surface)
+	var mat := _drawn_with(hit)
 	if material_resolver.is_valid():
 		var code = material_resolver.call(node, surface, mat)
 		if code != null:
 			return int(code)
 	if mat != null and _is_water_material(mat):
 		return MaterialCode.water
-	return default_material
+	var said = SurfaceMaterials.code_of(SurfaceMaterials.id_of(hit, mat))
+	return int(said) if said != null else default_material
 
 
 func _is_water_material(mat: Material) -> bool:

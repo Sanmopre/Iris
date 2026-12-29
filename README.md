@@ -277,7 +277,7 @@ textures at 2K or below (runtime textures are not GPU-compressed).
 
 Godot tests are in `project/tests`. Headless ones run in CI through `tools/ci/run_tests.sh <names>` (a copy of the
 configuration with no tileset and no models folder): `test_dead_reckoner`, `test_quit_dialog`, `test_debug_panel`, `test_hat_hot`, `test_line_of_sight` (terrain queries
-on synthetic terrain),
+on synthetic terrain), `test_buildings` (the buildings of a tileset, their states, what surfaces are made of),
 `test_iris_interface` (Iris' Sen objects, acting as a host), `test_models` (descriptor, placement, every motion and
 Sen end to end, with a model the test writes itself; it also checks the `f18` when the configured models folder has
 one), `test_effects` (effect points, detonation classification, every attribute and event path; run with a window

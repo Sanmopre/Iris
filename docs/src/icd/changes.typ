@@ -33,6 +33,17 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+== Version 1.2
+
+Added (a host written for 1.0 works unchanged):
+
+- `iris.BuildingManager`, published as `buildings`: the single buildings of the tileset's detailed districts. Which one is at a
+  place or on a line of sight, its name, use, height, floors and year, and its state: intact, damaged or collapsed
+  (`setBuildingState`, `resetBuildings`, the event `buildingChanged`, `changedBuildings`). Explosions damage buildings while
+  `detonationDamage` is on. See Buildings.
+- `ig_interface.Material` in HAT/HOT and line-of-sight answers now says what the surface is made of (asphalt, brick, glass,
+  grass...) where the tileset knows it. Until 1.1 it was only `water` or `unknown`; both are still answered.
+
 == Version 1.1
 
 Added (a host written for 1.0 works unchanged):

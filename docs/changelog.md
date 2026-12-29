@@ -6,6 +6,13 @@ matching section below.
 
 ## Unreleased
 
+- **Damaged and collapsed buildings**: the buildings of detailed districts can be shown damaged or collapsed, one by one. A host does it
+  over Sen (`iris.BuildingManager`, object `buildings`), explosions do it by themselves (`detonationDamage`), and so does the
+  debug panel's **Buildings** page. Shadows, heights and lines of sight follow. [Buildings](features/buildings.md)
+- **Every building has an identity**: Iris says which building is at a place, on a line of sight or in the centre of the view,
+  with its name, use, height, floors and year. Districts need to be made again with the new generator and tiler.
+- **What the ground is made of**: extended HAT/HOT and line-of-sight answers carry the real material (asphalt, paving, brick,
+  glass, roof tiles, grass...) instead of only water or unknown. [Terrain queries](features/terrain-queries.md#materials)
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)
