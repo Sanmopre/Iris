@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Airports for hosts**: the object `airport_manager` tells any program on Sen the airports of the world, their runways
+  with heights measured on the terrain shown, and where an aircraft starts on a runway or on its final approach. Your
+  own airports go in `airports.json` in the configuration folder. [Airports](features/airports.md)
 - **Weather and time from the host**: Iris follows the weather objects of NETN-METOC (wind, rain, snow, hail, visibility, fog,
   cloud layers, sea state) and the date and time of `ig_interface.CelestialSphere`, both on `ig.env`.
   [Weather from the host](features/world.md#weather-from-the-host), [Time of day](features/world.md#time-of-day)

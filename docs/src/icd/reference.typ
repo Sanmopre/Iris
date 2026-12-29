@@ -2,19 +2,20 @@
 
 = Model overview
 
-#prose("183 types in 2 packages. 23 classes in 15 independent hierarchies.")
+#prose("201 types in 2 packages. 24 classes in 16 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
-  ([#h(0pt)#"ig_interface"], [54], [10], [14], [3], [2], [4], [12], [9]),
+  ([#h(0pt)#"ig_interface"], [72], [11], [21], [4], [2], [8], [15], [11]),
   ([#h(0pt)#"iris"], [129], [13], [44], [14], [1], [4], [43], [10]),
 )
 
 *Class hierarchy across all packages*
 
 #hierarchy(
+  ("", link(<t-ig_interface-AirportManager>)[#"ig_interface.​Airport​Manager"], <t-ig_interface-AirportManager>),
   ("", link(<t-ig_interface-BaseLineOfSightRequest>)[#"ig_interface.​Base​Line​Of​Sight​Request"], <t-ig_interface-BaseLineOfSightRequest>),
   ("├── ", link(<t-ig_interface-LineOfSightSegmentRequest>)[#"ig_interface.​Line​Of​Sight​Segment​Request"], <t-ig_interface-LineOfSightSegmentRequest>),
   ("└── ", link(<t-ig_interface-LineOfSightVectorRequest>)[#"ig_interface.​Line​Of​Sight​Vector​Request"], <t-ig_interface-LineOfSightVectorRequest>),
@@ -57,11 +58,12 @@
 
 = #"ig_interface"
 
-#prose[54 types.]
+#prose[72 types.]
 
 #section("Object classes", "classes")
 
 #summary(
+  (link(<t-ig_interface-AirportManager>)[#"Airport​Manager"], "Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by the IG as \"airport_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain may have been loaded since (Runway.measured)", <t-ig_interface-AirportManager>),
   (link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], "Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse \"<request>_response\" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest", <t-ig_interface-BaseLineOfSightRequest>),
   (link(<t-ig_interface-CelestialSphere>)[#"Celestial​Sphere"], "Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough", <t-ig_interface-CelestialSphere>),
   (link(<t-ig_interface-EntityHatHotExtendedResponse>)[#"Entity​Hat​Hot​Extended​Response"], "Answer to a persistent HAT / HOT request at a point of an entity with model points: also answers each of them. The points are the EntityHatHotRequest's modelPoints; when it gives none, for an extended request, the IG's own (Iris takes them from its configuration by entity class; none if the class has none)", <t-ig_interface-EntityHatHotExtendedResponse>),
@@ -72,6 +74,25 @@
   (link(<t-ig_interface-LineOfSightVectorRequest>)[#"Line​Of​Sight​Vector​Request"], "Line of sight along a direction from the source", <t-ig_interface-LineOfSightVectorRequest>),
   (link(<t-ig_interface-PersistentHatHotRequest>)[#"Persistent​Hat​Hot​Request"], "Persistent HAT / HOT request, published by the host on a bus Iris queries (IrisControl.currentQueries; ig.env by default). The IG answers it in a response object \"<request>_response\" on RequestManager.requestsResponsesBus: a GeodeticHatHotResponse, an EntityHatHotResponse or, for an entity request with model points (its modelPoints, or for an extended request the IG's own), an EntityHatHotExtendedResponse, updated every updatePeriod frames. The host may change the request at any time: the IG answers the new one (and publishes the response again when its class or the model points change). Removing the request removes its response", <t-ig_interface-PersistentHatHotRequest>),
   (link(<t-ig_interface-RequestManager>)[#"Request​Manager"], "Answers the host's terrain queries. Published by the IG as \"request_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response objects the IG publishes on requestsResponsesBus", <t-ig_interface-RequestManager>),
+)
+
+==== #"AirportManager" #chip("classes", "class") <t-ig_interface-AirportManager>
+#prose("Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by the IG as \"airport_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain may have been loaded since (Runway.measured)")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
+  table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
+  [#mono("current​Airports")], link(<t-ig_interface-AirportSummaryList>)[#"Airport​Summary​List"], [RO D BE], "Airports within currentRange of a view the IG renders, updated about once a second",
+  [#mono("current​Range")], link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], [RW D BE], "Metres around the views that count for currentAirports",
+  [#mono("airport​Count")], link(<t-u32>)[#"u32"], [RO S BE], "Airports in the database",
+  [#mono("source")], link(<t-string>)[#"string"], [RO S BE], "Where the data comes from, and its date",
+)
+#sen-table(
+  columns: (COL-NAME, 1.24444fr, 1fr),
+  table.header([*Method*], [*Signature*], [*Description*]),
+  [#mono("get​Airport")], [#mono[(#"code": #link(<t-string>)[#"string"]) \u{2192} #link(<t-ig_interface-Airport>)[#"Airport"]]], "An airport by its ICAO, local or IATA code (upper or lower case); not set if there is none",
+  [#mono("find​Airports")], [#mono[(#"query": #link(<t-ig_interface-AirportQuery>)[#"Airport​Query"]) \u{2192} #link(<t-ig_interface-AirportSummaryList>)[#"Airport​Summary​List"]]], "The airports around a point",
+  [#mono("get​Take​Off​Start")], [#mono[(#"airport": #link(<t-string>)[#"string"], #"runway": #link(<t-string>)[#"string"], #"meters​From​Start": #link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"]) \u{2192} #link(<t-ig_interface-AirportStart>)[#"Airport​Start"]]], "Where an aircraft stands before the take-off: on the middle line of a runway, so many metres after its start. runway: a direction such as \"09\"; empty: the longest runway",
+  [#mono("get​Approach​Start")], [#mono[(#"airport": #link(<t-string>)[#"string"], #"runway": #link(<t-string>)[#"string"], #"distance": #link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], #"glide​Angle": #link(<t-ig_interface-GlideAngleDeg>)[#"Glide​Angle​Deg"]) \u{2192} #link(<t-ig_interface-AirportStart>)[#"Airport​Start"]]], "Where an aircraft is on its final approach: in line with the runway, this far before the place where one may land, on a glide path of this angle (degrees, usually 3) that ends there. The pitch is that of the path, so negative",
 )
 
 ==== #"BaseLineOfSightRequest" #chip("classes", "class") <t-ig_interface-BaseLineOfSightRequest>
@@ -184,6 +205,11 @@
 #section("Fixed records", "structures")
 
 #summary(
+  (link(<t-ig_interface-Airport>)[#"Airport"], "Airport with its runways", <t-ig_interface-Airport>),
+  (link(<t-ig_interface-AirportFrequency>)[#"Airport​Frequency"], "Radio frequency of an airport", <t-ig_interface-AirportFrequency>),
+  (link(<t-ig_interface-AirportQuery>)[#"Airport​Query"], "Which airports to look for", <t-ig_interface-AirportQuery>),
+  (link(<t-ig_interface-AirportStart>)[#"Airport​Start"], "Where an aircraft starts: what a host needs for its initial conditions", <t-ig_interface-AirportStart>),
+  (link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"], "Airport in a list: what is needed to choose one", <t-ig_interface-AirportSummary>),
   (link(<t-ig_interface-AzimAndElev>)[#"Azim​And​Elev"], "Direction of a surface normal", <t-ig_interface-AzimAndElev>),
   (link(<t-ig_interface-BodyOffset>)[#"Body​Offset"], "Point of an entity, from its reference point, in its body axes (x right, y forward, z up)", <t-ig_interface-BodyOffset>),
   (link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)", <t-ig_interface-CartesianPosition>),
@@ -198,7 +224,77 @@
   (link(<t-ig_interface-LineOfSightEntityPosition>)[#"Line​Of​Sight​Entity​Position"], "Point of an entity", <t-ig_interface-LineOfSightEntityPosition>),
   (link(<t-ig_interface-MaterialMask>)[#"Material​Mask"], "What a line of sight hits (true) or passes through (false)", <t-ig_interface-MaterialMask>),
   (link(<t-ig_interface-Orientation>)[#"Orientation"], "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame", <t-ig_interface-Orientation>),
+  (link(<t-ig_interface-Runway>)[#"Runway"], "Runway of an airport", <t-ig_interface-Runway>),
+  (link(<t-ig_interface-RunwayDirection>)[#"Runway​Direction"], "One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start", <t-ig_interface-RunwayDirection>),
 )
+
+==== #"Airport" #chip("structures", "structure") <t-ig_interface-Airport>
+#prose("Airport with its runways")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("code")], link(<t-string>)[#"string"], "ICAO code, such as \"LEZL\"; a local code where there is none",
+  [#mono("iata")], link(<t-string>)[#"string"], "IATA code, such as \"SVQ\"; empty if it has none",
+  [#mono("name")], link(<t-string>)[#"string"], "Name",
+  [#mono("town")], link(<t-string>)[#"string"], "Town it serves",
+  [#mono("country")], link(<t-string>)[#"string"], "ISO country code, such as \"ES\"",
+  [#mono("size")], link(<t-ig_interface-AirportSize>)[#"Airport​Size"], "Size",
+  [#mono("position")], link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], "Reference point (WGS84)",
+  [#mono("runways")], link(<t-ig_interface-RunwayList>)[#"Runway​List"], "Runways, the longest first",
+  [#mono("frequencies")], link(<t-ig_interface-AirportFrequencyList>)[#"Airport​Frequency​List"], "Radio frequencies",
+)
+#facts[Named by #link(<t-ig_interface-AirportManager>)[#"Airport​Manager"].]
+
+==== #"AirportFrequency" #chip("structures", "structure") <t-ig_interface-AirportFrequency>
+#prose("Radio frequency of an airport")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("name")], link(<t-string>)[#"string"], "What it is for, such as \"TWR\", \"GND\" or \"ATIS\"",
+  [#mono("megahertz")], link(<t-f64>)[#"f64"], "Frequency (MHz)",
+)
+#facts[Named by #link(<t-ig_interface-AirportFrequencyList>)[#"Airport​Frequency​List"].]
+
+==== #"AirportQuery" #chip("structures", "structure") <t-ig_interface-AirportQuery>
+#prose("Which airports to look for")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("center")], link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], "Around this point (WGS84; its height does not matter)",
+  [#mono("range")], link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], "Not farther away than this (metres)",
+  [#mono("minimum​Runway")], link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], "With a runway of at least this length (metres; 0: any)",
+  [#mono("paved​Only")], link(<t-bool>)[#"bool"], "With such a runway of asphalt or concrete",
+  [#mono("maximum")], link(<t-u16>)[#"u16"], "At most so many (1 .. 64)",
+)
+#facts[Named by #link(<t-ig_interface-AirportManager>)[#"Airport​Manager"].]
+
+==== #"AirportStart" #chip("structures", "structure") <t-ig_interface-AirportStart>
+#prose("Where an aircraft starts: what a host needs for its initial conditions")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("airport")], link(<t-string>)[#"string"], "Code of the airport",
+  [#mono("runway")], link(<t-string>)[#"string"], "Direction of the runway, such as \"09\"",
+  [#mono("situation")], link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"], "Where, and which way it looks: along the runway, level (roll 0). On the runway the position is on its surface: add the height of the aircraft's reference point above its wheels",
+  [#mono("runway​Left")], link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], "Metres of runway ahead (for an approach: from where one may land to the end)",
+  [#mono("measured")], link(<t-bool>)[#"bool"], "The height comes from the terrain the IG shows; else from the published heights",
+)
+#facts[Named by #link(<t-ig_interface-AirportManager>)[#"Airport​Manager"].]
+
+==== #"AirportSummary" #chip("structures", "structure") <t-ig_interface-AirportSummary>
+#prose("Airport in a list: what is needed to choose one")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("code")], link(<t-string>)[#"string"], "ICAO code, for AirportManager.getAirport",
+  [#mono("name")], link(<t-string>)[#"string"], "Name",
+  [#mono("size")], link(<t-ig_interface-AirportSize>)[#"Airport​Size"], "Size",
+  [#mono("position")], link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], "Reference point (WGS84)",
+  [#mono("longest​Runway")], link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], "Length of its longest runway (metres)",
+  [#mono("distance")], link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], "Metres from the point asked for (in AirportManager.currentAirports: from the nearest view)",
+  [#mono("on​Terrain")], link(<t-bool>)[#"bool"], "The IG shows terrain below all its runways now, so that they are measured",
+)
+#facts[Named by #link(<t-ig_interface-AirportSummaryList>)[#"Airport​Summary​List"].]
 
 ==== #"AzimAndElev" #chip("structures", "structure") <t-ig_interface-AzimAndElev>
 #prose("Direction of a surface normal")
@@ -275,7 +371,7 @@
   [#mono("lon")], link(<t-ig_interface-LongitudeDeg>)[#"Longitude​Deg"], "Longitude (degrees, positive east)",
   [#mono("alt")], link(<t-ig_interface-Metersf64>)[#"Metersf64"], "Height above the WGS84 ellipsoid (metres)",
 )
-#facts[Named by #link(<t-ig_interface-GeodeticHatHotRequest>)[#"Geodetic​Hat​Hot​Request"], #link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"].]
+#facts[Named by #link(<t-ig_interface-Airport>)[#"Airport"], #link(<t-ig_interface-AirportQuery>)[#"Airport​Query"], #link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"], #link(<t-ig_interface-GeodeticHatHotRequest>)[#"Geodetic​Hat​Hot​Request"], #link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"], #link(<t-ig_interface-RunwayDirection>)[#"Runway​Direction"].]
 
 ==== #"GeodeticSituation" #chip("structures", "structure") <t-ig_interface-GeodeticSituation>
 #prose("Position on the Earth and orientation")
@@ -285,7 +381,7 @@
   [#mono("position")], link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], "Position (WGS84)",
   [#mono("orientation")], link(<t-ig_interface-Orientation>)[#"Orientation"], "Orientation in the local north-east-down frame",
 )
-#facts[Named by #link(<t-ig_interface-RequestPosition>)[#"Request​Position"], #link(<t-iris-EntityExtension>)[#"iris.​Entity​Extension"].]
+#facts[Named by #link(<t-ig_interface-AirportStart>)[#"Airport​Start"], #link(<t-ig_interface-RequestPosition>)[#"Request​Position"], #link(<t-iris-EntityExtension>)[#"iris.​Entity​Extension"].]
 
 ==== #"HatHotModelPoint" #chip("structures", "structure") <t-ig_interface-HatHotModelPoint>
 #prose("Point of an entity's model, such as a wheel's contact point")
@@ -366,13 +462,53 @@
 )
 #facts[Named by #link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"].]
 
+==== #"Runway" #chip("structures", "structure") <t-ig_interface-Runway>
+#prose("Runway of an airport")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("first")], link(<t-ig_interface-RunwayDirection>)[#"Runway​Direction"], "One direction, the one with the lower number",
+  [#mono("second")], link(<t-ig_interface-RunwayDirection>)[#"Runway​Direction"], "The opposite direction",
+  [#mono("length")], link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], "From one start to the other (metres)",
+  [#mono("width")], link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], "Width (metres; 0: not known)",
+  [#mono("surface")], link(<t-string>)[#"string"], "Its surface as published, such as \"ASP\" (asphalt), \"CON\" (concrete) or \"GRS\" (grass)",
+  [#mono("paved")], link(<t-bool>)[#"bool"], "The surface is asphalt or concrete",
+  [#mono("lighted")], link(<t-bool>)[#"bool"], "It has lights",
+  [#mono("measured")], link(<t-bool>)[#"bool"], "The heights are those of the terrain the IG shows, or showed there last; else they are the published ones",
+  [#mono("profile")], link(<t-ig_interface-RunwayProfile>)[#"Runway​Profile"], "Heights above the WGS84 ellipsoid (metres) along it; empty while not measured",
+)
+#facts[Named by #link(<t-ig_interface-RunwayList>)[#"Runway​List"].]
+
+==== #"RunwayDirection" #chip("structures", "structure") <t-ig_interface-RunwayDirection>
+#prose("One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("name")], link(<t-string>)[#"string"], "What is painted on it, such as \"09\" or \"27R\"",
+  [#mono("start")], link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], "Middle of the edge where the runway begins (WGS84; its height as Runway.measured says)",
+  [#mono("heading")], link(<t-ig_interface-TrueHeadingDeg>)[#"True​Heading​Deg"], "True heading of the runway in this direction (degrees, clockwise)",
+  [#mono("displaced")], link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], "Metres from the start to where one may land (0: right at the start)",
+)
+#facts[Named by #link(<t-ig_interface-Runway>)[#"Runway"].]
+
 #section("Enumerations", "enumerations")
 
 #summary(
+  (link(<t-ig_interface-AirportSize>)[#"Airport​Size"], "Size of an airport", <t-ig_interface-AirportSize>),
   (link(<t-ig_interface-CoordinateSystemType>)[#"Coordinate​System​Type"], "Coordinate system a position is given in", <t-ig_interface-CoordinateSystemType>),
   (link(<t-ig_interface-HatHotRequestType>)[#"Hat​Hot​Request​Type"], "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set", <t-ig_interface-HatHotRequestType>),
   (link(<t-ig_interface-Material>)[#"Material"], "Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown", <t-ig_interface-Material>),
 )
+
+==== #"AirportSize" #chip("enumerations", "enumeration") <t-ig_interface-AirportSize>
+#prose("Size of an airport")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("small", [0]),
+  ("medium", [1]),
+  ("large", [2]),
+)
+#facts[Named by #link(<t-ig_interface-Airport>)[#"Airport"], #link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"].]
 
 ==== #"CoordinateSystemType" #chip("enumerations", "enumeration") <t-ig_interface-CoordinateSystemType>
 #prose("Coordinate system a position is given in")
@@ -493,11 +629,25 @@
 #section("Arrays", "sequences")
 
 #summary(
+  (link(<t-ig_interface-AirportFrequencyList>)[#"Airport​Frequency​List"], "Radio frequencies of an airport", <t-ig_interface-AirportFrequencyList>),
+  (link(<t-ig_interface-AirportSummaryList>)[#"Airport​Summary​List"], "Airports, the nearest first", <t-ig_interface-AirportSummaryList>),
   (link(<t-ig_interface-HatHotModelPointList>)[#"Hat​Hot​Model​Point​List"], "Model points of an entity (at most 10)", <t-ig_interface-HatHotModelPointList>),
   (link(<t-ig_interface-HatHotResponseBodyList>)[#"Hat​Hot​Response​Body​List"], "Answers for each model point (at most 10: IG models rarely define more contact points)", <t-ig_interface-HatHotResponseBodyList>),
   (link(<t-ig_interface-LineOfSightResponseList>)[#"Line​Of​Sight​Response​List"], "Points where a line of sight hits something", <t-ig_interface-LineOfSightResponseList>),
+  (link(<t-ig_interface-RunwayList>)[#"Runway​List"], "Runways of an airport", <t-ig_interface-RunwayList>),
+  (link(<t-ig_interface-RunwayProfile>)[#"Runway​Profile"], "Heights along a runway, evenly spaced from the start of its first direction to the start of its second one", <t-ig_interface-RunwayProfile>),
   (link(<t-ig_interface-StringList>)[#"String​List"], "List of strings", <t-ig_interface-StringList>),
 )
+
+==== #"AirportFrequencyList" #chip("sequences", "sequence") <t-ig_interface-AirportFrequencyList>
+#prose("Radio frequencies of an airport")
+#declared[#kw[sequence]\<#link(<t-ig_interface-AirportFrequency>)[#"Airport​Frequency"], #lit[24]\> #"Airport​Frequency​List"#";"]
+#facts[Named by #link(<t-ig_interface-Airport>)[#"Airport"].]
+
+==== #"AirportSummaryList" #chip("sequences", "sequence") <t-ig_interface-AirportSummaryList>
+#prose("Airports, the nearest first")
+#declared[#kw[sequence]\<#link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"], #lit[64]\> #"Airport​Summary​List"#";"]
+#facts[Named by #link(<t-ig_interface-AirportManager>)[#"Airport​Manager"].]
 
 ==== #"HatHotModelPointList" #chip("sequences", "sequence") <t-ig_interface-HatHotModelPointList>
 #prose("Model points of an entity (at most 10)")
@@ -514,6 +664,16 @@
 #declared[#kw[sequence]\<#link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"]\> #"Line​Of​Sight​Response​List"#";"]
 #facts[Named by #link(<t-ig_interface-LineOfSightResponse>)[#"Line​Of​Sight​Response"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
+==== #"RunwayList" #chip("sequences", "sequence") <t-ig_interface-RunwayList>
+#prose("Runways of an airport")
+#declared[#kw[sequence]\<#link(<t-ig_interface-Runway>)[#"Runway"], #lit[12]\> #"Runway​List"#";"]
+#facts[Named by #link(<t-ig_interface-Airport>)[#"Airport"].]
+
+==== #"RunwayProfile" #chip("sequences", "sequence") <t-ig_interface-RunwayProfile>
+#prose("Heights along a runway, evenly spaced from the start of its first direction to the start of its second one")
+#declared[#kw[sequence]\<#link(<t-ig_interface-Metersf64>)[#"Metersf64"], #lit[33]\> #"Runway​Profile"#";"]
+#facts[Named by #link(<t-ig_interface-Runway>)[#"Runway"].]
+
 ==== #"StringList" #chip("sequences", "sequence") <t-ig_interface-StringList>
 #prose("List of strings")
 #declared[#kw[sequence]\<#link(<t-string>)[#"string"]\> #"String​List"#";"]
@@ -523,6 +683,7 @@
 #summary(
   (link(<t-ig_interface-AzimuthDeg>)[#"Azimuth​Deg"], "Azimuth of a direction (degrees, positive right / east)", <t-ig_interface-AzimuthDeg>),
   (link(<t-ig_interface-ElevationDeg>)[#"Elevation​Deg"], "Elevation of a direction (degrees, positive up)", <t-ig_interface-ElevationDeg>),
+  (link(<t-ig_interface-GlideAngleDeg>)[#"Glide​Angle​Deg"], "Angle of an approach above the horizon (degrees)", <t-ig_interface-GlideAngleDeg>),
   (link(<t-ig_interface-LatitudeDeg>)[#"Latitude​Deg"], "Latitude (degrees, positive north)", <t-ig_interface-LatitudeDeg>),
   (link(<t-ig_interface-LongitudeDeg>)[#"Longitude​Deg"], "Longitude (degrees, positive east)", <t-ig_interface-LongitudeDeg>),
   (link(<t-ig_interface-Metersf64>)[#"Metersf64"], "Quantities: lengths Height, coordinate or offset (metres, any sign)", <t-ig_interface-Metersf64>),
@@ -532,6 +693,8 @@
   (link(<t-ig_interface-RangeM>)[#"Range​M"], "Distance along a line of sight (metres, >= 0)", <t-ig_interface-RangeM>),
   (link(<t-ig_interface-RequestUpdatePeriod>)[#"Request​Update​Period"], "Quantities: other Period of a persistent request (frames of the IG, >= 1)", <t-ig_interface-RequestUpdatePeriod>),
   (link(<t-ig_interface-RollDeg>)[#"Roll​Deg"], "Quantities: angles Roll angle (degrees, positive right side down)", <t-ig_interface-RollDeg>),
+  (link(<t-ig_interface-RunwayMeters>)[#"Runway​Meters"], "Quantities Length along a runway, or its width (metres, >= 0)", <t-ig_interface-RunwayMeters>),
+  (link(<t-ig_interface-TrueHeadingDeg>)[#"True​Heading​Deg"], "Heading from true north (degrees, clockwise)", <t-ig_interface-TrueHeadingDeg>),
   (link(<t-ig_interface-YawDeg>)[#"Yaw​Deg"], "Yaw angle (degrees, positive right)", <t-ig_interface-YawDeg>),
 )
 
@@ -544,6 +707,11 @@
 #prose("Elevation of a direction (degrees, positive up)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Elevation​Deg"#";"#text(fill: luma(140), "// min -90, max 90")]
 #facts[Named by #link(<t-ig_interface-LineOfSightVectorRequest>)[#"Line​Of​Sight​Vector​Request"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
+
+==== #"GlideAngleDeg" #chip("quantities", "quantity") <t-ig_interface-GlideAngleDeg>
+#prose("Angle of an approach above the horizon (degrees)")
+#declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Glide​Angle​Deg"#";"#text(fill: luma(140), "// min 0, max 20")]
+#facts[Named by #link(<t-ig_interface-AirportManager>)[#"Airport​Manager"].]
 
 ==== #"LatitudeDeg" #chip("quantities", "quantity") <t-ig_interface-LatitudeDeg>
 #prose("Latitude (degrees, positive north)")
@@ -558,7 +726,7 @@
 ==== #"Metersf64" #chip("quantities", "quantity") <t-ig_interface-Metersf64>
 #prose("Quantities: lengths Height, coordinate or offset (metres, any sign)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"m"$)\> #"Metersf64"#";"]
-#facts[Named by #link(<t-ig_interface-BodyOffset>)[#"Body​Offset"], #link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], #link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-ig_interface-HatHotModelPoint>)[#"Hat​Hot​Model​Point"], #link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"].]
+#facts[Named by #link(<t-ig_interface-BodyOffset>)[#"Body​Offset"], #link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], #link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-ig_interface-HatHotModelPoint>)[#"Hat​Hot​Model​Point"], #link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], #link(<t-ig_interface-RunwayProfile>)[#"Runway​Profile"].]
 
 ==== #"NormalAzimuthDeg" #chip("quantities", "quantity") <t-ig_interface-NormalAzimuthDeg>
 #prose("Azimuth of a surface normal from true north (degrees, clockwise)")
@@ -590,6 +758,16 @@
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Roll​Deg"#";"#text(fill: luma(140), "// min -180, max 180")]
 #facts[Named by #link(<t-ig_interface-Orientation>)[#"Orientation"].]
 
+==== #"RunwayMeters" #chip("quantities", "quantity") <t-ig_interface-RunwayMeters>
+#prose("Quantities Length along a runway, or its width (metres, >= 0)")
+#declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"m"$)\> #"Runway​Meters"#";"#text(fill: luma(140), "// min 0")]
+#facts[Named by #link(<t-ig_interface-AirportManager>)[#"Airport​Manager"], #link(<t-ig_interface-AirportQuery>)[#"Airport​Query"], #link(<t-ig_interface-AirportStart>)[#"Airport​Start"], #link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"], #link(<t-ig_interface-Runway>)[#"Runway"], #link(<t-ig_interface-RunwayDirection>)[#"Runway​Direction"].]
+
+==== #"TrueHeadingDeg" #chip("quantities", "quantity") <t-ig_interface-TrueHeadingDeg>
+#prose("Heading from true north (degrees, clockwise)")
+#declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"True​Heading​Deg"#";"#text(fill: luma(140), "// min 0, max 360")]
+#facts[Named by #link(<t-ig_interface-RunwayDirection>)[#"Runway​Direction"].]
+
 ==== #"YawDeg" #chip("quantities", "quantity") <t-ig_interface-YawDeg>
 #prose("Yaw angle (degrees, positive right)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Yaw​Deg"#";"#text(fill: luma(140), "// min -180, max 180")]
@@ -598,6 +776,8 @@
 #section("Optionals", "optionals")
 
 #summary(
+  (link(<t-ig_interface-MaybeAirport>)[#"Maybe​Airport"], "Optional for Airport", <t-ig_interface-MaybeAirport>),
+  (link(<t-ig_interface-MaybeAirportStart>)[#"Maybe​Airport​Start"], "Optional for AirportStart: not set if there is no such airport or runway", <t-ig_interface-MaybeAirportStart>),
   (link(<t-ig_interface-MaybeAzimAndElev>)[#"Maybe​Azim​And​Elev"], "Optional for AzimAndElev", <t-ig_interface-MaybeAzimAndElev>),
   (link(<t-ig_interface-MaybeColor>)[#"Maybe​Color"], "Optional for Color", <t-ig_interface-MaybeColor>),
   (link(<t-ig_interface-MaybeEntityName>)[#"Maybe​Entity​Name"], "Optional for an entity's Sen object name", <t-ig_interface-MaybeEntityName>),
@@ -608,6 +788,14 @@
   (link(<t-ig_interface-MaybeMetersf64>)[#"Maybe​Metersf64"], "Optionals Optional for Metersf64", <t-ig_interface-MaybeMetersf64>),
   (link(<t-ig_interface-MaybeRangeM>)[#"Maybe​Range​M"], "Optional for RangeM", <t-ig_interface-MaybeRangeM>),
 )
+
+==== #"MaybeAirport" #chip("optionals", "optional") <t-ig_interface-MaybeAirport>
+#prose("Optional for Airport")
+#declared[#kw[optional]\<#link(<t-ig_interface-Airport>)[#"Airport"]\> #"Maybe​Airport"#";"]
+
+==== #"MaybeAirportStart" #chip("optionals", "optional") <t-ig_interface-MaybeAirportStart>
+#prose("Optional for AirportStart: not set if there is no such airport or runway")
+#declared[#kw[optional]\<#link(<t-ig_interface-AirportStart>)[#"Airport​Start"]\> #"Maybe​Airport​Start"#";"]
 
 ==== #"MaybeAzimAndElev" #chip("optionals", "optional") <t-ig_interface-MaybeAzimAndElev>
 #prose("Optional for AzimAndElev")
@@ -2017,6 +2205,15 @@
 = Index
 
 #index-of(
+  (link(<t-ig_interface-Airport>)[#"ig_interface.​Airport"], <t-ig_interface-Airport>),
+  (link(<t-ig_interface-AirportFrequency>)[#"ig_interface.​Airport​Frequency"], <t-ig_interface-AirportFrequency>),
+  (link(<t-ig_interface-AirportFrequencyList>)[#"ig_interface.​Airport​Frequency​List"], <t-ig_interface-AirportFrequencyList>),
+  (link(<t-ig_interface-AirportManager>)[#"ig_interface.​Airport​Manager"], <t-ig_interface-AirportManager>),
+  (link(<t-ig_interface-AirportQuery>)[#"ig_interface.​Airport​Query"], <t-ig_interface-AirportQuery>),
+  (link(<t-ig_interface-AirportSize>)[#"ig_interface.​Airport​Size"], <t-ig_interface-AirportSize>),
+  (link(<t-ig_interface-AirportStart>)[#"ig_interface.​Airport​Start"], <t-ig_interface-AirportStart>),
+  (link(<t-ig_interface-AirportSummary>)[#"ig_interface.​Airport​Summary"], <t-ig_interface-AirportSummary>),
+  (link(<t-ig_interface-AirportSummaryList>)[#"ig_interface.​Airport​Summary​List"], <t-ig_interface-AirportSummaryList>),
   (link(<t-ig_interface-AzimAndElev>)[#"ig_interface.​Azim​And​Elev"], <t-ig_interface-AzimAndElev>),
   (link(<t-ig_interface-AzimuthDeg>)[#"ig_interface.​Azimuth​Deg"], <t-ig_interface-AzimuthDeg>),
   (link(<t-ig_interface-BaseLineOfSightRequest>)[#"ig_interface.​Base​Line​Of​Sight​Request"], <t-ig_interface-BaseLineOfSightRequest>),
@@ -2033,6 +2230,7 @@
   (link(<t-ig_interface-GeodeticHatHotResponse>)[#"ig_interface.​Geodetic​Hat​Hot​Response"], <t-ig_interface-GeodeticHatHotResponse>),
   (link(<t-ig_interface-GeodeticPosition>)[#"ig_interface.​Geodetic​Position"], <t-ig_interface-GeodeticPosition>),
   (link(<t-ig_interface-GeodeticSituation>)[#"ig_interface.​Geodetic​Situation"], <t-ig_interface-GeodeticSituation>),
+  (link(<t-ig_interface-GlideAngleDeg>)[#"ig_interface.​Glide​Angle​Deg"], <t-ig_interface-GlideAngleDeg>),
   (link(<t-ig_interface-HatHotModelPoint>)[#"ig_interface.​Hat​Hot​Model​Point"], <t-ig_interface-HatHotModelPoint>),
   (link(<t-ig_interface-HatHotModelPointList>)[#"ig_interface.​Hat​Hot​Model​Point​List"], <t-ig_interface-HatHotModelPointList>),
   (link(<t-ig_interface-HatHotRequest>)[#"ig_interface.​Hat​Hot​Request"], <t-ig_interface-HatHotRequest>),
@@ -2049,6 +2247,8 @@
   (link(<t-ig_interface-LongitudeDeg>)[#"ig_interface.​Longitude​Deg"], <t-ig_interface-LongitudeDeg>),
   (link(<t-ig_interface-Material>)[#"ig_interface.​Material"], <t-ig_interface-Material>),
   (link(<t-ig_interface-MaterialMask>)[#"ig_interface.​Material​Mask"], <t-ig_interface-MaterialMask>),
+  (link(<t-ig_interface-MaybeAirport>)[#"ig_interface.​Maybe​Airport"], <t-ig_interface-MaybeAirport>),
+  (link(<t-ig_interface-MaybeAirportStart>)[#"ig_interface.​Maybe​Airport​Start"], <t-ig_interface-MaybeAirportStart>),
   (link(<t-ig_interface-MaybeAzimAndElev>)[#"ig_interface.​Maybe​Azim​And​Elev"], <t-ig_interface-MaybeAzimAndElev>),
   (link(<t-ig_interface-MaybeColor>)[#"ig_interface.​Maybe​Color"], <t-ig_interface-MaybeColor>),
   (link(<t-ig_interface-MaybeEntityName>)[#"ig_interface.​Maybe​Entity​Name"], <t-ig_interface-MaybeEntityName>),
@@ -2069,7 +2269,13 @@
   (link(<t-ig_interface-RequestPosition>)[#"ig_interface.​Request​Position"], <t-ig_interface-RequestPosition>),
   (link(<t-ig_interface-RequestUpdatePeriod>)[#"ig_interface.​Request​Update​Period"], <t-ig_interface-RequestUpdatePeriod>),
   (link(<t-ig_interface-RollDeg>)[#"ig_interface.​Roll​Deg"], <t-ig_interface-RollDeg>),
+  (link(<t-ig_interface-Runway>)[#"ig_interface.​Runway"], <t-ig_interface-Runway>),
+  (link(<t-ig_interface-RunwayDirection>)[#"ig_interface.​Runway​Direction"], <t-ig_interface-RunwayDirection>),
+  (link(<t-ig_interface-RunwayList>)[#"ig_interface.​Runway​List"], <t-ig_interface-RunwayList>),
+  (link(<t-ig_interface-RunwayMeters>)[#"ig_interface.​Runway​Meters"], <t-ig_interface-RunwayMeters>),
+  (link(<t-ig_interface-RunwayProfile>)[#"ig_interface.​Runway​Profile"], <t-ig_interface-RunwayProfile>),
   (link(<t-ig_interface-StringList>)[#"ig_interface.​String​List"], <t-ig_interface-StringList>),
+  (link(<t-ig_interface-TrueHeadingDeg>)[#"ig_interface.​True​Heading​Deg"], <t-ig_interface-TrueHeadingDeg>),
   (link(<t-ig_interface-YawDeg>)[#"ig_interface.​Yaw​Deg"], <t-ig_interface-YawDeg>),
   (link(<t-iris-AngleErrorDeg>)[#"iris.​Angle​Error​Deg"], <t-iris-AngleErrorDeg>),
   (link(<t-iris-AttachView>)[#"iris.​Attach​View"], <t-iris-AttachView>),
