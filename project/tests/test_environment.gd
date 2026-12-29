@@ -112,6 +112,21 @@ func run() -> void:
 	second.unpublish()
 	check(await until(func(): return near(air.visibility, 9000.0) and air.precipitation == Precipitation.Type.RAIN), "the first one alone again")
 
+	print("== wet and white ground")
+	var ground: GroundWeather = main.get_node("GroundWeather")
+	check(await until(func(): return ground.wetness > 0.0), "the rain wets the ground")
+	var land := SenNetnMetoc.LandSurfaceBase.new("surface")
+	land.snow = {"depth": 0.12, "density": 100.0}
+	check(land.publish(BUS, id()) == OK, "netn.LandSurface with snow published")
+	check(await until(func(): return near(ground.snow_depth, 0.12, 0.001)), "12 cm of snow, though it rains (%.3f m)" % ground.snow_depth)
+	check(near(ground.fixed_wetness, -1.0), "the host says nothing of moisture: that follows the rain")
+	land.moisture = SenNetnMetoc.SurfaceMoistureEnum16.flooded
+	check(await until(func(): return near(ground.puddles, 0.7) and near(ground.wetness, 1.0)), "flooded: puddles")
+	land.moisture = SenNetnMetoc.SurfaceMoistureEnum16.dry
+	check(await until(func(): return near(ground.puddles, 0.0) and near(ground.wetness, 0.0)), "dry")
+	land.unpublish()
+	check(await until(func(): return near(ground.fixed_snow_depth, -1.0) and ground.wetness > 0.0), "without it the weather goes on")
+
 	print("== clouds and fog")
 	var fog := SenNetnMetoc.TroposphereLayerBase.new("fog")
 	fog.layer = {"base": 100.0, "thickness": 200.0}

@@ -390,6 +390,10 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 			threshold = 2.0 # nothing of it is drawn
 	m.shader = IRTwinShader.twin(cull, scissor)
 	m.set_shader_parameter(&"row", row)
+	# Rain and snow lie on the tiles, not on vehicles and aircraft
+	if (class_map != null or (src != null and src.has_meta(&"surface_material"))) and materials.has("snow") \
+			and not str(src.get_meta(&"surface_material", "")) in ["water", "glass", "light", "skin", "clothing"]:
+		m.set_shader_parameter(&"snow_row", materials.row("snow"))
 	m.set_shader_parameter(&"scissor", threshold)
 	if class_map != null:
 		m.set_shader_parameter(&"class_map", class_map)
@@ -425,6 +429,9 @@ func _update_environment() -> void:
 		var kind := int(atmosphere.get("precipitation"))
 		var intensity := float(atmosphere.get("precipitation_intensity"))
 		env.rain_mm_h = intensity * 8.0 if kind == 1 else 0.0
+		# In steps: with each new value the model works out its history again
+		var ground := get_tree().get_first_node_in_group(&"ground_weather")
+		env.wetness = snappedf(float(ground.get("wetness")), 0.5) if ground != null and ground.get("enabled") else 0.0
 	if clouds != null and is_instance_valid(clouds) and clouds.is_inside_tree():
 		var cov := float(clouds.get("coverage"))
 		# SunshineClouds2's coverage: ~0.7 scattered, ~0.85 broken, 1 overcast

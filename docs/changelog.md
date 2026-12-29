@@ -6,6 +6,10 @@ matching section below.
 
 ## Unreleased
 
+- **Wet and white ground**: rain makes streets, roofs and the terrain dark and shiny and fills puddles along kerbs and in hollows;
+  snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
+  and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.
+  [Wet and white ground](features/world.md#wet-and-white-ground)
 - **Performance test**: `Iris -d -- --performance-test` (or `performance_test.bat` on Windows) finds out where every millisecond
   goes: scripts, tiles, drawing, each step of the graphics card, Sen with up to 1000 aircraft, requests and the start. It writes a
   report page in the TALOS style and compares itself with the run before.

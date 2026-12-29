@@ -20,6 +20,8 @@ the tileset names one in each glTF material (`extras.surface_material`, an id of
 terrain by its land cover. Surfaces without a name count as `generic`, and look alike. The detailed districts made with Blender name
 all of theirs, down to painted and bare metal, skin and clothes. The module's `IRMaterials` has the same table built in. `IRSensor.view`
 (`TEMPERATURE`, `EMISSIVITY`) shows what each surface got.
+[Snow on the ground](world.md#wet-and-white-ground) has the temperature and emissivity of snow, and surfaces that are still wet after
+rain stay cool while they dry.
 
 How the image of the simple thermal look is made (`ThermalEffect`), in two GPU passes:
 
