@@ -18,6 +18,10 @@ matching section below.
   `EyeAdaptation`; it works on the finished image, so sensors are not affected).
   A frame that takes long to draw no longer makes the brightness flash.
 - **Lanterns and tall road lights** of detailed districts light their streets at night, which were black before.
+- **Infrared of detailed districts**: every part of the Blender districts now has its own material (paint, bare metal, glass, leaves,
+  skin, clothes...) and so its own temperature. Stains, grime and graffiti no longer show as warm or cold rectangles, and
+  street lamps on metal posts still light up at night. Districts need to be tiled again with the new generator.
+  [Infrared](features/sensors.md#infrared)
 - **Rooms at night**: the windows of detailed districts show lit rooms, more or fewer of them by the local time of day.
   [Night](features/world.md#night)
 - **Speed test**: `Iris -- --speed-test` (or `speed_test.bat` on Windows) measures how fast a computer draws a tileset, by itself,

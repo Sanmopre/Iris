@@ -15,7 +15,13 @@ simulation (`iris.ElectroOpticSensor`).
   `IR.md`) the sensor's gain, level, palette, polarity, span, visibility and stages drive its sensor chain; without it
   this image-effect camera is the fallback (gain, level and black hot from the sensor).
 
-How the image is made (`ThermalEffect`), in two GPU passes:
+**What surfaces are made of.** The IR module takes the temperature and the emissivity of every surface from its material:
+the tileset names one in each glTF material (`extras.surface_material`, an id of the tileset's `materials.json`), the
+terrain by its land cover. Surfaces without a name count as `generic`, and look alike. The detailed districts made with Blender name
+all of theirs, down to painted and bare metal, skin and clothes. The module's `IRMaterials` has the same table built in. `IRSensor.view`
+(`TEMPERATURE`, `EMISSIVITY`) shows what each surface got.
+
+How the image of the simple thermal look is made (`ThermalEffect`), in two GPU passes:
 
 1. **Temperature per pixel** (0 cold .. 1 hot):
     - **sky**: cold, warmer towards the horizon (a longer path through warm air); clouds warmer than clear sky;

@@ -51,6 +51,21 @@ func _initialize() -> void:
 		check(mats.class_rows[1] == mats.row("water") and mats.class_rows[8] == mats.row("asphalt"),
 				"class 1 is water, 8 is asphalt")
 
+	check(mats.get_material("painted_metal").eps_lw > 0.8 and mats.get_material("metal_sheet").eps_lw < 0.5,
+			"paint emits, bare metal reflects")
+
+	print("== surfaces of the tiles")
+	var picture := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))
+	var blended := func(surface: String, texture: Texture2D) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = texture
+		m.set_meta(&"surface_material", surface)
+		return m
+	check(IRScene._is_film(blended.call("plaster", picture)), "a stain on a wall is not a surface of its own")
+	check(not IRScene._is_film(blended.call("glass", null)) and not IRScene._is_film(blended.call("light", picture))
+			and not IRScene._is_film(StandardMaterial3D.new()), "panes, lamps and solid surfaces are")
+
 	print("== thermal model (Huelva)")
 	var model := IRThermalModel.new(mats)
 	var july := Time.get_unix_time_from_datetime_string("2026-07-15T13:00:00")
@@ -72,6 +87,10 @@ func _initialize() -> void:
 	var sheet := model.surface_temperature("metal_sheet", 0, true)
 	check(water > soil + 3.0, "December night: water %.1f C over soil %.1f C" % [water - 273.15, soil - 273.15])
 	check(sheet < air, "thin roof sheet under the air on a clear night (%+.1f K)" % (sheet - air))
+	var skin := model.surface_temperature("skin", 13, true)
+	var clothes := model.surface_temperature("clothing", 13, true)
+	check(skin > air + 8.0 and clothes > air + 2.0 and clothes < skin, "people are warm at night: skin %.1f C, clothes %.1f C, air %.1f C" %
+			[skin - 273.15, clothes - 273.15, air - 273.15])
 	var noon := Time.get_unix_time_from_datetime_string("2026-12-15T12:30:00")
 	model.run_now(env, noon)
 	var south := model.surface_temperature("brick", 13, false)
