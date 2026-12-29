@@ -13,7 +13,7 @@ The architecture and the phases are in [Iris_IG_Architecture_and_Roadmap.pdf](..
 4. **What the trainee sees**: external models for the common entity types, entity state (damage, lights,
    afterburner, attached parts), ground clamping, the weather of a single place (done: weather from NETN-METOC,
    visibility, cloud layers, night lighting).
-5. Later: terrain queries independent of the views, model hot parts in IR, KLV video metadata, weapon fire effects,
+5. Later: terrain queries independent of the views, model hot parts in IR, weapon fire effects,
    multi-channel (sync, warping, blending), hardening and delivery.
 
 Done recently (0.0.8): [debug mode](../features/debug-panel.md) with all operator UI off by default, the physical
@@ -33,5 +33,5 @@ too for the first release. Models need a licence that allows the intended use; I
 | Terrain queries | Answered from the tiles the views loaded (nothing where no view looks); trees and particles not hit by line of sight; entities hit as boxes |
 | Sensors | Model hot parts in IR (signatures by class only), NVG halos, radar |
 | Models | Attached parts, damage states (beyond effects), lights, model thermal signatures, LODs, skins |
-| Configuration | Some quality levels not applied (`overallQuality`, `reflectionQuality`, `visualEffectQuality`, `foliageQuality`, `shadingQuality`); every super-resolution method maps to FSR 2 |
-| Streaming | No audio; no KLV metadata (per-frame metadata goes as SEI); zero-copy GPU encoding not done |
+| Configuration | Some quality levels not applied (`overallQuality`, `visualEffectQuality`, `foliageQuality`, `shadingQuality`); every super-resolution method maps to FSR 2 |
+| Streaming | No audio; no heights above mean sea level in the KLV metadata; zero-copy GPU encoding not done |

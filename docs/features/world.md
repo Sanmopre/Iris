@@ -103,6 +103,30 @@ readable, so lamps and windows stand out without glare. Settings on the debug pa
 Detailed districts have their own pictures of **lit rooms** behind the windows, in four groups that go on and off with
 the same share of lit windows.
 
+## Bounced light and reflections
+
+Sunlit walls and paving light the shaded side of a street, in their own colour, and places that see little of the sky
+(narrow streets, courtyards, under a balcony) get less of its light. **Windows reflect the street** in front of them, also
+the part behind the camera, instead of an empty sky. At night the light of lamps bounces the same way.
+
+The node `BouncedLight` works it out while Iris runs, nothing is baked. It draws small pictures of the surroundings (one a
+frame, about 20 in all), turns them into two boxes of voxels around the camera (192 m wide with 1 m voxels, 768 m wide
+with 4 m voxels) and follows rays through them. It does so again when the camera has moved on, when the sun has moved half
+a degree, or when tiles have loaded. Farther away than the larger box, surfaces get the light of the whole sky.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `enabled` | on | Bounced light and reflections |
+| `strength` | 1 | 1 = as in reality, 0 = none |
+| `reflections` | on | Windows and other smooth surfaces reflect the surroundings |
+| `mirror_distance` | 4 | New pictures for the reflections every so many metres |
+| `volume_distance` | 16 | The light is worked out again every so many metres |
+| `sun_step` | 0.5 | ... and when the sun has moved by so many degrees |
+
+They are on the debug panel's **Lights** page. The quality levels `globalIlluminationQuality: low` and
+`reflectionQuality: low` switch them off ([Global settings](../configuration/global-settings.md#scalability-levels)). It
+takes about 350 MB of video memory. Models of entities do not get bounced light, but streets reflect them.
+
 ## Shade by day
 
 The Atmosphere exposes for ground in the full sun. In a narrow street most of the image is in the shade, up to five

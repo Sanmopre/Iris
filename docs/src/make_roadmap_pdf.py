@@ -395,7 +395,7 @@ def build():
                    "persistent, drawn in debug mode. Answers depend on the tiles the views loaded"],
                   ["Effects, lighting, sensors", "Partial", "Engine and weapon effects, airport lights, FFT ocean; "
                    "EO camera simulation, physical thermal IR from the tileset's materials, gimbals"],
-                  ["Video streaming", "Done", "Window, free camera and every view; hardware encoders; no KLV"],
+                  ["Video streaming", "Done", "Window, free camera and every view; hardware encoders; KLV"],
               ], [0.30, 0.11, 0.59], status_col=1),
               CondPageBreak(110 * mm)]
 
@@ -884,7 +884,7 @@ def build():
                   "<b>What the trainee sees</b>: a model starter set, entity state (damage, lights, attached "
                   "parts), ground clamping, METOC weather onto the visibility, fog and cloud layer controls, "
                   "weapon fire effects.",
-                  "<b>Sensors and data</b>: model hot parts in IR, KLV video metadata, terrain queries "
+                  "<b>Sensors and data</b>: model hot parts in IR, terrain queries "
                   "independent of the views.",
                   "<b>Multi-channel</b>: frame-locked channels on several PCs, warping and blending.",
               ]),
