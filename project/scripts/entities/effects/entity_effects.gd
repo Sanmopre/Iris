@@ -252,6 +252,7 @@ func _build_effects() -> void:
 	for p in _points.get("exhaust", []):
 		var fx := ExhaustEffect.new()
 		fx.name = "Exhaust"
+		fx.flicker_seed = IrisFx.random([_entity.sen_object.id, _exhausts.size()]).randf() * 100.0
 		fx.rocket = _is_munition
 		var r: float = (p.size if p.size > 0.0 else 0.45) * s
 		fx.radius = r
@@ -341,6 +342,7 @@ func _ocean() -> Node:
 func _trail(role: String, anchor: Node3D, look: Dictionary) -> SmokeTrail:
 	var trail := SmokeTrail.new()
 	trail.name = "Trail_" + role
+	trail.rng = IrisFx.random([_entity.sen_object.id, role, _trails.get(role, []).size()])
 	for key in look:
 		trail.set(key, look[key])
 	trail.emitting = false
@@ -405,7 +407,7 @@ func _process(delta: float) -> void:
 				_place(p)
 	if _state.get("fire", false) and not _fire_lights.is_empty():
 		var exposure := IrisFx.exposure(get_tree())
-		var t := Time.get_ticks_msec() * 0.001
+		var t := fmod(IrisTime.now(), IrisTime.ROLLOVER)
 		for i in _fire_lights.size():
 			var flicker := 0.75 + 0.25 * sin(t * 13.0 + i) * sin(t * 7.3 + i * 2.0)
 			var energy := minf(40000.0 * scale_factor * exposure, 300.0) * flicker

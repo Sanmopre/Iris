@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Several computers, one scene**: walls of screens, domes and cockpit windows driven by several computers, each running Iris. They
+  draw every frame together, with the same time, aircraft, waves, clouds, smoke, weather and exposure. A computer that is late
+  or lost does not stop the others. Start each one with `Iris -- --channel=<name>`. [Several computers](features/multi-channel.md)
 - **Performance test**: `Iris -d -- --performance-test` (or `performance_test.bat` on Windows) finds out where every millisecond
   goes: scripts, tiles, drawing, each step of the graphics card, Sen with up to 1000 aircraft, requests and the start. It writes a
   report page in the TALOS style and compares itself with the run before.

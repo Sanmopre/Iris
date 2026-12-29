@@ -60,6 +60,8 @@ const DISPLAY_PROPERTIES := ["viewports", "windowSize", "windowPosition"]
 @export var verbose := true
 
 var publish_bus := ""
+## This computer follows another one that shows the same scene (IrisChannels), which is the one that hosts talk to.
+var follows_main := false
 var control: _Control
 var display: SenDisplay.DisplayConfigurationBase
 var status: SenStatus.IrisStatusBase
@@ -94,6 +96,7 @@ func _ready() -> void:
 		environment = _find_node("IrisEnvironment") as IrisEnvironment
 	var config_node := get_node_or_null(^"/root/IrisConfig")
 	var config: Dictionary = config_node.config if config_node != null else {}
+	follows_main = config_node != null and config_node.channels.role == IrisChannelSettings.Role.CHANNEL
 	publish_bus = config_node.get_publish_bus() if config_node != null else "ig.control"
 
 	control = _Control.new(control_name)
@@ -148,7 +151,7 @@ func _ready() -> void:
 			_queries.append(q)
 			_open(q)
 	control.currentQueries = _queries.duplicate()
-	if config_node != null:
+	if config_node != null and not follows_main:
 		_publish_extensions(config_node.config_path("extensions.yaml"))
 
 
@@ -270,6 +273,11 @@ func reset_light_groups() -> String:
 	return ""
 
 
+## The groups set (lightGroupLevels): group -> level.
+func get_light_levels() -> Dictionary:
+	return _light_levels.duplicate()
+
+
 func set_light_area(area: Dictionary) -> String:
 	var area_name := str(area.get("name", "")).strip_edges()
 	if area_name.is_empty():
@@ -350,7 +358,7 @@ func _on_object_added(obj: SenObject) -> void:
 	IrisProfiler.begin(&"Sen: objects that come")
 	if view_manager != null:
 		view_manager.add_object(obj)
-	if request_manager != null:
+	if request_manager != null and not follows_main: # the main computer answers
 		request_manager.add_object(obj)
 	if entity_manager != null:
 		entity_manager.add_object(obj)

@@ -59,7 +59,6 @@ const FALLBACK_EXPOSURE := 0.85 / 100000.0
 ## Rise of the hot smoke (m/s), added to the Atmosphere's wind.
 @export var smoke_rise := 0.6
 
-static var _clock_start := Time.get_ticks_usec()
 static var _atmosphere: Atmosphere
 
 var _entity: SenEntity
@@ -76,6 +75,7 @@ var _born := -1.0
 var _released := false
 var _out_since := -1.0 # clock time the flare went out
 var _phase := Vector3.ZERO
+var _rng: RandomNumberGenerator # the same flare on every computer
 
 
 func _init() -> void:
@@ -83,7 +83,6 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	_phase = Vector3(randf(), randf(), randf()) * TAU
 	_core = MeshInstance3D.new()
 	_core.name = "Core"
 	var quad := QuadMesh.new()
@@ -123,6 +122,8 @@ func _ready() -> void:
 	add_child(_trail)
 
 	_entity = _find_entity()
+	_rng = IrisFx.random(_entity.sen_object.id if _entity != null and _entity.sen_object != null else randi())
+	_phase = Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU
 	_georeference = _find_georeference()
 	_find_atmosphere(get_tree())
 
@@ -142,7 +143,7 @@ func release(keeper: Node) -> void:
 
 ## Seconds on the clock puff birth times are measured on.
 static func now() -> float:
-	return float(Time.get_ticks_usec() - _clock_start) * 1e-6
+	return IrisFx.now()
 
 
 func _process(_delta: float) -> void:
@@ -240,7 +241,7 @@ func _spawn_puffs(ecef: PackedFloat64Array, t: float) -> void:
 
 func _add_puff(position_from_anchor: Vector3, birth: float) -> void:
 	_multimesh.set_instance_transform(_next_puff, Transform3D(Basis.IDENTITY, position_from_anchor))
-	_multimesh.set_instance_custom_data(_next_puff, Color(birth, randf(), 0.0, 0.0))
+	_multimesh.set_instance_custom_data(_next_puff, Color(birth, _rng.randf(), 0.0, 0.0))
 	_next_puff = (_next_puff + 1) % max_puffs
 
 

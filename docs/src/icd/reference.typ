@@ -2,14 +2,14 @@
 
 = Model overview
 
-#prose("213 types in 2 packages. 25 classes in 17 independent hierarchies.")
+#prose("217 types in 2 packages. 26 classes in 18 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
   ([#h(0pt)#"ig_interface"], [72], [11], [21], [4], [2], [8], [15], [11]),
-  ([#h(0pt)#"iris"], [141], [14], [48], [15], [1], [9], [43], [11]),
+  ([#h(0pt)#"iris"], [145], [15], [49], [16], [1], [10], [43], [11]),
 )
 
 *Class hierarchy across all packages*
@@ -34,6 +34,7 @@
   ("├── ", link(<t-iris-FreeView>)[#"iris.​Free​View"], <t-iris-FreeView>),
   ("└── ", link(<t-iris-GimbalView>)[#"iris.​Gimbal​View"], <t-iris-GimbalView>),
   ("", link(<t-iris-BuildingManager>)[#"iris.​Building​Manager"], <t-iris-BuildingManager>),
+  ("", link(<t-iris-ChannelGroup>)[#"iris.​Channel​Group"], <t-iris-ChannelGroup>),
   ("", link(<t-iris-DisplayConfiguration>)[#"iris.​Display​Configuration"], <t-iris-DisplayConfiguration>),
   ("", link(<t-iris-EntityExtension>)[#"iris.​Entity​Extension"], <t-iris-EntityExtension>),
   ("", link(<t-iris-IrisControl>)[#"iris.​Iris​Control"], <t-iris-IrisControl>),
@@ -836,7 +837,7 @@
 
 = #"iris"
 
-#prose[141 types.]
+#prose[145 types.]
 
 #section("Object classes", "classes")
 
@@ -845,6 +846,7 @@
   (link(<t-iris-BaseSensor>)[#"Base​Sensor"], "Base Sensor object. Interface from which ElectroOpticSensor and InfraredSensor inherit. A sensor is what a view sees through: the host publishes a sensor object and names it in a view's sensorObject, and Iris renders that view as the sensor would see it. Several views can share one sensor. A sensor object holds the sensor's settings only: what Iris makes of them is published by Iris in each view's ViewFeedback.", <t-iris-BaseSensor>),
   (link(<t-iris-BaseView>)[#"Base​View"], "Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.", <t-iris-BaseView>),
   (link(<t-iris-BuildingManager>)[#"Building​Manager"], "The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether it stands intact, damaged or collapsed. Published by Iris on its publish bus as \"buildings\". The buildings of other tiles have no identity.", <t-iris-BuildingManager>),
+  (link(<t-iris-ChannelGroup>)[#"Channel​Group"], "The computers that show one scene together, each its part of it (the multiChannel configuration). Published by the main one on its publish bus as \"channels\"; a computer that runs alone has none.", <t-iris-ChannelGroup>),
   (link(<t-iris-DisplayConfiguration>)[#"Display​Configuration"], "Where the views go in Iris' window. Published by Iris on its publish bus as \"display\"; the host writes it to change the layout.", <t-iris-DisplayConfiguration>),
   (link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], "Simulated electro-optical camera (the iris_eo module): the image of the views that name it in sensorObject is made as such a camera would make it (lens, sensor, gain control, video). Published by the host.", <t-iris-ElectroOpticSensor>),
   (link(<t-iris-EntityExtension>)[#"Entity​Extension"], "Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see IrisControl.createEntityExtension) as \"<entity>_extension\". Iris tracks them but does not apply them to the rendering yet.", <t-iris-EntityExtension>),
@@ -903,6 +905,16 @@
   columns: (COL-NAME, 1fr, 1fr),
   table.header([*Event*], [*Payload*], [*Description*]),
   [#mono("building​Changed")], [#mono[(#"ref": #link(<t-string>)[#"string"], #"state": #link(<t-iris-BuildingState>)[#"Building​State"], #"previous": #link(<t-iris-BuildingState>)[#"Building​State"])]], "A building was given another state, by a host or an explosion",
+)
+
+==== #"ChannelGroup" #chip("classes", "class") <t-iris-ChannelGroup>
+#prose("The computers that show one scene together, each its part of it (the multiChannel configuration). Published by the main one on its publish bus as \"channels\"; a computer that runs alone has none.")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
+  table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
+  [#mono("main​Channel")], link(<t-string>)[#"string"], [RO S BE], "Name of the main computer's own channel",
+  [#mono("channels")], link(<t-iris-ChannelInfos>)[#"Channel​Infos"], [RO D C], "The other computers: those of the configuration, and any other that connected",
+  [#mono("frame​Lock")], link(<t-bool>)[#"bool"], [RW D BE], "All computers draw a frame at the same moment, at the pace of the slowest; off: each draws the newest situation when it is ready",
 )
 
 ==== #"DisplayConfiguration" #chip("classes", "class") <t-iris-DisplayConfiguration>
@@ -1062,6 +1074,7 @@
   (link(<t-iris-CPUInfo>)[#"CPUInfo"], "Processor", <t-iris-CPUInfo>),
   (link(<t-iris-CartesianPosition>)[#"Cartesian​Position"], "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)", <t-iris-CartesianPosition>),
   (link(<t-iris-ChangedBuilding>)[#"Changed​Building"], "A building that is not intact", <t-iris-ChangedBuilding>),
+  (link(<t-iris-ChannelInfo>)[#"Channel​Info"], "One of the computers that show a scene together", <t-iris-ChannelInfo>),
   (link(<t-iris-Clip>)[#"Clip"], "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn", <t-iris-Clip>),
   (link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections", <t-iris-DeadReckoningConfiguration>),
   (link(<t-iris-ElectroOpticFeedback>)[#"Electro​Optic​Feedback"], "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)", <t-iris-ElectroOpticFeedback>),
@@ -1162,6 +1175,19 @@
   [#mono("state")], link(<t-iris-BuildingState>)[#"Building​State"], "How it stands now",
 )
 #facts[Named by #link(<t-iris-ChangedBuildings>)[#"Changed​Buildings"].]
+
+==== #"ChannelInfo" #chip("structures", "structure") <t-iris-ChannelInfo>
+#prose("One of the computers that show a scene together")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("name")], link(<t-string>)[#"string"], "Its name in the configuration (multiChannel)",
+  [#mono("address")], link(<t-string>)[#"string"], "Its address on the network; empty while absent",
+  [#mono("state")], link(<t-iris-ChannelState>)[#"Channel​State"], "How far it is with the others",
+  [#mono("waited")], link(<t-iris-Milliseconds>)[#"Milliseconds"], "How long the main computer waited for it, average over the last second (milliseconds): the slowest one sets the pace",
+  [#mono("times​Late")], link(<t-u32>)[#"u32"], "How often the others went on without it since Iris started",
+)
+#facts[Named by #link(<t-iris-ChannelInfos>)[#"Channel​Infos"].]
 
 ==== #"Clip" #chip("structures", "structure") <t-iris-Clip>
 #prose("Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")
@@ -1726,6 +1752,7 @@
 
 #summary(
   (link(<t-iris-BuildingState>)[#"Building​State"], "Condition of a building", <t-iris-BuildingState>),
+  (link(<t-iris-ChannelState>)[#"Channel​State"], "How far a computer of a scene shown on several is with the others", <t-iris-ChannelState>),
   (link(<t-iris-EoGainMode>)[#"Eo​Gain​Mode"], "Gain control of an EO camera", <t-iris-EoGainMode>),
   (link(<t-iris-GimbalMode>)[#"Gimbal​Mode"], "What the gimbal is doing", <t-iris-GimbalMode>),
   (link(<t-iris-GimbalTrackState>)[#"Gimbal​Track​State"], "How the tracker sees the target (mode track)", <t-iris-GimbalTrackState>),
@@ -1751,6 +1778,16 @@
   ("collapsed", [2]),
 )
 #facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-BuildingStates>)[#"Building​States"], #link(<t-iris-ChangedBuilding>)[#"Changed​Building"].]
+
+==== #"ChannelState" #chip("enumerations", "enumeration") <t-iris-ChannelState>
+#prose("How far a computer of a scene shown on several is with the others")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("absent", [0]),
+  ("late", [1]),
+  ("in​Step", [2]),
+)
+#facts[Named by #link(<t-iris-ChannelInfo>)[#"Channel​Info"].]
 
 ==== #"EoGainMode" #chip("enumerations", "enumeration") <t-iris-EoGainMode>
 #prose("Gain control of an EO camera")
@@ -1943,6 +1980,7 @@
   (link(<t-iris-BuildingList>)[#"Building​List"], "List of buildings", <t-iris-BuildingList>),
   (link(<t-iris-BuildingStates>)[#"Building​States"], "List of building states", <t-iris-BuildingStates>),
   (link(<t-iris-ChangedBuildings>)[#"Changed​Buildings"], "List of buildings that are not intact", <t-iris-ChangedBuildings>),
+  (link(<t-iris-ChannelInfos>)[#"Channel​Infos"], "Channels, by name", <t-iris-ChannelInfos>),
   (link(<t-iris-EntityList>)[#"Entity​List"], "List of entities", <t-iris-EntityList>),
   (link(<t-iris-EntityMappings>)[#"Entity​Mappings"], "List of entity mappings", <t-iris-EntityMappings>),
   (link(<t-iris-LightAreas>)[#"Light​Areas"], "List of light areas", <t-iris-LightAreas>),
@@ -1965,6 +2003,11 @@
 #prose("List of buildings that are not intact")
 #declared[#kw[sequence]\<#link(<t-iris-ChangedBuilding>)[#"Changed​Building"]\> #"Changed​Buildings"#";"]
 #facts[Named by #link(<t-iris-BuildingManager>)[#"Building​Manager"].]
+
+==== #"ChannelInfos" #chip("sequences", "sequence") <t-iris-ChannelInfos>
+#prose("Channels, by name")
+#declared[#kw[sequence]\<#link(<t-iris-ChannelInfo>)[#"Channel​Info"]\> #"Channel​Infos"#";"]
+#facts[Named by #link(<t-iris-ChannelGroup>)[#"Channel​Group"].]
 
 ==== #"EntityList" #chip("sequences", "sequence") <t-iris-EntityList>
 #prose("List of entities")
@@ -2197,7 +2240,7 @@
 ==== #"Milliseconds" #chip("quantities", "quantity") <t-iris-Milliseconds>
 #prose("Duration (milliseconds, >= 0)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"ms"$)\> #"Milliseconds"#";"#text(fill: luma(140), "// min 0")]
-#facts[Named by #link(<t-iris-EngineInfo>)[#"Engine​Info"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-IrStatus>)[#"Ir​Status"], #link(<t-iris-ThreadTime>)[#"Thread​Time"], #link(<t-iris-VideoStreamStatus>)[#"Video​Stream​Status"].]
+#facts[Named by #link(<t-iris-ChannelInfo>)[#"Channel​Info"], #link(<t-iris-EngineInfo>)[#"Engine​Info"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-IrStatus>)[#"Ir​Status"], #link(<t-iris-ThreadTime>)[#"Thread​Time"], #link(<t-iris-VideoStreamStatus>)[#"Video​Stream​Status"].]
 
 ==== #"MillisecondsU64" #chip("quantities", "quantity") <t-iris-MillisecondsU64>
 #prose("Duration (whole milliseconds)")
@@ -2427,6 +2470,10 @@
   (link(<t-iris-Celsius>)[#"iris.​Celsius"], <t-iris-Celsius>),
   (link(<t-iris-ChangedBuilding>)[#"iris.​Changed​Building"], <t-iris-ChangedBuilding>),
   (link(<t-iris-ChangedBuildings>)[#"iris.​Changed​Buildings"], <t-iris-ChangedBuildings>),
+  (link(<t-iris-ChannelGroup>)[#"iris.​Channel​Group"], <t-iris-ChannelGroup>),
+  (link(<t-iris-ChannelInfo>)[#"iris.​Channel​Info"], <t-iris-ChannelInfo>),
+  (link(<t-iris-ChannelInfos>)[#"iris.​Channel​Infos"], <t-iris-ChannelInfos>),
+  (link(<t-iris-ChannelState>)[#"iris.​Channel​State"], <t-iris-ChannelState>),
   (link(<t-iris-Clip>)[#"iris.​Clip"], <t-iris-Clip>),
   (link(<t-iris-Damping>)[#"iris.​Damping"], <t-iris-Damping>),
   (link(<t-iris-DeadReckoningConfiguration>)[#"iris.​Dead​Reckoning​Configuration"], <t-iris-DeadReckoningConfiguration>),

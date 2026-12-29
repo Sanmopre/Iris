@@ -35,6 +35,7 @@ var _light: OmniLight3D
 var _lifetime := 0.0
 var _up := Vector3.UP # ECEF
 var _wind := Vector3.ZERO # ECEF
+var _rng: RandomNumberGenerator # from the place: the same explosion on every computer
 
 
 func _init() -> void:
@@ -45,6 +46,7 @@ func _init() -> void:
 func _ready() -> void:
 	_georeference = IrisFx.find_georeference(self)
 	_born = IrisFx.now()
+	_rng = IrisFx.random(ecef)
 	_up = IrisFx.up_ecef(ecef)
 	_wind = IrisFx.wind_ecef(get_tree(), ecef)
 	var s := maxf(size, 0.3)
@@ -141,8 +143,8 @@ func _fireball(s: float, n: int, upward: float) -> void:
 		var d := _random_dir()
 		if upward > 0.0:
 			d = (d + _up * (absf(d.dot(_up)) + upward)).normalized()
-		_particle(g, i, d * s * 0.15 + _up * s * 0.3 * upward, d * s * randf_range(2.0, 5.0) * (1.0 + 0.5 * upward),
-				randf() * 0.08, randf_range(0.7, 1.3))
+		_particle(g, i, d * s * 0.15 + _up * s * 0.3 * upward, d * s * _rng.randf_range(2.0, 5.0) * (1.0 + 0.5 * upward),
+				_rng.randf() * 0.08, _rng.randf_range(0.7, 1.3))
 	_lifetime = maxf(_lifetime, 3.5)
 
 
@@ -154,8 +156,8 @@ func _sparks(s: float, n: int, upward: float) -> void:
 		"fire_color": Color(1.0, 0.55, 0.15)})
 	for i in n:
 		var d := (_random_dir() + _up * upward).normalized()
-		_particle(g, i, Vector3.ZERO, d * randf_range(25.0, 60.0) * sqrt(s / 6.0 + 0.3), randf() * 0.05,
-				randf_range(0.6, 1.4))
+		_particle(g, i, Vector3.ZERO, d * _rng.randf_range(25.0, 60.0) * sqrt(s / 6.0 + 0.3), _rng.randf() * 0.05,
+				_rng.randf_range(0.6, 1.4))
 	_lifetime = maxf(_lifetime, 1.8)
 
 
@@ -166,7 +168,7 @@ func _debris(s: float, n: int) -> void:
 		"heat_time": 0.05, "smoke_color": Color(0.22, 0.18, 0.13), "opacity": 1.0, "growth": 0.02})
 	for i in n:
 		var d := (_random_dir() * 0.6 + _up).normalized()
-		_particle(g, i, Vector3.ZERO, d * randf_range(10.0, 30.0) * sqrt(s / 6.0 + 0.2), 0.0, randf_range(0.5, 1.5))
+		_particle(g, i, Vector3.ZERO, d * _rng.randf_range(10.0, 30.0) * sqrt(s / 6.0 + 0.2), 0.0, _rng.randf_range(0.5, 1.5))
 	_lifetime = maxf(_lifetime, 3.5)
 
 
@@ -180,10 +182,10 @@ func _dust_ring(s: float, n: int) -> void:
 		east = Vector3(1, 0, 0)
 	var north := _up.cross(east)
 	for i in n:
-		var a := TAU * (float(i) + randf() * 0.5) / float(n)
+		var a := TAU * (float(i) + _rng.randf() * 0.5) / float(n)
 		var d := east * cos(a) + north * sin(a)
-		_particle(g, i, d * s * 0.3 + _up * s * 0.2, d * s * randf_range(3.0, 5.0) + _up * randf(), randf() * 0.15,
-				randf_range(0.8, 1.2))
+		_particle(g, i, d * s * 0.3 + _up * s * 0.2, d * s * _rng.randf_range(3.0, 5.0) + _up * _rng.randf(), _rng.randf() * 0.15,
+				_rng.randf_range(0.8, 1.2))
 	_lifetime = maxf(_lifetime, 14.0)
 
 
@@ -193,8 +195,8 @@ func _smoke(s: float, n: int, color: Color, rise: float, spread: float, lifetime
 		"lifetime": lifetime, "start_size": s * 1.6, "end_size": s * 7.0, "drag": 1.5, "rise": rise,
 		"heat_time": 0.01, "smoke_color": color, "opacity": 0.6, "growth": 0.5})
 	for i in n:
-		_particle(g, i, _random_dir() * s * spread, _random_dir() * s * 0.8 + _up * randf() * s * 0.3,
-				0.4 + randf() * 1.2, randf_range(0.7, 1.3))
+		_particle(g, i, _random_dir() * s * spread, _random_dir() * s * 0.8 + _up * _rng.randf() * s * 0.3,
+				0.4 + _rng.randf() * 1.2, _rng.randf_range(0.7, 1.3))
 	_lifetime = maxf(_lifetime, lifetime)
 
 
@@ -205,8 +207,8 @@ func _spray(s: float, n: int) -> void:
 		"heat_time": 0.01, "smoke_color": Color(0.92, 0.94, 0.96), "opacity": 0.85, "growth": 0.2})
 	for i in n:
 		var d := (_random_dir() * 0.25 + _up).normalized()
-		_particle(g, i, _random_dir() * s * 0.2, d * randf_range(15.0, 35.0) * sqrt(s / 6.0 + 0.3), randf() * 0.1,
-				randf_range(0.7, 1.3))
+		_particle(g, i, _random_dir() * s * 0.2, d * _rng.randf_range(15.0, 35.0) * sqrt(s / 6.0 + 0.3), _rng.randf() * 0.1,
+				_rng.randf_range(0.7, 1.3))
 	_lifetime = maxf(_lifetime, 4.5)
 
 
@@ -243,12 +245,12 @@ func _particle(mm: MultiMesh, i: int, offset: Vector3, velocity: Vector3, delay:
 	if velocity.length() < 1e-3:
 		velocity = _up * 1e-3
 	mm.set_instance_transform(i, Transform3D(Basis(velocity, Vector3(0, 1, 0), Vector3(0, 0, 1)), offset))
-	mm.set_instance_custom_data(i, Color(_born + delay, randf(), scale, 0.0))
+	mm.set_instance_custom_data(i, Color(_born + delay, _rng.randf(), scale, 0.0))
 
 
-static func _random_dir() -> Vector3:
-	var z := randf_range(-1.0, 1.0)
-	var a := randf() * TAU
+func _random_dir() -> Vector3:
+	var z := _rng.randf_range(-1.0, 1.0)
+	var a := _rng.randf() * TAU
 	var r := sqrt(1.0 - z * z)
 	return Vector3(r * cos(a), r * sin(a), z)
 

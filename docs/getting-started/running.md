@@ -47,6 +47,7 @@ Useful command-line options (after `--`, Godot's separator for game arguments):
 | Option | |
 |---|---|
 | `-- --config=<dir>` | Use another configuration folder (also: the `IRIS_CONFIG` environment variable) |
+| `-- --channel=<name>` | Show one part of a scene that [several computers](../features/multi-channel.md) show together (`--main-address=<address>`: where the main one is) |
 | `--resolution 1920x1080`, `--windowed` | Godot's own window options; they override the configuration's window settings |
 | `--rendering-driver vulkan` / `d3d12` | Choose the GPU API |
 | `--verbose` | More log output (also FFmpeg's, for streaming) |

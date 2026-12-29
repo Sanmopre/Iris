@@ -1,0 +1,33 @@
+import "iris/common.stl"
+
+package iris;
+
+// How far a computer of a scene shown on several is with the others
+enum ChannelState : u8
+{
+  absent,    // Not connected
+  late,      // Connected, but behind the others: they do not wait for it until it has caught up (it loads terrain, its window is minimised...)
+  inStep     // Draws the same frame as the main computer
+}
+
+// One of the computers that show a scene together
+struct ChannelInfo
+{
+  name        : string,        // Its name in the configuration (multiChannel)
+  address     : string,        // Its address on the network; empty while absent
+  state       : ChannelState,  // How far it is with the others
+  waited      : Milliseconds,  // How long the main computer waited for it, average over the last second (milliseconds): the slowest one sets the pace
+  timesLate   : u32            // How often the others went on without it since Iris started
+}
+
+// Channels, by name
+sequence<ChannelInfo> ChannelInfos;
+
+// The computers that show one scene together, each its part of it (the multiChannel configuration). Published by the main
+// one on its publish bus as "channels"; a computer that runs alone has none.
+class ChannelGroup
+{
+  var mainChannel : string       [static];     // Name of the main computer's own channel
+  var channels    : ChannelInfos [confirmed];  // The other computers: those of the configuration, and any other that connected
+  var frameLock   : bool         [writable];   // All computers draw a frame at the same moment, at the pace of the slowest; off: each draws the newest situation when it is ready
+}

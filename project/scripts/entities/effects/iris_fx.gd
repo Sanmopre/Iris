@@ -16,7 +16,7 @@ const FALLBACK_EXPOSURE := 0.85 / 100000.0
 ## Render priority of the cloud masks: after every other translucent surface.
 const CLOUD_MASK_PRIORITY := Material.RENDER_PRIORITY_MAX
 
-static var _clock_start := Time.get_ticks_usec()
+static var _clock_start := IrisTime.steady()
 static var _mask_shaders := {} # effect Shader -> its cloud mask Shader
 static var _atmosphere: Atmosphere
 static var _atmosphere_searched := -1
@@ -25,7 +25,15 @@ static var _atmosphere_searched := -1
 ## Seconds on the clock particle birth times are measured on (shared by every effect, so shaders can be given one
 ## `now`).
 static func now() -> float:
-	return float(Time.get_ticks_usec() - _clock_start) * 1e-6
+	return IrisTime.steady() - _clock_start
+
+
+## Random numbers for an effect that every computer showing the scene draws alike: from what the effect belongs to (an entity's
+## Sen id, a place).
+static func random(of: Variant) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(of)
+	return rng
 
 
 ## The scene's Atmosphere (exposure, wind), or null. Searched at most once a second.

@@ -8,6 +8,8 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, 
 instance uniform float brightness = 8.0;
 instance uniform float level = 1.0;
 instance uniform float seed = 0.0;
+// IrisTime.shader_time(): TIME is another one on every computer.
+instance uniform float clock = 0.0;
 
 uniform vec3 core_color : source_color = vec3(0.75, 0.85, 1.0);
 uniform vec3 flame_color : source_color = vec3(1.0, 0.55, 0.2);
@@ -25,7 +27,7 @@ float hash(float n) {
 void vertex() {
 	v_t = clamp(0.5 - VERTEX.y, 0.0, 1.0);
 	// Flicker of the length: the tip shortens and stretches
-	float f = 0.92 + 0.08 * sin(TIME * 37.0 + seed * 11.0) + 0.05 * sin(TIME * 91.0 + seed * 3.0);
+	float f = 0.92 + 0.08 * sin(clock * 37.0 + seed * 11.0) + 0.05 * sin(clock * 91.0 + seed * 3.0);
 	VERTEX.y = 0.5 - v_t * f * mix(0.2, 1.0, level);
 }
 
@@ -41,6 +43,6 @@ void fragment() {
 	vec3 color = mix(flame_color, tip_color, smoothstep(0.3, 1.0, t));
 	color = mix(color, core_color, clamp(core * 0.8, 0.0, 1.0));
 	float fade = (1.0 - smoothstep(0.55, 1.0, t)) * smoothstep(0.0, 0.03, t + 0.02);
-	float flicker = 0.85 + 0.15 * hash(floor(TIME * 40.0) + seed * 17.0);
+	float flicker = 0.85 + 0.15 * hash(floor(clock * 40.0) + seed * 17.0);
 	ALBEDO = color * (body * (0.35 + core)) * fade * brightness * level * flicker;
 }

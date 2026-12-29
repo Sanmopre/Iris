@@ -56,7 +56,7 @@ func get_lla() -> PackedFloat64Array:
 ## Feeds a new RPR spatial variant (any Spatial*Struct alternative) to the dead reckoner.
 func set_spatial(spatial) -> void:
 	IrisProfiler.begin(&"Sen: entity updates")
-	reckoner.update_spatial(spatial, Time.get_ticks_usec() * 1e-6)
+	reckoner.update_spatial(spatial, IrisTime.steady())
 	has_spatial = reckoner.has_spatial()
 	IrisProfiler.end()
 
@@ -68,6 +68,15 @@ func advance(time: float) -> void:
 	ecef[1] = s.y
 	ecef[2] = s.z
 	orientation = s.orientation
+
+
+## Takes the situation that the main computer shows (IrisChannels): `values` from `at` on: x, y, z, psi, theta, phi.
+func show_situation(values: PackedFloat64Array, at: int) -> void:
+	ecef[0] = values[at]
+	ecef[1] = values[at + 1]
+	ecef[2] = values[at + 2]
+	orientation = Vector3(values[at + 3], values[at + 4], values[at + 5])
+	has_spatial = true
 
 
 ## Body axes (forward, right, down) in ECEF from the RPR / DIS Euler angles: the ECEF axes

@@ -57,6 +57,18 @@ persistent (`LineOfSightSegmentRequest` / `LineOfSightVectorRequest` objects, an
 objects on the same bus). See
 [Terrain queries](../features/terrain-queries.md).
 
+## `channels` (`iris.ChannelGroup`)
+
+Only on the main computer of a scene that several computers show. See [Several computers](../features/multi-channel.md).
+
+| Member | Behaviour |
+|---|---|
+| `mainChannel` [static] | The main computer's channel |
+| `frameLock` [writable] | All draw a frame together |
+| `channels` | Every other computer: name, address, `absent`, `late` or `inStep`, how long the main one waited for it (ms, average of the last second), how often it was late |
+
+The other computers publish their own objects on `<publishBus>_<channel>`.
+
 ## `buildings` (`iris.BuildingManager`)
 
 The single buildings of the tileset's detailed districts. See [Buildings](../features/buildings.md).

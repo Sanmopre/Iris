@@ -17,6 +17,7 @@ extends Node
 ##   boot.yaml       Sen kernel configuration (the Sen autoload starts its kernel with it)
 ##   config.yaml     includes the rest: sen_configuration (publish bus, queries, status), global_configuration,
 ##                   dead_reckoning_configuration, entity_mappings, display_configuration. Read into `config`.
+##                   channel_configuration (a scene on several computers, IrisChannels)
 ##   extensions.yaml iris.EntityExtension objects published at start (see IrisSenControl)
 
 const CONFIG_DIR := "config"
@@ -44,6 +45,8 @@ signal debug_mode_changed(on: bool)
 ## config.yaml with its includes, as plain values. Scalars may arrive as strings (Sen's YAML loader does not type
 ## them): fill Sen objects with fill_object(), which converts each value to its property's type.
 var config := {}
+## This computer's part in a scene shown on several (multiChannel).
+var channels := IrisChannelSettings.new()
 ## This run's crash marker (IrisCrashReport.arm); "" when crash reports are off.
 var _crash_marker := ""
 
@@ -79,6 +82,7 @@ func _init() -> void:
 			config = values
 		else:
 			push_error("IrisConfig: cannot read %s" % main)
+	channels = IrisChannelSettings.read(config)
 	debug_mode = str(config.get("debugMode", "false")).strip_edges().to_lower() in ["true", "1", "yes", "on"]
 	var given = IrisSpeedTest.option("--tileset")
 	tileset_url = _absolute(str(given).replace("\\", "/")) if given else _resolve_tileset_url(str(config.get("tileset", "")).strip_edges())
@@ -167,10 +171,10 @@ func set_debug_mode(on: bool) -> void:
 	debug_mode_changed.emit(on)
 
 
-## The bus Iris publishes its own objects on (sen_configuration.yaml: publishBus).
+## The bus Iris publishes its own objects on (sen_configuration.yaml: publishBus; a channel's is its own).
 func get_publish_bus() -> String:
 	var bus := str(config.get("publishBus", "")).strip_edges()
-	return bus if not bus.is_empty() else DEFAULT_PUBLISH_BUS
+	return channels.publish_bus(bus if not bus.is_empty() else DEFAULT_PUBLISH_BUS)
 
 
 ## Fills a Sen object that is not published yet with `values` (property -> value, as YAML gives them), converted to

@@ -1,0 +1,21 @@
+# One scene on several computers, each showing its part of it (docs: Features > Several computers). The same file goes on all of
+# them, with the main computer's address; each is started with its channel:
+#   Iris -- --channel=center      (the main one)
+#   Iris -- --channel=left
+# orientation: where a channel looks, turned from the main view. fov: its edges from its own axis (degrees), as in a view.
+multiChannel:
+  enabled: false
+  main: center
+  mainAddress: "127.0.0.1"
+  port: 47810
+  frameLock: true
+  longestWaitMilliseconds: 250
+  channels:
+    - name: center
+      fov: { left: -30, right: 30, bottom: -18, top: 18 }
+    - name: left
+      orientation: { yaw: -60, pitch: 0, roll: 0 }
+      fov: { left: -30, right: 30, bottom: -18, top: 18 }
+    - name: right
+      orientation: { yaw: 60, pitch: 0, roll: 0 }
+      fov: { left: -30, right: 30, bottom: -18, top: 18 }

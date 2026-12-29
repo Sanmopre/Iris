@@ -168,6 +168,9 @@ var _advanced_frame := -1
 var _external := false
 var _event_sources := {} # SenObject id -> base.MunitionEventSource proxy
 var _hat_hot: HatHotService
+var _following := false # the situations come from the main computer (follow())
+var _given_ids := PackedInt64Array()
+var _given_values := PackedFloat64Array()
 
 
 func _init() -> void:
@@ -354,12 +357,87 @@ func advance_entities() -> void:
 		return
 	_advanced_frame = frame
 	IrisProfiler.begin(&"Entities: dead reckoning")
-	var now := Time.get_ticks_usec() * 1e-6
+	if _following:
+		_show_given()
+		IrisProfiler.end()
+		return
+	var now := IrisTime.steady()
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
 		if entity.has_spatial:
 			entity.advance(now)
 	IrisProfiler.end()
+
+
+## The situation of every entity as shown this frame, for other computers that show the same scene: {ids: Sen object ids (the
+## same in every process), values: x, y, z, psi, theta, phi of each}.
+func get_situations() -> Dictionary:
+	var ids := PackedInt64Array()
+	var values := PackedFloat64Array()
+	ids.resize(_entities.size())
+	values.resize(_entities.size() * 6)
+	var n := 0
+	for id in _entities:
+		var entity: SenEntity = _entities[id]
+		if not entity.has_spatial:
+			continue
+		ids[n] = id
+		var at := n * 6
+		values[at] = entity.ecef[0]
+		values[at + 1] = entity.ecef[1]
+		values[at + 2] = entity.ecef[2]
+		values[at + 3] = entity.orientation.x
+		values[at + 4] = entity.orientation.y
+		values[at + 5] = entity.orientation.z
+		n += 1
+	ids.resize(n)
+	values.resize(n * 6)
+	return {"ids": ids, "values": values}
+
+
+## Shows the entities where the main computer has them (its get_situations()) instead of dead-reckoning them here; entities it
+## does not show are hidden. Its explosions come through spawn_detonation() too.
+func follow(situations: Dictionary) -> void:
+	_following = true
+	_given_ids = situations.ids
+	_given_values = situations.values
+
+
+## Back to this computer's own dead reckoning.
+func stop_following() -> void:
+	if not _following:
+		return
+	_following = false
+	for id in _entities:
+		var entity: SenEntity = _entities[id]
+		entity.has_spatial = entity.reckoner.has_spatial()
+		entity.visible = entity.visible and entity.has_spatial
+
+
+## Entities of the main computer that this one does not know: it has not found them on Sen.
+func count_missing() -> int:
+	var n := 0
+	for id in _given_ids:
+		if not _entities.has(id):
+			n += 1
+	return n
+
+
+func is_following() -> bool:
+	return _following
+
+
+func _show_given() -> void:
+	for id in _entities:
+		(_entities[id] as SenEntity).has_spatial = false
+	for i in mini(_given_ids.size(), _given_values.size() / 6):
+		var entity: SenEntity = _entities.get(_given_ids[i])
+		if entity != null:
+			entity.show_situation(_given_values, i * 6)
+	for id in _entities:
+		var entity: SenEntity = _entities[id]
+		if not entity.has_spatial:
+			entity.visible = false
 
 
 ## Moves `focus_camera` 400 m behind (south of) the entity, 150 m above it, looking at it.
@@ -542,7 +620,7 @@ func _remove_event_source(id: int) -> void:
 
 func _on_munition_detonation(_parts: Array, location, result_code, _event_id, _firing: String, _velocity, _fuse,
 		_munition: String, munition_type, _quantity: int, _rate: int, _relative, _target: String, _warhead) -> void:
-	if detonations_enabled:
+	if detonations_enabled and not _following:
 		IrisProfiler.begin(&"Entities: detonations")
 		show_detonation(location, int(result_code), munition_type)
 		IrisProfiler.end()

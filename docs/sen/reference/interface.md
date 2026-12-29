@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.4, generated"
+!!! note "Interface 1.5, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -11,6 +11,7 @@
       <code>
         ┬
         ├───[iris.BuildingManager](#irisbuildingmanager "The single buildings of the tileset's detailed districts: which one is at a place or on a line of sight, and whether it stands intact, damaged or collapsed. Published by Iris on its publish bus as \"buildings\". The buildings of other tiles have no identity.")
+        ├───[iris.ChannelGroup](#irischannelgroup "The computers that show one scene together, each its part of it (the multiChannel configuration). Published by the main one on its publish bus as \"channels\"; a computer that runs alone has none.")
         ├───[iris.DisplayConfiguration](#irisdisplayconfiguration "Where the views go in Iris' window. Published by Iris on its publish bus as \"display\"; the host writes it to change the layout.")
         ├───[iris.EntityExtension](#irisentityextension "Settings of one entity that its RPR object does not carry. Published by the host (or by Iris, see IrisControl.createEntityExtension) as \"\<entity\>\_extension\". Iris tracks them but does not apply them to the rendering yet.")
         ├───[iris.ViewFeedback](#irisviewfeedback "What Iris makes of one of the host's views. Published by Iris on its publish bus as \"\<view\>\_feedback\" for every view it renders, and removed with the view.")
@@ -58,14 +59,15 @@
         | [Orientation](#irisorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame")                 | [Situation](#irissituation "Position and orientation in the Entity Coordinate System")               | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")          | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")|
         | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")                    | [LightGroupLevel](#irislightgrouplevel "Brightness of a group of lights")         | [LightArea](#irislightarea "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own")           | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")|
         | [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")| [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")|
-        | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")           | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [GimbalConfiguration](#irisgimbalconfiguration "The gimbal's mechanics, servo and tracker")|
-        | [GimbalLookAt](#irisgimballookat "Function lookAt: looks at a geodetic point and holds it (geo-lock)")                | [GimbalTrack](#irisgimbaltrack "Function track: follows an entity, waiting for it while it is not there")             | [GimbalLockPoint](#irisgimballockpoint "Function lockPoint: holds the point of the terrain at the centre of the image when the function is given (and again whenever the joystick is released)")     | [GimbalAngles](#irisgimbalangles "Function angles: holds pan and tilt relative to the mount")|
-        | [GimbalAzimuthElevation](#irisgimbalazimuthelevation "Function azimuthElevation: holds a direction in space")      | [GimbalRates](#irisgimbalrates "Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight")             | [GimbalStow](#irisgimbalstow "Function stow: parks at the configuration's stow angles")          | [GimbalLookAtGround](#irisgimballookatground "Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it")|
-        | [GimbalScan](#irisgimbalscan "Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`")                  | [GimbalRelease](#irisgimbalrelease "Function release: no demand; the gimbal stops driving and the camera points along the mount")           | [GimbalJoystick](#irisgimbaljoystick "Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).")      | [GimbalStatus](#irisgimbalstatus "Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)")|
-        | [GimbalFeedback](#irisgimbalfeedback "What Iris makes of a GimbalView (published by Iris in ViewFeedback)")              | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")                    | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")                 | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")|
-        | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")                    | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")    | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")            | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")|
-        | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")            | [MemoryStatus](#irismemorystatus "Use of one kind of memory")            | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")          | [GPUInfo](#irisgpuinfo "Graphics adapter")|
-        | [CPUInfo](#iriscpuinfo "Processor")                     | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")              | [EngineInfo](#irisengineinfo "Frame timing")          | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
+        | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")           | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [ChannelInfo](#irischannelinfo "One of the computers that show a scene together")|
+        | [GimbalConfiguration](#irisgimbalconfiguration "The gimbal's mechanics, servo and tracker")         | [GimbalLookAt](#irisgimballookat "Function lookAt: looks at a geodetic point and holds it (geo-lock)")            | [GimbalTrack](#irisgimbaltrack "Function track: follows an entity, waiting for it while it is not there")         | [GimbalLockPoint](#irisgimballockpoint "Function lockPoint: holds the point of the terrain at the centre of the image when the function is given (and again whenever the joystick is released)")|
+        | [GimbalAngles](#irisgimbalangles "Function angles: holds pan and tilt relative to the mount")                | [GimbalAzimuthElevation](#irisgimbalazimuthelevation "Function azimuthElevation: holds a direction in space")  | [GimbalRates](#irisgimbalrates "Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight")         | [GimbalStow](#irisgimbalstow "Function stow: parks at the configuration's stow angles")|
+        | [GimbalLookAtGround](#irisgimballookatground "Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it")          | [GimbalScan](#irisgimbalscan "Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`")              | [GimbalRelease](#irisgimbalrelease "Function release: no demand; the gimbal stops driving and the camera points along the mount")       | [GimbalJoystick](#irisgimbaljoystick "Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).")|
+        | [GimbalStatus](#irisgimbalstatus "Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)")                | [GimbalFeedback](#irisgimbalfeedback "What Iris makes of a GimbalView (published by Iris in ViewFeedback)")          | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")                | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")|
+        | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")                    | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")                | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")| [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")|
+        | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")                    | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")        | [MemoryStatus](#irismemorystatus "Use of one kind of memory")        | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")|
+        | [GPUInfo](#irisgpuinfo "Graphics adapter")                     | [CPUInfo](#iriscpuinfo "Processor")                 | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")          | [EngineInfo](#irisengineinfo "Frame timing")|
+        | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
 
 
 
@@ -96,7 +98,7 @@
         | :-- | :-- | :-- | :-- |
         | [BuildingStates](#irisbuildingstates "List of building states")| [BuildingList](#irisbuildinglist "List of buildings")    | [ChangedBuildings](#irischangedbuildings "List of buildings that are not intact")| [Viewports](#irisviewports "List of viewports")|
         | [StringList](#irisstringlist "List of strings")    | [LightGroupLevels](#irislightgrouplevels "List of light groups")| [LightAreas](#irislightareas "List of light areas")      | [EntityMappings](#irisentitymappings "List of entity mappings")|
-        | [EntityList](#irisentitylist "List of entities")|
+        | [EntityList](#irisentitylist "List of entities")    | [ChannelInfos](#irischannelinfos "Channels, by name")|
 
 
 
@@ -137,10 +139,10 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [BuildingState](#irisbuildingstate "Condition of a building")       | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")|
-        | [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")    | [GimbalMode](#irisgimbalmode "What the gimbal is doing")      | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")    | [MirrorMode](#irismirrormode "Mirroring of a view's image")|
-        | [EoGainMode](#iriseogainmode "Gain control of an EO camera")          | [IrGainMode](#irisirgainmode "Gain control of an IR camera")      | [IrPalette](#irisirpalette "Colour palette of the IR image")           | [IrDisplay](#irisirdisplay "What the IR image shows")|
-        | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")| [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
+        | [BuildingState](#irisbuildingstate "Condition of a building")   | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")    | [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")|
+        | [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")| [ChannelState](#irischannelstate "How far a computer of a scene shown on several is with the others")        | [GimbalMode](#irisgimbalmode "What the gimbal is doing")          | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")|
+        | [MirrorMode](#irismirrormode "Mirroring of a view's image")      | [EoGainMode](#iriseogainmode "Gain control of an EO camera")          | [IrGainMode](#irisirgainmode "Gain control of an IR camera")          | [IrPalette](#irisirpalette "Colour palette of the IR image")|
+        | [IrDisplay](#irisirdisplay "What the IR image shows")       | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")| [VideoCodec](#irisvideocodec "Video codec of a stream")          | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
 
 
 
@@ -244,6 +246,18 @@ The single buildings of the tileset's detailed districts: which one is at a plac
     | ref | [string](#string) |  |
     | state | [iris.BuildingState](#irisbuildingstate) |  |
     | previous | [iris.BuildingState](#irisbuildingstate) |  |
+
+### iris.ChannelGroup
+
+The computers that show one scene together, each its part of it (the multiChannel configuration). Published by the main one on its publish bus as \\"channels\\"; a computer that runs alone has none.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **mainChannel** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Name of the main computer's own channel |
+| **channels** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.ChannelInfos](#irischannelinfos) The other computers: those of the configuration, and any other that connected |
+| **frameLock** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) All computers draw a frame at the same moment, at the pace of the slowest; off: each draws the newest situation when it is ready |
 
 ### iris.DisplayConfiguration
 
@@ -981,6 +995,18 @@ An entity Iris shows
 | :-------- | :---------- |
 | **entity** | [string](#string) Sen name of the entity |
 | **usingExtension** | [bool](#bool) An EntityExtension for it reaches Iris |
+
+### iris.ChannelInfo
+
+One of the computers that show a scene together
+
+| Field     | Description |
+| :-------- | :---------- |
+| **name** | [string](#string) Its name in the configuration (multiChannel) |
+| **address** | [string](#string) Its address on the network; empty while absent |
+| **state** | [iris.ChannelState](#irischannelstate) How far it is with the others |
+| **waited** | [iris.Milliseconds](#irismilliseconds) How long the main computer waited for it, average over the last second (milliseconds): the slowest one sets the pace |
+| **timesLate** | [u32](#u32) How often the others went on without it since Iris started |
 
 ### ig_interface.Color
 
@@ -2378,6 +2404,18 @@ Representation: [u8](#u8)
 | drRVB | 7 Rotating, varying velocity, body coordinates|
 | drFVB | 8 Fixed orientation, varying velocity, body coordinates|
 
+### iris.ChannelState
+
+How far a computer of a scene shown on several is with the others
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| absent | 0 Not connected|
+| late | 1 Connected, but behind the others: they do not wait for it until it has caught up (it loads terrain, its window is minimised...)|
+| inStep | 2 Draws the same frame as the main computer|
+
 ### ig_interface.CoordinateSystemType
 
 Coordinate system a position is given in
@@ -2701,6 +2739,15 @@ List of entity mappings
 | Bounded | No |
 
 List of entities
+
+### iris.ChannelInfos
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.ChannelInfo](#irischannelinfo) |
+| Bounded | No |
+
+Channels, by name
 
 ### ig_interface.StringList
 

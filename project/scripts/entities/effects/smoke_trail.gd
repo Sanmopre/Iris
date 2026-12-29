@@ -39,6 +39,8 @@ var fire_brightness_range := Vector2(3.0, 16.0)
 var rise := 0.5
 ## Random scatter of the birth positions, metres.
 var scatter := 0.0
+## Where the puffs' random numbers come from.
+var rng := RandomNumberGenerator.new()
 
 var _georeference: CesiumGeoreference
 var _multimesh: MultiMesh
@@ -188,7 +190,7 @@ func _emit(ecef: PackedFloat64Array, t: float) -> void:
 		var k := float(i) / float(count)
 		var p := start + step * k
 		if scatter > 0.0:
-			p += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 2.0 * scatter
+			p += Vector3(rng.randf() - 0.5, rng.randf() - 0.5, rng.randf() - 0.5) * 2.0 * scatter
 		_add(p, _last_time + elapsed * k)
 	_last = ecef.duplicate()
 	_last_time = t
@@ -200,7 +202,7 @@ func _rel(ecef: PackedFloat64Array) -> Vector3:
 
 func _add(position_from_anchor: Vector3, birth: float) -> void:
 	_multimesh.set_instance_transform(_next, Transform3D(Basis.IDENTITY, position_from_anchor))
-	_multimesh.set_instance_custom_data(_next, Color(birth, randf(), 0.0, 0.0))
+	_multimesh.set_instance_custom_data(_next, Color(birth, rng.randf(), 0.0, 0.0))
 	_next = (_next + 1) % max_puffs
 
 
