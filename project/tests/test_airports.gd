@@ -121,6 +121,14 @@ func run() -> void:
 	list = manager.find_airports({"center": {"lat": LAT, "lon": LON, "alt": 0.0}, "range": 90000.0, "minimumRunway": 3000.0, "pavedOnly": true, "maximum": 64})
 	check(not list.is_empty() and list.all(func(a): return a.longestRunway >= 3000.0), "with a long paved runway: %s" % [list.map(func(a): return a.code)])
 
+	# the terrain is unloaded when nobody looks: the runway keeps what was measured
+	for body in world.find_children("*", "StaticBody3D", true, false):
+		body.free()
+	await physics_frame
+	await physics_frame
+	field = manager.get_airport("XTST")
+	check(field.runways[0].measured and near(field.runways[0].second.start.alt, 50.0, 0.2), "still known without the terrain")
+
 	print("== over Sen")
 	var sen: SenClient = root.get_node("Sen")
 	var subscription := sen.open("SELECT ig_interface.AirportManager FROM %s" % BUS)

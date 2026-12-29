@@ -5,7 +5,7 @@ extends Node
 ##
 ## The airports come from AirportDatabase, with an `airports.json` in the configuration folder on top. The heights of a
 ## runway are measured on the terrain shown (HatHotService) when it lies below all of it; else the published ones are
-## given. `currentAirports` follows the views (the free camera and the host's), once a second.
+## given. Once measured, a runway keeps its heights when the views look elsewhere. `currentAirports` follows the views (the free camera and the host's), once a second.
 
 ## Metres along a runway between two measured heights, at least (a profile has at most 33 of them).
 const SPACING := 100.0
@@ -36,6 +36,8 @@ var _impl: _Impl
 var _loading := -1
 var _wait := 0.0
 var _last_current := []
+## The last heights measured along each runway, by its record in the database.
+var _measured := {}
 
 
 func _ready() -> void:
@@ -244,6 +246,10 @@ static func _height(profile: Array, part: float) -> float:
 func _runway(r: Array) -> Dictionary:
 	var length := _length(r)
 	var profile := _measure(r, clampi(int(length / SPACING) + 1, 3, MOST_HEIGHTS))
+	if profile.is_empty():
+		profile = _measured.get(r.hash(), [])
+	else:
+		_measured[r.hash()] = profile
 	var a := _position(r, 2)
 	var b := _position(r, 5)
 	if not profile.is_empty():

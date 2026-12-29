@@ -1249,7 +1249,7 @@ Runway of an airport
 | **surface** | [string](#string) Its surface as published, such as \\"ASP\\" (asphalt), \\"CON\\" (concrete) or \\"GRS\\" (grass) |
 | **paved** | [bool](#bool) The surface is asphalt or concrete |
 | **lighted** | [bool](#bool) It has lights |
-| **measured** | [bool](#bool) The heights are those of the terrain the IG shows; else they are the published ones |
+| **measured** | [bool](#bool) The heights are those of the terrain the IG shows, or showed there last; else they are the published ones |
 | **profile** | [ig_interface.RunwayProfile](#ig_interfacerunwayprofile) Heights above the WGS84 ellipsoid (metres) along it; empty while not measured |
 
 ### ig_interface.AirportFrequency

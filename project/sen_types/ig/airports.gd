@@ -68,7 +68,7 @@ class Runway extends SenStruct:
 	var paved: bool = false
 	## It has lights
 	var lighted: bool = false
-	## The heights are those of the terrain the IG shows; else they are the published ones
+	## The heights are those of the terrain the IG shows, or showed there last; else they are the published ones
 	var measured: bool = false
 	## Heights above the WGS84 ellipsoid (metres) along it; empty while not measured
 	var profile: Array = []

@@ -21,7 +21,7 @@ The types are in the [interface reference](../sen/reference/interface.md).
 ## Heights
 
 All heights are above the WGS84 ellipsoid, like every height of Iris. Where Iris shows terrain below the whole runway, it measures it there:
-`measured` is true and `profile` has the heights along the runway, evenly spaced, about every 100 m. Wheels then
+`measured` is true, also after the views have moved on, and `profile` has the heights along the runway, evenly spaced, about every 100 m. Wheels then
 touch what one sees. Elsewhere they come from the published elevations, and may be some metres off.
 
 Each answer is of the moment. Terrain is loaded where the views are, coarse at first, so ask again when the aircraft

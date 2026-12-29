@@ -474,7 +474,7 @@
   [#mono("surface")], link(<t-string>)[#"string"], "Its surface as published, such as \"ASP\" (asphalt), \"CON\" (concrete) or \"GRS\" (grass)",
   [#mono("paved")], link(<t-bool>)[#"bool"], "The surface is asphalt or concrete",
   [#mono("lighted")], link(<t-bool>)[#"bool"], "It has lights",
-  [#mono("measured")], link(<t-bool>)[#"bool"], "The heights are those of the terrain the IG shows; else they are the published ones",
+  [#mono("measured")], link(<t-bool>)[#"bool"], "The heights are those of the terrain the IG shows, or showed there last; else they are the published ones",
   [#mono("profile")], link(<t-ig_interface-RunwayProfile>)[#"Runway​Profile"], "Heights above the WGS84 ellipsoid (metres) along it; empty while not measured",
 )
 #facts[Named by #link(<t-ig_interface-RunwayList>)[#"Runway​List"].]

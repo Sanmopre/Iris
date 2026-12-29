@@ -10,7 +10,7 @@ class_name IrisInterface
 ## the test prints. Iris' configuration types (types/stl/iris/config) are not part of the interface.
 
 const VERSION := "1.2"
-const FINGERPRINT := "f7716d8abdc80e53ae18536c6338d0b957739de84be1e89c8d2aacb6564cc73a"
+const FINGERPRINT := "b334af3e78895290bf20b1bb5eb2eb4fb8f7edef62fed1a19b2b52206e567d7c"
 ## The STL packages of the interface, under res://types/stl.
 const PACKAGES: PackedStringArray = ["ig_interface", "iris"]
 ## Folders under the packages that are not interface (the configuration's types).
