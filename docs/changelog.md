@@ -10,6 +10,8 @@ matching section below.
   goes: scripts, tiles, drawing, each step of the graphics card, Sen with up to 1000 aircraft, requests and the start. It writes a
   report page in the TALOS style and compares itself with the run before.
   [Performance test](development/performance.md#performance-test)
+- **Aircraft that left** no longer cost time: their smoke trails stayed for ever when they had never smoked (5 nodes per
+  aircraft; found by the performance test).
 - **Bounced light and reflections** (node `BouncedLight`): sunlit walls light the shaded side of the street in their own
   colour, narrow streets and courtyards get less light from the sky, and windows reflect the street in front of them.
   Worked out while Iris runs, for maps of any size. [Bounced light](features/world.md#bounced-light-and-reflections)

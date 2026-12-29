@@ -53,6 +53,7 @@ something got worse.
 | Option | |
 |---|---|
 | `--performance-test=<folder>` | Where the reports go |
+| `--only=<parts>` | Some of the parts above, or single views: `"--only=world/street 1,world/flight"` |
 | `--label=<text>` | A name for the run |
 | `--baseline=<run.json>` | The run to compare with, or `none` |
 | `--inside` | The host runs inside Iris instead of in a second process |

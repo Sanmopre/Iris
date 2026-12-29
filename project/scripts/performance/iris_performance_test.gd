@@ -15,7 +15,7 @@ extends IrisSpeedTest
 ##
 ## Options, after `--` (besides those of the speed test: --at, --views, --quick, --tileset):
 ##   --performance-test[=<folder>]  where the reports go; default: performance-reports next to Iris, or in its user folder
-##   --only=<groups>                some of world,conditions,effects,sen
+##   --only=<groups>                some of world,conditions,effects,sen; or single views: "--only=world/street 1,world/flight"
 ##   --label=<text>                 a name for this run, such as "with new trees"
 ##   --baseline=<run.json>|none     the run to compare with; default: the newest one of the same computer, window and tileset
 ##   --inside                       the host runs inside Iris, not as a second process
@@ -37,6 +37,7 @@ var _profiler: IrisFrameProfiler
 var _scenarios: Array[Dictionary] = []
 var _sen := {}
 var _groups: PackedStringArray = []
+var _wanted: PackedStringArray = []
 var _started := Time.get_datetime_string_from_system(false, true)
 var _baseline := {}
 var _host: IrisPerformanceHost  # inside Iris
@@ -64,6 +65,10 @@ func _run() -> void:
 	RenderingServer.frame_post_draw.connect(IrisProfiler.milestone.bind("First picture"), CONNECT_ONE_SHOT)
 	var only = option("--only")
 	_groups = PackedStringArray(GROUPS) if only == null else str(only).split(",", false)
+	for i in _groups.size():
+		if "/" in _groups[i]:  # one scenario of a group
+			_wanted.append(_groups[i])
+			_groups[i] = _groups[i].get_slice("/", 0)
 	if "sen" in _groups:
 		_start_host()
 	if not await _prepare("--performance-test", "performance-reports"):
@@ -81,6 +86,8 @@ func _run() -> void:
 			day = v
 	if "world" in _groups:
 		for i in _views.size():
+			if not _wants("world", _views[i].name):
+				continue
 			_say("Views, %d of %d" % [i + 1, _views.size()])
 			await _scenario("world", _views[i].name, _views[i])
 	if "conditions" in _groups:
@@ -90,6 +97,12 @@ func _run() -> void:
 	if "sen" in _groups:
 		await _measure_sen()
 	_finish()
+
+
+## Whether --only leaves this scenario in.
+func _wants(group: String, what: String) -> bool:
+	var named := Array(_wanted).filter(func(w: String) -> bool: return w.begins_with(group + "/"))
+	return named.is_empty() or "%s/%s" % [group, what] in named
 
 
 ## Where the run before stood, for the same tileset: so both saw the same.
@@ -209,13 +222,14 @@ func _limit(s: Dictionary) -> String:
 		return "graphics card"
 	var scripts := 0.0
 	for part in s.profile.parts:
-		if part != "Drawing":
+		if part != "Drawing" and part != "Test":
 			scripts += s.profile.parts[part]
 	# between the frames there is next to nothing to do, but a frame limit is kept there (without a window: 144 per second)
+	var frame_ms: float = s.profile.frame_ms - s.profile.parts.get("Test", 0.0)
 	var between: float = _zone(s, "Engine: between the frames (input, physics, sound)").ms
-	if between > 0.5 * s.profile.frame_ms:
+	if between > 0.5 * frame_ms:
 		return "a frame limit"
-	if scripts > 0.5 * s.profile.frame_ms:
+	if scripts > 0.5 * frame_ms:
 		return "main thread"
 	return "drawing commands" if s.counters.render_cpu_ms > 0.5 * frame else "mixed"
 

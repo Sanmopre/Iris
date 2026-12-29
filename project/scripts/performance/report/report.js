@@ -7,7 +7,7 @@ const GOAL = 1000 / 60;
 const PARTS = [["Drawing", "drawing", ["Drawing"]], ["Entities", "entities", ["Entities"]], ["Terrain", "terrain", ["Terrain"]],
   ["Sky and light", "light", ["Sky and light"]], ["Sen and requests", "sen", ["Sen", "Requests"]], ["Interface", "interface", ["Interface"]],
   ["Cameras", "cameras", ["Cameras"]], ["Sensors and water", "sensors", ["Sensors", "Water"]], ["Engine", "engine", ["Engine"]],
-  ["Everything else", "rest", ["Other", "Test"]]];
+  ["Everything else", "rest", ["Other"]], ["The profiler", "rest", ["Test"]]];
 const GROUPS = { world: "Views", conditions: "Weather, night and cameras", sen: "Sen" };
 const colour = name => { const p = name.split(":")[0]; return `var(--${(PARTS.find(x => x[2].includes(p)) ?? PARTS.at(-1))[1]})`; };
 const hasGpu = run.scenarios.some(s => gpuOf(s) > 0);
@@ -152,10 +152,10 @@ function bars(rows, { max, goals = [], unit = "ms" } = {}) {
   return el("div", { class: "bars" }, out, axis(max, unit));
 }
 const partsOf = s => PARTS.map(([name, c, of]) => ({ name, c: `var(--${c})`, ms: of.reduce((a, p) => a + (s.profile.parts[p] ?? 0), 0) }));
-const stack = s => partsOf(s).map(p => ({ ...p, tip: [["Main thread: " + p.name, ms(p.ms)], ["Whole frame", ms(s.profile.frame_ms)]] }));
+const stack = s => partsOf(s).slice(0, -1).map(p => ({ ...p, tip: [["Main thread: " + p.name, ms(p.ms)], ["Whole frame", ms(s.profile.frame_ms)]] }));
 
 function frames() {
-  const used = PARTS.filter(p => run.scenarios.some(s => p[2].some(k => s.profile.parts[k] > 0))).map(p => [p[0], `var(--${p[1]})`]);
+  const used = PARTS.slice(0, -1).filter(p => run.scenarios.some(s => p[2].some(k => s.profile.parts[k] > 0))).map(p => [p[0], `var(--${p[1]})`]);
   const rows = run.scenarios.map(s => ({ name: s.name, group: GROUPS[s.group], pick: () => { choose(s); document.getElementById("scenarios").scrollIntoView(); },
     value: [num(s.frame.fps), el("small", {}, " fps  "), changed(s.id + "/frame")],
     stacks: [stack(s), ...(hasGpu ? [[{ ms: gpuOf(s), c: "rgb(255 255 255 / .75)", tip: [["Graphics card", ms(gpuOf(s))]] }]] : [])] }));
@@ -220,7 +220,7 @@ function one(s) {
   if (c.draws) facts.push(["Draws", `${num(c.draws)} (${num(c.draws_shadows)} for shadows)`], ["Triangles", `${num(c.triangles_m)} million`], ["Video memory", `${num(c.video_memory_mb)} MB`]);
   facts.push(["Tiles", num(c.tiles)], ["Nodes", num(c.nodes)]);
   const picture = pictures[s.id], timeline = s.profile.timeline ?? {}, t = timeline[which] ?? Object.values(timeline)[0];
-  const work = s.profile.cpu.filter(r => r.self_ms >= 0.0005).map(r => r).sort((a, b) => b.self_ms - a.self_ms), most = work.slice(0, 12), gpu = steps(s);
+  const work = s.profile.cpu.filter(r => r.self_ms >= 0.0005 && !short(r.path).startsWith("Test")).sort((a, b) => b.self_ms - a.self_ms), most = work.slice(0, 12), gpu = steps(s);
   return [
     el("div", { class: "top" + (picture ? "" : " bare") }, picture && el("img", { src: picture, alt: s.name }), el("dl", { class: "numbers" }, facts.map(([a, b]) => [el("dt", {}, a), el("dd", {}, b)]))),
     el("div", {}, el("h3", {}, "Every frame"), samples(s)),

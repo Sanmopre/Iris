@@ -48,6 +48,8 @@ var _frames: Array[Dictionary] = []  # {start, ms, cpu: {path: [ms, calls]}, spa
 var _gpu: Array[Dictionary] = []  # {frame, ms, passes: {path: [gpu ms, cpu ms]}}
 var _gpu_seen := -1
 var _keep_spans := false
+var _tallies := {}  # label -> Tally
+var _mark_usec := 0.0  # what one mark takes itself
 var _names := {}  # viewport id -> name
 var _rd: RenderingDevice
 var _gpu_marks := 0
@@ -56,14 +58,27 @@ var _new_nodes: Array[Node] = []
 var _ready_at := 0
 
 
+class Tally:
+	var usec := 0  # in this frame
+	var calls := 0
+
+
 class Mark extends Node:
 	var profiler: IrisFrameProfiler
 	var label: StringName
 	var tileset: Object  # GeoViews: whose statistics tell its time apart
 	var gpu := false
+	var tally: Tally  # shared by all nodes of this label
 
 	func _process(_delta: float) -> void:
-		profiler.lap(label, tileset)
+		# There can be thousands of these: the usual case is short
+		var now := Time.get_ticks_usec()
+		if now - profiler._last < 20 and tileset == null and not IrisProfiler._any_pending and profiler.recording:
+			tally.usec += now - profiler._last
+			tally.calls += 1
+			profiler._last = now
+		else:
+			profiler.lap(label, tileset)
 		if gpu:
 			profiler.stamp("@node " + label)
 
@@ -105,6 +120,7 @@ func start(spans := false) -> void:
 	_gpu.clear()
 	_new_nodes.clear()
 	_keep_spans = spans
+	_measure_marks()
 	_mark_nodes(get_tree().root)
 	_name_viewports()
 	_set_effects(true)
@@ -164,11 +180,45 @@ func lap(label: StringName, tileset: Object = null) -> void:
 	if not IrisProfiler._pending.children.is_empty():
 		_merge(zone, IrisProfiler._pending)
 		IrisProfiler._pending = IrisProfiler.Zone.new()
+	IrisProfiler._any_pending = false
 	_last = Time.get_ticks_usec()
-	if _last - now > 50:
-		_root.child(&"Test: the profiler").usec += _last - now
-	else:
-		_last = now
+	_root.child(&"Test: the profiler").usec += _last - now
+
+
+## The short laps of the frame, and out of every node's time what its mark itself took.
+func _add_tallies() -> void:
+	for label: StringName in _tallies:
+		var t: Tally = _tallies[label]
+		if t.calls == 0:
+			continue
+		var zone := _root.child(label)
+		zone.usec += t.usec
+		zone.calls += t.calls
+		var own := mini(int(t.calls * _mark_usec), t.usec)
+		zone.usec -= own
+		_root.child(&"Test: the profiler").usec += own
+		t.usec = 0
+		t.calls = 0
+
+
+## The time of one mark, on this computer.
+func _measure_marks() -> void:
+	var m := Mark.new()
+	m.profiler = self
+	m.tally = Tally.new()
+	recording = true
+	IrisProfiler._any_pending = false
+	var from := Time.get_ticks_usec()
+	for i in 5000:
+		_last = Time.get_ticks_usec()
+		m._process(0.0)
+	var with := Time.get_ticks_usec() - from
+	from = Time.get_ticks_usec()
+	for i in 5000:
+		_last = Time.get_ticks_usec()
+	_mark_usec = maxf(with - (Time.get_ticks_usec() - from), 0.0) / 5000.0
+	recording = false
+	m.free()
 
 
 static func _merge(into: IrisProfiler.Zone, from: IrisProfiler.Zone) -> void:
@@ -191,12 +241,14 @@ func _on_frame() -> void:
 	var now := Time.get_ticks_usec()
 	if _frame_start > 0:
 		lap(&"Engine: between the frames (input, physics, sound)")
+		_add_tallies()
 		var cpu := {}
 		_flatten(_root, "", cpu)
 		var frame := {"start": _frame_start, "ms": (now - _frame_start) / 1000.0, "cpu": cpu}
 		if _keep_spans:
 			frame["spans"] = IrisProfiler._spans.duplicate()
 		_frames.append(frame)
+	IrisProfiler._any_pending = false
 	IrisProfiler._pending = IrisProfiler.Zone.new()  # of the part of a frame before the first
 	IrisProfiler._spans.clear()
 	_root = IrisProfiler.Zone.new()
@@ -224,6 +276,9 @@ func _mark(node: Node, priority: int, label: StringName) -> Mark:
 	var m := Mark.new()
 	m.profiler = self
 	m.label = label
+	if not _tallies.has(label):
+		_tallies[label] = Tally.new()
+	m.tally = _tallies[label]
 	m.process_priority = priority
 	m.add_to_group(MARKS)
 	m.set_process(recording)

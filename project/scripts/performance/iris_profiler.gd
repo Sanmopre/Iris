@@ -39,6 +39,7 @@ static var _open: Array[Zone] = []
 static var _since: PackedInt64Array = []
 ## Zones since the last node was timed: they belong to the node that is being timed now.
 static var _pending := Zone.new()
+static var _any_pending := false
 ## While a timeline is recorded: [name, depth, from (usec), to (usec)] of every zone.
 static var _spans: Array = []
 static var _record_spans := false
@@ -47,6 +48,7 @@ static var _record_spans := false
 static func begin(zone: StringName) -> void:
 	if not on:
 		return
+	_any_pending = true
 	_open.append((_pending if _open.is_empty() else _open[-1]).child(zone))
 	_since.append(Time.get_ticks_usec())
 
