@@ -16,6 +16,7 @@ matching section below.
   shared files. They were missing before.
 - **Streets in the shade** are no longer almost black: by day the camera adapts to dark images, by up to 1.8 stops (node
   `EyeAdaptation`; it works on the finished image, so sensors are not affected).
+  A frame that takes long to draw no longer makes the brightness flash.
 - **Lanterns and tall road lights** of detailed districts light their streets at night, which were black before.
 - **Rooms at night**: the windows of detailed districts show lit rooms, more or fewer of them by the local time of day.
   [Night](features/world.md#night)
@@ -28,7 +29,8 @@ matching section below.
 - **New look**: the debug panel, the quit dialog, the loading screen and the labels have the style of TALOS (dark glass,
   amber for what is on, the font Manrope), and so has this site. It comes from the submodule
   [talos-style](https://github.com/Sanmopre/talos-style) and follows it by itself. Run `python tools/link_addons.py`
-  once after updating. [The style](development/ci.md#the-style)
+  once after updating. The Interface Control Document, the architecture and roadmap PDF and the browsable interface
+  reference have it too. [The style](development/ci.md#the-style)
 - **Ships' wakes** on the sea: foam behind the stern and on the Kelvin arms, and a slick that stays for minutes after
   the ship has passed (effect kind `wake`; surface vessels get one by default). **USS Enterprise (CVN-65)** model
   (`cvn-65`, external) mapped to US aircraft carriers; `tests/demo_carrier_wake.gd` sails it off Huelva.
