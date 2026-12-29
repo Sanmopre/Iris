@@ -353,11 +353,13 @@ func advance_entities() -> void:
 	if _advanced_frame == frame:
 		return
 	_advanced_frame = frame
+	IrisProfiler.begin(&"Entities: dead reckoning")
 	var now := Time.get_ticks_usec() * 1e-6
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
 		if entity.has_spatial:
 			entity.advance(now)
+	IrisProfiler.end()
 
 
 ## Moves `focus_camera` 400 m behind (south of) the entity, 150 m above it, looking at it.
@@ -443,6 +445,7 @@ func place_on_origin() -> void:
 	if georeference == null:
 		return
 	_placed_frame = Engine.get_process_frames()
+	IrisProfiler.begin(&"Entities: placing them")
 	var ecef_to_engine := georeference.get_tx_ecef_to_engine().basis
 	var ox := georeference.get_ecef_x()
 	var oy := georeference.get_ecef_y()
@@ -465,6 +468,7 @@ func place_on_origin() -> void:
 			var up := (ecef_to_engine * Vector3(entity.ecef[0], entity.ecef[1], entity.ecef[2])).normalized()
 			entity.label.position = basis.transposed() * (up * entity.label_height)
 		entity.visible = true
+	IrisProfiler.end()
 
 
 func _configure(reckoner: SenDeadReckoner) -> void:
@@ -539,7 +543,9 @@ func _remove_event_source(id: int) -> void:
 func _on_munition_detonation(_parts: Array, location, result_code, _event_id, _firing: String, _velocity, _fuse,
 		_munition: String, munition_type, _quantity: int, _rate: int, _relative, _target: String, _warhead) -> void:
 	if detonations_enabled:
+		IrisProfiler.begin(&"Entities: detonations")
 		show_detonation(location, int(result_code), munition_type)
+		IrisProfiler.end()
 
 
 func _find_hat_hot() -> HatHotService:

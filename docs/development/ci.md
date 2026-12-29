@@ -69,7 +69,8 @@ reference pages and `docs/Iris_Sen_ICD.pdf`) and `tools/gen_schemas.sh`, and com
 | `tools/gen_pdfs.sh [icd \| roadmap]` | The PDFs of `docs/` in the TALOS style (`pip install typst reportlab`); the workflow `style` runs it when the style changes |
 | `tools/ci/fetch_sen.sh`, `build_cesium.sh`, `install_godot.sh` | The Sen release, `cesium_godot`, Godot |
 | `tools/ci/run_tests.sh <tests>` | Headless tests |
-| `tools/ci/smoke_test.sh <dir>` | Smoke test of an export: `--check-config` on its configuration, then a run that publishes Iris' objects |
+| `tools/ci/smoke_test.sh <dir>` | Smoke test of an export: `--check-config` on its configuration, then a run that publishes Iris' objects, the speed test and the performance test on a tiny tileset |
+| `tools/performance/compare.py <before> <now>` | Compares two runs of the [performance test](performance.md#performance-test) |
 | `tools/ci/package.sh <dir> <os>` | The release archive, with the Microsoft C++ runtime on Windows and the ICD; the installer when Inno Setup (`tools/installer/iris.iss`) or `dpkg-deb` (`tools/installer/build_deb.sh`) is there |
 
 ## Lessons from CI

@@ -13,6 +13,7 @@ NAME="Iris-$VERSION-$PLATFORM-x64"
 STAGE="$ROOT/build/package/$NAME"
 rm -rf "$STAGE"; mkdir -p "$STAGE/licenses"
 cp -r "$DIR"/. "$STAGE/"
+echo "$VERSION" > "$STAGE/version.txt"  # for the reports of the performance test
 # The default configuration (Sen kernel, publish bus and queries, tileset, display, quality...): Iris reads
 # config/ next to the executable before the copy inside the .pck
 cp -r "$ROOT/project/config" "$STAGE/config"
@@ -42,7 +43,7 @@ if [ -f "$ROOT/docs/Iris_Sen_ICD.pdf" ]; then
   cp "$ROOT/docs/Iris_Sen_ICD.pdf" "$STAGE/docs/"
 fi
 if [ "$PLATFORM" = windows ]; then
-  cp "$ROOT/tools/speed_test/speed_test.bat" "$STAGE/"
+  cp "$ROOT/tools/speed_test/speed_test.bat" "$ROOT/tools/performance/performance_test.bat" "$STAGE/"
   CRT="${VC_CRT_DIR:-}"
   if [ -z "$CRT" ]; then
     # The newest VC\Redist\MSVC\<version>\x64\Microsoft.VC14x.CRT of any Visual Studio

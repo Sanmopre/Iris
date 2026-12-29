@@ -6,6 +6,12 @@ matching section below.
 
 ## Unreleased
 
+- **Performance test**: `Iris -d -- --performance-test` (or `performance_test.bat` on Windows) finds out where every millisecond
+  goes: scripts, tiles, drawing, each step of the graphics card, Sen with up to 1000 aircraft, requests and the start. It writes a
+  report page in the TALOS style and compares itself with the run before.
+  [Performance test](development/performance.md#performance-test)
+- **Aircraft that left** no longer cost time: their smoke trails stayed for ever when they had never smoked (5 nodes per
+  aircraft; found by the performance test).
 - **Damaged and collapsed buildings**: the buildings of detailed districts can be shown damaged or collapsed, one by one. A host does it
   over Sen (`iris.BuildingManager`, object `buildings`), explosions do it by themselves (`detonationDamage`), and so does the
   debug panel's **Buildings** page. Shadows, heights and lines of sight follow. [Buildings](features/buildings.md)

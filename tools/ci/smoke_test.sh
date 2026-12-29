@@ -60,6 +60,16 @@ if [ "$SPEED_CODE" != 0 ] || ! grep -q "^street 1 " "$LOG" || ! ls "$SPEED"/*.zi
   echo "::error::the speed test failed (exit code $SPEED_CODE)"
   exit 1
 fi
+# The performance test (--performance-test), the same way: with its host, its report, and the comparison of a run with itself
+timeout 400 "$EXE" --headless -- --performance-test="$OUT/performance" --tileset="$OUT/tiles/tileset.json" --quick > "$LOG" 2>&1
+PERFORMANCE_CODE=$?
+cat "$LOG"
+RUN="$(ls "$SPEED"/performance/*/run.json 2> /dev/null | tail -1)"
+if [ "$PERFORMANCE_CODE" != 0 ] || [ -z "$RUN" ] || [ ! -s "$(dirname "$RUN")/report.html" ] || ! grep -q "^sen/60 aircraft " "$LOG" || grep -q "SCRIPT ERROR" "$LOG" \
+    || ! python "$(dirname "$0")/../performance/compare.py" "$RUN" "$RUN"; then
+  echo "::error::the performance test failed (exit code $PERFORMANCE_CODE)"
+  exit 1
+fi
 if [ "$CODE" = 124 ]; then
   echo "::warning::Iris did not quit within 120 s (killed); libraries loaded fine"
 fi

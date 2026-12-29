@@ -5,6 +5,8 @@
     project/addons/talos_style  -> submodules/talos-style/godot/addons/talos_style   (the look of the interface)
     project/addons/godot_streaming -> submodules/godot_streaming/project/addons/godot_streaming   (optional: only
                                    once it is built: submodules/godot_streaming/build.bat or build.sh; video streaming)
+    project/scripts/performance/report/talos.css <- submodules/talos-style/web/talos.css   (a copy: the look of the
+                                   performance report)
     submodules/godot_twin/test_project/addons/cesium_godot -> the same cesium_godot (godot_twin's own tests)
 
 Junctions on Windows, symlinks elsewhere, so the project always uses the addons (and the
@@ -34,6 +36,11 @@ LINKS = [
     (os.path.join(ROOT, "project", "addons", "godot_sen"), SEN, True),
     (os.path.join(ROOT, "project", "addons", "talos_style"), STYLE, True),
     (os.path.join(ROOT, "submodules", "godot_twin", "test_project", "addons", "cesium_godot"), CESIUM, False),
+]
+# Single files that go into the project (source, copy): copied again at every run
+FILES = [
+    (os.path.join(ROOT, "submodules", "talos-style", "web", "talos.css"),
+     os.path.join(ROOT, "project", "scripts", "performance", "report", "talos.css")),   # the look of the performance report
 ]
 # Linked only when built (an extension whose library is missing makes Godot report errors at every start):
 # (link, target, the folder of its library, the library's name without prefix and extension)
@@ -96,6 +103,13 @@ def main() -> int:
         else:
             os.symlink(target, link, target_is_directory=True)
         print(f"Linked {link} -> {target}")
+    for source, target in FILES:
+        if not os.path.isfile(source):
+            print(f"Missing {source}: run git submodule update --init first")
+            failed = True
+            continue
+        shutil.copyfile(source, target)
+        print(f"Copied {source} -> {target}")
     return 1 if failed else 0
 
 

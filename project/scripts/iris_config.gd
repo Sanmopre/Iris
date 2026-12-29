@@ -49,11 +49,14 @@ var _crash_marker := ""
 
 
 func _init() -> void:
+	IrisProfiler.milestone("Engine started")
 	config_dir = _resolve_config_dir()
+	var performance_host := IrisPerformanceHost.arm()
 	if _has_arg("--check-config"):
 		_check_only()
 		return
-	_arm_crash_reports()
+	if not performance_host:
+		_arm_crash_reports()
 	if config_dir.is_empty():
 		push_warning("IrisConfig: no configuration folder (res://config is missing)")
 		return
@@ -85,6 +88,7 @@ func _init() -> void:
 	tileset_cache_megabytes = maxi(_number("tilesetCacheMegabytes", tileset_cache_megabytes), 0)
 	tileset_cache_check_hours = maxf(_number("tilesetCacheCheckHours", tileset_cache_check_hours), 0.0)
 	models_dir = _resolve_models_dir(str(config.get("modelsPath", "")).strip_edges())
+	IrisProfiler.milestone("Configuration read")
 
 
 ## Crash reports (IrisCrashReport): runs before this one that did not end cleanly are zipped into the log folder, and
@@ -114,9 +118,15 @@ func _enter_tree() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	if IrisSpeedTest.wanted():
 		add_child(IrisSpeedTest.new())
+	if IrisPerformanceTest.wanted():
+		add_child(IrisPerformanceTest.new())
+	if IrisPerformanceHost.wanted_port > 0:
+		add_child(IrisPerformanceHost.new())
 
 
 func _on_node_added(node: Node) -> void:
+	if node is SenClient:
+		node.ready.connect(IrisProfiler.milestone.bind("Sen started"), CONNECT_ONE_SHOT)
 	if node.is_class("Cesium3DTileset") and not node.has_meta(&"companion_of"): # those have a url of their own (TileBuildings)
 		node.set("disk_cache_path", tileset_cache_dir)
 		node.set("disk_cache_megabytes", tileset_cache_megabytes)

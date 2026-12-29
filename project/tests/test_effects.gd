@@ -185,6 +185,10 @@ func _check_sen() -> void:
 	check(await until(func(): return manager.find_entity("jet") == null), "jet removed")
 	check(not manager.find_children("Trail_contrail", "SmokeTrail", false, false).is_empty(),
 		"its contrail stays under the manager to fade")
+	var earth := CesiumGeoreference.new()
+	root.add_child(earth)
+	check(await until(func(): return manager.find_children("Trail_engine_smoke*", "SmokeTrail", false, false).is_empty()),
+		"a trail that never smoked is gone (once there is a globe)")
 	for o in [missile, wreck, events]:
 		o.unpublish()
 	manager.queue_free()

@@ -170,7 +170,9 @@ func _process(delta: float) -> void:
 	_status_wait -= delta
 	if control.enableStatus and _status_wait <= 0.0:
 		_status_wait = status_period
+		IrisProfiler.begin(&"Sen: status")
 		_sample_status(delta, false)
+		IrisProfiler.end()
 	_light_groups_wait -= delta
 	if _night_lights != null and _light_groups_wait <= 0.0:
 		_light_groups_wait = light_groups_period
@@ -345,12 +347,14 @@ func _on_object_added(obj: SenObject) -> void:
 		return
 	if environment != null and environment.add_object(obj):
 		return
+	IrisProfiler.begin(&"Sen: objects that come")
 	if view_manager != null:
 		view_manager.add_object(obj)
 	if request_manager != null:
 		request_manager.add_object(obj)
 	if entity_manager != null:
 		entity_manager.add_object(obj)
+	IrisProfiler.end()
 
 
 func _on_object_removed(obj: SenObject) -> void:
@@ -369,18 +373,22 @@ func _on_object_removed(obj: SenObject) -> void:
 		return
 	if environment != null and environment.remove_object(obj):
 		return
+	IrisProfiler.begin(&"Sen: objects that go")
 	if view_manager != null:
 		view_manager.remove_object(obj)
 	if request_manager != null:
 		request_manager.remove_object(obj)
 	if entity_manager != null:
 		entity_manager.remove_object(obj)
+	IrisProfiler.end()
 
 
 func _on_entity_added(entity: SenEntity) -> void:
 	var entity_name := entity.sen_object.get_name()
 	_entities.append({"entity": entity_name, "usingExtension": _extension_for(entity.sen_object) != ""})
+	IrisProfiler.begin(&"Sen: list of entities")
 	control.availableEntities = _entities.duplicate(true)
+	IrisProfiler.end()
 
 
 func _on_entity_removed(entity: SenEntity) -> void:

@@ -209,10 +209,19 @@ jobs:
             test -z "$(git status --porcelain -- $OUT)" || { echo "::error::new generated files not committed"; exit 1; }
           fi
 
+      # Windows gives its NAT (containers, unused here) blocks of ports at random, now and then the one Sen finds others by
+      # (60543): then no Sen kernel starts. Without the NAT they are free
+      - name: Ports for Sen
+        if: runner.os == 'Windows'
+        run: |
+          netsh int ipv4 show excludedportrange protocol=udp
+          net stop winnat || true
+          netsh int ipv4 show excludedportrange protocol=udp
+
       - name: Tests (headless, no tileset)
         env:
           IRIS_REQUIRE_STREAMING: "1"
-        run: tools/ci/run_tests.sh test_hat_hot test_airports test_line_of_sight test_buildings test_query_layer test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models test_effects test_eo test_environment test_streaming test_klv test_config_check test_interface_version test_crash_report
+        run: tools/ci/run_tests.sh test_hat_hot test_airports test_line_of_sight test_buildings test_query_layer test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models test_effects test_eo test_environment test_streaming test_klv test_config_check test_interface_version test_crash_report test_performance
 
       - name: Export
         run: |
@@ -234,9 +243,9 @@ jobs:
 
       # As on a PC: a double click on speed_test.bat with the three zips next to it, here with a tiny tileset in them.
       # No graphics card: Mesa's software Vulkan draws (Iris crashes on Windows' own one, the "Basic Render Driver")
-      - name: speed_test.bat
+      - name: speed_test.bat, performance_test.bat
         if: runner.os == 'Windows'
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           gh release download -R pal1000/mesa-dist-win -p '*-release-msvc.7z' -O mesa.7z
           7z x -y -omesa mesa.7z > /dev/null
@@ -258,6 +267,9 @@ jobs:
           PY
           (cd "$APP" && cmd //c "speed_test.bat --quick" < /dev/null) | tee speed.log
           grep -q "^street 1 " speed.log && ls "$APP"/speed-test-results/*.zip
+          # (one view: the software renderer is slow, and the smoke test above did the rest)
+          (cd "$APP" && cmd //c "performance_test.bat --quick --only=world/aerial" < /dev/null) | tee performance.log
+          grep -q "^world/aerial " performance.log && ls "$APP"/performance-reports/*/report.html
 
       - uses: actions/upload-artifact@v7
         with:

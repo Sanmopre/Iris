@@ -37,6 +37,8 @@ var _views: Array[Dictionary] = []
 var _results: Array[Dictionary] = []
 var _costs: Array[Dictionary] = []
 var _load_seconds := 0.0
+var _key := "--speed-test"
+var _samples := PackedFloat32Array()  # the frames of the last _record(), ms
 
 
 static func wanted() -> bool:
@@ -59,26 +61,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	while _main == null:
-		await get_tree().process_frame
-		_main = get_tree().root.get_node_or_null("Main")
-	_cam = _main.get_node("GeoCamera")
-	_tileset = _main.get_node("CesiumGeoreference/LocalTileset")
-	_viewport = get_tree().root.get_viewport_rid()
-	_folder = _make_folder()
-	_cam.fly_controls = false
-	var clock = _main.get_node("CelestialClock")
-	clock.start_utc = "2026-06-10T09:30:00Z"  # always the same sun
-	clock.paused = true
-	_add_label()
-	if str(_tileset.url).is_empty():
-		_fail("no tileset: start Iris with --tileset=<tileset.json>, or set it in config/sen_configuration.yaml")
-		return
-	RenderingServer.viewport_set_measure_render_time(_viewport, true)
-	_find_middle()
-	await _find_views()
-	if _views.is_empty():
-		_fail("no terrain at %.5f, %.5f: say where to stand with --at=<lat>,<lon>" % [_middle.x, _middle.y])
+	if not await _prepare("--speed-test", "speed-test-results"):
 		return
 	for i in _views.size():
 		_say("Speed test: view %d of %d" % [i + 1, _views.size()])
@@ -88,8 +71,35 @@ func _run() -> void:
 	get_tree().quit(0)
 
 
+## Sets Iris up for measuring and finds the views; false when that did not work (Iris then quits).
+func _prepare(key: String, folder: String) -> bool:
+	_key = key
+	while _main == null:
+		await get_tree().process_frame
+		_main = get_tree().root.get_node_or_null("Main")
+	_cam = _main.get_node("GeoCamera")
+	_tileset = _main.get_node("CesiumGeoreference/LocalTileset")
+	_viewport = get_tree().root.get_viewport_rid()
+	_folder = _make_folder(str(option(key)), folder)
+	_cam.fly_controls = false
+	var clock = _main.get_node("CelestialClock")
+	clock.start_utc = "2026-06-10T09:30:00Z"  # always the same sun
+	clock.paused = true
+	_add_label()
+	if str(_tileset.url).is_empty():
+		_fail("no tileset: start Iris with --tileset=<tileset.json>, or set it in config/sen_configuration.yaml")
+		return false
+	RenderingServer.viewport_set_measure_render_time(_viewport, true)
+	_find_middle()
+	await _find_views()
+	if _views.is_empty():
+		_fail("no terrain at %.5f, %.5f: say where to stand with --at=<lat>,<lon>" % [_middle.x, _middle.y])
+		return false
+	return true
+
+
 func _fail(why: String) -> void:
-	printerr("Iris --speed-test: ", why)
+	printerr("Iris: the test could not run: ", why)
 	get_tree().quit(1)
 
 
@@ -125,11 +135,13 @@ func _find_views() -> void:
 	if earlier != null:
 		var d = JSON.parse_string(FileAccess.get_file_as_string(str(earlier)))
 		if d is Dictionary:
-			_views.assign(d.views.map(func(v: Dictionary) -> Dictionary: return v.view))
+			# of a speed test, or of a performance test
+			var seen: Array = d.get("views", d.get("scenarios", []).filter(func(v: Dictionary) -> bool: return v.group == "world"))
+			_views.assign(seen.map(func(v: Dictionary) -> Dictionary: return v.view))
 			_place(_views[0])
 			_load_seconds = await _wait_loaded()
 			return
-	_say("Speed test: loading the terrain")
+	_say("Loading the terrain")
 	# From above first: the heights of the ground come from the tiles that are loaded
 	_place({"lat": _middle.x, "lon": _middle.y, "h": 1000.0, "heading": 0.0, "pitch": -89.0})
 	_load_seconds = await _wait_loaded()
@@ -246,11 +258,11 @@ func _measure(v: Dictionary) -> Dictionary:
 		get_tree().root.get_texture().get_image().save_jpg(_folder.path_join(picture), 0.85)
 	var r := await _record(v)
 	r.merge({"view": v, "picture": picture, "loading_s": loading})
-	print("Iris --speed-test: %s: %.0f fps, %.1f ms (loaded in %.0f s)" % [v.name, r.fps, r.ms, loading])
+	print("Iris %s: %s: %.0f fps, %.1f ms (loaded in %.0f s)" % [_key, v.name, r.fps, r.ms, loading])
 	return r
 
 
-func _record(v: Dictionary) -> Dictionary:
+func _record(v: Dictionary, quick_frames := 2) -> Dictionary:
 	# as fast as it goes: a host or the configuration may have set a limit
 	Engine.max_fps = 0
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -262,7 +274,7 @@ func _record(v: Dictionary) -> Dictionary:
 	var sums := {"gpu_ms": 0.0, "cpu_ms": 0.0, "draws": 0.0, "triangles_m": 0.0}
 	var start := Time.get_ticks_usec()
 	var last := start
-	while (last - start) / 1e6 < seconds and not (_quick and frames.size() >= 2):
+	while (last - start) / 1e6 < seconds and not (_quick and frames.size() >= quick_frames):
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		var dt := (now - last) / 1e6
@@ -278,6 +290,7 @@ func _record(v: Dictionary) -> Dictionary:
 		if v.has("speed"):
 			_cam.move_local(Vector3(0, 0, float(v.speed) * dt))
 	_label.visible = true
+	_samples = frames
 	var sorted := frames.duplicate()
 	sorted.sort()
 	var ms := 0.0
@@ -348,10 +361,9 @@ func _switch_off(part: String) -> Callable:
 
 # ------------------------------------------------------------------------------------------------- results
 
-func _make_folder() -> String:
+func _make_folder(given: String, name_in_iris: String) -> String:
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
-	var given := str(option("--speed-test"))
-	var places := [given] if not given.is_empty() else [OS.get_executable_path().get_base_dir().path_join("speed-test-results"), "user://speed-test-results"]
+	var places := [given] if not given.is_empty() else [OS.get_executable_path().get_base_dir().path_join(name_in_iris), "user://" + name_in_iris]
 	for place: String in places:
 		var folder := ProjectSettings.globalize_path(place).path_join(stamp)
 		if DirAccess.make_dir_recursive_absolute(folder) == OK:
@@ -419,4 +431,4 @@ func _add_label() -> void:
 
 func _say(text: String) -> void:
 	_label.text = text + "   (leave Iris in front; it closes by itself)"
-	print("Iris --speed-test: ", text)
+	print("Iris %s: %s" % [_key, text])

@@ -404,10 +404,12 @@ func _sync_geo_camera(view: IgView) -> void:
 func place_on_origin() -> void:
 	if entity_manager != null:
 		entity_manager.ensure_placed()
+	IrisProfiler.begin(&"Cameras: host views")
 	for id in _views:
 		var view: IgView = _views[id]
 		view.update_placement(view.visible)
 	views_placed.emit()
+	IrisProfiler.end()
 
 
 func _unhandled_input(event: InputEvent) -> void:

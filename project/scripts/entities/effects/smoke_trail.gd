@@ -131,6 +131,8 @@ func _process(_delta: float) -> void:
 		_stopped_at = t
 		_last = PackedFloat64Array()
 	if _anchor.is_empty():
+		if _released:
+			queue_free()  # it never had a puff
 		return
 	var to_engine := _georeference.get_tx_ecef_to_engine().basis
 	var offset := Vector3(_anchor[0] - _georeference.get_ecef_x(), _anchor[1] - _georeference.get_ecef_y(),
