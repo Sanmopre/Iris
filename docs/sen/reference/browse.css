@@ -1,0 +1,62 @@
+/* The browsable reference (browse/, written by Sen's `sen generate html`) in the TALOS style. Sen's own CSS is in a layer, so
+   that all of this comes before it, in its light and in its dark theme. tokens.css is the file of submodules/talos-style: the
+   site has it at talos-style/ (the hook in mkdocs.yml). */
+@import url("browse/app.css") layer(sen);
+@import url("../../talos-style/tokens.css");
+
+:root {
+  color-scheme: dark;
+  --bg: transparent; --panel: transparent; --line2: var(--line);
+  --fg: var(--ink); --dim: var(--soft); --dim2: var(--soft);
+  --accent: var(--cyan); --accent-soft: var(--well); --accent-line: var(--line);
+  --code: rgb(255 255 255 / .06); --code-line: var(--line);
+  --r1: 6px; --r2: var(--round-field); --r3: var(--round-row); --r4: var(--round);
+  --sans: var(--font);
+  --kind-classes: var(--blue); --kind-structures: var(--cyan); --kind-enumerations: color-mix(in srgb, var(--blue), var(--red));
+  --kind-sequences: var(--amber); --kind-variants: var(--red); --kind-quantities: color-mix(in srgb, var(--cyan), var(--amber));
+  --kind-aliases: var(--soft); --kind-optionals: var(--neutral);
+  --pkg-0: var(--blue); --pkg-1: var(--amber); --pkg-2: var(--cyan); --pkg-3: var(--red);
+  --pkg-4: color-mix(in srgb, var(--blue), var(--red)); --pkg-5: color-mix(in srgb, var(--cyan), var(--amber));
+  --pkg-6: var(--neutral); --pkg-7: var(--soft); --pkg-builtin: var(--soft);
+}
+
+body { font-weight: 500; background: radial-gradient(60rem 34rem at 85% -8rem, rgb(46 84 104 / .5), transparent 70%), radial-gradient(50rem 40rem at -10% 40rem, rgb(27 60 82 / .35), transparent 70%), var(--back); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* the style is dark only */
+#theme { display: none; }
+
+header { background: var(--sheen), var(--tint); }
+header h1 { font-weight: 700; text-shadow: var(--glow); }
+header button, .more button { border: 0; border-radius: 99px; background: var(--well); color: var(--ink); }
+header button:hover, .more button:hover { background: var(--over); }
+#split:hover, #split.dragging { background: var(--amber); }
+
+.controls input { border: 0; border-radius: 99px; padding: .4rem .8rem; background: var(--well); color: var(--ink); }
+.controls input::placeholder { color: var(--soft); }
+.controls input:focus { outline: 2px solid var(--amber); }
+.seg { border: 0; border-radius: 99px; background: var(--well); padding: 2px; }
+.seg button { border: 0; border-radius: 99px; background: none; font-weight: 600; }
+.seg button.on { background: var(--lit); color: var(--ink); text-shadow: var(--glow); box-shadow: var(--rim); }
+.filters button { border: 0; background: var(--well); font-weight: 600; }
+.filters button:hover { background: var(--over); }
+.row.on, .hit.on { background: var(--lit); color: var(--ink); }
+.tw:hover::before, .hit mark { color: var(--amber); }
+
+h2.tt { font-family: var(--sans); font-weight: 700; text-shadow: var(--glow); }
+section > h3, .grp > summary, .hlabel, th { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 700; }
+section > h3, th { color: var(--cyan); }
+/* these stay in view over what scrolls below them */
+section > h3 { background: color-mix(in srgb, var(--back) 88%, transparent); }
+a.tref { color: var(--blue); }
+.decl { border-radius: var(--round-row); }
+.decl .kw { color: var(--blue); }
+.hbox { background: var(--list); }
+.hpipe::after { border-bottom-color: var(--back); }
+.hbox.here { border-color: var(--amber); color: var(--amber); }
+.f { font-family: var(--sans); font-weight: 600; }
+.f-ro { color: var(--blue); } .f-rw { color: var(--amber); } .f-dyn { color: var(--cyan); } .f-stat { color: var(--neutral); }
+.f-conf { color: color-mix(in srgb, var(--cyan), var(--amber)); } .f-be { color: var(--red); }
+.f { background: color-mix(in srgb, currentColor 12%, transparent); border-color: color-mix(in srgb, currentColor 28%, transparent); }
+
+@media (max-width: 48em) { #tree { background: var(--list); z-index: 3; } }
