@@ -14,7 +14,7 @@ extends RefCounted
 ##   rain             wet (f = 1) and cooled towards the wet bulb by the falling water
 ## Back of the layer: the ground's annual mean at 1 m (ground), the bulk water temperature (water: mixed, effective
 ## conductivity of a stirred layer), a room (indoor: h 7.7 W/m2K to indoor_c), the outside air (air: sheets, leaves,
-## panels; convection and long-wave exchange), or a body at 37 C under clothing (body).
+## panels; convection and long-wave exchange), or a body at 37 C under clothing (body) or bare (skin).
 ##
 ## Orientations: horizontal, and 45 and 90 degree tilts facing N, NE, E, SE, S, SW, W, NW (17); the state texture
 ## holds, per material row and orientation column, the surface temperature in the sun (R) and in permanent shade (G).
@@ -32,6 +32,7 @@ const LV_CP := 2.45e6 / 1005.0 # latent heat over the air's heat capacity, K per
 const GROUND_ALBEDO := 0.2
 const H_INDOOR := 7.7
 const H_BODY := 8.0
+const H_SKIN := 30.0 # bare skin: the blood brings the heat to it
 const BODY_K := 310.15
 const SIGMA := 5.670374e-8
 const P_AIR := 101325.0
@@ -49,7 +50,7 @@ var _ncols := 0
 # Per material: capacities, conductances, bottom kind and the surface parameters
 var _cap := [] # Array[PackedFloat64Array] per material, LAYERS
 var _cond := [] # Array[PackedFloat64Array] per material, LAYERS - 1
-var _bottom := PackedInt32Array() # 0 Dirichlet deep ground, 1 Dirichlet water, 2 indoor, 3 air, 4 body
+var _bottom := PackedInt32Array() # 0 Dirichlet deep ground, 1 Dirichlet water, 2 indoor, 3 air, 4 body, 5 bare skin
 var _eps := PackedFloat64Array()
 var _absorb := PackedFloat64Array()
 var _evap := PackedFloat64Array()
@@ -113,7 +114,7 @@ func _build() -> void:
 		else:
 			for i in LAYERS - 1:
 				dz[i] = p.thickness / float(LAYERS - 1)
-			_bottom[m] = {"indoor": 2, "air": 3, "body": 4}.get(backing, 2)
+			_bottom[m] = {"indoor": 2, "air": 3, "body": 4, "skin": 5}.get(backing, 2)
 		var cap := PackedFloat64Array()
 		cap.resize(LAYERS)
 		var cond := PackedFloat64Array()
@@ -257,7 +258,7 @@ func _spin_up(env: IREnvironment, utc: float) -> void:
 		var top := f0[F_TWATER] if _bottom[m] == 1 else f0[F_TAIR]
 		if _bottom[m] == 2:
 			bottom = f0[F_TIN]
-		elif _bottom[m] == 4:
+		elif _bottom[m] >= 4:
 			bottom = BODY_K
 		for b in BINS:
 			for s in 2:
@@ -368,8 +369,9 @@ func _step(f: PackedFloat64Array, dt: float) -> void:
 						b[last] = cap[last] / dt + cond[last - 1] + hb
 						d[last] = cap[last] / dt * _temps[base + last] + hb * t_air
 					_:
-						b[last] = cap[last] / dt + cond[last - 1] + H_BODY
-						d[last] = cap[last] / dt * _temps[base + last] + H_BODY * BODY_K
+						var h_body := H_SKIN if kind == 5 else H_BODY
+						b[last] = cap[last] / dt + cond[last - 1] + h_body
+						d[last] = cap[last] / dt * _temps[base + last] + h_body * BODY_K
 				# Thomas
 				cp[0] = c[0] / b[0]
 				dp[0] = d[0] / b[0]

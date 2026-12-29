@@ -10,7 +10,7 @@ extends RefCounted
 ##   albedo           broadband solar reflectance
 ##   k, rho, c        conductivity W/(m K), density kg/m3, specific heat J/(kg K) of the outer layer
 ##   thickness        m; 0 = a half-space (ground)
-##   backing          "ground" | "indoor" | "air" | "water" | "body": what is behind the layer
+##   backing          "ground" | "indoor" | "air" | "water" | "body" | "skin": what is behind the layer
 ##   evap             fraction of potential evaporation (0 dry .. 1 open water)
 ##   tau              solar transmittance (glass, greenhouse film: the sun they let through is not absorbed)
 ##   roughness        0 (mirror) .. 1 (diffuse), for reflections of the sky and the sun
@@ -39,6 +39,7 @@ const BUILT_IN := {
 	"plaster": [0.91, 0.88, 0.55, 0.80, 1700.0, 900.0, 0.25, "indoor", 0.0, 0.8, 0],
 	"roof_tile": [0.91, 0.88, 0.30, 1.00, 1900.0, 800.0, 0.02, "air", 0.0, 0.7, 0],
 	"metal_sheet": [0.30, 0.25, 0.45, 50.0, 7850.0, 470.0, 0.001, "air", 0.0, 0.3, METAL],
+	"painted_metal": [0.90, 0.85, 0.35, 50.0, 7850.0, 470.0, 0.002, "air", 0.0, 0.5, METAL],
 	"steel": [0.40, 0.35, 0.40, 50.0, 7850.0, 470.0, 0.010, "air", 0.0, 0.4, METAL],
 	"wire_mesh": [0.40, 0.35, 0.15, 50.0, 7850.0, 470.0, 0.003, "air", 0.0, 0.6, METAL],
 	"aluminium": [0.10, 0.09, 0.65, 200.0, 2700.0, 900.0, 0.002, "air", 0.0, 0.2, METAL],
@@ -50,6 +51,8 @@ const BUILT_IN := {
 	"solar_panel": [0.88, 0.85, 0.10, 1.00, 2400.0, 800.0, 0.040, "air", 0.0, 0.05, 0],
 	"rubber": [0.90, 0.88, 0.20, 0.20, 1200.0, 1500.0, 0.020, "air", 0.0, 0.8, 0],
 	"light": [0.92, 0.90, 0.10, 1.00, 2500.0, 840.0, 0.005, "air", 0.0, 0.1, 0],
+	"skin": [0.98, 0.97, 0.35, 0.37, 1100.0, 3400.0, 0.002, "skin", 0.0, 0.9, 0],
+	"clothing": [0.95, 0.90, 0.35, 0.05, 300.0, 1400.0, 0.004, "body", 0.0, 0.9, 0],
 	"terrain": [0.94, 0.90, 0.20, 1.00, 1600.0, 1100.0, 0.0, "ground", 0.15, 0.9, 0],
 	"generic": [0.90, 0.88, 0.30, 1.00, 1800.0, 900.0, 0.0, "ground", 0.05, 0.8, 0],
 	# Not in the tileset: the surfaces of entities (models), for IRSignature
