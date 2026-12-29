@@ -245,7 +245,7 @@ jobs:
       # No graphics card: Mesa's software Vulkan draws (Iris crashes on Windows' own one, the "Basic Render Driver")
       - name: speed_test.bat, performance_test.bat
         if: runner.os == 'Windows'
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           gh release download -R pal1000/mesa-dist-win -p '*-release-msvc.7z' -O mesa.7z
           7z x -y -omesa mesa.7z > /dev/null
@@ -267,8 +267,9 @@ jobs:
           PY
           (cd "$APP" && cmd //c "speed_test.bat --quick" < /dev/null) | tee speed.log
           grep -q "^street 1 " speed.log && ls "$APP"/speed-test-results/*.zip
-          (cd "$APP" && cmd //c "performance_test.bat --quick --only=sen" < /dev/null) | tee performance.log
-          grep -q "^sen/60 aircraft " performance.log && ls "$APP"/performance-reports/*/report.html
+          # (one view: the software renderer is slow, and the smoke test above did the rest)
+          (cd "$APP" && cmd //c "performance_test.bat --quick --only=world/aerial" < /dev/null) | tee performance.log
+          grep -q "^world/aerial " performance.log && ls "$APP"/performance-reports/*/report.html
 
       - uses: actions/upload-artifact@v7
         with:

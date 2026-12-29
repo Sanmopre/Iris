@@ -103,6 +103,7 @@ function top_() {
 // ------------------------------------------------------------------ what stands out
 
 function findings() {
+  if (!slowest) return null;
   const out = [], add = (level, title, text) => out.push(el("li", { "data-level": level }, el("b", {}, title), el("span", {}, text)));
   const worse = Object.entries(changes).filter(([, c]) => c.worse), slower = worse.filter(([k]) => k.endsWith("/frame"));
   if (slower.length) add("alarm", `${slower.length} scenario${slower.length > 1 ? "s are" : " is"} slower than before`, slower.slice(0, 3).map(([k, c]) => `${k.replace(/\/frame$/, "")} +${num(c.change, 0)} %`).join(", "));
@@ -323,7 +324,7 @@ function numbers() {
 
 function draw() {
   changes = before ? compare(run, before) : {};
-  const sections = [["top", "Summary", () => [...top_().childNodes, findings()]], ["frames", "Frames", () => [frames()]], ["comparison", "Comparison", () => [comparison()]], ["scenarios", "Scenarios", () => [scenarios()]],
+  const sections = [["top", "Summary", () => [...top_().childNodes, findings()].filter(Boolean)], ["frames", "Frames", () => [frames()]], ["comparison", "Comparison", () => [comparison()]], ["scenarios", "Scenarios", () => [scenarios()]],
     run.effects.length && ["effects", "Effects", () => [effects()]], run.sen.idle && ["sen", "Sen", () => sen().flat()], ["start", "Start", () => [start()]], ["numbers", "Numbers", () => [numbers()]]].filter(Boolean);
   document.getElementById("page").replaceChildren(...sections.map(([id, , make]) => el("section", { id }, make())));
   document.getElementById("sections").replaceChildren(...sections.map(([id, name]) => el("a", { href: "#" + id }, name)));
