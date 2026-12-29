@@ -69,6 +69,7 @@ var frame := 0
 ## A channel: connected to the main computer, and showing what it sends.
 var following := false
 
+var _ground_weather: GroundWeather # where the scene has one
 var _shared := {} # "Atmosphere.visibility" -> [node, property]
 var _drawn := true # this frame's barrier was passed
 var _sender: Node
@@ -131,6 +132,7 @@ func _ready() -> void:
 	if not _find_nodes():
 		return
 	frame_lock = settings.frame_lock
+	_ground_weather = _find("GroundWeather") as GroundWeather
 	for node_name in SHARED:
 		var node := _find(node_name)
 		if node != null:
@@ -739,6 +741,8 @@ func _share_clock() -> void:
 
 func _set_water_time(time: float) -> void:
 	ocean.shared_time = time
+	if _ground_weather != null:
+		_ground_weather.shared_time = time # the rings of raindrops in the puddles
 	if ocean.tileset != null and ocean.tileset.water_material is ShaderMaterial:
 		(ocean.tileset.water_material as ShaderMaterial).set_shader_parameter(&"shared_time", Ocean.shader_time(time))
 

@@ -94,5 +94,17 @@ func _initialize() -> void:
 	s = dr.situation(11.0)
 	check(absf(s.x - 4847963.5 - 5.0) < 1e-9, "stopped entity stays on its position")
 
+	# 6. An entity at rest costs nothing until its next spatial, and then moves smoothly from where it is
+	for i in 200:
+		s = dr.situation(11.0 + i / 60.0)
+	check(dr._resting and s.time > 14.0, "at rest: nothing to work out")
+	dr.update_spatial(spatial(SenDeadReckoner.Algorithm.FVW, Vector3(15, 0, 0), Vector3(0.2, 0, 0)), 14.4)
+	s = dr.situation(14.42)
+	check(s.x - 4847963.5 < 6.0, "the next update pulls it smoothly (%.2f m after 0.02 s)" % (s.x - 4847963.5))
+	for i in 600:
+		s = dr.situation(14.42 + i / 60.0)
+	check(dr._resting and absf(s.x - 4847963.5 - 15.0) < 1e-9 and absf(s.orientation.x - 0.2) < 1e-4,
+			"and it rests at the new position and attitude")
+
 	print("== failures: %d" % failures)
 	quit(1 if failures > 0 else 0)

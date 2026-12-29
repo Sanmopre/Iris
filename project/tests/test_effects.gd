@@ -178,6 +178,13 @@ func _check_sen() -> void:
 	manager.effects_enabled = true
 	check(manager.find_entity("jet").effects != null, "effects on again")
 
+	# What never smoked costs nothing: no buffer, not processed
+	var idle: SmokeTrail = manager.find_entity("jet").effects.get_trails("engine_smoke")[0]
+	await until(func(): return not idle.is_processing())
+	check(not idle.is_processing() and idle.multimesh == null, "a trail that never smoked sleeps, without a buffer")
+	var flame: ExhaustEffect = manager.find_entity("jet").effects.get_exhausts()[0]
+	check(await until(func(): return not flame.is_processing()), "a flame that is out sleeps")
+
 	# Removal: the trails outlive the entity, under the manager
 	aircraft.trailingEffectsCode = 2
 	await until(func(): return false, 0.3)

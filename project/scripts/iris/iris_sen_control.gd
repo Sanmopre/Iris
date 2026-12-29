@@ -77,6 +77,7 @@ var _refs := {} # Sen object id -> number of queries that deliver it
 var _remote_extensions := {} # entity name -> SenObject (iris.EntityExtension)
 var _local_extensions := {} # entity name -> {object: EntityExtensionBase, bus: String}
 var _entities: Array[Dictionary] = [] # iris.EntityListElement
+var _entities_changed := false # since availableEntities was set
 var _pending := 0
 
 
@@ -170,6 +171,12 @@ func _process(delta: float) -> void:
 	_sampler.frame()
 	if control == null:
 		return
+	if _entities_changed:
+		# Once a frame at most: entities come and go by the hundred, and the property is the whole list
+		_entities_changed = false
+		IrisProfiler.begin(&"Sen: list of entities")
+		control.availableEntities = _entities.duplicate(true)
+		IrisProfiler.end()
 	_status_wait -= delta
 	if control.enableStatus and _status_wait <= 0.0:
 		_status_wait = status_period
@@ -394,9 +401,7 @@ func _on_object_removed(obj: SenObject) -> void:
 func _on_entity_added(entity: SenEntity) -> void:
 	var entity_name := entity.sen_object.get_name()
 	_entities.append({"entity": entity_name, "usingExtension": _extension_for(entity.sen_object) != ""})
-	IrisProfiler.begin(&"Sen: list of entities")
-	control.availableEntities = _entities.duplicate(true)
-	IrisProfiler.end()
+	_entities_changed = true
 
 
 func _on_entity_removed(entity: SenEntity) -> void:
@@ -405,7 +410,7 @@ func _on_entity_removed(entity: SenEntity) -> void:
 		if _entities[i].entity == entity_name:
 			_entities.remove_at(i)
 			break
-	control.availableEntities = _entities.duplicate(true)
+	_entities_changed = true
 
 
 ## Name under which an extension for this entity's object is known ("" if none).
@@ -423,7 +428,7 @@ func _set_using_extension(entity: String, on: bool) -> void:
 			element.usingExtension = on
 			changed = true
 	if changed:
-		control.availableEntities = _entities.duplicate(true)
+		_entities_changed = true
 
 
 func _matches(entity_name: String, extension_entity: String) -> bool:

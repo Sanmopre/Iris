@@ -22,7 +22,11 @@ var length := 6.0:
 ## Rocket motor look: no shock diamonds, a whiter, longer core.
 var rocket := false
 ## Burning (the flame ramps to it).
-var on := false
+var on := false:
+	set(value):
+		on = value
+		if value:
+			set_process(true)
 var ramp_time := 0.25
 ## Luminance of the flame (cd/m2) and the brightness range it is shown with.
 var luminance := 3.0e5
@@ -105,6 +109,8 @@ func _process(delta: float) -> void:
 	if _level != target:
 		_level = move_toward(_level, target, delta / maxf(ramp_time, 0.01))
 	_apply(_level)
+	if _level == 0.0 and not on:
+		set_process(false) # until it is lit again
 
 
 func _apply(level: float) -> void:
