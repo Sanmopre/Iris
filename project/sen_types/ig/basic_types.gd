@@ -176,7 +176,7 @@ class GeodeticSituation extends SenStruct:
 
 # optional MaybeGeodeticSituation -> ig_interface.GeodeticSituation
 
-## Material of a surface. Iris reports water for the surfaces drawn with a tileset's water material, else unknown
+## Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say
 ## Sen enum `ig_interface.Material`
 enum Material_ {
 	## Not known

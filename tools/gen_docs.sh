@@ -49,6 +49,7 @@ import re, shutil, sys
 tmp, root, version = sys.argv[1:]
 
 def clean(text):
+    text = text.replace("[void](#void)", "nothing")  # Sen links it, but has no such entry
     return "\n".join(line.rstrip() for line in text.replace("\r\n", "\n").split("\n")).rstrip("\n") + "\n"
 
 def page(src, dst, note):

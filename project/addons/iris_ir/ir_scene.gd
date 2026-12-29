@@ -385,6 +385,9 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 		m.set_shader_parameter(&"albedo_color", b.albedo_color)
 		m.set_shader_parameter(&"uv_scale", b.uv1_scale)
 		m.set_shader_parameter(&"uv_offset", b.uv1_offset)
+		if _is_film(b):
+			scissor = true
+			threshold = 2.0 # nothing of it is drawn
 	m.shader = IRTwinShader.twin(cull, scissor)
 	m.set_shader_parameter(&"row", row)
 	m.set_shader_parameter(&"scissor", threshold)
@@ -393,6 +396,13 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	if src != null:
 		src.set_meta(key, m)
 	return m
+
+
+## Stains, grime and graffiti: a blended picture on another surface, which has that surface's temperature. The twins
+## are opaque, so its whole rectangle would show. Blended panes and water are surfaces of their own.
+static func _is_film(m: BaseMaterial3D) -> bool:
+	return m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
+			and m.albedo_texture != null and not str(m.get_meta(&"surface_material", "")) in ["glass", "light", "water", "plastic_film"]
 
 
 # --- Physics and uniforms ---------------------------------------------------------------------------------

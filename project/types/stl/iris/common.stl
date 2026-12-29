@@ -102,6 +102,29 @@ optional<string> MaybeError;
 // List of strings
 sequence<string> StringList;
 
+// Brightness of a group of lights
+struct LightGroupLevel
+{
+  group : string,   // Path of the group, or the start of one: "airport/SVQ/09-27/papi", "airport/SVQ", "obstruction", "district/madrid_latina", "city/street_lamps", "city/windows"
+  level : Fraction  // Brightness (0 off .. 1 as in the tileset)
+}
+
+// List of light groups
+sequence<LightGroupLevel> LightGroupLevels;
+
+// A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own
+struct LightArea
+{
+  name      : string,        // Name of the area, chosen by the host
+  latitude  : LatitudeDeg,   // Latitude of the centre (degrees, positive north)
+  longitude : LongitudeDeg,  // Longitude of the centre (degrees, positive east)
+  radius    : DistanceM,     // Radius on the ground (metres)
+  level     : Fraction       // Brightness (0 off .. 1 as in the tileset)
+}
+
+// List of light areas
+sequence<LightArea> LightAreas;
+
 // Quality level of a rendering feature
 enum ScalabilityValue : u8
 {

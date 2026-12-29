@@ -256,7 +256,7 @@ textures at 2K or below (runtime textures are not GPU-compressed).
   debug panel's Effects page (F3), which also spawns test explosions and runs a demo (two jets, missiles, a burning
   wreck, a tank) on a local bus. Effect points per model: `effects` in the descriptor (`models_extensions.md` 9.2).
 - World: 3D Tiles terrain, sky and lighting for any date and time, volumetric clouds, rain/hail/snow, FFT ocean and
-  shore waves, airport lights.
+  surf on the beaches, airport lights.
 - Sensors: a fake infrared (white/black hot; F6, or the fallback of an `iris.InfraredSensor` without the IR module).
 - EO camera simulation (optional module `project/addons/iris_eo`, see its README): sensor, zoom lens, haze and
   turbulence, sun glare (veil, bloom, diffraction spikes, ghosts, blooming, CCD smear, occlusion by buildings),
@@ -277,7 +277,7 @@ textures at 2K or below (runtime textures are not GPU-compressed).
 
 Godot tests are in `project/tests`. Headless ones run in CI through `tools/ci/run_tests.sh <names>` (a copy of the
 configuration with no tileset and no models folder): `test_dead_reckoner`, `test_quit_dialog`, `test_debug_panel`, `test_hat_hot`, `test_line_of_sight` (terrain queries
-on synthetic terrain),
+on synthetic terrain), `test_buildings` (the buildings of a tileset, their states, what surfaces are made of),
 `test_iris_interface` (Iris' Sen objects, acting as a host), `test_models` (descriptor, placement, every motion and
 Sen end to end, with a model the test writes itself; it also checks the `f18` when the configured models folder has
 one), `test_effects` (effect points, detonation classification, every attribute and event path; run with a window

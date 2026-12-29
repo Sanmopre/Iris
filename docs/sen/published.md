@@ -15,6 +15,9 @@ extensions. [writable] members can be set by a host; Iris applies the value and 
 | `removeQuery(query)` | Closes the query. Objects no other query delivers are removed from Iris |
 | `createEntityExtension(entity, bus)` | Publishes `<entity>_extension` on `bus`. Errors: it already exists, no bus |
 | `deleteEntityExtension(entity, bus)` | Removes an extension Iris published. Errors: not found, a different bus |
+| `lightGroups` | The groups of lights in the loaded tiles, looked up every second |
+| `setLightGroup(group, level)`, `resetLightGroups()` | Brightness (0 off .. 1) of a group and everything under it, also in tiles that load later; `lightGroupLevels` has what was set. Error: no name ([Switching lights](../features/world.md#switching-lights)) |
+| `setLightArea(area)`, `removeLightArea(name)` | Brightness of the city's lights in a circle on the ground; `lightAreas` has the areas set. Errors: no name, 16 areas already, no such area |
 | `globalConfiguration` [writable] | Applied at start and on every remote set ([Global settings](../configuration/global-settings.md)) |
 | `deadReckoningConfiguration` [writable] | Applied to the entity manager and every entity shown ([Entities](../features/entities.md#dead-reckoning-and-smoothing)) |
 | `entityMappings` | DIS code → model name, any string ([External models](../features/models.md)) |
@@ -53,6 +56,21 @@ HAT/HOT queries against the loaded terrain: one-off (`requestHatHot`), and persi
 persistent (`LineOfSightSegmentRequest` / `LineOfSightVectorRequest` objects, answered by `LineOfSightResponse`
 objects on the same bus). See
 [Terrain queries](../features/terrain-queries.md).
+
+## `buildings` (`iris.BuildingManager`)
+
+The single buildings of the tileset's detailed districts. See [Buildings](../features/buildings.md).
+
+| Member | Behaviour |
+|---|---|
+| `buildingCount` | Buildings with an identity; 0 until the tileset's list has been read, or when it has none |
+| `changedBuildings` | `{ref, state}` of every building that is not intact |
+| `detonationDamage` [writable] | Explosions damage the buildings they reach |
+| `getBuilding(ref)`, `getBuildingAt(position)`, `getBuildingOnLine(source, destination)` | A `BuildingInfo`, or not set |
+| `getBuildingsNear(position, radius)` | Up to 1000, the nearest first |
+| `setBuildingState(ref, state)` | Intact, damaged or collapsed. Errors: no such building, no such state in the tileset |
+| `resetBuildings()` | Every building intact |
+| `buildingChanged(ref, state, previous)` | Event: a building was given another state |
 
 ## `airport_manager` (`ig_interface.AirportManager`)
 

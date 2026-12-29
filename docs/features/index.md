@@ -6,11 +6,12 @@
 | [External 3D models](models.md) | glTF models with a YAML descriptor, chosen by DIS type, with moving parts driven by Sen | A models folder |
 | [Effects](effects.md) | Afterburners, motors, contrails, dust, smoke, fire, flares, explosions | |
 | [Host views](views.md) | Cameras the host defines over Sen, laid out on screen by the host | |
-| [World, sky and weather](world.md) | Terrain, atmosphere, sun / moon / stars, clouds, rain and snow, ocean, airport lights | A tileset |
+| [World, sky and weather](world.md) | Terrain, atmosphere, sun / moon / stars, clouds, rain and snow, ocean, runway and warning lights | A tileset |
 | [Sensors](sensors.md) | Night vision and infrared images | |
 | [EO camera](eo-camera.md) | A physically based electro-optical camera model on any camera | |
 | [Video streaming](streaming.md) | The window, the free camera and the views as live video or recordings | The `godot_streaming` module |
 | [Terrain queries](terrain-queries.md) | HAT/HOT and line-of-sight answers to the host's `RequestManager` calls and persistent requests, drawn in debug mode | A tileset |
+| [Buildings](buildings.md) | The single buildings of detailed districts: which one it is, and damaged or collapsed versions switched by the host, by explosions or by hand | A tileset with detailed districts |
 | [Airports](airports.md) | The airports and runways of the world for hosts: take-off, landing and where to start an aircraft | |
 | [Debug panel](debug-panel.md) | Live editors for every scene setting | |
 

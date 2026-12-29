@@ -24,6 +24,9 @@ class IrisControl extends SenObjectProxy:
 	signal enableStatus_changed(value: bool)
 	signal debugMode_changed(value: bool)
 	signal interfaceVersion_changed(value: String)
+	signal lightGroups_changed(value: Array)
+	signal lightGroupLevels_changed(value: Array)
+	signal lightAreas_changed(value: Array)
 
 	## Sen names of the views Iris renders (what DisplayConfiguration.viewports can show)
 	var availableCameras: Array:
@@ -109,6 +112,21 @@ class IrisControl extends SenObjectProxy:
 		get:
 			return sen_object.get_property(&"interfaceVersion")
 
+	## Groups of lights in the tiles loaded now: the paths setLightGroup takes
+	var lightGroups: Array:
+		get:
+			return sen_object.get_property(&"lightGroups")
+
+	## Brightness of the groups set with setLightGroup
+	var lightGroupLevels: Array:
+		get:
+			return SenStruct._as_array(sen_object.get_property(&"lightGroupLevels")).map(func(e0): return SenCommon.LightGroupLevel.from_dict(SenStruct._as_dict(e0)))
+
+	## Areas set with setLightArea
+	var lightAreas: Array:
+		get:
+			return SenStruct._as_array(sen_object.get_property(&"lightAreas")).map(func(e0): return SenCommon.LightArea.from_dict(SenStruct._as_dict(e0)))
+
 	## Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the views, the sensors and the extensions. Fails if the query is not valid or already there
 	## Returns a SenCall whose result is a Variant.
 	func addNewQuery(query: String) -> SenCall:
@@ -129,6 +147,26 @@ class IrisControl extends SenObjectProxy:
 	func deleteEntityExtension(entity: String, bus: String) -> SenCall:
 		return _invoke(&"deleteEntityExtension", [entity, bus])
 
+	## Switches (0, 1) or dims a group of lights and every group under it, also in tiles that load later: the PAPI of a runway ("airport/SVQ/09-27/papi"), an airport, the warning lights of tall structures ("obstruction"), a district. A longer path wins over a shorter one. Fails if the group has no name
+	## Returns a SenCall whose result is a Variant.
+	func setLightGroup(group: String, level: float) -> SenCall:
+		return _invoke(&"setLightGroup", [group, level])
+
+	## All groups of lights at full brightness again
+	## Returns a SenCall whose result is a Variant.
+	func resetLightGroups() -> SenCall:
+		return _invoke(&"resetLightGroups", [])
+
+	## Switches or dims the city lights (street lamps, lanterns, windows and rooms) in a circle on the ground. Setting an area again changes it; where areas overlap, the one set last counts. Fails if it has no name, or if 16 areas are set already
+	## Returns a SenCall whose result is a Variant.
+	func setLightArea(area: SenCommon.LightArea) -> SenCall:
+		return _invoke(&"setLightArea", [area])
+
+	## Removes an area set with setLightArea: its lights are as before. Fails if there is none with that name
+	## Returns a SenCall whose result is a Variant.
+	func removeLightArea(name: String) -> SenCall:
+		return _invoke(&"removeLightArea", [name])
+
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"availableCameras": availableCameras_changed.emit(value)
@@ -143,6 +181,9 @@ class IrisControl extends SenObjectProxy:
 			&"enableStatus": enableStatus_changed.emit(value)
 			&"debugMode": debugMode_changed.emit(value)
 			&"interfaceVersion": interfaceVersion_changed.emit(value)
+			&"lightGroups": lightGroups_changed.emit(value)
+			&"lightGroupLevels": lightGroupLevels_changed.emit(SenStruct._as_array(value).map(func(e0): return SenCommon.LightGroupLevel.from_dict(SenStruct._as_dict(e0))))
+			&"lightAreas": lightAreas_changed.emit(SenStruct._as_array(value).map(func(e0): return SenCommon.LightArea.from_dict(SenStruct._as_dict(e0))))
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -240,6 +281,27 @@ class IrisControlBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"interfaceVersion", value)
 
+	## Groups of lights in the tiles loaded now: the paths setLightGroup takes
+	var lightGroups: Array:
+		get:
+			return _get_prop(&"lightGroups")
+		set(value):
+			_set_prop(&"lightGroups", value)
+
+	## Brightness of the groups set with setLightGroup
+	var lightGroupLevels: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"lightGroupLevels")).map(func(e0): return SenCommon.LightGroupLevel.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"lightGroupLevels", value)
+
+	## Areas set with setLightArea
+	var lightAreas: Array:
+		get:
+			return SenStruct._as_array(_get_prop(&"lightAreas")).map(func(e0): return SenCommon.LightArea.from_dict(SenStruct._as_dict(e0)))
+		set(value):
+			_set_prop(&"lightAreas", value)
+
 	## Adds a Sen query ("SELECT ... FROM <session>.<bus>"); the objects it delivers are routed to the entities, the views, the sensors and the extensions. Fails if the query is not valid or already there
 	## Override to implement `addNewQuery` (return a value).
 	func _addNewQuery(query: String):
@@ -272,10 +334,46 @@ class IrisControlBase extends SenLocalObjectBase:
 	func _sen_call_deleteEntityExtension(req: SenMethodRequest) -> void:
 		_sen_answer(req, await _deleteEntityExtension(req.args[0], req.args[1]))
 
+	## Switches (0, 1) or dims a group of lights and every group under it, also in tiles that load later: the PAPI of a runway ("airport/SVQ/09-27/papi"), an airport, the warning lights of tall structures ("obstruction"), a district. A longer path wins over a shorter one. Fails if the group has no name
+	## Override to implement `setLightGroup` (return a value).
+	func _setLightGroup(group: String, level: float):
+		return NOT_IMPLEMENTED
+
+	func _sen_call_setLightGroup(req: SenMethodRequest) -> void:
+		_sen_answer(req, await _setLightGroup(req.args[0], req.args[1]))
+
+	## All groups of lights at full brightness again
+	## Override to implement `resetLightGroups` (return a value).
+	func _resetLightGroups():
+		return NOT_IMPLEMENTED
+
+	func _sen_call_resetLightGroups(req: SenMethodRequest) -> void:
+		_sen_answer(req, await _resetLightGroups())
+
+	## Switches or dims the city lights (street lamps, lanterns, windows and rooms) in a circle on the ground. Setting an area again changes it; where areas overlap, the one set last counts. Fails if it has no name, or if 16 areas are set already
+	## Override to implement `setLightArea` (return a value).
+	func _setLightArea(area: SenCommon.LightArea):
+		return NOT_IMPLEMENTED
+
+	func _sen_call_setLightArea(req: SenMethodRequest) -> void:
+		_sen_answer(req, await _setLightArea(SenCommon.LightArea.from_dict(SenStruct._as_dict(req.args[0]))))
+
+	## Removes an area set with setLightArea: its lights are as before. Fails if there is none with that name
+	## Override to implement `removeLightArea` (return a value).
+	func _removeLightArea(name: String):
+		return NOT_IMPLEMENTED
+
+	func _sen_call_removeLightArea(req: SenMethodRequest) -> void:
+		_sen_answer(req, await _removeLightArea(req.args[0]))
+
 	func _sen_bind() -> void:
 		super()
 		sen_local.implement(&"addNewQuery", _sen_call_addNewQuery)
 		sen_local.implement(&"removeQuery", _sen_call_removeQuery)
 		sen_local.implement(&"createEntityExtension", _sen_call_createEntityExtension)
 		sen_local.implement(&"deleteEntityExtension", _sen_call_deleteEntityExtension)
+		sen_local.implement(&"setLightGroup", _sen_call_setLightGroup)
+		sen_local.implement(&"resetLightGroups", _sen_call_resetLightGroups)
+		sen_local.implement(&"setLightArea", _sen_call_setLightArea)
+		sen_local.implement(&"removeLightArea", _sen_call_removeLightArea)
 

@@ -12,6 +12,13 @@ matching section below.
   [Performance test](development/performance.md#performance-test)
 - **Aircraft that left** no longer cost time: their smoke trails stayed for ever when they had never smoked (5 nodes per
   aircraft; found by the performance test).
+- **Damaged and collapsed buildings**: the buildings of detailed districts can be shown damaged or collapsed, one by one. A host does it
+  over Sen (`iris.BuildingManager`, object `buildings`), explosions do it by themselves (`detonationDamage`), and so does the
+  debug panel's **Buildings** page. Shadows, heights and lines of sight follow. [Buildings](features/buildings.md)
+- **Every building has an identity**: Iris says which building is at a place, on a line of sight or in the centre of the view,
+  with its name, use, height, floors and year. Districts need to be made again with the new generator and tiler.
+- **What the ground is made of**: extended HAT/HOT and line-of-sight answers carry the real material (asphalt, paving, brick,
+  glass, roof tiles, grass...) instead of only water or unknown. [Terrain queries](features/terrain-queries.md#materials)
 - **Airports for hosts**: the object `airport_manager` tells any program on Sen the airports of the world, their runways
   with heights measured on the terrain shown, and where an aircraft starts on a runway or on its final approach. Your
   own airports go in `airports.json` in the configuration folder. [Airports](features/airports.md)
@@ -26,6 +33,21 @@ matching section below.
 - **Bounced light and reflections** (node `BouncedLight`): sunlit walls light the shaded side of the street in their own
   colour, narrow streets and courtyards get less light from the sky, and windows reflect the street in front of them.
   Worked out while Iris runs, for maps of any size. [Bounced light](features/world.md#bounced-light-and-reflections)
+- **Height and line of sight anywhere**: HAT/HOT and line of sight requests are answered in the whole tileset, also
+  where no camera has loaded anything, and trees and bushes now block a line of sight (`biomeTree`, `biomeBush`). The
+  material mask tells ground, buildings and other objects apart. It needs the small folder `query/` that the tileset generator
+  now makes (`tiler query --out <tileset folder>` for a tileset you have); without it, queries work as before.
+  [Terrain queries](features/terrain-queries.md#how-it-works)
+- **Runway lights with direction**: a PAPI turns from red to white with the pilot's angle, and runway lights show each
+  direction its own colours. **Warning lights**: red lamps, steady or flashing together, on wind turbines, pylons, masts,
+  chimneys and tall buildings. Both need a tileset made with the new tiler.
+  [Runway and warning lights](features/world.md#runway-and-warning-lights)
+- **Lights a host can switch**: groups (a PAPI, a runway, an airport, the warning lights, a district) with
+  `IrisControl.setLightGroup`, and the city's lights in a circle on the ground with `setLightArea`. Interface 1.4.
+  [Switching lights](features/world.md#switching-lights)
+- **Surf on beaches only**: waves come in one by one, break in patches, leave foam that dissolves and run up the wet sand. Quays,
+  piers, moles, rocks and harbour basins no longer have rings of foam lines. Beaches come from the sand in the tileset's
+  land-cover map: existing tilesets need nothing new. [The world](features/world.md#ocean)
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)
@@ -35,6 +57,10 @@ matching section below.
   `EyeAdaptation`; it works on the finished image, so sensors are not affected).
   A frame that takes long to draw no longer makes the brightness flash.
 - **Lanterns and tall road lights** of detailed districts light their streets at night, which were black before.
+- **Infrared of detailed districts**: every part of the Blender districts now has its own material (paint, bare metal, glass, leaves,
+  skin, clothes...) and so its own temperature. Stains, grime and graffiti no longer show as warm or cold rectangles, and
+  street lamps on metal posts still light up at night. Districts need to be tiled again with the new generator.
+  [Infrared](features/sensors.md#infrared)
 - **Rooms at night**: the windows of detailed districts show lit rooms, more or fewer of them by the local time of day.
   [Night](features/world.md#night)
 - **Speed test**: `Iris -- --speed-test` (or `speed_test.bat` on Windows) measures how fast a computer draws a tileset, by itself,

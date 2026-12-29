@@ -552,6 +552,64 @@
       "items": { "type": "string" }
     }
 ,
+    "iris.LightGroupLevel": {
+      "$id": "iris.LightGroupLevel",
+      "description": "Brightness of a group of lights",
+      "type": "object",
+      "properties": {
+        "group": {
+          "description": "Path of the group, or the start of one: \"airport/SVQ/09-27/papi\", \"airport/SVQ\", \"obstruction\", \"district/madrid_latina\", \"city/street_lamps\", \"city/windows\"",
+          "type": "string"
+        },
+        "level": {
+          "description": "Brightness (0 off .. 1 as in the tileset)",
+          "$ref": "iris.Fraction"
+        }
+      }
+    }
+,
+    "iris.LightGroupLevels": {
+      "$id": "iris.LightGroupLevels",
+      "description": "List of light groups",
+      "type": "array",
+      "items": { "$ref": "iris.LightGroupLevel" }
+    }
+,
+    "iris.LightArea": {
+      "$id": "iris.LightArea",
+      "description": "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Name of the area, chosen by the host",
+          "type": "string"
+        },
+        "latitude": {
+          "description": "Latitude of the centre (degrees, positive north)",
+          "$ref": "iris.LatitudeDeg"
+        },
+        "longitude": {
+          "description": "Longitude of the centre (degrees, positive east)",
+          "$ref": "iris.LongitudeDeg"
+        },
+        "radius": {
+          "description": "Radius on the ground (metres)",
+          "$ref": "iris.DistanceM"
+        },
+        "level": {
+          "description": "Brightness (0 off .. 1 as in the tileset)",
+          "$ref": "iris.Fraction"
+        }
+      }
+    }
+,
+    "iris.LightAreas": {
+      "$id": "iris.LightAreas",
+      "description": "List of light areas",
+      "type": "array",
+      "items": { "$ref": "iris.LightArea" }
+    }
+,
     "iris.ScalabilityValue": {
       "$id": "iris.ScalabilityValue",
       "description": "Quality level of a rendering feature",

@@ -65,6 +65,13 @@ func run() -> void:
 	check(absf(d_beach) < 80.0, "beach is next to the coastline (%.1f m)" % d_beach)
 	check(d_off > 300.0, "offshore point is far from the coast (%.1f m)" % d_off)
 
+	print("== surf")
+	check(ocean.shore.beach_segment_count() > 0, "beaches found (%d segments)" % ocean.shore.beach_segment_count())
+	var s_beach := ocean.shore.surf_at_ecef(beach)
+	var s_off := ocean.shore.surf_at_ecef(offshore)
+	check(absf(s_beach.x) < 80.0 and s_beach.y > 0.5, "the open sea's waves arrive at the beach (%.1f m, share %.2f)" % [s_beach.x, s_beach.y])
+	check(s_off.y < 0.01, "no surf offshore (share %.2f)" % s_off.y)
+
 	print("== wave mesh")
 	var wave_mesh: MeshInstance3D = ocean.get_node_or_null("WaveMesh")
 	check(wave_mesh != null and wave_mesh.visible, "wave mesh shown near the sea")
