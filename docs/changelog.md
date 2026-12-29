@@ -6,6 +6,11 @@ matching section below.
 
 ## Unreleased
 
+- **Camera data in the video, as real drones send it**: streams in MPEG-TS carry KLV metadata (MISB ST 0601) with every frame:
+  time, position, angles, field of view, and the ground in the middle and at the corners of the picture. It works with every encoder.
+  [KLV metadata](features/streaming.md#klv-metadata-misb-st-0601)
+- **Per-frame JSON metadata**: heading, pitch and roll of a camera attached to an entity are now the true ones (they were
+  relative to the entity), and all values are from the moment the picture was drawn.
 - **Bounced light and reflections** (node `BouncedLight`): sunlit walls light the shaded side of the street in their own
   colour, narrow streets and courtyards get less light from the sky, and windows reflect the street in front of them.
   Worked out while Iris runs, for maps of any size. [Bounced light](features/world.md#bounced-light-and-reflections)

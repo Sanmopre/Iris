@@ -365,7 +365,7 @@ phases. Next steps, in order:
 4. **What the trainee sees**: external models for the common entity types, entity state (damage, lights,
    afterburner, attached parts), ground clamping, weather from NETN-METOC, visibility and several cloud layers, night
    lighting.
-5. Later: terrain queries independent of the views, model hot parts in IR, KLV video metadata, weapon fire effects,
+5. Later: terrain queries independent of the views, model hot parts in IR, weapon fire effects,
    multi-channel (sync, warping, blending), hardening and delivery.
 
 Done recently: debug mode (all operator UI off by default), the physical thermal IR camera, host views with gimbals

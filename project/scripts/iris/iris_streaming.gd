@@ -12,7 +12,8 @@ extends Node
 ## Each source has one stream, set up from sen_configuration.yaml (`streaming`, see there), from Sen (an
 ## iris.VideoStream object "stream_<source>" per source, project/types/stl/iris/streaming.stl, IrisStreamingSen) or
 ## from the debug panel. Every frame carries SEI metadata (JSON): unix time (ns), frame number, source, and the
-## camera's latitude, longitude, height, heading, pitch and roll when it has them.
+## camera's latitude, longitude, height, heading, pitch and roll when it has them. In MPEG-TS (srt, udp, tcp, .ts) a
+## KLV stream goes next to the video: a MISB ST 0601 packet per frame (IrisKlv).
 ## The module's classes are only reached through the Streamer singleton and ClassDB, so removing the addon leaves
 ## Iris working.
 
@@ -42,8 +43,10 @@ signal streams_changed
 var _config := {} # source -> settings (DEFAULTS' keys)
 var _outputs := {} # source -> StreamOutput (running or starting)
 var _errors := {} # source -> the last error
+var _samples := {} # source -> IrisKlv.sample() of the frame that was drawn last
 var _next_port := DEFAULT_PORT
 var _views: WeakRef
+var _terrain: HatHotService
 var _sen: RefCounted # IrisStreamingSen
 
 
@@ -58,6 +61,8 @@ static func find(tree: SceneTree) -> IrisStreaming:
 
 func _ready() -> void:
 	add_to_group(&"iris_streaming")
+	# After the module took this frame's pictures (its node: 1 << 30), which show the previous frame
+	process_priority = (1 << 30) + 1
 	if not available():
 		return
 	if geo_camera == null:
@@ -68,6 +73,7 @@ func _ready() -> void:
 	if views != null:
 		_views = weakref(views)
 		views.connect(&"views_changed", _on_views_changed)
+	_terrain = IrisEo._find_type(get_tree().root, "HatHotService") as HatHotService
 	var config := get_node_or_null(^"/root/IrisConfig")
 	var section = config.call(&"get_section", "streaming") if config != null else null
 	if section is Array:
@@ -93,6 +99,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if _sen != null:
 		_sen.call(&"update", delta)
+	for source in _outputs:
+		_samples[source] = _sample(source)
 
 
 ## The sources there are now: "window", "free" (with a free-fly camera) and the views' names.
@@ -232,18 +240,35 @@ func _resolve(source: String) -> Object:
 	return null
 
 
+## The host view a source shows (null: the free-fly camera, or none).
+func _view_of(source: String) -> IgView:
+	var views = _views.get_ref() if _views != null else null
+	if views == null or source == FREE_CAMERA:
+		return null
+	if source == WINDOW:
+		return views.call(&"get_main_view")
+	for view in views.call(&"get_views"):
+		if str(view.view_name) == source:
+			return view
+	return null
+
+
 ## The camera a source shows (for the metadata).
-func _camera_of(source: String) -> Node:
+func _camera_of(source: String) -> Camera3D:
+	var view := _view_of(source)
+	if view != null:
+		return view.camera
 	if source == WINDOW:
 		return get_viewport().get_camera_3d()
-	if source == FREE_CAMERA:
-		return geo_camera
-	var views = _views.get_ref() if _views != null else null
-	if views != null:
-		for view in views.call(&"get_views"):
-			if str(view.view_name) == source:
-				return view.camera
-	return null
+	return geo_camera if source == FREE_CAMERA else null
+
+
+func _sample(source: String) -> Dictionary:
+	var aspect := 0.0
+	if source == FREE_CAMERA and _outputs.has(source): # drawn again at the stream's size
+		var size: Vector2i = _outputs[source].call(&"get_output_size")
+		aspect = float(size.x) / size.y if size.y > 0 else 0.0
+	return IrisKlv.sample(_camera_of(source), _view_of(source), aspect)
 
 
 func _start(source: String) -> void:
@@ -263,6 +288,8 @@ func _start(source: String) -> void:
 		_failed(source, "cannot stream this source")
 		return
 	output.set(&"frame_metadata_provider", _metadata.bind(source))
+	if &"frame_klv_provider" in output:
+		output.set(&"frame_klv_provider", _klv.bind(source))
 	output.connect(&"error", _on_error.bind(source))
 	output.connect(&"warning", _on_warning.bind(source))
 	output.connect(&"client_connected", _on_connection.bind(true, source))
@@ -284,6 +311,7 @@ func _start(source: String) -> void:
 func _stop(source: String) -> void:
 	var output: Object = _outputs.get(source)
 	_outputs.erase(source)
+	_samples.erase(source)
 	if output != null:
 		output.call(&"stop")
 		if verbose:
@@ -296,17 +324,29 @@ func _failed(source: String, message: String) -> void:
 	push_warning("IrisStreaming: %s: %s" % [source, message])
 
 
+## Per-frame KLV: the camera as it was when the picture was drawn.
+func _klv(_frame: int, source: String) -> PackedByteArray:
+	var s: Dictionary = _samples.get(source, {})
+	if s.is_empty():
+		s = _sample(source)
+	if s.is_empty():
+		return PackedByteArray()
+	return IrisKlv.encode(IrisKlv.describe(s, _terrain))
+
+
 ## Per-frame SEI metadata.
 func _metadata(frame: int, source: String) -> Dictionary:
 	var data := {"t": int(Time.get_unix_time_from_system() * 1e9), "frame": frame, "source": source}
 	var camera := _camera_of(source)
+	var s: Dictionary = _samples.get(source, {})
+	if s.is_empty():
+		s = _sample(source)
+	if not s.is_empty():
+		var attitude := IrisKlv.attitude(s)
+		data.merge({"t": int(float(s.time) * 1e9), "latitude": s.lla[0], "longitude": s.lla[1], "height": s.lla[2],
+				"heading": attitude.x, "pitch": attitude.y, "roll": attitude.z}, true)
 	if camera != null:
-		for key in ["latitude", "longitude", "height", "heading", "pitch", "roll"]:
-			var value = camera.get(key)
-			if value is float:
-				data[key] = value
-		if camera is Camera3D:
-			data["fov"] = (camera as Camera3D).fov
+		data["fov"] = camera.fov
 	return data
 
 
