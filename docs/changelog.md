@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Airports for hosts**: the object `airport_manager` tells any program on Sen the airports of the world, their runways
+  with heights measured on the terrain shown, and where an aircraft starts on a runway or on its final approach. Your
+  own airports go in `airports.json` in the configuration folder. [Airports](features/airports.md)
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)

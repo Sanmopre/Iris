@@ -33,6 +33,14 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+## 1.2
+
+Added (a host written for 1.1 works unchanged):
+
+- `ig_interface.AirportManager`, published as `airport_manager` on `publishBus`, with the types of
+  `ig_interface/airports.stl`: airports, their runways, and where aircraft start on them
+  ([Airports](../features/airports.md)).
+
 ## 1.1
 
 Added (a host written for 1.0 works unchanged):

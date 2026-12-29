@@ -44,6 +44,8 @@ On `iris.control`:
   (`globalConfiguration`), dead reckoning; add or remove queries.
 - **`status`**: watch Iris' frame rate, frame times and memory.
 - **`request_manager`**: ask for terrain heights ([Terrain queries](../features/terrain-queries.md)).
+- **`airport_manager`**: ask for airports and runways, and where an aircraft starts on a runway or on its final
+  approach ([Airports](../features/airports.md)).
 - **`<view>_feedback`**: what Iris does with each view: why it does not render yet, its sensor's and gimbal's state
   ([Host views](../features/views.md#feedback)).
 - **`stream_<view>`**: stream each view over the network ([Video streaming](../features/streaming.md#sen-control)).
