@@ -6814,6 +6814,378 @@
     "utc": 0
   }
 },
+"ig_interface.Airport":
+{
+  "$id": "ig_interface.Airport",
+  "description": "Airport with its runways",
+  "properties": {
+    "code": {
+      "description": "ICAO code, such as \"LEZL\"; a local code where there is none",
+      "type": "string"
+    },
+    "country": {
+      "description": "ISO country code, such as \"ES\"",
+      "type": "string"
+    },
+    "frequencies": {
+      "$ref": "ig_interface.AirportFrequencyList",
+      "description": "Radio frequencies"
+    },
+    "iata": {
+      "description": "IATA code, such as \"SVQ\"; empty if it has none",
+      "type": "string"
+    },
+    "name": {
+      "description": "Name",
+      "type": "string"
+    },
+    "position": {
+      "$ref": "ig_interface.GeodeticPosition",
+      "description": "Reference point (WGS84)"
+    },
+    "runways": {
+      "$ref": "ig_interface.RunwayList",
+      "description": "Runways, the longest first"
+    },
+    "size": {
+      "$ref": "ig_interface.AirportSize",
+      "description": "Size"
+    },
+    "town": {
+      "description": "Town it serves",
+      "type": "string"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.AirportFrequency":
+{
+  "$id": "ig_interface.AirportFrequency",
+  "description": "Radio frequency of an airport",
+  "properties": {
+    "megahertz": {
+      "description": "Frequency (MHz)",
+      "type": "number"
+    },
+    "name": {
+      "description": "What it is for, such as \"TWR\", \"GND\" or \"ATIS\"",
+      "type": "string"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.AirportFrequencyList":
+{
+  "$id": "ig_interface.AirportFrequencyList",
+  "description": "Radio frequencies of an airport",
+  "items": {
+    "$ref": "ig_interface.AirportFrequency"
+  },
+  "maxItems": 24,
+  "type": "array"
+},
+"ig_interface.AirportManager":
+{
+  "$id": "ig_interface.AirportManager",
+  "description": "Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by the IG as \"airport_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain may have been loaded since (Runway.measured)",
+  "properties": {
+    "airportCount": {
+      "description": "Airports in the database",
+      "type": "integer",
+      "x-category": "staticRW",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "currentAirports": {
+      "$ref": "ig_interface.AirportSummaryList",
+      "description": "Airports within currentRange of a view the IG renders, updated about once a second",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "currentRange": {
+      "$ref": "ig_interface.RunwayMeters",
+      "description": "Metres around the views that count for currentAirports",
+      "x-category": "dynamicRW",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "source": {
+      "description": "Where the data comes from, and its date",
+      "type": "string",
+      "x-category": "staticRW",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    }
+  },
+  "required": [
+    "airportCount",
+    "source"
+  ],
+  "type": "object",
+  "x-constructor": {
+    "args": [
+      {
+        "description": "Airports in the database",
+        "name": "airportCount",
+        "type": {
+          "type": "integer"
+        }
+      },
+      {
+        "description": "Where the data comes from, and its date",
+        "name": "source",
+        "type": {
+          "type": "string"
+        }
+      }
+    ],
+    "name": "constructorAirportManager"
+  },
+  "x-events": [],
+  "x-is-interface": false,
+  "x-methods": [
+    {
+      "args": [
+        {
+          "name": "code",
+          "type": {
+            "type": "string"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "An airport by its ICAO, local or IATA code (upper or lower case); not set if there is none",
+      "localOnly": false,
+      "name": "getAirport",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "ig_interface.MaybeAirport"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "query",
+          "type": {
+            "$ref": "ig_interface.AirportQuery"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "The airports around a point",
+      "localOnly": false,
+      "name": "findAirports",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "ig_interface.AirportSummaryList"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "airport",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "runway",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "metersFromStart",
+          "type": {
+            "$ref": "ig_interface.RunwayMeters"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Where an aircraft stands before the take-off: on the middle line of a runway, so many metres after its start. runway: a direction such as \"09\"; empty: the longest runway",
+      "localOnly": false,
+      "name": "getTakeOffStart",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "ig_interface.MaybeAirportStart"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "airport",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "runway",
+          "type": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "distance",
+          "type": {
+            "$ref": "ig_interface.RunwayMeters"
+          }
+        },
+        {
+          "name": "glideAngle",
+          "type": {
+            "$ref": "ig_interface.GlideAngleDeg"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Where an aircraft is on its final approach: in line with the runway, this far before the place where one may land, on a glide path of this angle (degrees, usually 3) that ends there. The pitch is that of the path, so negative",
+      "localOnly": false,
+      "name": "getApproachStart",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "ig_interface.MaybeAirportStart"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    }
+  ]
+},
+"ig_interface.AirportQuery":
+{
+  "$id": "ig_interface.AirportQuery",
+  "description": "Which airports to look for",
+  "properties": {
+    "center": {
+      "$ref": "ig_interface.GeodeticPosition",
+      "description": "Around this point (WGS84; its height does not matter)"
+    },
+    "maximum": {
+      "description": "At most so many (1 .. 64)",
+      "type": "integer"
+    },
+    "minimumRunway": {
+      "$ref": "ig_interface.RunwayMeters",
+      "description": "With a runway of at least this length (metres; 0: any)"
+    },
+    "pavedOnly": {
+      "description": "With such a runway of asphalt or concrete",
+      "type": "boolean"
+    },
+    "range": {
+      "$ref": "ig_interface.RunwayMeters",
+      "description": "Not farther away than this (metres)"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.AirportSize":
+{
+  "$id": "ig_interface.AirportSize",
+  "description": "Size of an airport",
+  "enum": [
+    "small",
+    "medium",
+    "large"
+  ],
+  "x-enum": {
+    "large": 2,
+    "medium": 1,
+    "small": 0
+  }
+},
+"ig_interface.AirportStart":
+{
+  "$id": "ig_interface.AirportStart",
+  "description": "Where an aircraft starts: what a host needs for its initial conditions",
+  "properties": {
+    "airport": {
+      "description": "Code of the airport",
+      "type": "string"
+    },
+    "measured": {
+      "description": "The height comes from the terrain the IG shows; else from the published heights",
+      "type": "boolean"
+    },
+    "runway": {
+      "description": "Direction of the runway, such as \"09\"",
+      "type": "string"
+    },
+    "runwayLeft": {
+      "$ref": "ig_interface.RunwayMeters",
+      "description": "Metres of runway ahead (for an approach: from where one may land to the end)"
+    },
+    "situation": {
+      "$ref": "ig_interface.GeodeticSituation",
+      "description": "Where, and which way it looks: along the runway, level (roll 0). On the runway the position is on its surface: add the height of the aircraft's reference point above its wheels"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.AirportSummary":
+{
+  "$id": "ig_interface.AirportSummary",
+  "description": "Airport in a list: what is needed to choose one",
+  "properties": {
+    "code": {
+      "description": "ICAO code, for AirportManager.getAirport",
+      "type": "string"
+    },
+    "distance": {
+      "$ref": "ig_interface.RunwayMeters",
+      "description": "Metres from the point asked for (in AirportManager.currentAirports: from the nearest view)"
+    },
+    "longestRunway": {
+      "$ref": "ig_interface.RunwayMeters",
+      "description": "Length of its longest runway (metres)"
+    },
+    "name": {
+      "description": "Name",
+      "type": "string"
+    },
+    "onTerrain": {
+      "description": "The IG shows terrain below all its runways now, so that they are measured",
+      "type": "boolean"
+    },
+    "position": {
+      "$ref": "ig_interface.GeodeticPosition",
+      "description": "Reference point (WGS84)"
+    },
+    "size": {
+      "$ref": "ig_interface.AirportSize",
+      "description": "Size"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.AirportSummaryList":
+{
+  "$id": "ig_interface.AirportSummaryList",
+  "description": "Airports, the nearest first",
+  "items": {
+    "$ref": "ig_interface.AirportSummary"
+  },
+  "maxItems": 64,
+  "type": "array"
+},
 "ig_interface.AzimAndElev":
 {
   "$id": "ig_interface.AzimAndElev",
@@ -6941,7 +7313,7 @@
 "ig_interface.CelestialSphere":
 {
   "$id": "ig_interface.CelestialSphere",
-  "description": "Time of the simulation, which places the sun, moon and stars. Published by the host; not read by Iris yet (Iris keeps its own clock)",
+  "description": "Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough",
   "properties": {
     "currentTime": {
       "description": "Simulation time (UTC)",
@@ -7259,6 +7631,18 @@
     }
   },
   "type": "object"
+},
+"ig_interface.GlideAngleDeg":
+{
+  "$id": "ig_interface.GlideAngleDeg",
+  "description": "Angle of an approach above the horizon (degrees)",
+  "maximum": 20.0,
+  "minimum": 0.0,
+  "type": "number",
+  "x-element-type": {
+    "type": "number"
+  },
+  "x-unit": "deg"
 },
 "ig_interface.HatHotModelPoint":
 {
@@ -7830,6 +8214,32 @@
   },
   "type": "object"
 },
+"ig_interface.MaybeAirport":
+{
+  "$id": "ig_interface.MaybeAirport",
+  "description": "Optional for Airport",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "ig_interface.Airport"
+    }
+  ]
+},
+"ig_interface.MaybeAirportStart":
+{
+  "$id": "ig_interface.MaybeAirportStart",
+  "description": "Optional for AirportStart: not set if there is no such airport or runway",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "ig_interface.AirportStart"
+    }
+  ]
+},
 "ig_interface.MaybeAzimAndElev":
 {
   "$id": "ig_interface.MaybeAzimAndElev",
@@ -8291,6 +8701,105 @@
   },
   "x-unit": "deg"
 },
+"ig_interface.Runway":
+{
+  "$id": "ig_interface.Runway",
+  "description": "Runway of an airport",
+  "properties": {
+    "first": {
+      "$ref": "ig_interface.RunwayDirection",
+      "description": "One direction, the one with the lower number"
+    },
+    "length": {
+      "$ref": "ig_interface.RunwayMeters",
+      "description": "From one start to the other (metres)"
+    },
+    "lighted": {
+      "description": "It has lights",
+      "type": "boolean"
+    },
+    "measured": {
+      "description": "The heights are those of the terrain the IG shows, or showed there last; else they are the published ones",
+      "type": "boolean"
+    },
+    "paved": {
+      "description": "The surface is asphalt or concrete",
+      "type": "boolean"
+    },
+    "profile": {
+      "$ref": "ig_interface.RunwayProfile",
+      "description": "Heights above the WGS84 ellipsoid (metres) along it; empty while not measured"
+    },
+    "second": {
+      "$ref": "ig_interface.RunwayDirection",
+      "description": "The opposite direction"
+    },
+    "surface": {
+      "description": "Its surface as published, such as \"ASP\" (asphalt), \"CON\" (concrete) or \"GRS\" (grass)",
+      "type": "string"
+    },
+    "width": {
+      "$ref": "ig_interface.RunwayMeters",
+      "description": "Width (metres; 0: not known)"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.RunwayDirection":
+{
+  "$id": "ig_interface.RunwayDirection",
+  "description": "One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start",
+  "properties": {
+    "displaced": {
+      "$ref": "ig_interface.RunwayMeters",
+      "description": "Metres from the start to where one may land (0: right at the start)"
+    },
+    "heading": {
+      "$ref": "ig_interface.TrueHeadingDeg",
+      "description": "True heading of the runway in this direction (degrees, clockwise)"
+    },
+    "name": {
+      "description": "What is painted on it, such as \"09\" or \"27R\"",
+      "type": "string"
+    },
+    "start": {
+      "$ref": "ig_interface.GeodeticPosition",
+      "description": "Middle of the edge where the runway begins (WGS84; its height as Runway.measured says)"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.RunwayList":
+{
+  "$id": "ig_interface.RunwayList",
+  "description": "Runways of an airport",
+  "items": {
+    "$ref": "ig_interface.Runway"
+  },
+  "maxItems": 12,
+  "type": "array"
+},
+"ig_interface.RunwayMeters":
+{
+  "$id": "ig_interface.RunwayMeters",
+  "description": "Quantities Length along a runway, or its width (metres, >= 0)",
+  "minimum": 0.0,
+  "type": "number",
+  "x-element-type": {
+    "type": "number"
+  },
+  "x-unit": "m"
+},
+"ig_interface.RunwayProfile":
+{
+  "$id": "ig_interface.RunwayProfile",
+  "description": "Heights along a runway, evenly spaced from the start of its first direction to the start of its second one",
+  "items": {
+    "$ref": "ig_interface.Metersf64"
+  },
+  "maxItems": 33,
+  "type": "array"
+},
 "ig_interface.StringList":
 {
   "$id": "ig_interface.StringList",
@@ -8299,6 +8808,18 @@
     "type": "string"
   },
   "type": "array"
+},
+"ig_interface.TrueHeadingDeg":
+{
+  "$id": "ig_interface.TrueHeadingDeg",
+  "description": "Heading from true north (degrees, clockwise)",
+  "maximum": 360.0,
+  "minimum": 0.0,
+  "type": "number",
+  "x-element-type": {
+    "type": "number"
+  },
+  "x-unit": "deg"
 },
 "ig_interface.YawDeg":
 {

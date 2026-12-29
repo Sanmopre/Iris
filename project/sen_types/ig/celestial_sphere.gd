@@ -5,7 +5,7 @@ extends RefCounted
 
 const SEN_PACKAGE := "ig_interface"
 
-## Time of the simulation, which places the sun, moon and stars. Published by the host; not read by Iris yet (Iris keeps its own clock)
+## Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough
 ## Proxy for Sen class `ig_interface.CelestialSphere`.
 ## Usage: var p := CelestialSphere.new(sen_object)
 class CelestialSphere extends SenObjectProxy:

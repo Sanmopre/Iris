@@ -54,6 +54,12 @@ persistent (`LineOfSightSegmentRequest` / `LineOfSightVectorRequest` objects, an
 objects on the same bus). See
 [Terrain queries](../features/terrain-queries.md).
 
+## `airport_manager` (`ig_interface.AirportManager`)
+
+The airports of the world for hosts that take off, land and place aircraft: `getAirport`, `findAirports`,
+`getTakeOffStart`, `getApproachStart`, and `currentAirports` around the views (within `currentRange`, writable). Runway
+heights are measured on the loaded terrain. See [Airports](../features/airports.md).
+
 ## `<view>_feedback` (`iris.ViewFeedback`)
 
 One per host view: what Iris does with it. `status` (empty while it renders, else why not: an entity or a sensor not

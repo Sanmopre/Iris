@@ -24,6 +24,8 @@
 [ext_resource type="Script" path="res://scripts/iris/iris_gimbal.gd" id="22_gimbal"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/night_lights.gd" id="23_night"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/eye_adaptation.gd" id="24_eye"]
+[ext_resource type="Script" path="res://scripts/airports/airport_manager.gd" id="25_airports"]
+[ext_resource type="Script" path="res://scripts/iris/iris_environment.gd" id="25_environment"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/bounced_light.gd" id="25_bounced"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
@@ -170,6 +172,12 @@ entity_manager = NodePath("../BaseEntityManager")
 script = ExtResource("13_igreq")
 hat_hot_service = NodePath("../HatHotService")
 
+[node name="IgAirportManager" type="Node" parent="." node_paths=PackedStringArray("hat_hot_service", "geo_camera", "view_manager")]
+script = ExtResource("25_airports")
+hat_hot_service = NodePath("../HatHotService")
+geo_camera = NodePath("../GeoCamera")
+view_manager = NodePath("../IgViewManager")
+
 [node name="IgViewManager" type="CanvasLayer" parent="." node_paths=PackedStringArray("entity_manager", "geo_camera")]
 script = ExtResource("14_igviews")
 entity_manager = NodePath("../BaseEntityManager")
@@ -210,6 +218,13 @@ tileset = NodePath("../CesiumGeoreference/LocalTileset")
 georeference = NodePath("../CesiumGeoreference")
 atmosphere = NodePath("../Atmosphere")
 map_size = 512
+
+[node name="IrisEnvironment" type="Node" parent="." node_paths=PackedStringArray("clock", "atmosphere", "clouds", "ocean")]
+script = ExtResource("25_environment")
+clock = NodePath("../CelestialClock")
+atmosphere = NodePath("../Atmosphere")
+clouds = NodePath("../VolumetricClouds")
+ocean = NodePath("../Ocean")
 
 [node name="QuitDialog" type="CanvasLayer" parent="."]
 script = ExtResource("16_quit")

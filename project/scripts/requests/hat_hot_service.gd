@@ -106,6 +106,11 @@ func query_geodetic(lat: float, lon: float, alt: float, type: int = RequestType.
 	return _query(lat, lon, alt, type)
 
 
+## Height of the terrain (HOT) at a point, without telling the debug drawing (Iris' own questions).
+func query_quietly(lat: float, lon: float, alt: float) -> HatHotResult:
+	return _query_terrain(lat, lon, alt, RequestType.hot)
+
+
 ## HAT/HOT at a point of an entity: `offset` in the entity body frame, metres (x right, y forward, z up),
 ## from the entity's position. ig_interface.EntityHatHotRequest.
 func query_entity(entity_name: String, offset := Vector3.ZERO, type: int = RequestType.extended) -> HatHotResult:
