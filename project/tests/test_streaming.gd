@@ -126,6 +126,22 @@ func test_iris(gpu: bool) -> void:
 		check(data is Dictionary and data.get("source") == "free" and data.has("latitude") and data.has("heading") and data.has("t"),
 				"SEI metadata per frame (%d): %s" % [meta.size(), str(data).left(120)])
 
+	# KLV (IrisKlv): only with MPEG-TS, and the packet is this camera's
+	for extension in ["ts", "mkv"]:
+		st.configure("free", {"url": dir.path_join("klv." + extension), "enabled": true})
+		await frames(3)
+		check(bool(st.get_stats("free").get("klv", false)) == (extension == "ts"), ".%s: %s KLV stream" % [extension, "a" if extension == "ts" else "no"])
+		var klv := IrisKlv.decode(st._klv(0, "free"))
+		check(absf(float(klv.get("latitude", 0.0)) - float(st.geo_camera.get(&"latitude"))) < 1e-5 and klv.has("horizontalFov")
+				and absf(float(klv.get("timestamp", 0)) / 1e6 - Time.get_unix_time_from_system()) < 5.0, "its packet: %s" % str(klv).left(160))
+		if gpu:
+			await seconds(2.0)
+		st.set_enabled("free", false)
+		if gpu:
+			var r: Dictionary = Engine.get_singleton("Streamer").inspect(dir.path_join("klv." + extension), 300, 10.0)
+			check(r.klv.size() == (r.frames if extension == "ts" else 0), "%d packets in %d recorded frames" % [r.klv.size(), r.frames])
+	st.configure("free", {"url": configured})
+
 	# Changes while running: the bitrate in place, the rest by a restart
 	var url := dir.path_join("window.mkv")
 	st.configure("window", {"url": url, "width": 320, "height": 180, "fps": 15, "codec": "h264", "enabled": true})

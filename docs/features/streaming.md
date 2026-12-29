@@ -200,6 +200,52 @@ UUID `godot_streaming1`):
 A receiver can pair every frame with where the camera was, for geo-referencing, tracking or analysis. The NVENC,
 x264 and x265 encoders write it (`status.encoder` says which is in use; Iris' FFmpeg has no x264/x265, so in practice NVENC);
 Media Foundation, OpenH264, the AV1 encoders and MJPEG do not, and their frames go without it.
+Position, attitude and time are those of the moment the picture was drawn. The attitude is the true one, also for a
+camera attached to an entity.
+
+## KLV metadata (MISB ST 0601)
+
+Streams in MPEG-TS (`srt://`, `udp://`, `tcp://` and `.ts` files) carry a second stream next to the video: a KLV packet for
+every frame, the UAS Datalink Local Set of MISB ST 0601. It is what real drones send, so ground stations, mapping tools and
+players for drone video can read it. There is nothing to switch on, and it works with every encoder. Other containers
+(`.mkv`, `.mp4`, RTSP, RTP, RTMP, WHIP) go without it.
+
+| Tags | Content |
+|---|---|
+| 2 | When the picture was drawn: Unix time in microseconds, from the computer's clock (not the simulated time of day) |
+| 5, 6, 7 | Heading, pitch and roll of the platform: the entity the camera is on. Tags 90 and 91 instead of 6 and 7 beyond 20° of pitch or 50° of roll |
+| 10, 59, 11 | The platform's model (`f16`), its name, and the sensor: `EO` or `IR` |
+| 12 | `Geodetic WGS84` |
+| 13, 14, 75 | The camera's latitude, longitude and height |
+| 16, 17 | Horizontal and vertical field of view |
+| 18, 19, 20 | Where the camera points, from the platform's axes |
+| 21, 22 | Distance to the ground in the middle of the picture, and how wide the picture is there |
+| 23, 24, 78 | That point: latitude, longitude and height |
+| 82 to 89 | The four corners of the picture on the ground, from the upper left one clockwise |
+| 65, 1 | Version of the standard (19) and checksum |
+
+- **Heights are above the WGS84 ellipsoid**, as everywhere in Iris. The tags for heights above mean sea level (15 and 25) are left out,
+  because Iris has no geoid model. A tool that reads only those shows no height.
+- **The ground** (tags 21 to 24, 78 and 82 to 89) comes from the loaded terrain. Without terrain in the middle of the picture
+  these tags are missing, and the corners are too when one of them looks past the ground.
+- **A camera on no entity**, such as the free camera, has a level platform that faces north, so tags 18 to 20 are its true angles.
+- **The packets** are the asynchronous kind of MISB ST 1402 (stream type 0x06, registration `KLVA`). Each one has the time stamp of its
+  frame, and comes just before it. The stream id is 0xFC, as FFmpeg writes it, not the standard's 0xBD.
+
+To take the packets out of a stream or recording:
+
+```bash
+ffmpeg -i flight.ts -map 0:d -c copy -f data flight.klv
+gst-launch-1.0 filesrc location=flight.ts ! tsdemux ! meta/x-klv ! filesink location=flight.klv
+```
+
+In Python, `klvdata` (`pip install klvdata`) reads them:
+
+```python
+import klvdata
+for packet in klvdata.StreamParser(open("flight.klv", "rb")):
+    print(packet.MetadataList())
+```
 
 ## Performance
 
