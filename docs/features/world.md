@@ -133,6 +133,10 @@ The Atmosphere exposes for ground in the full sun. In a narrow street most of th
 times darker, so the main camera **adapts**: it brightens such an image by up to `max_gain` (node `EyeAdaptation`), and
 leaves bright images and the night as they are. It works on the finished image, so sensors are not affected.
 
+Clouds over a street count no more than blue sky (`sky_cap`), so they do not darken it. Images that are mostly sky keep
+their clouds as they are. Near the ground the sun itself gets the shadow of the clouds over the camera, so houses' shade
+does not get it a second time; from 80 m to 400 m away the shadows of other clouds appear on the ground as before.
+
 ## Precipitation and wind
 
 The Atmosphere's **Weather** group (precipitation type: rain, hail or snow; intensity; wind speed and direction;
