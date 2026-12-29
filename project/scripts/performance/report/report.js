@@ -64,7 +64,7 @@ const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 const world = run.scenarios.filter(s => s.group === "world");
 const usual = world.length ? world : run.scenarios;
 const slowest = usual.reduce((a, b) => b.frame.mean_ms > a.frame.mean_ms ? b : a, usual[0]);
-const scripts = s => Object.entries(s.profile.parts).reduce((a, [k, v]) => a + (["Drawing", "Test", "Engine"].includes(k) ? 0 : v), 0);
+const scripts = s => Object.entries(s.profile.parts).reduce((a, [k, v]) => a + (["Drawing", "Test", "Engine"].includes(k) ? 0 : v * (s.profile.scale ?? 1)), 0);
 
 const heldBack = s => s.limit === "mixed" ? "several things at once" : /^a /.test(s.limit) ? s.limit : "the " + s.limit;
 
@@ -115,6 +115,8 @@ function findings() {
   if (effect) add(effect.ms > GOAL / 4 ? "notice" : "", effect.name.startsWith("half") ? `Half the resolution would save ${ms(effect.ms)}` : `The ${effect.name} cost ${ms(effect.ms)}`, `Measured in ${effect.view}, by switching it off.`);
   const gpu = hasGpu && steps(slowest)[0];
   if (gpu) add("", `${gpu.name} is the longest step of the graphics card`, `${ms(gpu.ms)}, ${num(100 * gpu.ms / gpuOf(slowest), 0)} % of its time in ${slowest.name} (${gpu.of}).`);
+  const c = slowest.counters;
+  if (c.draws_shadows > 0.5 * c.draws) add("", `Shadows are ${num(100 * c.draws_shadows / c.draws, 0)} % of the draws`, `${num(c.draws_shadows)} of ${num(c.draws)} in ${slowest.name}, with ${num(c.triangles_shadows_m)} of ${num(c.triangles_m)} million triangles.`);
   const hitch = [...run.scenarios].sort((a, b) => b.frame.hitches - a.frame.hitches)[0];
   if (hitch?.frame.hitches) add("notice", `${hitch.name} stutters`, `${hitch.frame.hitches} of ${hitch.frame.frames} frames took more than twice as long as usual, the longest ${ms(hitch.frame.worst_ms)}.`);
   const crowds = run.sen.crowds ?? [];
@@ -131,13 +133,13 @@ function findings() {
 
 const legend = items => el("div", { class: "legend" }, items.map(([name, c]) => el("span", {}, el("i", { style: `--c:${c}` }), name)));
 const nice = v => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= v); };
-function axis(max, unit = "ms") {
-  const step = nice(max / 5), out = [];
+function axis(max, unit, ticks) {
+  const step = nice(max / ticks), out = [];
   for (let v = 0; v <= max * 0.999; v += step) out.push(el("span", { style: `left:${100 * v / max}%` + (v ? "" : ";transform:none") }, num(v) + (v ? "" : " " + unit)));
   return el("div", { class: "row-axis" }, el("span"), el("div", { class: "axis" }, out), el("span"));
 }
 // rows: {name, note, value, group, stacks: [[{ms, c, tip}]], error, pick}
-function bars(rows, { max, goals = [], unit = "ms" } = {}) {
+function bars(rows, { max, goals = [], unit = "ms", ticks = 5 } = {}) {
   max ??= Math.max(...rows.map(r => Math.max(...r.stacks.map(s => s.reduce((a, b) => a + b.ms, 0)), (r.error ?? 0) + (r.at ?? 0))), 1e-3) * 1.02;
   let group;
   const out = [];
@@ -149,10 +151,11 @@ function bars(rows, { max, goals = [], unit = "ms" } = {}) {
         goals.filter(g => g < max).map(g => el("span", { class: "goal", style: `left:${100 * g / max}%` }))),
       el("span", { class: "value" }, r.value)));
   }
-  return el("div", { class: "bars" }, out, axis(max, unit));
+  return el("div", { class: "bars" }, out, axis(max, unit, ticks));
 }
-const partsOf = s => PARTS.map(([name, c, of]) => ({ name, c: `var(--${c})`, ms: of.reduce((a, p) => a + (s.profile.parts[p] ?? 0), 0) }));
-const stack = s => partsOf(s).slice(0, -1).map(p => ({ ...p, tip: [["Main thread: " + p.name, ms(p.ms)], ["Whole frame", ms(s.profile.frame_ms)]] }));
+const partsOf = s => PARTS.map(([name, c, of]) => ({ name, c: `var(--${c})`, ms: of.reduce((a, p) => a + scaled(s, p), 0) }));
+function scaled(s, part) { return (s.profile.scale ?? 1) * (s.profile.parts[part] ?? 0); }
+const stack = s => partsOf(s).slice(0, -1).map(p => ({ ...p, tip: [["Main thread: " + p.name, ms(p.ms)], ["Whole frame", ms(s.frame.mean_ms)]] }));
 
 function frames() {
   const used = PARTS.slice(0, -1).filter(p => run.scenarios.some(s => p[2].some(k => s.profile.parts[k] > 0))).map(p => [p[0], `var(--${p[1]})`]);
@@ -187,6 +190,7 @@ function samples(s) {
   const caption = svg("text", { x: L, y: H - 3 }); caption.textContent = `${v.length} frames, one after the other; ms`; out.append(caption);
   out.append(svg("path", { d: `M${x(0)} ${y(0)}` + v.map((t, i) => `L${x(i).toFixed(1)} ${y(t).toFixed(1)}`).join("") + `L${x(v.length - 1)} ${y(0)}Z`, fill: "var(--cyan)", opacity: .14 }),
     svg("path", { d: "M" + v.map((t, i) => `${x(i).toFixed(1)} ${y(t).toFixed(1)}`).join("L"), fill: "none", stroke: "var(--cyan)", "stroke-width": 2, "stroke-linejoin": "round" }));
+  if (v.length === 1) out.append(svg("circle", { cx: x(0), cy: y(v[0]), r: 4, fill: "var(--cyan)" }));
   const dot = svg("circle", { r: 4, fill: "var(--cyan)", stroke: "var(--panel)", "stroke-width": 2, visibility: "hidden" }); out.append(dot);
   out.onpointermove = e => { const b = out.getBoundingClientRect(), i = Math.max(0, Math.min(v.length - 1, Math.round(((e.clientX - b.left) / b.width * W - L) / (W - L) * (v.length - 1))));
     dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(v[i])); dot.setAttribute("visibility", "visible"); out.tip = [["Frame " + (i + 1), ms(v[i])]]; };
@@ -218,6 +222,7 @@ function choose(s) {
 function one(s) {
   const f = s.frame, c = s.counters, facts = [["Mean", ms(f.mean_ms)], ["Usual (median)", ms(f.median_ms)], ["99 % are below", ms(f.p99_ms)], ["Longest", ms(f.worst_ms)], ["Stutters", num(f.hitches)], ["Held back by", heldBack(s)]];
   if (c.draws) facts.push(["Draws", `${num(c.draws)} (${num(c.draws_shadows)} for shadows)`], ["Triangles", `${num(c.triangles_m)} million`], ["Video memory", `${num(c.video_memory_mb)} MB`]);
+  if (s.profile.scale < 0.9) facts.push(["While taken apart", ms(s.profile.frame_ms)]);
   facts.push(["Tiles", num(c.tiles)], ["Nodes", num(c.nodes)]);
   const picture = pictures[s.id], timeline = s.profile.timeline ?? {}, t = timeline[which] ?? Object.values(timeline)[0];
   const work = s.profile.cpu.filter(r => r.self_ms >= 0.0005 && !short(r.path).startsWith("Test")).sort((a, b) => b.self_ms - a.self_ms), most = work.slice(0, 12), gpu = steps(s);
@@ -228,8 +233,8 @@ function one(s) {
       el("div", { class: "segments" }, ["usual", "slowest"].filter(k => timeline[k]).map(k => el("button", { "aria-pressed": String(k === which), onclick: () => { which = k; choose(s); } }, k === "usual" ? "A usual one" : "The slowest")))), flame(t)),
     el("div", { class: gpu.length ? "two" : "" },
       el("div", {}, el("h3", {}, "Main thread, by piece of work"), bars(most.map(r => ({ name: plain(r.path), note: short(r.path).split(":")[0], value: num(r.self_ms) + " ms", thin: true,
-        stacks: [[{ ms: r.self_ms, c: colour(short(r.path)), tip: [[short(r.path), ms(r.self_ms)], ["With what it calls", ms(r.ms)], ["Longest", ms(r.worst_ms)], ["Calls per frame", num(r.calls)]] }]] })))),
-      gpu.length > 0 && el("div", {}, el("h3", {}, "Graphics card, by step"), pictureSums(gpu).length > 1 && el("p", { class: "note" }, pictureSums(gpu).map(([n, v]) => `${n}: ${ms(v)}`).join("; ") + "."), bars(gpu.slice(0, 12).map(g => ({ name: g.name, note: g.of, value: num(g.ms) + " ms", thin: true, stacks: [[{ ms: g.ms, c: "rgb(255 255 255 / .75)", tip: [[g.name, ms(g.ms)], ["Share", num(100 * g.ms / gpuOf(s), 0) + " %"]] }]] }))))),
+        stacks: [[{ ms: r.self_ms, c: colour(short(r.path)), tip: [[short(r.path), ms(r.self_ms)], ["With what it calls", ms(r.ms)], ["Longest", ms(r.worst_ms)], ["Calls per frame", num(r.calls)]] }]] })), { ticks: 2 })),
+      gpu.length > 0 && el("div", {}, el("h3", {}, "Graphics card, by step"), pictureSums(gpu).length > 1 && el("p", { class: "note" }, pictureSums(gpu).map(([n, v]) => `${n}: ${ms(v)}`).join("; ") + "."), bars(gpu.slice(0, 12).map(g => ({ name: g.name, note: g.of, value: num(g.ms) + " ms", thin: true, stacks: [[{ ms: g.ms, c: "rgb(255 255 255 / .75)", tip: [[g.name, ms(g.ms)], ["Share", num(100 * g.ms / gpuOf(s), 0) + " %"]] }]] })), { ticks: 2 }))),
     el("details", {}, el("summary", {}, "As tables"), table(["Main thread", "own ms", "with calls ms", "95 % below", "longest", "calls"], s.profile.cpu.map(r => [[el("span", { class: "depth" }, "· ".repeat(r.path.split("/").length - 1)), short(r.path)], num(r.self_ms, 3), num(r.ms, 3), num(r.p95_ms, 3), num(r.worst_ms, 3), num(r.calls)])),
       s.profile.gpu.length > 0 && table(["Graphics card", "ms", "ms to prepare"], s.profile.gpu.map(r => [[el("span", { class: "depth" }, "· ".repeat(r.path.split("/").length - 1)), short(r.path)], num(r.ms, 3), num(r.cpu_ms, 3)]))),
   ].filter(Boolean);

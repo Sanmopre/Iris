@@ -51,7 +51,8 @@ main .head p { color: var(--soft); font-size: var(--text-small); }
 .bars { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) max-content; gap: 0 12px; position: relative; }
 .bars > div {  display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; padding: 5px 0; border-radius: 8px; }
 .bars > div.pick { cursor: pointer; } .bars > div.pick:hover { background: var(--well); }
-.bars .name { overflow-wrap: anywhere; max-width: 330px; } .bars .name small { display: block; color: var(--soft); font-size: var(--text-small); }
+.bars .name { overflow-wrap: anywhere; max-width: 330px; } .two .bars .name { max-width: 200px; }
+.bars .name small { display: block; color: var(--soft); font-size: var(--text-small); }
 .bars .value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bars .value small { color: var(--soft); font-weight: 500; }
 .bars .group { font-size: var(--text-small); color: var(--soft); font-weight: 700; grid-column: 1 / -1; padding: 9px 0 2px; }

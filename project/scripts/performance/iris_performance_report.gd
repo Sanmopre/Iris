@@ -40,7 +40,7 @@ static func metrics(run: Dictionary) -> Dictionary:
 		add.call(s.id + "/drawing commands", s.counters.render_cpu_ms, "ms")
 		for part in s.profile.parts:
 			if not part in ["Drawing", "Test"]:
-				add.call("%s/main thread, %s" % [s.id, part], s.profile.parts[part], "ms")
+				add.call("%s/main thread, %s" % [s.id, part], s.profile.scale * s.profile.parts[part], "ms")
 		add.call(s.id + "/draws", s.counters.draws, "")
 		add.call(s.id + "/triangles", s.counters.triangles_m, "M")
 		add.call(s.id + "/video memory", s.counters.video_memory_mb, "MB")
@@ -88,7 +88,7 @@ static func text(run: Dictionary, before: Dictionary) -> String:
 		var scripts := 0.0
 		for part in s.profile.parts:
 			if part != "Drawing" and part != "Test":
-				scripts += s.profile.parts[part]
+				scripts += s.profile.scale * s.profile.parts[part]
 		out.append("%-34s %7.1f %8.2f %8.2f %8.2f %8.2f %8.2f  %s" % [s.id, s.frame.fps, s.frame.mean_ms, s.frame.p99_ms, s.counters.gpu_ms, s.counters.render_cpu_ms, scripts, s.limit])
 	if not run.effects.is_empty():
 		out.append_array(["", "%-34s %8s %8s" % ["what an effect costs", "ms", "+-"]])

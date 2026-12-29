@@ -37,6 +37,9 @@ Every scenario is measured twice. First as it is: these are the frame times repo
 - **Graphics card**: the time of every step (shadows, SSAO, opaque objects, water, haze, upscaling...). The names come from the
   engine and need its option `-d` before `--`; without it the steps are told apart roughly. (`--ignore-error-breaks` keeps `-d` from stopping at an error of a script.)
 
+Looking inside costs time itself, most where there are thousands of nodes (many aircraft). The parts of a frame are therefore given in
+proportion to the undisturbed frame; the tables and timelines of a scenario show what was measured.
+
 The results are in `performance-reports/<time>` next to Iris (or in its user folder):
 
 | File | |

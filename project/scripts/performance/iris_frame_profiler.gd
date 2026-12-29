@@ -25,7 +25,7 @@ const PARTS := {
 	"DetonationEffect": "Entities", "FlareEffect": "Entities", "ArticulationDriver": "Entities", "EntityViews": "Entities",
 	"GeoViews": "Terrain", "Cesium3DTileset": "Terrain", "IrisBuildings": "Terrain", "TerrainQueryLayer": "Requests",
 	"GeoCamera": "Cameras", "GeoViewCamera": "Cameras", "IgViewManager": "Cameras", "IgView": "Cameras", "EntityOrbitCamera": "Cameras",
-	"Atmosphere": "Sky and light", "CelestialLights": "Sky and light", "CelestialClock": "Sky and light",
+	"Atmosphere": "Sky and light", "CelestialLights": "Sky and light", "CelestialClock": "Sky and light", "IrisEnvironment": "Sky and light",
 	"EyeAdaptation": "Sky and light", "BouncedLight": "Sky and light", "NightLights": "Sky and light",
 	"VolumetricClouds": "Sky and light", "Precipitation": "Sky and light",
 	"Ocean": "Water", "WaveGenerator": "Water", "ShoreField": "Water", "WakeField": "Water",
@@ -120,7 +120,6 @@ func start(spans := false) -> void:
 	_gpu.clear()
 	_new_nodes.clear()
 	_keep_spans = spans
-	_measure_marks()
 	_mark_nodes(get_tree().root)
 	_name_viewports()
 	_set_effects(true)
@@ -201,24 +200,23 @@ func _add_tallies() -> void:
 		t.calls = 0
 
 
-## The time of one mark, on this computer.
-func _measure_marks() -> void:
-	var m := Mark.new()
-	m.profiler = self
-	m.tally = Tally.new()
+## Finds out what a mark itself takes on this computer, so that it can be taken out of the nodes' times: with many marks
+## in a row and nothing between them. Call it once, before start().
+func calibrate() -> void:
+	var holder := Node.new()
+	var tally := Tally.new()
+	for i in 2000:
+		var m := Mark.new()
+		m.profiler = self
+		m.tally = tally
+		holder.add_child(m)
+	add_child(holder)
 	recording = true
-	IrisProfiler._any_pending = false
-	var from := Time.get_ticks_usec()
-	for i in 5000:
-		_last = Time.get_ticks_usec()
-		m._process(0.0)
-	var with := Time.get_ticks_usec() - from
-	from = Time.get_ticks_usec()
-	for i in 5000:
-		_last = Time.get_ticks_usec()
-	_mark_usec = maxf(with - (Time.get_ticks_usec() - from), 0.0) / 5000.0
+	for i in 5:
+		await get_tree().process_frame
 	recording = false
-	m.free()
+	holder.free()
+	_mark_usec = float(tally.usec) / maxi(tally.calls, 1)
 
 
 static func _merge(into: IrisProfiler.Zone, from: IrisProfiler.Zone) -> void:

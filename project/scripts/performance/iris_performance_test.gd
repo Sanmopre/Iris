@@ -78,7 +78,8 @@ func _run() -> void:
 		_stand_as_before()
 	_profiler = IrisFrameProfiler.new()
 	add_child(_profiler)
-	if not _profiler.engine_passes:
+	await _profiler.calibrate()
+	if not _profiler.engine_passes and DisplayServer.get_name() != "headless":
 		_problems.append("Started without the engine option -d: the steps of the drawing are told apart roughly.")
 	var day: Dictionary = _views[0]
 	for v in _views:
@@ -150,6 +151,8 @@ func _scenario(group: String, what: String, view: Dictionary, picture := true) -
 	s["profile"]["overhead_ms"] = s.profile.frame_ms - s.frame.mean_ms
 	if view.has("seconds"):
 		s.profile.erase("overhead_ms")  # the way it took is not the same
+	# What looking inside added on top (it slows every node down a little) is taken out in proportion where parts are given
+	s["profile"]["scale"] = minf(s.frame.mean_ms / maxf(s.profile.frame_ms - s.profile.parts.get("Test", 0.0), 0.001), 1.0)
 	s["limit"] = _limit(s)
 	_scenarios.append(s)
 	print("Iris %s: %s: %.1f ms, %.0f fps, %s" % [_key, s.id, s.frame.mean_ms, s.frame.fps, s.limit])
@@ -422,10 +425,10 @@ func _sen_scenario(what: String, view: Dictionary, count: int) -> Dictionary:
 		row.updates_sent_per_s = (after.updates - before.updates) / maxf(after.seconds - before.seconds, 0.001)
 	var updates := _zone(s, "Sen: entity updates")
 	row["updates_per_s"] = updates.calls * 1000.0 / maxf(s.profile.frame_ms, 0.001)
-	row["update_us"] = updates.ms * 1000.0 / maxf(updates.calls, 0.001) if updates.calls > 0.0 else 0.0
-	row["sen_ms"] = s.profile.parts.get("Sen", 0.0)
-	row["entities_ms"] = s.profile.parts.get("Entities", 0.0)
-	row["requests_ms"] = s.profile.parts.get("Requests", 0.0)
+	row["update_us"] = s.profile.scale * updates.ms * 1000.0 / maxf(updates.calls, 0.001) if updates.calls > 0.0 else 0.0
+	row["sen_ms"] = s.profile.scale * s.profile.parts.get("Sen", 0.0)
+	row["entities_ms"] = s.profile.scale * s.profile.parts.get("Entities", 0.0)
+	row["requests_ms"] = s.profile.scale * s.profile.parts.get("Requests", 0.0)
 	if _clock_ages.size() > 0:
 		row["update_age_ms"] = _spread(_clock_ages)
 	return row

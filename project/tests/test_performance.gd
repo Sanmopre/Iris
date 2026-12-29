@@ -32,7 +32,7 @@ func _run_of(ms: float, error: float, label: String) -> Dictionary:
 		"scenarios": [{"id": "world/street", "group": "world", "name": "street", "limit": "main thread",
 			"frame": {"mean_ms": ms, "error_ms": error, "p99_ms": 20.0, "fps": 1000.0 / ms},
 			"counters": {"gpu_ms": 0.0, "render_cpu_ms": 1.0, "draws": 10.0, "triangles_m": 1.0, "video_memory_mb": 5.0},
-			"profile": {"parts": {"Terrain": 2.0}, "gpu": []}}]}
+			"profile": {"scale": 1.0, "parts": {"Terrain": 2.0}, "gpu": []}}]}
 	run["metrics"] = IrisPerformanceReport.metrics(run)
 	return run
 
@@ -42,7 +42,7 @@ func run() -> void:
 	root.add_child(slow)
 	var profiler := IrisFrameProfiler.new()
 	root.add_child(profiler)
-	await process_frame
+	await profiler.calibrate()
 	profiler.start(true)
 	for i in 20:
 		await process_frame
