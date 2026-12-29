@@ -9,6 +9,8 @@ matching section below.
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)
+- **Repeated pieces of detailed districts** (window frames, plants, cars, people) also show where the tiles keep them packed in
+  shared files. They were missing before.
 - **Streets in the shade** are no longer almost black: by day the camera adapts to dark images, by up to 1.8 stops (node
   `EyeAdaptation`; sensors read the same light as before), and the light of sunlit walls counts in the ambient light.
 - **Lanterns and tall road lights** of detailed districts light their streets at night, which were black before.
