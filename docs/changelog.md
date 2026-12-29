@@ -28,6 +28,9 @@ matching section below.
 - **Lights a host can switch**: groups (a PAPI, a runway, an airport, the warning lights, a district) with
   `IrisControl.setLightGroup`, and the city's lights in a circle on the ground with `setLightArea`. Interface 1.2.
   [Switching lights](features/world.md#switching-lights)
+- **Surf on beaches only**: waves come in one by one, break in patches, leave foam that dissolves and run up the wet sand. Quays,
+  piers, moles, rocks and harbour basins no longer have rings of foam lines. Beaches come from the sand in the tileset's
+  land-cover map: existing tilesets need nothing new. [The world](features/world.md#ocean)
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)

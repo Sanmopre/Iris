@@ -146,8 +146,10 @@ JONSWAP/TMA spectrum, with whitecaps and foam. Each cascade fades into surface r
 pixel, so the sea does not sparkle from altitude. The sea state follows `sea_wind` (m/s: 5 slight, 10 moderate, 15
 rough, 20+ very rough), or the Atmosphere's wind when stronger.
 
-Near the coast, **shore waves** roll towards the coastline, break into foam and end in a swash line. Iris finds the
-coast from the sea tiles' open edges and builds a distance-to-coast field in an 8 km square around the camera.
+On **beaches**, waves come in, close up, break in patches, leave foam that dissolves, and run up and down the wet sand.
+The sea state sets their height. A beach is sand in the terrain's land-cover map next to the sea, with nothing built on it, that
+the open sea reaches: quays, piers, moles, rocks and harbour basins have no surf. Iris finds the coast from the sea tiles' open
+edges and builds the distances to the coast and to the beaches in an 8 km square around the camera.
 Rivers and lakes keep the tileset's own water material.
 
 ## Runway and warning lights
