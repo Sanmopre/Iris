@@ -300,6 +300,7 @@ func _build_pages() -> void:
 	var world := _find("WorldEnvironment") as WorldEnvironment
 	var tileset := _find("Cesium3DTileset")
 	var night := _find("NightLights")
+	var bounced := _find("BouncedLight")
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -342,6 +343,11 @@ func _build_pages() -> void:
 			if light is DirectionalLight3D:
 				_section(box, (light as Node).name)
 				_properties(box, light, _LIGHT_PROPERTIES)
+		if bounced != null:
+			_section(box, "Bounced light and reflections")
+			_info(box, "Worked out", func(): return "%d times%s, %d materials" % [bounced.get("updates"),
+					", now" if bounced.get("busy") else "", bounced.get("material_count")])
+			_properties(box, bounced)
 		if night != null:
 			_section(box, "Night lights")
 			_info(box, "Lamps", func(): return "%d known, %d lit by a light, windows %d %% lit" % [

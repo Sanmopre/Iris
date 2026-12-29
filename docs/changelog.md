@@ -13,13 +13,16 @@ matching section below.
   with its name, use, height, floors and year. Districts need to be made again with the new generator and tiler.
 - **What the ground is made of**: extended HAT/HOT and line-of-sight answers carry the real material (asphalt, paving, brick,
   glass, roof tiles, grass...) instead of only water or unknown. [Terrain queries](features/terrain-queries.md#materials)
+- **Bounced light and reflections** (node `BouncedLight`): sunlit walls light the shaded side of the street in their own
+  colour, narrow streets and courtyards get less light from the sky, and windows reflect the street in front of them.
+  Worked out while Iris runs, for maps of any size. [Bounced light](features/world.md#bounced-light-and-reflections)
 - **Soft changes of detail**: when a piece of terrain or a building changes to a finer or simpler version, the new one
   fades in over the old one in 0.4 s instead of jumping (`lod_fade_seconds` of the node `LocalTileset`; 0 = at once).
   [The world](features/world.md)
 - **Repeated pieces of detailed districts** (window frames, plants, cars, people) also show where the tiles keep them packed in
   shared files. They were missing before.
 - **Streets in the shade** are no longer almost black: by day the camera adapts to dark images, by up to 1.8 stops (node
-  `EyeAdaptation`; sensors read the same light as before), and the light of sunlit walls counts in the ambient light.
+  `EyeAdaptation`; it works on the finished image, so sensors are not affected).
   A frame that takes long to draw no longer makes the brightness flash.
 - **Lanterns and tall road lights** of detailed districts light their streets at night, which were black before.
 - **Infrared of detailed districts**: every part of the Blender districts now has its own material (paint, bare metal, glass, leaves,

@@ -33,5 +33,5 @@ too for the first release. Models need a licence that allows the intended use; I
 | Terrain queries | Answered from the tiles the views loaded (nothing where no view looks); trees and particles not hit by line of sight; entities hit as boxes |
 | Sensors | Model hot parts in IR (signatures by class only), NVG halos, radar |
 | Models | Attached parts, damage states (beyond effects), lights, model thermal signatures, LODs, skins |
-| Configuration | Some quality levels not applied (`overallQuality`, `reflectionQuality`, `visualEffectQuality`, `foliageQuality`, `shadingQuality`); every super-resolution method maps to FSR 2 |
+| Configuration | Some quality levels not applied (`overallQuality`, `visualEffectQuality`, `foliageQuality`, `shadingQuality`); every super-resolution method maps to FSR 2 |
 | Streaming | No audio; no KLV metadata (per-frame metadata goes as SEI); zero-copy GPU encoding not done |
