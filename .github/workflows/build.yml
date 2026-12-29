@@ -209,6 +209,15 @@ jobs:
             test -z "$(git status --porcelain -- $OUT)" || { echo "::error::new generated files not committed"; exit 1; }
           fi
 
+      # Windows gives its NAT (containers, unused here) blocks of ports at random, now and then the one Sen finds others by
+      # (60543): then no Sen kernel starts. Without the NAT they are free
+      - name: Ports for Sen
+        if: runner.os == 'Windows'
+        run: |
+          netsh int ipv4 show excludedportrange protocol=udp
+          net stop winnat || true
+          netsh int ipv4 show excludedportrange protocol=udp
+
       - name: Tests (headless, no tileset)
         env:
           IRIS_REQUIRE_STREAMING: "1"
