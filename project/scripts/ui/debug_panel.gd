@@ -302,7 +302,6 @@ func _build_pages() -> void:
 	var camera := _find("GeoCamera")
 	var entities := _find("BaseEntityManager")
 	var views := _find("IgViewManager")
-	var infrared := _find("Infrared")
 	var hat_hot := _find("HatHotService")
 	var requests := _find("IgRequestManager")
 	var world := _find("WorldEnvironment") as WorldEnvironment
@@ -458,14 +457,6 @@ func _build_pages() -> void:
 			_section(box, "Several computers")
 			_info(box, "This one and the others", func(): return channels.call("describe"))
 			_properties(box, channels, ["frame_lock"])
-
-	if infrared != null:
-		box = _begin_page("Infrared")
-		_info(box, "Free-fly camera", func():
-			var cam: Camera3D = infrared.get("geo_camera")
-			return "thermal" if cam != null and infrared.call("is_thermal", cam) else "visible")
-		_buttons(box, [["Toggle thermal (F6)", func(): _press_key(infrared.get("toggle_key"))]])
-		_properties(box, infrared)
 
 	var eo := _find("IrisEo")
 	if eo != null and IrisEo.available():

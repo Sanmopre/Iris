@@ -13,7 +13,7 @@ extends Node
 ## - Sen: the host's iris.ElectroOpticSensor objects (project/types/stl/iris/sensors/eo.stl), applied by IrisEoSen; what
 ##   the cameras do goes back in iris.ViewFeedback (IrisViewFeedback).
 ## - Profiles: the module's (addons/iris_eo/profiles) and the configuration folder's eo_profiles/*.json.
-## Thermal (IrisIr, Infrared) and EO exclude each other on a camera: switching one on switches the other off.
+## Thermal (IrisIr) and EO exclude each other on a camera: switching one on switches the other off.
 ## The module's classes are only reached through `load` and duck typing, so deleting addons/iris_eo leaves Iris
 ## working.
 
@@ -147,9 +147,6 @@ func set_eo(camera: Camera3D, on: bool) -> Node:
 	if on == bool(s.call(&"is_enabled")):
 		return s
 	if on:
-		var infrared := Infrared.find(get_tree())
-		if infrared != null and infrared.is_thermal(camera):
-			infrared.restore(camera)
 		var ir := IrisIr.find(get_tree())
 		if ir != null:
 			ir.set_ir(camera, false)

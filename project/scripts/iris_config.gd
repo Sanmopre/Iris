@@ -2,7 +2,7 @@ extends Node
 ## Run-time settings for exported builds (autoload `IrisConfig`, listed before `Sen`).
 ##
 ## The YAML files are Iris' only configuration. The tileset is `tileset` in sen_configuration.yaml (absolute, or
-## relative to the configuration folder; "" loads no terrain); it replaces the url of every Cesium3DTileset, and
+## relative to the configuration folder; "" loads no terrain; "auto" looks for it nearby); it replaces the url of every Cesium3DTileset, and
 ## IrisControl publishes it as its static `tileset`.
 ## External models (glTF + YAML descriptors, see IrisModelRegistry and README.md, "External models") are read from
 ## `modelsPath` in sen_configuration.yaml (absolute, or relative to the configuration folder; default: `models` in the
@@ -21,6 +21,10 @@ extends Node
 ##   extensions.yaml iris.EntityExtension objects published at start (see IrisSenControl)
 
 const CONFIG_DIR := "config"
+## tileset and modelsPath can be "auto": find_near() looks for these.
+const AUTO := "auto"
+const AUTO_TILESET := "spain_tileset_generator/tiles/world/tileset.json"
+const AUTO_MODELS := "iris_models"
 ## The publish bus when the configuration names none.
 const DEFAULT_PUBLISH_BUS := "ig.control"
 
@@ -189,13 +193,15 @@ static func fill_object(object: SenLocalObjectBase, values: Dictionary, property
 		return OK
 	var dir := "user://iris_objects"
 	DirAccess.make_dir_recursive_absolute(dir)
-	var path := dir.path_join("%s.yaml" % object.get_object_name().validate_filename())
+	var path := dir.path_join("%s_%d.yaml" % [object.get_object_name().validate_filename(), OS.get_process_id()])
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
 	f.store_string(JSON.stringify(own)) # JSON is YAML
 	f.close()
-	return object.load_yaml(path)
+	var err := object.load_yaml(path)
+	DirAccess.remove_absolute(path)
+	return err
 
 
 ## A top-level number of the configuration; `default` where there is none (IrisConfigCheck reports what does not fit).
@@ -215,6 +221,8 @@ func get_public_tileset_url() -> String:
 
 ## A relative tileset path is relative to the configuration folder; URLs (http://...) are kept as they are.
 func _resolve_tileset_url(path: String) -> String:
+	if path == AUTO:
+		return find_near(config_dir, AUTO_TILESET)
 	if path.is_empty() or path.contains("://") or path.is_absolute_path():
 		return path
 	return config_dir.path_join(path).simplify_path()
@@ -222,12 +230,37 @@ func _resolve_tileset_url(path: String) -> String:
 
 ## A relative models path is relative to the configuration folder; without one, `models` in that folder if it exists.
 func _resolve_models_dir(path: String) -> String:
+	if path == AUTO:
+		return find_near(config_dir, AUTO_MODELS)
 	if path.is_empty():
 		var default := config_dir.path_join("models")
 		return default if DirAccess.dir_exists_absolute(default) else ""
 	if path.is_absolute_path():
 		return path.simplify_path()
 	return config_dir.path_join(path).simplify_path()
+
+
+## What "auto" stands for in the configuration: the file or folder `what` in `from`, in a folder above it, in the folder
+## Repos of the drive or of the user, or on the desktop. "" when it is nowhere.
+static func find_near(from: String, what: String) -> String:
+	var folders := PackedStringArray()
+	var folder := from.simplify_path()
+	while not folder.is_empty() and not folder in folders:
+		folders.append(folder)
+		folder = folder.get_base_dir()
+	if not folders.is_empty():
+		folders.append(folders[-1].path_join("Repos"))
+	var home := OS.get_environment("USERPROFILE" if OS.get_name() == "Windows" else "HOME")
+	if not home.is_empty():
+		home = home.replace("\\", "/")
+		folders.append(home.path_join("Repos"))
+		folders.append(home.get_slice("/", 0) + "/Repos") # the user's drive, when Iris is on another one
+	folders.append(OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP))
+	for f in folders:
+		var path := f.path_join(what)
+		if not f.is_empty() and (FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path)):
+			return path
+	return ""
 
 
 ## `Iris --check-config` (or `-- --check-config`): checks the configuration folder (IrisConfigCheck), prints what is
