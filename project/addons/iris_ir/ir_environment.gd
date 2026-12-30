@@ -10,6 +10,7 @@ extends RefCounted
 ##   cloud_cover                0 clear .. 1 overcast; cloud_base_m above the ground
 ##   visibility_km              meteorological visibility (aerosols, fog)
 ##   rain_mm_h                  rain rate: wet surfaces (evaporation 1), rain extinction, cooled to the wet bulb
+##   wetness                    water left on the surfaces after rain (0 dry .. 1 wet): they evaporate and stay cool
 ##   water_c, deep_ground_c     open water bulk temperature; ground temperature at 1 m (about the annual mean)
 ##   indoor_c                   room temperature behind walls and windows
 ##
@@ -32,6 +33,7 @@ var cloud_cover := 0.0
 var cloud_base_m := 1500.0
 var visibility_km := 23.0
 var rain_mm_h := 0.0
+var wetness := 0.0
 var water_c := NAN
 var deep_ground_c := NAN
 var indoor_c := 21.0
@@ -40,15 +42,15 @@ var indoor_c := 21.0
 func duplicate_env() -> IREnvironment:
 	var e := IREnvironment.new()
 	for p in ["utc_unix", "latitude", "longitude", "ground_height_m", "air_min_c", "air_max_c", "dew_point_c", "wind_ms",
-			"cloud_cover", "cloud_base_m", "visibility_km", "rain_mm_h", "water_c", "deep_ground_c", "indoor_c"]:
+			"cloud_cover", "cloud_base_m", "visibility_km", "rain_mm_h", "wetness", "water_c", "deep_ground_c", "indoor_c"]:
 		e.set(p, get(p))
 	return e
 
 
 ## A digest of everything but the time: when it changes, the model's history no longer holds (spin up again).
 func climate_key() -> String:
-	return "%.3f|%.3f|%.0f|%s|%s|%s|%.1f|%.2f|%.0f|%.1f|%.1f|%s|%s|%.1f" % [latitude, longitude, ground_height_m,
-			air_min_c, air_max_c, dew_point_c, wind_ms, cloud_cover, cloud_base_m, visibility_km, rain_mm_h, water_c,
+	return "%.3f|%.3f|%.0f|%s|%s|%s|%.1f|%.2f|%.0f|%.1f|%.1f|%.2f|%s|%s|%.1f" % [latitude, longitude, ground_height_m,
+			air_min_c, air_max_c, dew_point_c, wind_ms, cloud_cover, cloud_base_m, visibility_km, rain_mm_h, wetness, water_c,
 			deep_ground_c, indoor_c]
 
 
@@ -282,5 +284,5 @@ func forcing(utc: float) -> PackedFloat64Array:
 	var e := vapour_pressure_pa(utc)
 	return PackedFloat64Array([
 		irr.x, irr.y, s.x, s.y, t_air, sky_longwave(utc), specific_humidity(e), wind_ms, rain_mm_h,
-		indoor_c + 273.15, deep_ground_k(utc), water_bulk_k(utc), wet_bulb_k(utc, t_air),
+		indoor_c + 273.15, deep_ground_k(utc), water_bulk_k(utc), wet_bulb_k(utc, t_air), wetness,
 	])

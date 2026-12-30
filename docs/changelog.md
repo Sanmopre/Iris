@@ -6,6 +6,10 @@ matching section below.
 
 ## Unreleased
 
+- **Wet and white ground**: rain makes streets, roofs and the terrain dark and shiny and fills puddles along kerbs and in hollows;
+  snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
+  and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.
+  [Wet and white ground](features/world.md#wet-and-white-ground)
 - **Several computers, one scene**: walls of screens, domes and cockpit windows driven by several computers, each running Iris. They
   draw every frame together, with the same time, aircraft, waves, clouds, smoke, weather and exposure. A computer that is late
   or lost does not stop the others. Start each one with `Iris -- --channel=<name>`. [Several computers](features/multi-channel.md)

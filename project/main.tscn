@@ -28,6 +28,7 @@
 [ext_resource type="Script" path="res://scripts/airports/airport_manager.gd" id="25_airports"]
 [ext_resource type="Script" path="res://scripts/iris/iris_environment.gd" id="25_environment"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/bounced_light.gd" id="25_bounced"]
+[ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/ground_weather.gd" id="26_ground_weather"]
 [ext_resource type="Script" path="res://scripts/iris/iris_channels.gd" id="27_channels"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
@@ -137,6 +138,13 @@ script = ExtResource("24_eye")
 atmosphere = NodePath("../Atmosphere")
 camera = NodePath("../GeoCamera")
 
+[node name="GroundWeather" type="Node" parent="." node_paths=PackedStringArray("atmosphere", "georeference", "tileset", "camera")]
+script = ExtResource("26_ground_weather")
+atmosphere = NodePath("../Atmosphere")
+georeference = NodePath("../CesiumGeoreference")
+tileset = NodePath("../CesiumGeoreference/LocalTileset")
+camera = NodePath("../GeoCamera")
+
 [node name="BouncedLight" type="Node" parent="." node_paths=PackedStringArray("atmosphere", "georeference", "tileset", "camera")]
 script = ExtResource("25_bounced")
 atmosphere = NodePath("../Atmosphere")
@@ -229,12 +237,13 @@ hat_hot_service = NodePath("../HatHotService")
 entity_manager = NodePath("../BaseEntityManager")
 geo_camera = NodePath("../GeoCamera")
 
-[node name="IrisEnvironment" type="Node" parent="." node_paths=PackedStringArray("clock", "atmosphere", "clouds", "ocean")]
+[node name="IrisEnvironment" type="Node" parent="." node_paths=PackedStringArray("clock", "atmosphere", "clouds", "ocean", "ground_weather")]
 script = ExtResource("25_environment")
 clock = NodePath("../CelestialClock")
 atmosphere = NodePath("../Atmosphere")
 clouds = NodePath("../VolumetricClouds")
 ocean = NodePath("../Ocean")
+ground_weather = NodePath("../GroundWeather")
 
 [node name="QuitDialog" type="CanvasLayer" parent="."]
 script = ExtResource("16_quit")

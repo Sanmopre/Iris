@@ -141,7 +141,33 @@ does not get it a second time; from 80 m to 400 m away the shadows of other clou
 
 The Atmosphere's **Weather** group (precipitation type: rain, hail or snow; intensity; wind speed and direction;
 particle scale) drives particles around every camera. They follow each camera's motion in ECEF, so the floating
-origin does not drag them. Visual only: the ground does not get wet or white.
+origin does not drag them.
+
+## Wet and white ground
+
+Rain and snow change what they fall on: the terrain, streets, roofs, trees, street furniture and parked cars of the tiles.
+
+- **Rain** darkens surfaces and makes them shine. Walls get less of it than the ground, more on the side the wind comes from.
+  **Puddles** fill where the ground is low, along kerbs and in worn hollows, and mirror the street; drops make rings on them.
+- **Snow** covers what looks up, in patches at first, and hides stains and road markings. Steep roofs keep less of it.
+- What is **under a roof**, an awning, a bridge or a balcony stays dry; under trees some of it gets through. This is known up
+  to 128 m from the camera; farther away everything that looks up gets wet or white.
+- **Afterwards** the ground dries, faster with sun and wind, the puddles last. Snow melts to slush and puddles.
+
+The node `GroundWeather` does it, on the debug panel's **Weather** page:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `automatic` | on | The rain and snow of the Atmosphere fill and empty the three values below. Off: they stay as you set them |
+| `wetness`, `puddles` | 0 | 0 to 1: the film of water, and how full the puddles are |
+| `snow_depth` | 0 | Snow on level ground (m, up to 0.5) |
+| `speed` | 5 | How many times faster than in reality. In reality (1) heavy rain wets a street in 2 minutes and fills its puddles in 20, and heavy snow covers it in 10 |
+| `thaw` | 1 | Snow that melts in an hour when none falls (cm); 0 = frost, it stays |
+| `enabled` | on | |
+
+If it already rains or snows when Iris starts, the ground starts as after an hour of it. Puddles and patches are fixed to the
+Earth, so they are in the same place on every computer. Vehicles, aircraft and ships do not get wet or white, nothing leaves
+tracks in the snow, and the snow has no thickness of its own.
 
 ## Ocean
 
@@ -205,6 +231,8 @@ A host sets the weather with the objects of [NETN-METOC](https://github.com/AMSP
 | `netn.Weather`, `netn.LandSurface`, `netn.WaterSurface` | `wind` | Wind of the precipitation, the sea and the clouds. `direction` is where it comes from |
 | | `precipitation` | Rain (also freezing rain), hail or snow; 8 mm/h or more is the full intensity |
 | | `visibilityRange` | `visibility`, the haze |
+| `netn.LandSurface` | `snow` | Its `depth` lies on the ground, whatever falls. See [Wet and white ground](#wet-and-white-ground) |
+| | `moisture` | Dry, wet (small puddles), flooded or heavily flooded (large ones), whatever falls |
 | | `haze` of the kind fog, ice fog, steam fog or mist | The fog layer, with `visibilityRange` as the visibility in it, or else the one that follows from `density` |
 | `netn.WaterSurface` | `seaState` | `sea_wind`. A stronger wind still raises the sea further |
 | `netn.TroposphereLayer` | `cloud`, `layer` | A cloud layer: up to three, and one sheet of cirrus. `noCloud` in every layer is a clear sky |
@@ -214,5 +242,5 @@ A host sets the weather with the objects of [NETN-METOC](https://github.com/AMSP
 Several objects are put together as NETN says: the average wind, snow before hail before rain with the average intensity, the
 shortest visibility. What no object says keeps Iris' own value, which also comes back when the objects are gone.
 
-Not used yet: the weather of a single place (an object with a `geoReference`), temperature, humidity, pressure, snow and ice on
+Not used yet: the weather of a single place (an object with a `geoReference`), temperature, humidity, pressure, ice on
 the ground, tides, currents and waves. Heights above mean sea level are taken as heights above the ellipsoid.

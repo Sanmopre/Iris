@@ -93,6 +93,8 @@ uniform vec3 uv_scale = vec3(1.0);
 uniform vec3 uv_offset = vec3(0.0);
 instance uniform float temperature_offset = 0.0; // K, added to the surface (aerodynamic heating, warm hulls)
 uniform float scissor = 0.5;
+uniform int snow_row = -1;                 // the row of snow: rain and snow reach this surface (GroundWeather); -1: not
+#include_weather
 
 varying float v_dl;
 varying float v_dt;
@@ -112,6 +114,7 @@ void fragment() {
 		float cls = textureLod(class_map, UV, 0.0).r * 255.0;
 		r = int(texelFetch(ir_classes, ivec2(int(cls + 0.5), 0), 0).r + 0.5);
 	}
+	float detail = ir_air.w;
 	vec4 props = texelFetch(ir_table, ivec2(IR_BINS, r), 0);     // eps LWIR, eps MWIR, roughness, solar albedo
 	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal
 	bool mw = (CAMERA_VISIBLE_LAYERS & IR_MWIR_BIT) != 0u;
@@ -119,6 +122,7 @@ void fragment() {
 	float lo = mw ? ir_bands.z : ir_bands.x;
 	float hi = mw ? ir_bands.w : ir_bands.y;
 	vec2 t = ir_state(r, n) + temperature_offset;
+	SNOW_LINES
 	// Texture: the visible albedo of the pixel against the material's (darker absorbs more sun)
 	float a = 1.0;
 	if (has_albedo) {
@@ -126,8 +130,8 @@ void fragment() {
 		a = c.a;
 		float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
 		float k = clamp((1.0 - lum) / max(1.0 - props.w, 0.05), 0.4, 1.5);
-		t.x = t.y + (t.x - t.y) * mix(1.0, k, ir_air.w);
-		t.y += ir_air.w * (0.25 - lum) * 1.5 * clamp((t.x - t.y) * 0.2 + 0.3, 0.0, 1.0);
+		t.x = t.y + (t.x - t.y) * mix(1.0, k, detail);
+		t.y += detail * (0.25 - lum) * 1.5 * clamp((t.x - t.y) * 0.2 + 0.3, 0.0, 1.0);
 	}
 	SCISSOR_LINE
 	// No shadow information (the sun is down): most of the surfaces carry the day's sun
@@ -224,6 +228,23 @@ void fragment() {
 }
 """
 
+## The snow on a surface, as the visible materials work it out (GroundWeather of the tile loader's addon): the surface
+## has the temperature and emissivity of snow, and its own picture does not show through.
+const WEATHER := "res://addons/cesium_godot/atmosphere/ground_weather_shaders.gd"
+const SNOW := """
+	if (snow_row >= 0 && ground_weather.z > 0.001) {
+		vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 e = (ground_weather_earth * vec4(p, 1.0)).xyz;
+		float hollow;
+		float open = gw_open(p, n, hollow);
+		vec2 noise = vec2(textureLod(ground_weather_noise, e / 16.0, 0.0).r * 0.6 + textureLod(ground_weather_noise, e / 128.0, 0.0).g * 0.4, 0.5);
+		float white = gw_snow(n, dot(n, gw_up(p)), open, noise, 1.0);
+		t = mix(t, ir_state(snow_row, n), white);
+		props = mix(props, texelFetch(ir_table, ivec2(IR_BINS, snow_row), 0), white);
+		detail *= 1.0 - white;
+	}
+"""
+
 static var _cache := {}
 
 
@@ -233,10 +254,21 @@ static func twin(cull: String, alpha_scissor: bool) -> Shader:
 	if not _cache.has(key):
 		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON)
 		code = code.replace("SCISSOR_LINE", "ALPHA = a;\n\tALPHA_SCISSOR_THRESHOLD = scissor;" if alpha_scissor else "")
+		var weather := has_weather()
+		code = code.replace("#include_weather", (load(WEATHER) as GDScript).get_script_constant_map().HEAD if weather else "")
+		code = code.replace("SNOW_LINES", SNOW if weather else "")
 		var s := Shader.new()
 		s.code = code
 		_cache[key] = s
 	return _cache[key]
+
+
+## Whether the tile loader's addon has GroundWeather; its global uniforms are registered then.
+static func has_weather() -> bool:
+	if not ResourceLoader.exists(WEATHER):
+		return false
+	load("res://addons/cesium_godot/atmosphere/ground_weather.gd").register_globals()
+	return true
 
 
 static func emitter() -> Shader:

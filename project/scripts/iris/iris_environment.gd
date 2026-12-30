@@ -5,7 +5,7 @@ extends Node
 ##
 ##   ig_interface.CelestialSphere  the date and time (CelestialClock); between two updates Iris' clock runs on by itself
 ##   netn.Weather                  wind, precipitation, haze and visibility at the ground
-##   netn.LandSurface              the same (its snow, moisture and ice are not shown)
+##   netn.LandSurface              the same, and the depth of the snow and the moisture of the ground (GroundWeather)
 ##   netn.WaterSurface             seaState: the wind that raised the sea (Ocean)
 ##   netn.TroposphereLayer         a layer with `cloud` is a cloud layer; one with a haze of the fog kind is the fog layer
 ##
@@ -22,6 +22,7 @@ signal applied
 @export var atmosphere: Atmosphere
 @export var clouds: VolumetricClouds
 @export var ocean: Node
+@export var ground_weather: GroundWeather
 ## A running clock is only set when it is off by more than this (seconds): updates arrive a little late.
 @export var time_tolerance := 0.5
 @export var verbose := true
@@ -41,6 +42,8 @@ const PRECIPITATION := [
 ]
 const FOG := [SenNetnMetoc.HazeTypeEnum32.fog, SenNetnMetoc.HazeTypeEnum32.iceFog, SenNetnMetoc.HazeTypeEnum32.steamFog,
 	SenNetnMetoc.HazeTypeEnum32.mist]
+## GroundWeather's film of water and puddles for each netn.SurfaceMoistureEnum16: dry, wet, flooded, heavily flooded.
+const MOISTURE: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0.25), Vector2(1, 0.7), Vector2(1, 1)]
 ## The thinnest layer of clouds (m).
 const THINNEST_LAYER := 100.0
 
@@ -152,6 +155,7 @@ func _apply_weather() -> void:
 	for o in conditions:
 		(layers if o.is_a("netn.TroposphereLayer") else ground).append(o)
 	_apply_ground(ground)
+	_apply_surface(ground)
 	_apply_fog(ground, layers)
 	_apply_clouds(ground, layers)
 	_apply_sea(conditions)
@@ -184,6 +188,22 @@ func _apply_ground(ground: Array[SenObject]) -> void:
 			ranges.append(float(visibility))
 	if not ranges.is_empty():
 		_set_value(atmosphere, &"visibility", clampf(ranges.min(), 0.0, 100000.0))
+
+
+## Snow and moisture on the ground (netn.LandSurface). What the host tells stays as it says; the rest follows the rain
+## and the snow.
+func _apply_surface(conditions: Array[SenObject]) -> void:
+	if ground_weather == null:
+		return
+	var land := conditions.filter(func(o): return o.is_a("netn.LandSurface"))
+	var depths := _values(land, &"snow").map(func(s): return maxf(float(s.depth), 0.0))
+	if not depths.is_empty():
+		_set_value(ground_weather, &"fixed_snow_depth", minf(_average(depths), GroundWeather.DEEPEST_SNOW))
+	var moisture := _values(land, &"moisture").map(func(m): return int(m))
+	if not moisture.is_empty():
+		var wettest: int = clampi(moisture.max(), 0, MOISTURE.size() - 1)
+		_set_value(ground_weather, &"fixed_wetness", MOISTURE[wettest].x)
+		_set_value(ground_weather, &"fixed_puddles", MOISTURE[wettest].y)
 
 
 ## The densest fog, from a layer (its base and top) or from the ground (Iris' own base and top).

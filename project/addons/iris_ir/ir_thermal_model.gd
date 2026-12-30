@@ -37,7 +37,7 @@ const BODY_K := 310.15
 const SIGMA := 5.670374e-8
 const P_AIR := 101325.0
 ## Forcing fields (IREnvironment.forcing)
-enum { F_DNI, F_DHI, F_EL, F_AZ, F_TAIR, F_LSKY, F_QAIR, F_WIND, F_RAIN, F_TIN, F_TDEEP, F_TWATER, F_TWB }
+enum { F_DNI, F_DHI, F_EL, F_AZ, F_TAIR, F_LSKY, F_QAIR, F_WIND, F_RAIN, F_TIN, F_TDEEP, F_TWATER, F_TWB, F_WET }
 
 var materials: IRMaterials
 ## Seconds of simulated time per step while advancing in real time (longer gaps take several steps).
@@ -292,6 +292,7 @@ func _step(f: PackedFloat64Array, dt: float) -> void:
 	var l_sky := f[F_LSKY]
 	var q_air := f[F_QAIR]
 	var rain := f[F_RAIN]
+	var wet := f[F_WET]
 	var hc0 := 5.7 + 3.8 * minf(f[F_WIND], 10.0)
 	var ghi := dni * maxf(sin(el), 0.0) + dhi
 	var l_ground := SIGMA * pow(t_air, 4.0)
@@ -315,7 +316,7 @@ func _step(f: PackedFloat64Array, dt: float) -> void:
 		var cond: PackedFloat64Array = _cond[m]
 		var eps := _eps[m]
 		var absorb := _absorb[m]
-		var evap := 1.0 if rain > 0.0 else _evap[m]
+		var evap := 1.0 if rain > 0.0 else maxf(_evap[m], wet)
 		var hc := hc0 * _hfactor[m]
 		var kind := _bottom[m]
 		for bin in BINS:
