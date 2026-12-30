@@ -125,7 +125,7 @@ a degree, or when tiles have loaded. Farther away than the larger box, surfaces 
 
 They are on the debug panel's **Lights** page. The quality levels `globalIlluminationQuality: low` and
 `reflectionQuality: low` switch them off ([Global settings](../configuration/global-settings.md#scalability-levels)). It
-takes about 350 MB of video memory. Models of entities do not get bounced light, but streets reflect them.
+takes about 350 MB of video memory. Models of entities get it too.
 
 ## Shade by day
 

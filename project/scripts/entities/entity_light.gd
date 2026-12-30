@@ -26,3 +26,8 @@ func _process(_delta: float) -> void:
 	if _light.is_active() != _was_on:
 		_was_on = not _was_on
 		_materials.update()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_light) and is_instance_valid(_materials):
+		_materials.leave(_light)
