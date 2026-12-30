@@ -15,7 +15,7 @@ const AXES := {"+X": Vector3(1, 0, 0), "-X": Vector3(-1, 0, 0), "+Y": Vector3(0,
 const MOTIONS := ["rotate", "translate", "scale", "animation"]
 const FRAMES := ["parent", "local", "model"]
 ## Effect kinds of `effects` (models_extensions.md, section 9.2).
-const EFFECT_KINDS := ["exhaust", "contrail", "smoke_small", "smoke_large", "fire", "dust", "wheel_spray", "wake"]
+const EFFECT_KINDS := ["exhaust", "contrail", "smoke_small", "smoke_large", "fire", "dust", "wheel_spray", "wake", "vortex"]
 ## What each kind of rotor is unless its entry says otherwise: speed of the blade tips (m/s, which gives the rpm), seconds to
 ## full speed, weight that a square metre of the disc carries (kg; the wind it makes) and its RPR part.
 const ROTOR_KINDS := {
@@ -64,7 +64,7 @@ class Articulation:
 
 ## One entry of `effects`: where one of Iris' built-in effects is placed on the model.
 class EffectPoint:
-	## exhaust | contrail | smoke_small | smoke_large | fire | dust | wake
+	## exhaust | contrail | smoke_small | smoke_large | fire | dust | wake | vortex
 	var kind := ""
 	## Node or bone the point follows (looked up anywhere in the glTF scene); empty: `position`.
 	var node := ""

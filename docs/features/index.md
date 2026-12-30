@@ -8,6 +8,7 @@
 | [Effects](effects.md) | Afterburners, motors, contrails, dust, smoke, fire, flares, explosions | |
 | [Ships on the water](ships.md) | `rpr.SurfaceVessel` objects that ride the waves, waves that break on their hulls, wakes and trails that stay | |
 | [Rotors and propellers](rotors.md) | Turning blades on your own models, and the dust, snow and spray under them | A model with `rotors` in its descriptor |
+| [Vapour and shock waves](vapour.md) | Clouds over the wings in hard turns, threads behind their tips, the cone at the speed of sound | An aircraft that flies fast or turns hard |
 | [Host views](views.md) | Cameras the host defines over Sen, laid out on screen by the host | |
 | [Several computers](multi-channel.md) | One scene on several computers, frame by frame together: walls of screens, domes, cockpit windows | A network |
 | [World, sky and weather](world.md) | Terrain, atmosphere, sun / moon / stars, clouds, rain and snow, ocean, runway and warning lights | A tileset |

@@ -11,6 +11,7 @@ Each physical entity gets an `EntityEffects` node (`project/scripts/entities/eff
 |---|---|---|
 | Afterburner flame (and its light) | `Platform.afterburnerOn` | `exhaust` points |
 | Rocket motor flame and smoke trail | Guided munitions (DIS kind 2, category 1) while they fly | `exhaust` points |
+| Vapour over the wings and behind their tips, the cone at the speed of sound, shock waves | Nothing to publish: speed, turns and humidity ([Vapour and shock waves](vapour.md)) | the wings of the model, `vortex` points |
 | Contrail | `trailingEffectsCode` (aircraft; see the contrail mode below) | `contrail` points, else `exhaust` |
 | Dust trail | `trailingEffectsCode` (ground vehicles, while moving) | `dust` points |
 | Spray of the wheels | Nothing to publish: the ground is wet ([weather](world.md)) and a ground vehicle, or an aircraft on its wheels, runs faster than 7 m/s | `wheel_spray` points, else `dust` |
@@ -23,6 +24,12 @@ exhaust at the tail, smoke and fire at the centre and dust at the bottom, from t
 
 **Contrails** have four modes (`trail_mode`): `OFF`, `PUBLISHED` (only when `trailingEffectsCode` says so),
 `HIGH_ALTITUDE` (published, or above `contrail_altitude`), `ALWAYS`.
+
+**Trails of what flies have no gaps** at any speed: contrails, the smoke of missiles, engines, flares and burning aircraft are one bent tube of
+smoke each (`SmokeTube`), lit by the sun and torn by turbulence, from the side as well as from right behind. A damaged aircraft leaves
+such a trail while it flies, and a column of smoke where it stands or lies. Slow smoke and dust are made of puffs.
+
+![The contrail of an airliner, and the smoke of a burning fighter over a town](../images/trails.jpg)
 
 **Trails outlive their entity.** Contrails, smoke and dust trails are anchored in ECEF (they stay put while the
 floating origin moves) and fade out after the entity is gone, instead of vanishing with it.
@@ -56,7 +63,7 @@ Infrared cameras do not see the lamps.
 
 `rpr.Expendables` entities are drawn as **burning decoy flares**: a white-hot core that stays a few pixels wide far
 away, a flickering light that lights the smoke, the aircraft and the ground at night (and barely matters at noon),
-and a trail of puffs that burn for a fraction of a second, then turn to smoke that grows, drifts with the wind, rises
+and a trail that burns for a fraction of a second, then turns to smoke that grows, drifts with the wind, rises
 and fades. When the flare entity is removed, it goes out and the trail stays until the smoke has faded.
 
 ## Explosions
@@ -78,6 +85,6 @@ everything. Each explosion lights its surroundings with a flash.
 ## Settings and demo
 
 Effect settings are in `BaseEntityManager`'s Effects group: `effects_enabled`, `trail_mode`, `contrail_altitude`,
-`munition_motor`, `effects_scale` (size), `lights_enabled`, `light_brightness`, `detonations_enabled` and `detonation_scale`. The [debug panel](debug-panel.md)'s **Effects** page edits them live, spawns test explosions
+`munition_motor`, `effects_scale` (size), `vapour`, `shock_waves`, `lights_enabled`, `light_brightness`, `detonations_enabled` and `detonation_scale`. The [debug panel](debug-panel.md)'s **Effects** page edits them live, spawns test explosions
 of each kind and size, and runs a **demo** on a local bus: two jets with afterburners and contrails, missiles, a
 burning wreck and a tank, without any host.

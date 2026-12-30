@@ -119,6 +119,7 @@ spray: [Rotors and propellers](rotors.md).
 |---|---|
 | `exhaust` | Afterburner flame, rocket motor flame and smoke, engine smoke, the hot plume in infrared |
 | `contrail` | Condensation trails (else the exhaust points) |
+| `vortex` | Where the wings draw threads of [vapour](vapour.md) in hard turns (`size`: their width at birth, metres; else the wing tips) |
 | `smoke_small`, `smoke_large` | Smoke columns |
 | `fire` | Flames |
 | `dust` | Dust trail of ground vehicles |

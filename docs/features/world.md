@@ -253,6 +253,7 @@ A host sets the weather with the objects of [NETN-METOC](https://github.com/AMSP
 | Object | Property | In Iris |
 |---|---|---|
 | `netn.Weather`, `netn.LandSurface`, `netn.WaterSurface` | `wind` | Wind of the precipitation, the sea, the clouds, the trees and the crops. `direction` is where it comes from |
+| | `humidity`, `temperature` | When aircraft make [vapour](vapour.md): those of everywhere, not of one place |
 | | `precipitation` | Rain (also freezing rain), hail or snow; 8 mm/h or more is the full intensity |
 | | `visibilityRange` | `visibility`, the haze |
 | `netn.LandSurface` | `snow` | Its `depth` lies on the ground, whatever falls. See [Wet and white ground](#wet-and-white-ground) |
@@ -290,5 +291,5 @@ An object with a `geoReference` counts only there: a storm over one town, fog in
 - Up to 4 places wet or whiten the ground, and up to 10 layers of clouds, rain, haze and fog are drawn. The nearest ones go first.
 - The sea, sheets of cirrus and the drift of the clouds are the same everywhere.
 
-Not used yet: temperature, humidity, pressure, ice on
+Not used yet: pressure, ice on
 the ground, tides, currents and waves. Heights above mean sea level are taken as heights above the ellipsoid.

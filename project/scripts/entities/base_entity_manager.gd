@@ -159,6 +159,18 @@ var model_registry: IrisModelRegistry
 ## Size of the explosions.
 @export_range(0.25, 4.0, 0.05) var detonation_scale := 1.0
 
+## The clouds that aircraft make in damp air: over the wings and behind their tips in hard turns, and around the aircraft near the
+## speed of sound. 1 as in reality; more: also in drier air; 0 none (AircraftVapour).
+@export_range(0.0, 3.0, 0.05) var vapour := 1.0:
+	set(value):
+		vapour = value
+		_apply_effects()
+## The shock waves of aircraft faster than sound, seen as faint lines: 1 as in reality, 0 none.
+@export_range(0.0, 5.0, 0.05) var shock_waves := 1.0:
+	set(value):
+		shock_waves = value
+		_apply_effects()
+
 @export_group("Rotors")
 ## Rotors and propellers turn in the air also when the host does not say that the engines run (powerPlantOn). Off: only when it
 ## says so, or publishes how fast they turn.
@@ -764,6 +776,8 @@ func _configure_effects(fx: EntityEffects) -> void:
 	fx.wake_strength = ship_wake
 	fx.lights_enabled = lights_enabled
 	fx.light_brightness = light_brightness
+	fx.vapour = vapour
+	fx.shock_waves = shock_waves
 	fx.keeper = self
 
 
