@@ -15,6 +15,10 @@ matching section below.
   the road at night, and braking vehicles no longer roll backwards between two updates. The DIS types of civilian cars in
   `entity_mappings.yaml` did not follow SISO-REF-010 and now do: check them if your host uses category 81 or 83.
   [Cars, vans, lorries and buses](features/vehicles.md)
+- **Trees and crops move in the wind**: trunks lean, boughs swing, leaves flutter and gusts run over the fields, as strong as the wind of the
+  host (`netn.Weather`) or of the debug panel, also in the infrared picture and in tilesets made earlier.
+  [Trees and crops in the wind](features/world.md#trees-and-crops-in-the-wind)
+- **Shadows of trees**: the sun's shadows are four times as sharp within 60 m of the camera. Trees used to cast none, or a faint patch.
 - **Hot things are hot in infrared**: engines, exhaust plumes, flares and explosions were drawn as cold as the air. They now show at their
   temperature.
 - **A band for each infrared camera**: cameras with different profiles at the same time no longer change each other's picture.

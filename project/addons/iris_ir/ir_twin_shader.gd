@@ -104,6 +104,7 @@ uniform float scissor = 0.5;
 uniform int snow_row = -1;                 // the row of snow: rain and snow reach this surface (GroundWeather); -1: not
 #include_weather
 #include_move
+#include_wind
 
 varying float v_dl;
 varying float v_dt;
@@ -114,6 +115,7 @@ varying float v_sun;
 void vertex() {
 	MOVE_LINE
 	UV = UV * uv_scale.xy + uv_offset.xy;
+	WIND_LINES
 }
 
 void fragment() {
@@ -249,13 +251,17 @@ const SNOW := """
 	}
 """
 
+## The movement of trees and crops, the same as the visible materials' (PlantWind of the tile loader's addon).
+const WIND := "res://addons/cesium_godot/atmosphere/plant_wind_shaders.gd"
+
 static var _cache := {}
 
 
 ## The twin shader for a cull mode ("cull_back", "cull_disabled", "cull_front") and alpha scissor or not.
 ## `move`: a shader include with the function vehicle_move(), for surfaces whose vertices the visible shader moves ("": none).
-static func twin(cull: String, alpha_scissor: bool, move := "") -> Shader:
-	var key := "%s|%s|%s" % [cull, alpha_scissor, move]
+## `plant`: part of a plant that moves in the wind (0: not one, 1: wood, 2: leaves; meta "plant" of the loader's materials).
+static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0) -> Shader:
+	var key := "%s|%s|%s|%d" % [cull, alpha_scissor, move, plant]
 	if not _cache.has(key):
 		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
 		code = code.replace("SCISSOR_LINE", "ALPHA = a;\n\tALPHA_SCISSOR_THRESHOLD = scissor;" if alpha_scissor else "")
@@ -264,6 +270,11 @@ static func twin(cull: String, alpha_scissor: bool, move := "") -> Shader:
 		var weather := has_weather()
 		code = code.replace("#include_weather", (load(WEATHER) as GDScript).get_script_constant_map().HEAD if weather else "")
 		code = code.replace("SNOW_LINES", SNOW if weather else "")
+		var wind := {"HEAD": "", "LINES": ""}
+		if plant > 0 and ResourceLoader.exists(WIND):
+			load("res://addons/cesium_godot/atmosphere/plant_wind.gd").register_globals()
+			wind = (load(WIND) as GDScript).get_script_constant_map()
+		code = code.replace("#include_wind", wind.HEAD).replace("WIND_LINES", wind.LINES.replace("LEAF", "1.0" if plant == 2 else "0.0"))
 		var s := Shader.new()
 		s.code = code
 		_cache[key] = s

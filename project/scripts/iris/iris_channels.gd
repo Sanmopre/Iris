@@ -40,6 +40,7 @@ const SHARED := {
 		"shore_waves", "wakes"]},
 	"NightLights": {"not": ["lamp_lights"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
+	"PlantWind": {"not": []}, # trees and crops in the wind
 	"BaseEntityManager": {"only": ["effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale",
 		"vehicles_follow_ground", "vehicle_body_movement", "vehicle_brake_lamps", "people_follow_ground"]},
 }
@@ -71,6 +72,7 @@ var frame := 0
 var following := false
 
 var _ground_weather: GroundWeather # where the scene has one
+var _plant_wind: PlantWind
 var _control: IrisSenControl
 var _shared := {} # "Atmosphere.visibility" -> [node, property]
 var _drawn := true # this frame's barrier was passed
@@ -135,6 +137,7 @@ func _ready() -> void:
 		return
 	frame_lock = settings.frame_lock
 	_ground_weather = _find("GroundWeather") as GroundWeather
+	_plant_wind = _find("PlantWind") as PlantWind
 	_control = _find("IrisSenControl") as IrisSenControl
 	for node_name in SHARED:
 		var node := _find(node_name)
@@ -745,6 +748,8 @@ func _set_water_time(time: float) -> void:
 	ocean.shared_time = time
 	if _ground_weather != null:
 		_ground_weather.shared_time = time # the rings of raindrops in the puddles
+	if _plant_wind != null:
+		_plant_wind.shared_time = time
 	if ocean.tileset != null and ocean.tileset.water_material is ShaderMaterial:
 		(ocean.tileset.water_material as ShaderMaterial).set_shader_parameter(&"shared_time", Ocean.shader_time(time))
 

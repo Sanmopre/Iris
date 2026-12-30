@@ -325,7 +325,8 @@ func _make_twin(src: GeometryInstance3D) -> int:
 			if twin_mesh == null and mesh is ArrayMesh:
 				var am := ArrayMesh.new()
 				for s in mesh.get_surface_count():
-					am.add_surface_from_arrays(mesh.surface_get_primitive_type(s), mesh.surface_get_arrays(s))
+					# (the format: what is in the custom arrays, where plants keep their foot)
+					am.add_surface_from_arrays(mesh.surface_get_primitive_type(s), mesh.surface_get_arrays(s), [], {}, mesh.surface_get_format(s))
 					am.surface_set_material(s, _twin_material(mesh.surface_get_material(s), signature))
 				twin_mesh = am
 				mesh.set_meta(&"ir_twin_mesh", am)
@@ -427,7 +428,7 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	if src != null and src.has_meta(&"ir_ignore"):
 		scissor = true
 		threshold = 2.0 # glare: nothing of it is drawn
-	m.shader = IRTwinShader.twin(cull, scissor, move)
+	m.shader = IRTwinShader.twin(cull, scissor, move, int(src.get_meta(&"plant", 0)) if src != null else 0)
 	if not move.is_empty():
 		for uniform in m.shader.get_shader_uniform_list():
 			var value = (src as ShaderMaterial).get_shader_parameter(uniform.name)
