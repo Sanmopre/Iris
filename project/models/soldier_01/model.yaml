@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Soldier"
+author: "Microsoft Rocketbox avatar library (Professions/Military_Male_01)"
+license: "MIT (see ../CREDITS.md)"
+file: soldier_01.glb
+person:
+  height: 1.841    # m, standing
+  hips: 0.895      # m, height of the hips: scales the movements
+  female: false

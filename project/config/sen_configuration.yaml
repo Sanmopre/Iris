@@ -28,7 +28,7 @@ publishBus: "iris.control"
 #tilesetCacheCheckHours: 24
 tileset: "auto"
 # modelsPath: the folder of external models (glTF + YAML descriptors, see "External models" in README.md), absolute or relative
-# to this folder. Absent: "models" in this folder, if there is one. Iris ships no models.
+# to this folder. Absent: "models" in this folder, if there is one. Iris itself has road vehicles and people.
 # "auto" looks for the folder iris_models: in this folder, next to Iris, in any folder above it, and on the desktop.
 modelsPath: "auto"
 currentQueries:

@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Girl"
+author: "Microsoft Rocketbox avatar library (Children/Female_Child_01)"
+license: "MIT (see ../CREDITS.md)"
+file: girl_01.glb
+person:
+  height: 1.431    # m, standing
+  hips: 0.757      # m, height of the hips: scales the movements
+  female: true

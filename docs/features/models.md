@@ -1,6 +1,6 @@
 # External 3D models
 
-Iris ships no 3D models. You give it a folder of **glTF 2.0** models, each with a small **YAML descriptor** that tells
+Iris comes with road vehicles ([Cars, vans, lorries and buses](vehicles.md)) and people ([People](people.md)). For everything else you give it a folder of **glTF 2.0** models, each with a small **YAML descriptor** that tells
 Iris how to place it and which parts Sen moves. Models load at run time: no Godot editor, no import step, no rebuild.
 
 ```
@@ -28,13 +28,12 @@ An entity whose exact code is not listed tries the same code with its trailing f
 subcategory, category), so a zeroed code works as a wildcard for a whole family.
 
 The shipped `entity_mappings.yaml` also maps civilian land vehicles (country 0, SISO-REF-010) to car models of
-those names: category 81 (cars) by body style to `sedan` (also any other car), `coupe`, `compact`, `hatchback`,
-`wagon`, `minivan`, `sport` and `suv`; category 83 (single unit cargo trucks) to `pickup`; category 6 (small wheeled
-utility vehicles) to `offroad`.
+those names that come with Iris: cars by body style, buses, lorries, police, ambulance and taxi
+([which vehicle is shown](vehicles.md#which-vehicle-is-shown)).
 
 `model` is a free string (`iris.EntityMapping.model`): name your models whatever you like (`my_tanker`,
 `f18_low_vis`, ...) and map DIS codes to those names; there is no fixed list. The name is looked up in the models
-folder (below), then among Iris' built-in visuals (`flare`). An entity whose model name matches nothing shows its
+folder (below), then among the models and groups of models that come with Iris (`project/models`), then among its built-in visuals (`flare`). An entity whose model name matches nothing shows its
 placeholder.
 
 ## The models folder

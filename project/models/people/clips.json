@@ -1,0 +1,247 @@
+{
+ "walk_slow_m": {
+  "length": 1.4667,
+  "loop": true,
+  "speed": 0.9171
+ },
+ "walk_m": {
+  "length": 1.0667,
+  "loop": true,
+  "speed": 1.5666
+ },
+ "walk_fast_m": {
+  "length": 1.0667,
+  "loop": true,
+  "speed": 1.6705
+ },
+ "run_slow_m": {
+  "length": 0.7667,
+  "loop": true,
+  "speed": 2.6929
+ },
+ "run_m": {
+  "length": 0.7667,
+  "loop": true,
+  "speed": 3.4347
+ },
+ "run_fast_m": {
+  "length": 0.6,
+  "loop": true,
+  "speed": 6.5232
+ },
+ "walk_hurt_m": {
+  "length": 2.5333,
+  "loop": true,
+  "speed": 0.7965
+ },
+ "idle_1_m": {
+  "length": 2.7333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "idle_2_m": {
+  "length": 11.6667,
+  "loop": true,
+  "speed": 0.0
+ },
+ "idle_3_m": {
+  "length": 15.5,
+  "loop": true,
+  "speed": 0.0
+ },
+ "idle_4_m": {
+  "length": 4.6333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "idle_5_m": {
+  "length": 37.0,
+  "loop": true,
+  "speed": 0.0
+ },
+ "sit_1_m": {
+  "length": 39.2667,
+  "loop": true,
+  "speed": 0.0
+ },
+ "sit_2_m": {
+  "length": 12.7,
+  "loop": true,
+  "speed": 0.0
+ },
+ "squat_m": {
+  "length": 6.8667,
+  "loop": true,
+  "speed": 0.0
+ },
+ "walk_slow_f": {
+  "length": 1.5,
+  "loop": true,
+  "speed": 0.961
+ },
+ "walk_f": {
+  "length": 1.2333,
+  "loop": true,
+  "speed": 1.4021
+ },
+ "walk_fast_f": {
+  "length": 1.0333,
+  "loop": true,
+  "speed": 1.6577
+ },
+ "run_slow_f": {
+  "length": 0.8333,
+  "loop": true,
+  "speed": 2.458
+ },
+ "run_f": {
+  "length": 0.8333,
+  "loop": true,
+  "speed": 3.4195
+ },
+ "run_fast_f": {
+  "length": 0.7,
+  "loop": true,
+  "speed": 5.8255
+ },
+ "walk_hurt_f": {
+  "length": 1.0333,
+  "loop": true,
+  "speed": 1.4131
+ },
+ "idle_1_f": {
+  "length": 2.6667,
+  "loop": true,
+  "speed": 0.0
+ },
+ "idle_2_f": {
+  "length": 15.5333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "idle_3_f": {
+  "length": 11.2333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "idle_4_f": {
+  "length": 4.4667,
+  "loop": true,
+  "speed": 0.0
+ },
+ "idle_5_f": {
+  "length": 30.3333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "sit_1_f": {
+  "length": 34.7333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "sit_2_f": {
+  "length": 19.2,
+  "loop": true,
+  "speed": 0.0
+ },
+ "squat_f": {
+  "length": 9.9333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "crouch": {
+  "length": 2.9333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "crouch_walk": {
+  "length": 2.0,
+  "loop": true,
+  "speed": 0.7681
+ },
+ "swim": {
+  "length": 1.3333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "tread": {
+  "length": 3.3333,
+  "loop": true,
+  "speed": 0.0
+ },
+ "fall": {
+  "length": 2.5,
+  "loop": true,
+  "speed": 0.0
+ },
+ "land": {
+  "length": 1.2667,
+  "loop": false,
+  "speed": 0.0
+ },
+ "jump": {
+  "length": 1.3333,
+  "loop": false,
+  "speed": 0.0
+ },
+ "die": {
+  "length": 2.4,
+  "loop": false,
+  "speed": 0.0
+ },
+ "pistol_low": {
+  "length": 1.6667,
+  "loop": true,
+  "speed": 0.0
+ },
+ "pistol_aim": {
+  "length": 0.1667,
+  "loop": false,
+  "speed": 0.0
+ },
+ "prone": {
+  "length": 4.0,
+  "loop": true,
+  "speed": 0.0
+ },
+ "crawl": {
+  "length": 1.8,
+  "loop": true,
+  "speed": 0.55
+ },
+ "kneel": {
+  "length": 4.0,
+  "loop": true,
+  "speed": 0.0
+ },
+ "parachute": {
+  "length": 4.0,
+  "loop": true,
+  "speed": 0.0
+ },
+ "arms_up": {
+  "length": 3.0,
+  "loop": true,
+  "speed": 0.0
+ },
+ "arms_back": {
+  "length": 4.0,
+  "loop": true,
+  "speed": 0.0
+ },
+ "rifle_low": {
+  "length": 4.0,
+  "loop": true,
+  "speed": 0.0
+ },
+ "rifle_aim": {
+  "length": 4.0,
+  "loop": true,
+  "speed": 0.0
+ },
+ "lamp": {
+  "length": 4.0,
+  "loop": true,
+  "speed": 0.0
+ }
+}

@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Firefighter"
+author: "Microsoft Rocketbox avatar library (Professions/Fire_Female_01)"
+license: "MIT (see ../CREDITS.md)"
+file: firefighter_02.glb
+person:
+  height: 1.873    # m, standing
+  hips: 0.895      # m, height of the hips: scales the movements
+  female: true

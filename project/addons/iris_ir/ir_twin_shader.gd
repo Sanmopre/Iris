@@ -103,6 +103,7 @@ instance uniform float temperature_offset = 0.0; // K, added to the surface (aer
 uniform float scissor = 0.5;
 uniform int snow_row = -1;                 // the row of snow: rain and snow reach this surface (GroundWeather); -1: not
 #include_weather
+#include_move
 #include_wind
 
 varying float v_dl;
@@ -112,6 +113,7 @@ varying float v_rough;
 varying float v_sun;
 
 void vertex() {
+	MOVE_LINE
 	UV = UV * uv_scale.xy + uv_offset.xy;
 	WIND_LINES
 }
@@ -255,13 +257,16 @@ const WIND := "res://addons/cesium_godot/atmosphere/plant_wind_shaders.gd"
 static var _cache := {}
 
 
-## The twin shader for a cull mode ("cull_back", "cull_disabled", "cull_front"), alpha scissor or not, and part of a plant
-## that moves in the wind (0: not one, 1: wood, 2: leaves; meta "plant" of the loader's materials).
-static func twin(cull: String, alpha_scissor: bool, plant := 0) -> Shader:
-	var key := "%s|%s|%d" % [cull, alpha_scissor, plant]
+## The twin shader for a cull mode ("cull_back", "cull_disabled", "cull_front") and alpha scissor or not.
+## `move`: a shader include with the function vehicle_move(), for surfaces whose vertices the visible shader moves ("": none).
+## `plant`: part of a plant that moves in the wind (0: not one, 1: wood, 2: leaves; meta "plant" of the loader's materials).
+static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0) -> Shader:
+	var key := "%s|%s|%s|%d" % [cull, alpha_scissor, move, plant]
 	if not _cache.has(key):
 		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
 		code = code.replace("SCISSOR_LINE", "ALPHA = a;\n\tALPHA_SCISSOR_THRESHOLD = scissor;" if alpha_scissor else "")
+		code = code.replace("#include_move", '#include "%s"' % move if not move.is_empty() else "")
+		code = code.replace("MOVE_LINE", "vehicle_move(VERTEX, NORMAL, int(UV2.x * 255.0 + 0.5));" if not move.is_empty() else "")
 		var weather := has_weather()
 		code = code.replace("#include_weather", (load(WEATHER) as GDScript).get_script_constant_map().HEAD if weather else "")
 		code = code.replace("SNOW_LINES", SNOW if weather else "")

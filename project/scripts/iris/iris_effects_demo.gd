@@ -24,6 +24,8 @@ const RATE := 20.0 # spatial updates per second
 @export var speed := 190.0
 
 var manager: BaseEntityManager
+## The bus its objects are on.
+var bus := BUS
 
 var _running := false
 var _subscription: SenSubscription
@@ -34,6 +36,7 @@ var _east := Vector3.ZERO
 var _north := Vector3.ZERO
 var _up := Vector3.ZERO
 var _t := 0.0
+var _began := 0.0
 var _since_update := 0.0
 var _missiles := [] # {name, from (Vector3 local), to (Vector3 local), t0, duration}
 var _flares := [] # {name, pos, vel, t0}
@@ -87,18 +90,14 @@ func start(entity_manager: BaseEntityManager, camera: Camera3D = null, distance 
 	_up = Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
 	_rng.randomize()
 	_t = 0.0
+	_began = Time.get_ticks_usec() * 1e-6
 	_running = true
-	_subscription = sen.open("SELECT * FROM %s" % BUS)
+	_subscription = sen.open("SELECT * FROM %s" % bus)
 	_subscription.object_added.connect(_on_added)
 	_subscription.object_removed.connect(_on_removed)
-	_events = SenBase.MunitionEventSourceBase.new("demo_munitions")
-	_events.publish(BUS)
-	_publish_aircraft("DEMO-F16", F16, 2)
-	_publish_aircraft("DEMO-F18", F18, 0)
-	_publish_tank("DEMO-WRECK", Vector3(250.0, -150.0, 0.0), true)
-	_publish_tank("DEMO-TANK", Vector3(-300.0, 200.0, 0.0), false)
+	_publish_scene(camera)
 	_update(0.0)
-	print("[IrisEffectsDemo] started at %.5f, %.5f (ground %.0f m)" % [centre_lla[0], centre_lla[1], centre_lla[2]])
+	print("[Demo] started at %.5f, %.5f (ground %.0f m)" % [centre_lla[0], centre_lla[1], centre_lla[2]])
 	return OK
 
 
@@ -120,7 +119,7 @@ func stop() -> void:
 		if _subscription.is_open():
 			_subscription.close()
 		_subscription = null
-	print("[IrisEffectsDemo] stopped")
+	print("[Demo] stopped")
 
 
 func _exit_tree() -> void:
@@ -140,7 +139,8 @@ func _on_removed(obj: SenObject) -> void:
 func _process(delta: float) -> void:
 	if not _running:
 		return
-	_t += delta
+	# The clock on the wall, as for a host: on a slow computer a frame's delta is cut
+	_t = Time.get_ticks_usec() * 1e-6 - _began
 	_since_update += delta
 	if _since_update >= 1.0 / RATE:
 		_update(_since_update)
@@ -148,6 +148,16 @@ func _process(delta: float) -> void:
 
 
 # ------------------------------------------------------------------------------------------- script
+
+## The objects it starts with.
+func _publish_scene(_camera: Camera3D) -> void:
+	_events = SenBase.MunitionEventSourceBase.new("demo_munitions")
+	_events.publish(bus)
+	_publish_aircraft("DEMO-F16", F16, 2)
+	_publish_aircraft("DEMO-F18", F18, 0)
+	_publish_tank("DEMO-WRECK", Vector3(250.0, -150.0, 0.0), true)
+	_publish_tank("DEMO-TANK", Vector3(-300.0, 200.0, 0.0), false)
+
 
 func _update(dt: float) -> void:
 	# F-16: wide orbit, contrail, afterburner every other 6 s
@@ -209,7 +219,7 @@ func _launch_missile(from: Vector3, to: Vector3) -> void:
 	_count += 1
 	var missile_name := "DEMO-MSL-%d" % _count
 	var obj := SenRprPhysicalV20.MunitionBase.new(missile_name)
-	obj.publish(BUS, _static_values(MISSILE, missile_name))
+	obj.publish(bus, _static_values(MISSILE, missile_name))
 	_objects[missile_name] = obj
 	_missiles.append({"name": missile_name, "from": from, "to": to, "t0": _t,
 		"duration": maxf((to - from).length() / 450.0, 1.5)})
@@ -237,7 +247,7 @@ func _drop_flare(aircraft: Dictionary, i: int) -> void:
 	_count += 1
 	var flare_name := "DEMO-FLR-%d" % _count
 	var obj := SenRprPhysicalV20.ExpendablesBase.new(flare_name)
-	obj.publish(BUS, _static_values(FLARE, flare_name))
+	obj.publish(bus, _static_values(FLARE, flare_name))
 	_objects[flare_name] = obj
 	var side: Vector3 = aircraft.right * (1.0 if i % 2 == 0 else -1.0)
 	var vel: Vector3 = aircraft.vel * 0.7 + side * 25.0 + Vector3(0, 0, -10.0)
@@ -284,7 +294,7 @@ func _publish_aircraft(object_name: String, type: Dictionary, trailing: int) -> 
 	var values := _static_values(type, object_name)
 	values["trailingEffectsCode"] = trailing
 	values["afterburnerOn"] = object_name == "DEMO-F18"
-	obj.publish(BUS, values)
+	obj.publish(bus, values)
 	_objects[object_name] = obj
 
 
@@ -297,7 +307,7 @@ func _publish_tank(object_name: String, local: Vector3, destroyed: bool) -> void
 		values["smokePlumePresent"] = true
 	else:
 		values["trailingEffectsCode"] = 2
-	obj.publish(BUS, values)
+	obj.publish(bus, values)
 	_objects[object_name] = obj
 	_set_spatial(object_name, {"pos": local + Vector3(0, 0, 2.0), "fwd": Vector3(0, 1, 0), "right": Vector3(1, 0, 0),
 		"vel": Vector3.ZERO})
