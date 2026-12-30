@@ -79,6 +79,7 @@ nav:
       - Cars, vans, lorries and buses: features/vehicles.md
       - External 3D models: features/models.md
       - Rotors and propellers: features/rotors.md
+      - Vapour and shock waves: features/vapour.md
       - People: features/people.md
       - Effects: features/effects.md
       - Host views: features/views.md

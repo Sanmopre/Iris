@@ -113,6 +113,10 @@ const TWILIGHT_LOG_LUX := [[-18.0, -3.3], [-15.0, -3.0], [-12.0, -2.1], [-10.0, 
 ## Base and top of the fog layer (m above the ellipsoid). Ground fog: a base at or below the ground.
 @export_range(-500.0, 10000.0, 1.0, "suffix:m") var fog_base := 0.0
 @export_range(-500.0, 10000.0, 1.0, "suffix:m") var fog_top := 800.0
+## Relative humidity at the ground (%; 0 = as the rest of the weather suggests: 60 in clear air, more in haze, rain, fog and clouds)
+## and temperature there (Celsius): when aircraft make vapour.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var humidity := 0.0
+@export_range(-50.0, 50.0, 0.5, "suffix:°C") var air_temperature := 15.0
 ## Places with a weather of their own (Precipitation, VolumetricClouds and GroundWeather show it).
 @export var areas: Array[WeatherArea] = []
 
