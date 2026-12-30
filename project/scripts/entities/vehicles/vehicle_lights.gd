@@ -8,8 +8,11 @@ extends Node3D
 const REACH := 220.0
 const LOW_CANDELA := 14000.0
 const HIGH_CANDELA := 45000.0
-const BLUE_CANDELA := 220.0
-const MAX_ENERGY := 60.0
+const BLUE_CANDELA := 30.0
+## The sharpest of what the picture can take: the street lamps of the tiles are weaker than real ones as well.
+const MAX_LOW := 800.0
+const MAX_HIGH := 2200.0
+const MAX_BLUE := 5.0
 const ANGLE := 42.0
 
 static var _low: ImageTexture
@@ -79,7 +82,7 @@ func _process(_delta: float) -> void:
 			var driver := blues[i]
 			var side := 1.0 if driver.lamps & (1 << 11) else -1.0
 			light.global_position = driver.entity.global_transform * Vector3(-side * 0.35, driver.model.height + 0.3, 0.0)
-			light.light_energy = minf(BLUE_CANDELA * exposure, MAX_ENERGY)
+			light.light_energy = minf(BLUE_CANDELA * exposure, MAX_BLUE)
 	IrisProfiler.end()
 
 
@@ -94,7 +97,7 @@ func _aim(light: SpotLight3D, driver: GroundVehicleDriver, exposure: float, orde
 	light.global_transform = pose * Transform3D(Basis(Vector3.RIGHT, -driver._springs.x), Vector3(0.0, at.y, -at.z))
 	light.light_projector = _pattern(high)
 	light.spot_range = 160.0 if high else 75.0
-	light.light_energy = minf((HIGH_CANDELA if high else LOW_CANDELA) * exposure, MAX_ENERGY)
+	light.light_energy = minf(HIGH_CANDELA * exposure, MAX_HIGH) if high else minf(LOW_CANDELA * exposure, MAX_LOW)
 	light.shadow_enabled = order < manager.vehicle_light_shadows
 
 
@@ -144,6 +147,8 @@ static func _pattern(high: bool) -> ImageTexture:
 				var below := edge - up
 				var cut := smoothstep(-0.35, 0.5, below)
 				v = cut * (exp(-right * right / 160.0 - below * below / 9.0) + 0.24 * exp(-right * right / 700.0 - below * below / 160.0)) + 0.004
+			# Fades out before the edge of the cone, and right in front of the bumper
+			v *= (1.0 - smoothstep(0.6, 0.97, Vector2(x + 0.5, y + 0.5).distance_to(Vector2.ONE * SIZE * 0.5) / (SIZE * 0.5))) * (1.0 - 0.8 * smoothstep(8.0, 24.0, -up))
 			var c := clampf(v, 0.0, 1.0)
 			image.set_pixel(x, y, Color(c, c, c).linear_to_srgb())
 	image.generate_mipmaps()

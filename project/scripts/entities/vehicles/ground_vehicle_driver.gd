@@ -31,10 +31,13 @@ const ATTRIBUTES: Array[StringName] = [&"headLightsOn", &"spotLightsOn", &"tailL
 	&"interiorLightsOn", &"antiCollisionLightsOn", &"formationLightsOn", &"damageState", &"hatchState", &"rampDeployed", &"marking",
 	&"articulatedParametersArray"]
 
-## Distances from the camera (m): springs and a probe of the ground under each wheel; ground followed at all; details at all.
-const NEAR := 70.0
+## Distances from the camera (m): springs and a probe of the ground under each wheel; ground followed at all; details at all;
+## moved in every frame (less when more than MOST vehicles are that near: _full).
+const NEAR := 50.0
 const GROUND := 260.0
 const DETAIL := 450.0
+const HALF := 80.0
+const MOST := 100
 ## A larger step between two frames is a jump, not a drive (m).
 const JUMP := 40.0
 ## The ground is followed when it is no further than this from where the host says it is (m).
@@ -59,8 +62,13 @@ var lamps := 0
 ## From the camera, last time (m).
 var distance := INF
 
+static var _full := HALF # nearer than this (m) a vehicle moves in every frame
+static var _full_count := 0
+static var _frame := -1
+
 var _meshes: Array[MeshInstance3D] = []
 var _rids: Array[RID] = []
+var _contact: MeshInstance3D # the dark ground under the vehicle
 var _shown := [{}, {}] # by mesh: parameter -> value
 var _placement := Transform3D.IDENTITY
 var _x := 0.0
@@ -87,6 +95,7 @@ var _hazard_phase := 0.0
 var _door_target := PackedFloat32Array()
 var _door := PackedFloat32Array()
 var _doors_moving := false
+var _doors_shown: Array[bool] = [false, false] # by mesh: as they are now
 var _burnt := 0.0
 var _dirt := 0.0
 var _paint := Vector4(0.5, 0.5, 0.5, 0.0)
@@ -118,8 +127,10 @@ func _exit_tree() -> void:
 func visual_changed() -> void:
 	model = null
 	_meshes.clear()
+	_contact = null
 	_rids.clear()
 	_shown = [{}, {}]
+	_doors_shown = [false, false]
 	var visual := entity.visual
 	if visual == null or not visual.has_meta(&"iris_model"):
 		return
@@ -130,6 +141,7 @@ func visual_changed() -> void:
 	_meshes = model.dress(visual)
 	for mesh in _meshes:
 		_rids.append(mesh.get_instance())
+	_contact = model.add_contact(_meshes[0]) if not _meshes.is_empty() else null
 	_paint = model.paint_of(entity.sen_object.get_name())
 	if model.lamps.has("taxi"):
 		_dirt *= 0.4
@@ -145,9 +157,16 @@ func place() -> void:
 	if model == null:
 		return
 	distance = entity.global_position.distance_to(camera_position)
-	# Far vehicles: every eighth frame is enough
+	# What is far away is not seen in every frame: every second, fourth or eighth is enough
 	_skipped += delta
-	if distance > DETAIL and _known and (Engine.get_process_frames() + _turn) % 8 != 0:
+	var frame := Engine.get_process_frames()
+	if frame != _frame:
+		_full = clampf(_full * (0.9 if _full_count > MOST else 1.05), 12.0, HALF)
+		_full_count = 0
+		_frame = frame
+	if distance < _full:
+		_full_count += 1
+	elif _known and (frame + _turn) % (2 if distance < _full * 2.0 else (4 if distance < DETAIL else 8)) != 0:
 		return
 	var dt := _skipped
 	_skipped = 0.0
@@ -205,6 +224,8 @@ func _move(dt: float) -> void:
 	if model.tail_length > 0.0:
 		# The rear part is pulled at the joint, its axle rolls where it points
 		bend = clampf(bend + (-speed * sin(bend) / model.tail_length - yaw_rate) * dt, -0.8, 0.8)
+		if _contact != null and distance < VehicleModel.FAR * 1.2:
+			_contact.set_instance_shader_parameter(&"bend", bend)
 
 
 ## The body on its springs, near the camera; further away it is not seen.
@@ -245,7 +266,7 @@ func _follow_ground(dt: float) -> void:
 			for i in 4:
 				var at := model.wheels[i].pivot
 				var point := pose * Vector3(-at.x, 0.0, -at.z)
-				_probes[i].ask(point, up, manager.georeference)
+				_probes[i].ask(point, up)
 				h[i] = _probes[i].offset(point, up)
 				found = found and _probes[i].found and absf(h[i]) < REACH
 			if found:
@@ -263,7 +284,7 @@ func _follow_ground(dt: float) -> void:
 			if _probe == null:
 				_probe = GroundHeight.new()
 				_probe.step = 1.5
-			_probe.ask(pose.origin, up, manager.georeference)
+			_probe.ask(pose.origin, up)
 			var offset := _probe.offset(pose.origin, up)
 			if _probe.found and absf(offset) < REACH:
 				found = true
@@ -341,6 +362,7 @@ func _read_attributes() -> void:
 		for door in model.doors:
 			_door_target[door.index] = 1.0 if open & int(DOOR_BITS.get(door.name, 0)) else 0.0
 		_doors_moving = true
+		_doors_shown = [false, false]
 		_plate = VehicleModel.plate_of(entity.sen_object.get_name(), entity.display_name)
 
 
@@ -412,9 +434,12 @@ func _show_all(mesh: int) -> void:
 		_find_twin(mesh)
 	_give(mesh, P_MOTION, Vector4(_turned, steering, _springs.x, _springs.y))
 	_give(mesh, P_STANCE, Vector4(-0.07 if _burnt >= 1.0 else 0.0, _burnt, bend, _dirt))
-	_give(mesh, P_SUSPENSION, Vector4(_wheel_height[0], _wheel_height[1], _wheel_height[2], _wheel_height[3]))
-	_give(mesh, P_DOORS_A, Vector4(_ease(0), _ease(1), _ease(2), _ease(3)))
-	_give(mesh, P_DOORS_B, Vector4(_ease(4), _ease(5), _ease(6), _ease(7)))
+	if distance < NEAR * 1.5 or not _shown[mesh].has(P_SUSPENSION):
+		_give(mesh, P_SUSPENSION, Vector4(_wheel_height[0], _wheel_height[1], _wheel_height[2], _wheel_height[3]))
+	if _doors_moving or not _doors_shown[mesh]:
+		_doors_shown[mesh] = not _doors_moving
+		_give(mesh, P_DOORS_A, Vector4(_ease(0), _ease(1), _ease(2), _ease(3)))
+		_give(mesh, P_DOORS_B, Vector4(_ease(4), _ease(5), _ease(6), _ease(7)))
 	_marks = Vector4i(_plate.x, _plate.y, _display, lamps)
 	_give(mesh, P_MARKS, _marks)
 

@@ -346,7 +346,7 @@ func _stand(up: Vector3) -> void:
 	var target := 0.0
 	_grounded = false
 	if manager.people_follow_ground and not afloat:
-		_ground.ask(entity.global_position, up, manager.georeference)
+		_ground.ask(entity.global_position, up)
 		var offset := _ground.offset(entity.global_position, up)
 		if _ground.found and absf(offset) < GROUND_REACH and (act != Act.JUMP or offset > 0.0):
 			target = offset
@@ -513,7 +513,7 @@ func _place_feet(up: Vector3, passed: float) -> void:
 		var foot := to_world * animator.pose(["L", "R"][i] + " Foot").origin
 		# The point under the ankle, at the height the person stands on
 		var under := foot - up * (foot - body).dot(up)
-		_feet[i].ask(under, up, manager.georeference)
+		_feet[i].ask(under, up)
 		var lift := 0.0
 		if _feet[i].found:
 			lift = clampf(_feet[i].offset(under, up), -0.4, 0.4)
