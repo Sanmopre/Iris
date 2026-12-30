@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Doctor"
+author: "Microsoft Rocketbox avatar library (Professions/Medical_Male_03)"
+license: "MIT (see ../CREDITS.md)"
+file: doctor_01.glb
+person:
+  height: 1.795    # m, standing
+  hips: 0.895      # m, height of the hips: scales the movements
+  female: false

@@ -1,0 +1,43 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Audi TT Roadster"
+author: "razor24; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: audi_tt_2014_roadster.glb
+vehicle:
+  length: 4.178
+  width: 1.983
+  body_width: 1.834
+  height: 1.328
+  mass: 1395
+  steering_wheel: { pivot: [0, 0, 0], axis: [0, 0.434, -0.9009] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.789, 0.3299, 1.205], radius: 0.3299, steers: true }
+    - { index: 1, pivot: [-0.789, 0.3299, 1.205], radius: 0.3299, steers: true }
+    - { index: 2, pivot: [0.789, 0.3299, -1.302], radius: 0.3299, steers: false }
+    - { index: 3, pivot: [-0.789, 0.3299, -1.302], radius: 0.3299, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 0.9498, 0.6599], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.8989, 0.5321, 0.7295], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: boot, pivot: [0, 1.009, -1.176], axis: [1, 0, 0], open: 1.250 }
+    - { index: 3, name: front_right, pivot: [-0.8989, 0.5321, 0.7295], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: left, at: [0.8046, 0.8247, 1.084], size: 0.261 }
+    - { kind: right, at: [-0.8046, 0.8247, 1.084], size: 0.261 }
+    - { kind: brake, at: [0, 0.9228, -1.911], size: 1.067 }
+    - { kind: brake, at: [0.6715, 0.8357, -1.759], size: 0.320 }
+    - { kind: brake, at: [-0.6715, 0.8357, -1.759], size: 0.320 }
+    - { kind: day, at: [0.707, 0.6853, 1.744], size: 0.350 }
+    - { kind: day, at: [-0.707, 0.6853, 1.744], size: 0.350 }
+    - { kind: fog_rear, at: [0.6015, 0.8408, -1.827], size: 0.130 }
+    - { kind: high, at: [0.6081, 0.6838, 1.773], size: 0.126 }
+    - { kind: high, at: [-0.6081, 0.6838, 1.773], size: 0.126 }
+    - { kind: left, at: [0.6855, 0.7811, -1.777], size: 0.279 }
+    - { kind: right, at: [-0.6855, 0.7811, -1.777], size: 0.279 }
+    - { kind: plate_lamp, at: [0, 0.796, -2.02], size: 0.040 }
+    - { kind: low, at: [0.7422, 0.7121, 1.654], size: 0.065 }
+    - { kind: low, at: [-0.7422, 0.7121, 1.654], size: 0.065 }
+    - { kind: reverse, at: [0.5796, 0.8751, -1.817], size: 0.070 }
+    - { kind: reverse, at: [-0.5796, 0.8751, -1.817], size: 0.070 }
+    - { kind: tail, at: [0.7059, 0.8054, -1.771], size: 0.356 }
+    - { kind: tail, at: [-0.7059, 0.8054, -1.771], size: 0.356 }

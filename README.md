@@ -78,9 +78,9 @@ Iris reads its whole configuration from YAML files in a configuration folder, th
 | `extensions.yaml` | `iris.EntityExtension` objects published at start (a kernel config's `objects` list, filled by Sen's YAML loader) |
 
 * `tileset`: the 3D Tiles `tileset.json` Iris loads, absolute or relative to the configuration folder; `""` loads no
-  terrain. It replaces the url of every `Cesium3DTileset` in the scene.
+  terrain, `"auto"` (as shipped) looks for `spain_tileset_generator/tiles/world` near Iris. It replaces the url of every `Cesium3DTileset` in the scene.
 * `modelsPath`: the folder of external models ([External models](#external-models)), absolute or relative to the
-  configuration folder; absent: `models/` in the configuration folder if it exists. A missing folder is a warning.
+  configuration folder; absent: `models/` in the configuration folder if it exists; `"auto"` (as shipped): a folder `iris_models` near Iris or on the desktop. A missing folder is a warning.
 
 How `globalConfiguration` maps to Godot (`scripts/iris/iris_global_settings.gd`): `timeDilation` -> `Engine.time_scale`,
 `maxFPS` -> `Engine.max_fps`, `vsync` and `outputHDR` -> the window; `screenMode` and `resolution` -> the window
@@ -167,7 +167,7 @@ twice in one process (Iris never does).
 
 ## External models
 
-Iris ships no 3D models. Entities whose DIS type maps to a model get it from glTF files next to a YAML descriptor, in
+Iris comes with road vehicles and people (docs/features/vehicles.md, people.md; authors and licences: project/models/CREDITS.md). Other entities whose DIS type maps to a model get it from glTF files next to a YAML descriptor, in
 the folder `modelsPath` points at; everything else keeps the built-in visuals (flares for expendables, cubes by class).
 
 ```
@@ -258,7 +258,7 @@ textures at 2K or below (runtime textures are not GPU-compressed).
   wreck, a tank) on a local bus. Effect points per model: `effects` in the descriptor (`models_extensions.md` 9.2).
 - World: 3D Tiles terrain, sky and lighting for any date and time, volumetric clouds, rain/hail/snow, FFT ocean and
   surf on the beaches, airport lights.
-- Sensors: a fake infrared (white/black hot; F6, or the fallback of an `iris.InfraredSensor` without the IR module).
+- Infrared cameras (optional module `project/addons/iris_ir`): F6 on the free camera, `iris.InfraredSensor` objects for host views.
 - EO camera simulation (optional module `project/addons/iris_eo`, see its README): sensor, zoom lens, haze and
   turbulence, sun glare (veil, bloom, diffraction spikes, ghosts, blooming, CCD smear, occlusion by buildings),
   noise and fixed pattern, AGC, video artifacts; data-driven camera profiles (`addons/iris_eo/profiles`, and the
@@ -287,7 +287,7 @@ streaming glue and its Sen objects; with a window it records the window and the 
 skipped without the module unless `IRIS_REQUIRE_STREAMING=1`, as in CI) and `test_eo` (the EO camera module and its Iris glue; with a window it also
 checks the images, sun glare and GPU time, `-- shots=<dir> iris` adds Iris' own scene). `tests/probe_eo.gd` takes EO
 screenshots of its test scene. The others need a window and the local tileset, some a replay (`test_flares`: run `tests\replay_a400.bat` first), e.g.
-`test_ig_interface`, `test_infrared`, `test_camera_terrain`, `test_ocean`, `test_airport_lights`.
+`test_ig_interface`, `test_camera_terrain`, `test_ocean`, `test_airport_lights`.
 Probes: `tests/probe_entities.gd` (entities on the bus, positions, distances) and `tests/probe_buses.gd`.
 
 ```bash

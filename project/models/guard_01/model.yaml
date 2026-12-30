@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Guard"
+author: "Microsoft Rocketbox avatar library (Professions/Security_Male_01)"
+license: "MIT (see ../CREDITS.md)"
+file: guard_01.glb
+person:
+  height: 1.831    # m, standing
+  hips: 0.895      # m, height of the hips: scales the movements
+  female: false

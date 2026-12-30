@@ -1,0 +1,49 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Fiat Ducato"
+author: "razor24; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: fiat_ducato_2014.glb
+vehicle:
+  length: 5.000
+  width: 2.508
+  body_width: 2.079
+  height: 2.250
+  mass: 1935
+  paint: "commercial"
+  steering_wheel: { pivot: [0.5543, 1.438, 1.112], axis: [0, 0.4296, -0.903] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.8981, 0.3548, 1.542], radius: 0.3548, steers: true }
+    - { index: 1, pivot: [-0.8981, 0.3548, 1.542], radius: 0.3548, steers: true }
+    - { index: 2, pivot: [0.8981, 0.3548, -1.461], radius: 0.3548, steers: false }
+    - { index: 3, pivot: [-0.8981, 0.3548, -1.461], radius: 0.3548, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.357, 1.772], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [1.025, 1.036, 1.431], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [1.027, 0.9089, 0.2728], axis: [0, 0, 0], open: 1.119 }
+    - { index: 3, name: boot, pivot: [-0.837, 1.237, -2.342], axis: [0, 1, 0], open: 1.700 }
+    - { index: 4, name: boot_2, pivot: [0.837, 1.237, -2.342], axis: [0, -1, 0], open: 1.700 }
+    - { index: 5, name: front_right, pivot: [-1.025, 1.036, 1.431], axis: [0, 1, 0], open: 1.100 }
+    - { index: 6, name: rear_right, pivot: [-1.027, 0.847, 0.2728], axis: [0, 0, 0], open: 1.119 }
+  lamps:
+    - { kind: plate_lamp, at: [0.42, 0.9899, -2.38], size: 0.350 }
+    - { kind: brake, at: [0, 2.14, -2.353], size: 0.415 }
+    - { kind: brake, at: [0.9519, 1.292, -2.342], size: 0.336 }
+    - { kind: brake, at: [-0.9512, 1.292, -2.343], size: 0.336 }
+    - { kind: day, at: [0.751, 1.075, 2.134], size: 0.405 }
+    - { kind: day, at: [-0.751, 1.075, 2.134], size: 0.405 }
+    - { kind: fog_front, at: [0.7826, 0.4041, 2.263], size: 0.021 }
+    - { kind: fog_rear, at: [0.917, 0.9758, -2.364], size: 0.239 }
+    - { kind: fog_front, at: [-0.7826, 0.4041, 2.263], size: 0.021 }
+    - { kind: high, at: [0.5797, 1.091, 2.074], size: 0.030 }
+    - { kind: high, at: [-0.5797, 1.091, 2.074], size: 0.030 }
+    - { kind: left, at: [1.071, 1.301, 1.604], size: 0.083 }
+    - { kind: left, at: [0.9612, 1.134, -2.339], size: 0.039 }
+    - { kind: right, at: [-1.071, 1.301, 1.604], size: 0.083 }
+    - { kind: right, at: [-0.9612, 1.134, -2.339], size: 0.039 }
+    - { kind: low, at: [0.7436, 1.117, 1.967], size: 0.042 }
+    - { kind: low, at: [-0.7436, 1.117, 1.967], size: 0.042 }
+    - { kind: reverse, at: [0.8826, 1.022, -2.344], size: 0.019 }
+    - { kind: reverse, at: [-0.8826, 1.022, -2.344], size: 0.019 }
+    - { kind: tail, at: [0.8969, 1.283, -2.382], size: 0.318 }
+    - { kind: tail, at: [-0.8969, 1.283, -2.382], size: 0.318 }

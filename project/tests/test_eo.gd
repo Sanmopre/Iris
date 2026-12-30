@@ -297,13 +297,13 @@ func test_iris() -> void:
 	s.load_profile("Generic HD daylight EO (colour)")
 
 	# Thermal and EO exclude each other
-	var infrared: Infrared = main.get_node("Infrared")
-	infrared.make_thermal(cam)
+	var infrared: IrisIr = main.get_node("IrisIr")
+	infrared.set_ir(cam, true)
 	await frames(2)
-	check(infrared.is_thermal(cam) and not eo.is_eo(cam), "thermal on: EO off")
+	check(infrared.is_ir(cam) and not eo.is_eo(cam), "thermal on: EO off")
 	eo.set_eo(cam, true)
 	await frames(2)
-	check(eo.is_eo(cam) and not infrared.is_thermal(cam), "EO on: thermal off")
+	check(eo.is_eo(cam) and not infrared.is_ir(cam), "EO on: thermal off")
 
 	# Sen: a host's iris.ElectroOpticSensor applied to the camera (IrisEoSen), and its feedback
 	s.load_profile("Generic long-range EO (mono, narrow FOV)") # a lens that reaches 1 degree

@@ -1,0 +1,47 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "BMW X4"
+author: "mk2design; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: bmw_x4_2014.glb
+vehicle:
+  length: 4.748
+  width: 2.091
+  body_width: 1.892
+  height: 1.645
+  mass: 1735
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7713, 0.3697, 1.484], radius: 0.3697, steers: true }
+    - { index: 1, pivot: [-0.7713, 0.3697, 1.484], radius: 0.3697, steers: true }
+    - { index: 2, pivot: [0.7713, 0.3697, -1.376], radius: 0.3697, steers: false }
+    - { index: 3, pivot: [-0.7713, 0.3697, -1.376], radius: 0.3697, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.142, 1.159], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.9161, 0.6646, 0.9793], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.9044, 0.67, -0.3858], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: boot, pivot: [0, 1.429, -1.589], axis: [1, 0, 0], open: 1.250 }
+    - { index: 4, name: front_right, pivot: [-0.9161, 0.6646, 0.9793], axis: [0, 1, 0], open: 1.100 }
+    - { index: 5, name: rear_right, pivot: [-0.9044, 0.67, -0.3858], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: plate_lamp, at: [0, 1.031, -2.263], size: 0.390 }
+    - { kind: brake, at: [0.0031, 1.479, -1.456], size: 0.400 }
+    - { kind: brake, at: [0.6878, 1.082, -2.134], size: 0.273 }
+    - { kind: brake, at: [-0.6916, 1.082, -2.131], size: 0.273 }
+    - { kind: day, at: [0.5747, 0.8222, 2.11], size: 0.205 }
+    - { kind: day, at: [-0.573, 0.8206, 2.111], size: 0.205 }
+    - { kind: fog_front, at: [0.6944, 0.6338, 2.193], size: 0.113 }
+    - { kind: fog_rear, at: [0.5582, 0.952, -2.202], size: 0.062 }
+    - { kind: fog_front, at: [-0.6944, 0.6338, 2.193], size: 0.113 }
+    - { kind: fog_rear, at: [-0.5576, 0.9516, -2.202], size: 0.062 }
+    - { kind: high, at: [0.5267, 0.8178, 2.127], size: 0.061 }
+    - { kind: high, at: [-0.5248, 0.8162, 2.127], size: 0.061 }
+    - { kind: left, at: [0.6254, 0.8751, 2.139], size: 0.445 }
+    - { kind: left, at: [0.7171, 0.9529, -2.133], size: 0.237 }
+    - { kind: right, at: [-0.6272, 0.8751, 2.138], size: 0.445 }
+    - { kind: right, at: [-0.7191, 0.9525, -2.132], size: 0.237 }
+    - { kind: low, at: [0.6349, 0.8176, 2.093], size: 0.061 }
+    - { kind: low, at: [-0.6339, 0.8165, 2.094], size: 0.061 }
+    - { kind: reverse, at: [0.4949, 0.9529, -2.218], size: 0.062 }
+    - { kind: reverse, at: [-0.4949, 0.9529, -2.218], size: 0.062 }
+    - { kind: tail, at: [0.6227, 1.02, -2.167], size: 0.415 }
+    - { kind: tail, at: [-0.6243, 1.02, -2.167], size: 0.415 }

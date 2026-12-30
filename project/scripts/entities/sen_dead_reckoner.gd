@@ -45,6 +45,9 @@ var orientation_damping := 20.0
 ## twice a second). About the update interval spreads each change until the next one.
 var unrated_orientation_convergence_time := 0.5
 var unrated_orientation_damping := 2.0
+## A braking entity stops when its deceleration has used up its speed, instead of driving backwards until the next update (Sen's
+## reckoner does that). For ground vehicles.
+var stops := false
 
 
 ## sen::util::Situation. Location in ECEF (doubles), orientation = Euler angles (psi, theta,
@@ -149,7 +152,7 @@ func situation(time: float) -> Situation:
 		_cached.time = time
 		_cached_time = time
 		return _cached
-	var update := _apply_algorithm(_algorithm, _last, time)
+	var update := _apply_algorithm(_algorithm, _last, time) if not stops else _until_stopped(time)
 	if _is_body_referenced(_algorithm) or not smoothing:
 		_cached = update
 	else:
@@ -157,6 +160,22 @@ func situation(time: float) -> Situation:
 		_cached = _smooth
 	_cached_time = time
 	return _cached
+
+
+## The last update carried on to `time`, or to the moment its deceleration stops it.
+func _until_stopped(time: float) -> Situation:
+	var v := _last.velocity
+	var speed := v.length()
+	var braking := -_last.acceleration.dot(v) / speed if speed > EPSILON else 0.0
+	if braking <= EPSILON or time - _last.time <= speed / braking \
+			or _algorithm in [Algorithm.STATIC, Algorithm.FPW, Algorithm.RPW, Algorithm.FPB, Algorithm.RPB]:
+		return _apply_algorithm(_algorithm, _last, time)
+	var s := _apply_algorithm(_algorithm, _last, _last.time + speed / braking)
+	s.time = time
+	s.velocity = Vector3.ZERO
+	s.acceleration = Vector3.ZERO
+	s.angular_velocity = Vector3.ZERO
+	return s
 
 
 # ------------------------------------------------------------------------------------------

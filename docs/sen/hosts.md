@@ -14,7 +14,7 @@ must be the one the host was written for ([Interface versions](interface-changel
 ## 2. Publish entities
 
 Publish RPR FOM objects (any class derived from `rpr.BaseEntity`: `rpr.Aircraft`, `rpr.GroundVehicle`,
-`rpr.SurfaceVessel`, `rpr.Human`, `rpr.Munition`, `rpr.Expendables`...) on **`ig.result`**. Iris needs:
+`rpr.SurfaceVessel`, `rpr.Human` ([People](../features/people.md)), `rpr.Munition`, `rpr.Expendables`...) on **`ig.result`**. Iris needs:
 
 | Attribute | Why |
 |---|---|
@@ -24,6 +24,8 @@ Publish RPR FOM objects (any class derived from `rpr.BaseEntity`: `rpr.Aircraft`
 
 Optional: `articulatedParametersArray` for moving parts, and the appearance attributes that switch
 [effects](../features/effects.md) (`afterburnerOn`, `trailingEffectsCode`, `damageState`...).
+Road vehicles turn their wheels, brake and lean by themselves; lamps, indicators and doors are switched by
+[attributes of `rpr.GroundVehicle`](../features/vehicles.md#what-the-host-switches).
 
 For explosions, publish a `base.MunitionEventSource` object on `ig.result` and emit `munitionDetonation` events.
 

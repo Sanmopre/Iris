@@ -19,8 +19,10 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_buildings` | Buildings of a tileset the test writes, acting as a host: `buildings` over Sen, every method and its errors, the states and their event, explosions; the material of a surface from its id and its land-cover class |
 | `test_airports` | The airport database: codes, search, the user's own file and its mistakes; the `airport_manager`'s answers without terrain and measured on synthetic terrain, and as a host over Sen |
 | `test_models` | Model descriptors, placement, every articulation motion and Sen end to end, with a model the test writes itself |
+| `test_vehicles` | The road vehicles: every model and DIS type, wheels, steering, ground, springs, lamps and doors over Sen |
 | `test_effects` | Entities on a test bus: effects switched by every RPR attribute, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
 | `test_gas_flares` | The flames of refinery flares, on a tile the test makes: the moving shader in place of the still shape, one light each, light groups, the material for the infrared camera |
+| `test_people` | People on a test bus over a floor: the model of each DIS type, every stance, weapon, damage and compliance state, feet that do not slide and stand on the drawn ground, the same step on a computer that follows |
 | `test_eo` | The EO module: profiles, optics, stages, enable / disable restoring the camera, 1000 toggles without leaks, several cameras, the Iris glue and the `eo_*` Sen objects |
 | `test_environment` | The weather (`netn.*`) and the time of a host: wind, every kind of precipitation, fog, cloud layers, sea state, several objects together, Iris' own values coming back |
 | `test_channels` | Two Iris processes that show one scene: time, date, aircraft and eye identical frame by frame, a host's view, weather, lights, buildings, one explosion; a slow, a lost and a returning channel, strangers refused, the main one going away |
@@ -45,9 +47,10 @@ Several tests do more when they can render:
 |---|---|
 | `test_eo` | Images: EO off is bit-identical to a camera that never had it, toggles one per frame without leaking video memory, sun glare and occlusion, narrow zoom, GPU time per profile. `-- shots=<dir> iris` adds Iris' own scene |
 | `test_streaming` | Records the window and the free camera, reads them back: size, frame rate against the game's, the camera position in every frame's metadata |
+| `test_ir_bands` | Two infrared cameras with different bands at once: each keeps its own picture, hot parts are brighter than what is behind them. A software renderer is enough |
 | `test_effects` | `-- <screenshots dir> <utc>`: runs the effects demo and saves screenshots |
 
-Tests that need the local tileset (and some a replay): `test_ig_interface`, `test_infrared`, `test_camera_terrain`,
+Tests that need the local tileset (and some a replay): `test_ig_interface`, `test_camera_terrain`,
 `test_ocean`, `test_airport_lights`, `test_flares` (run `tests\replay_a400.bat` first).
 
 ## Probes and benchmarks

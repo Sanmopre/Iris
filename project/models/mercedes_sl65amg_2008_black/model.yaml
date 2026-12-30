@@ -1,0 +1,41 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Mercedes SL65 AMG Black Series"
+author: "Ajay Gawde; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: mercedes_sl65amg_2008_black.glb
+vehicle:
+  length: 4.644
+  width: 2.091
+  body_width: 2.091
+  height: 1.293
+  mass: 1870
+  steering_wheel: { pivot: [0.3928, 0.8237, 0.2096], axis: [0.9926, -0.1186, -0.0257] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.8413, 0.3427, 1.293], radius: 0.3427, steers: true }
+    - { index: 1, pivot: [-0.8413, 0.3427, 1.293], radius: 0.3427, steers: true }
+    - { index: 2, pivot: [0.8413, 0.3427, -1.267], radius: 0.3427, steers: false }
+    - { index: 3, pivot: [-0.8413, 0.3427, -1.267], radius: 0.3427, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 0.9128, 0.7], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.875, 0.27, 0.7], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: boot, pivot: [0, 0.957, -1.518], axis: [1, 0, 0], open: 1.250 }
+    - { index: 3, name: front_right, pivot: [-0.875, 0.27, 0.7], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [0.0009, 0.9473, -2.261], size: 0.500 }
+    - { kind: brake, at: [0.6721, 0.7878, -2.025], size: 0.186 }
+    - { kind: brake, at: [-0.6675, 0.786, -2.029], size: 0.186 }
+    - { kind: fog_rear, at: [0.6779, 0.7546, -2.017], size: 0.264 }
+    - { kind: high, at: [0.7537, 0.5901, 1.901], size: 0.064 }
+    - { kind: high, at: [-0.7537, 0.5901, 1.901], size: 0.064 }
+    - { kind: left, at: [0.756, 0.6865, 1.703], size: 0.244 }
+    - { kind: left, at: [0.7128, 0.6868, -1.958], size: 0.217 }
+    - { kind: right, at: [-0.7448, 0.6847, 1.714], size: 0.244 }
+    - { kind: right, at: [-0.7128, 0.6868, -1.958], size: 0.217 }
+    - { kind: plate_lamp, at: [0, 0.7832, -2.216], size: 0.050 }
+    - { kind: low, at: [0.6394, 0.5733, 1.964], size: 0.084 }
+    - { kind: low, at: [-0.6394, 0.5733, 1.964], size: 0.084 }
+    - { kind: reverse, at: [0.5662, 0.6859, -2.102], size: 0.180 }
+    - { kind: reverse, at: [-0.5662, 0.6859, -2.102], size: 0.180 }
+    - { kind: tail, at: [0.6587, 0.6344, -2.019], size: 0.368 }
+    - { kind: tail, at: [-0.6551, 0.6344, -2.022], size: 0.368 }

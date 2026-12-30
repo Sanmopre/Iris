@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Gardener"
+author: "Microsoft Rocketbox avatar library (Professions/Gardener_Male_01)"
+license: "MIT (see ../CREDITS.md)"
+file: gardener_01.glb
+person:
+  height: 1.812    # m, standing
+  hips: 0.895      # m, height of the hips: scales the movements
+  female: false

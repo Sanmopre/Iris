@@ -19,9 +19,11 @@ extends Node
 
 signal model_updated
 
-## Render layer of the twins (bit 24) and of the MWIR band flag (bit 25: only in the cull mask of MWIR cameras).
+## Render layer of the twins (bit 24). The three bits above it are in the cull mask of IR cameras only, and drawn by
+## nothing: the camera's slot in the table of bands (camera_layers()).
 const TWIN_LAYER := 1 << 24
-const MWIR_LAYER := 1 << 25
+const BAND_SHIFT := 25
+const MAX_BANDS := 8
 ## The layers of the meshes that get twins (the 18 first: not Iris' particles, heat markers and labels).
 @export var source_layers := (1 << 17) - 1
 @export var sun_light: DirectionalLight3D
@@ -43,10 +45,13 @@ const TWINS := &"iris_ir_twins"
 var env := IREnvironment.new()
 var materials := IRMaterials.new()
 var model: IRThermalModel
-var lw := IRBand.new(8.0, 12.0)
-var mw := IRBand.new(3.0, 5.0)
+## The bands of the cameras in use, by slot (null: free).
+var bands: Array[IRBand] = []
 
 var _active := 0
+var _band_users := {} # instance id of an IR camera -> {band, slot}
+var _band_image: Image
+var _band_texture: ImageTexture
 ## Instance ids of meshes waiting for their twin (ids, not references: tiles are freed while they wait, when
 ## the view moves or zooms, and a freed reference cannot even be read into a typed variable).
 var _queue := PackedInt64Array()
@@ -125,9 +130,9 @@ func _activate() -> void:
 ## next time, and go with their meshes.
 func release() -> void:
 	_active = maxi(_active - 1, 0)
-	if _active == 0 and is_node_ready():
+	if _active == 0 and is_node_ready() and is_inside_tree(): # (outside of the tree Iris is quitting)
 		_restore_sun()
-		if get_tree().node_added.is_connected(_on_node_added):
+		if is_inside_tree() and get_tree().node_added.is_connected(_on_node_added):
 			get_tree().node_added.disconnect(_on_node_added)
 		_queue.clear()
 		_retries.clear()
@@ -320,7 +325,8 @@ func _make_twin(src: GeometryInstance3D) -> int:
 			if twin_mesh == null and mesh is ArrayMesh:
 				var am := ArrayMesh.new()
 				for s in mesh.get_surface_count():
-					am.add_surface_from_arrays(mesh.surface_get_primitive_type(s), mesh.surface_get_arrays(s))
+					# (the format: what is in the custom arrays, where plants keep their foot)
+					am.add_surface_from_arrays(mesh.surface_get_primitive_type(s), mesh.surface_get_arrays(s), [], {}, mesh.surface_get_format(s))
 					am.surface_set_material(s, _twin_material(mesh.surface_get_material(s), signature))
 				twin_mesh = am
 				mesh.set_meta(&"ir_twin_mesh", am)
@@ -413,7 +419,21 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 		if _is_film(b):
 			scissor = true
 			threshold = 2.0 # nothing of it is drawn
-	m.shader = IRTwinShader.twin(cull, scissor)
+	var move := ""
+	if src is ShaderMaterial:
+		# A surface that its shader moves (vehicles: "ir_move" names the include) moves alike here
+		move = str(src.get_meta(&"ir_move", ""))
+		if not move.is_empty():
+			cull = "cull_disabled"
+	if src != null and src.has_meta(&"ir_ignore"):
+		scissor = true
+		threshold = 2.0 # glare: nothing of it is drawn
+	m.shader = IRTwinShader.twin(cull, scissor, move, int(src.get_meta(&"plant", 0)) if src != null else 0)
+	if not move.is_empty():
+		for uniform in m.shader.get_shader_uniform_list():
+			var value = (src as ShaderMaterial).get_shader_parameter(uniform.name)
+			if value != null:
+				m.set_shader_parameter(uniform.name, value)
 	m.set_shader_parameter(&"row", row)
 	# Rain and snow lie on the tiles, not on vehicles and aircraft
 	if (class_map != null or (src != null and src.has_meta(&"surface_material"))) and materials.has("snow") \
@@ -575,16 +595,67 @@ func _update_globals() -> void:
 	RenderingServer.global_shader_parameter_set(&"ir_air", Vector4(t_air, t_cloud, env.cloud_cover, 1.0))
 	var pw := env.precipitable_water_mm(utc)
 	var dni := env.irradiance(utc).x
-	RenderingServer.global_shader_parameter_set(&"ir_sky_lw", Vector4(lw.radiance(t_air), lw.radiance(t_cloud),
-			lw.zenith_emissivity(pw), lw.solar_band_irradiance(dni)))
-	RenderingServer.global_shader_parameter_set(&"ir_sky_mw", Vector4(mw.radiance(t_air), mw.radiance(t_cloud),
-			mw.zenith_emissivity(pw), mw.solar_band_irradiance(dni)))
-	RenderingServer.global_shader_parameter_set(&"ir_bands", Vector4(lw.lo_um, lw.hi_um, mw.lo_um, mw.hi_um))
-
-
-## The bands the twins use (a camera's profile sets the one of its kind).
-func set_band(lo_um: float, hi_um: float) -> void:
-	if hi_um < 6.0:
-		mw = IRBand.new(lo_um, hi_um)
+	if _band_image == null:
+		_band_image = Image.create(MAX_BANDS, 2, false, Image.FORMAT_RGBAF)
+	for slot in bands.size():
+		var b := bands[slot]
+		if b == null:
+			continue
+		_band_image.set_pixel(slot, 0, Color(b.radiance(t_air), b.radiance(t_cloud), b.zenith_emissivity(pw),
+				b.solar_band_irradiance(dni)))
+		_band_image.set_pixel(slot, 1, Color(b.lo_um, b.hi_um, 1.0 if b.is_mwir() else 0.0))
+	if _band_texture == null:
+		_band_texture = ImageTexture.create_from_image(_band_image)
+		RenderingServer.global_shader_parameter_set(&"ir_bands", _band_texture)
 	else:
-		lw = IRBand.new(lo_um, hi_um)
+		_band_texture.update(_band_image)
+
+
+## The cull mask of an IR camera that sees this band: the twins, and the band's slot. Cameras with the same band share
+## a slot; it is free again when the last of them lets go (free_band()).
+func camera_layers(user: Object, band: IRBand) -> int:
+	var id := user.get_instance_id()
+	var mine: Dictionary = _band_users.get(id, {})
+	if not mine.is_empty() and _same_band(mine.band, band):
+		return TWIN_LAYER | (int(mine.slot) << BAND_SHIFT)
+	free_band(user)
+	var slot := -1
+	for i in bands.size():
+		if bands[i] != null and _same_band(bands[i], band):
+			slot = i
+	if slot < 0:
+		slot = bands.find(null)
+		if slot < 0 and bands.size() < MAX_BANDS:
+			slot = bands.size()
+			bands.append(null)
+		if slot >= 0:
+			bands[slot] = band
+			if is_node_ready():
+				_update_globals()
+		else:
+			slot = _nearest_band(band)
+			push_warning("IRScene: more than %d different bands at once; %.1f-%.1f um is drawn as %.1f-%.1f um" % [MAX_BANDS,
+					band.lo_um, band.hi_um, bands[slot].lo_um, bands[slot].hi_um])
+	_band_users[id] = {band = band, slot = slot}
+	return TWIN_LAYER | (slot << BAND_SHIFT)
+
+
+func free_band(user: Object) -> void:
+	var mine: Dictionary = _band_users.get(user.get_instance_id(), {})
+	if mine.is_empty():
+		return
+	_band_users.erase(user.get_instance_id())
+	if not _band_users.values().any(func(other: Dictionary) -> bool: return other.slot == mine.slot):
+		bands[mine.slot] = null
+
+
+static func _same_band(a: IRBand, b: IRBand) -> bool:
+	return is_equal_approx(a.lo_um, b.lo_um) and is_equal_approx(a.hi_um, b.hi_um)
+
+
+func _nearest_band(band: IRBand) -> int:
+	var best := 0
+	for i in bands.size():
+		if absf(bands[i].centre_um() - band.centre_um()) < absf(bands[best].centre_um() - band.centre_um()):
+			best = i
+	return best

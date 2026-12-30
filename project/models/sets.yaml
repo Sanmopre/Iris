@@ -1,0 +1,52 @@
+# Names for groups of models: an entity whose type is mapped to one of them shows one of its members, chosen from the entity's name
+# (always the same one). See docs/features/vehicles.md and docs/features/people.md.
+car_sedan: [toyota_corolla_2014, generic_sedan_1999, generic_sedan_2003, generic_sedan_1994, tesla_model3_2017]
+car_coupe: [honda_prelude_1983, generic_hatchback_2007]
+car_compact: [generic_compact_2007, generic_hatchback_2011, mini_countryman_2017]
+car_hatchback: [generic_hatchback_2011, generic_hatchback_2007, volvo_ex30_2024, hyundai_ioniq_5_2022]
+car_wagon: [volvo_v60_polestar_2013]
+car_minivan: [mitsubishi_delica_1986]
+car_sport: [nissan_350z_2003, audi_tt_2014_roadster, mercedes_sl65amg_2008_black]
+car_suv: [hyundai_tucson_2015, dacia_duster_2010, audi_q7_2015, bmw_x4_2014, volvo_ex30_2024, mercedes_g_class_2008]
+car_offroad: [generic_suv_1965, mercedes_g_class_2008, dacia_duster_2010]
+van: [fiat_ducato_2014, mercedes_sprinter_2006, iveco_daily_2019, iveco_daily_1982]
+truck: [truck_box, mazda_titan_1992]
+truck_light: [mazda_titan_1992]
+bus: [bus_city, bus_articulated]
+police: [police_national, police_local]
+# Any car: more of what is seen more
+car: [toyota_corolla_2014, generic_sedan_1999, generic_sedan_2003, generic_hatchback_2011, generic_hatchback_2011, generic_hatchback_2007,
+  hyundai_tucson_2015, hyundai_tucson_2015, dacia_duster_2010, dacia_duster_2010, volvo_v60_polestar_2013, volvo_ex30_2024, mini_countryman_2017,
+  mini_countryman_2017, generic_compact_2007, tesla_model3_2017, hyundai_ioniq_5_2022, audi_q7_2015, bmw_x4_2014, generic_sedan_1994,
+  mercedes_g_class_2008, audi_tt_2014_roadster, honda_prelude_1983]
+# The names of earlier configurations; a model of the same name in the configuration's own folder goes first
+sedan: [toyota_corolla_2014, generic_sedan_1999, generic_sedan_2003, generic_sedan_1994, tesla_model3_2017]
+coupe: [honda_prelude_1983, generic_hatchback_2007]
+compact: [generic_compact_2007, generic_hatchback_2011, mini_countryman_2017]
+hatchback: [generic_hatchback_2011, generic_hatchback_2007, volvo_ex30_2024, hyundai_ioniq_5_2022]
+wagon: [volvo_v60_polestar_2013]
+minivan: [mitsubishi_delica_1986]
+sport: [nissan_350z_2003, audi_tt_2014_roadster, mercedes_sl65amg_2008_black]
+suv: [hyundai_tucson_2015, dacia_duster_2010, audi_q7_2015, bmw_x4_2014, volvo_ex30_2024]
+offroad: [generic_suv_1965, mercedes_g_class_2008]
+pickup: [mazda_titan_1992]
+# People. Anyone in the street: rpr.Lifeform of a type that is not mapped, civilians (3:1:*:130)
+people: [woman_01, woman_02, woman_03, woman_04, woman_05, woman_06, woman_07, woman_08, woman_09, woman_10, woman_11,
+  woman_12, woman_13, man_01, man_02, man_03, man_04, man_05, man_06, man_07, man_08, man_09, man_10, man_11, man_12,
+  man_13, man_14, man_15, business_woman_01, business_woman_02, business_man_01, business_man_02, business_man_03,
+  courier_01, runner_01, runner_02, girl_01, boy_02]
+people_woman: [woman_01, woman_02, woman_03, woman_04, woman_05, woman_06, woman_07, woman_08, woman_09, woman_10, woman_11,
+  woman_12, woman_13, business_woman_01, business_woman_02, runner_02]
+people_man: [man_01, man_02, man_03, man_04, man_05, man_06, man_07, man_08, man_09, man_10, man_11, man_12, man_13, man_14,
+  man_15, business_man_01, business_man_02, business_man_03, courier_01, runner_01]
+people_girl: [girl_01, girl_02]
+people_boy: [boy_01, boy_02]
+people_business: [business_woman_01, business_woman_02, business_man_01, business_man_02, business_man_03]
+people_soldier: [soldier_01, soldier_02, soldier_03, soldier_05, soldier_04]
+people_pilot: [pilot_01, pilot_02]
+people_police: [police_01, police_02, police_03]
+people_firefighter: [firefighter_01, firefighter_02]
+people_paramedic: [paramedic_01, paramedic_02, doctor_01]
+people_builder: [builder_01, builder_02, builder_03]
+# People at work
+people_worker: [builder_01, builder_02, builder_03, cook_01, courier_01, gardener_01, guard_01]

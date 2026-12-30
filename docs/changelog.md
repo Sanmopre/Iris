@@ -9,6 +9,27 @@ matching section below.
 - **Burning flares**: the flames at the tips of refinery flares move, light up what is around them
   at night, and are shown hot by the infrared camera. They belong to the light group `industry/flares`, so a host can switch them.
   [Refinery flares](features/world.md#refinery-flares)
+- **People that move**: every `rpr.Lifeform` / `rpr.Human` of the host is a person who walks, runs, crawls, kneels, swims, aims, limps or
+  lies down as the host says, with the feet on the ground that is drawn. 61 people come with Iris: civilians, children, soldiers,
+  police, firefighters, paramedics and more, chosen by DIS type. [People](features/people.md)
+- **Several computers**: a computer that started while others were busy sometimes got no entities from Sen. Fixed.
+- **Cars, vans, lorries and buses**: Iris comes with 37 detailed road vehicles, driven by `rpr.GroundVehicle` objects. Wheels turn and steer,
+  bodies dive and lean on their springs, every wheel stands on the ground, and lamps, indicators, blue lights and doors work. Headlamps light
+  the road at night, and braking vehicles no longer roll backwards between two updates. The DIS types of civilian cars in
+  `entity_mappings.yaml` did not follow SISO-REF-010 and now do: check them if your host uses category 81 or 83.
+  [Cars, vans, lorries and buses](features/vehicles.md)
+- **Trees and crops move in the wind**: trunks lean, boughs swing, leaves flutter and gusts run over the fields, as strong as the wind of the
+  host (`netn.Weather`) or of the debug panel, also in the infrared picture and in tilesets made earlier.
+  [Trees and crops in the wind](features/world.md#trees-and-crops-in-the-wind)
+- **Shadows of trees**: the sun's shadows are four times as sharp within 60 m of the camera. Trees used to cast none, or a faint patch.
+- **Hot things are hot in infrared**: engines, exhaust plumes, flares and explosions were drawn as cold as the air. They now show at their
+  temperature.
+- **A band for each infrared camera**: cameras with different profiles at the same time no longer change each other's picture.
+- **Clouds in infrared** drift alike on several computers that show one scene.
+- **The old infrared is gone** (`Infrared`, the look by colour from before the infrared module), and with it a set of hidden shapes on every entity.
+  Without the infrared module, views through an infrared sensor show the plain picture.
+- **Tileset and models are found by themselves**: `tileset: "auto"` and `modelsPath: "auto"`, as shipped, look near Iris, in `Repos` and on
+  the desktop. [Configuration](configuration/index.md)
 - **Infrared far from the start**: aircraft kept the right heat and fireballs stayed in place only until the scene's origin moved, every
   2 km. Both now follow the world. Models that arrive late get their hot parts at the right size, and infrared that is
   switched off costs no more time while tiles load.

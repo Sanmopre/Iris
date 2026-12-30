@@ -1,0 +1,40 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Generic Shooting Brake"
+author: "Daniel Zhabotinsky; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: generic_hatchback_2007.glb
+vehicle:
+  length: 4.326
+  width: 1.784
+  body_width: 1.784
+  height: 1.380
+  mass: 1300
+  steering_wheel: { pivot: [0.3332, 0.7978, 0.4608], axis: [-0.0015, 0.1566, -0.9877] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7448, 0.3217, 1.314], radius: 0.3217, steers: true }
+    - { index: 1, pivot: [-0.7471, 0.3217, 1.314], radius: 0.3217, steers: true }
+    - { index: 2, pivot: [0.7448, 0.3217, -1.245], radius: 0.3217, steers: false }
+    - { index: 3, pivot: [-0.7471, 0.3217, -1.245], radius: 0.3217, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 0.9567, 1.065], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.8331, 0.7789, 0.82], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: boot, pivot: [0, 1.328, -1.398], axis: [1, 0, 0], open: 1.250 }
+    - { index: 3, name: front_right, pivot: [-0.8331, 0.7789, 0.82], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [0, 1.053, -1.866], size: 0.560 }
+    - { kind: brake, at: [0.602, 0.9131, -1.86], size: 0.356 }
+    - { kind: brake, at: [-0.602, 0.9131, -1.86], size: 0.356 }
+    - { kind: high, at: [0.6519, 0.6765, 1.839], size: 0.131 }
+    - { kind: high, at: [-0.6519, 0.6765, 1.839], size: 0.131 }
+    - { kind: left, at: [0.6331, 0.6094, 1.913], size: 0.097 }
+    - { kind: left, at: [0.5776, 0.8347, -1.984], size: 0.230 }
+    - { kind: right, at: [-0.6331, 0.6094, 1.913], size: 0.097 }
+    - { kind: right, at: [-0.5776, 0.8347, -1.984], size: 0.230 }
+    - { kind: plate_lamp, at: [-0.0011, 0.8049, -2.064], size: 0.050 }
+    - { kind: low, at: [0.5065, 0.6431, 1.925], size: 0.251 }
+    - { kind: low, at: [-0.5065, 0.6431, 1.925], size: 0.251 }
+    - { kind: reverse, at: [0.3978, 0.8359, -2.042], size: 0.134 }
+    - { kind: reverse, at: [-0.3978, 0.8359, -2.042], size: 0.134 }
+    - { kind: tail, at: [0.602, 0.9131, -1.86], size: 0.356 }
+    - { kind: tail, at: [-0.602, 0.9131, -1.86], size: 0.356 }
