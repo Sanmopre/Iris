@@ -50,7 +50,10 @@ func place(rifle: Carry, pistol: Carry, torch: bool, open: float, exposure: floa
 		_animator.hold("R", at * Vector3(-0.018, 0.005, -0.012), at.basis * Vector3(0.12, -0.35, 1.0).normalized(), at.basis.x)
 		_animator.hold("L", at * Vector3(0.0, 0.044, 0.25), at.basis * Vector3(-0.5, 0.05, 0.85).normalized(), at.basis.y)
 	if pistol == Carry.HANDS:
-		_things["pistol"].transform = _in_hand(0.1)
+		var at := _in_hand(0.1)
+		_things["pistol"].transform = at
+		# The left hand round the fingers of the right one
+		_animator.hold("L", at * Vector3(0.04, -0.012, 0.03), at.basis * Vector3(-0.55, -0.25, 0.8).normalized(), -at.basis.x)
 	if torch and not on_weapon:
 		_things["torch"].transform = _in_hand(0.02)
 	if open > 0.0:

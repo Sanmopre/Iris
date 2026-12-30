@@ -171,7 +171,7 @@ def posture(target, hips, body=(0, 0, 0), limbs=None, spine=0.0, head=0.0, curl=
                 if twist and name in twist:
                     q[i] = qmul(axis_angle(limbs[name], twist[name]), q[i])
             elif curl and "Finger" in name and "Finger0" not in name:
-                out[i] = qmul(target.rotations[i], axis_angle([0, 0, 1], -curl))
+                out[i] = qmul(target.rotations[i], axis_angle([0, 0, 1], curl))
                 q[i] = qmul(q[p], out[i])
         out[i] = qmul(qinv(q[p]), q[i])
     return out, np.asarray(hips, float)
@@ -245,16 +245,16 @@ def made(rig):
     # A rifle across the chest, muzzle down to the left
     low = {"R UpperArm": (-0.32, -1, -0.12), "R Forearm": (0.45, 0.02, 1), "R Hand": (0.6, -0.2, 0.8),
            "L UpperArm": (0.25, -1, 0.35), "L Forearm": (-0.02, 0.05, 1), "L Hand": (-0.3, 0.1, 1)}
-    clips["rifle_low"] = cycle([posture(rig, (0, 1, 0), limbs=low, curl=62), posture(rig, (0, 1, 0), limbs=low, spine=1.5, curl=62)], 4.0)
+    clips["rifle_low"] = cycle([posture(rig, (0, 1, 0), limbs=low, curl=44), posture(rig, (0, 1, 0), limbs=low, spine=1.5, curl=44)], 4.0)
     # At the shoulder, aiming ahead
     aim = {"R UpperArm": (-0.75, -0.5, 0.55), "R Forearm": (0.42, 0.42, 0.75), "R Hand": (0.3, 0.1, 1),
            "L UpperArm": (-0.1, -0.35, 1), "L Forearm": (-0.35, 0.28, 1), "L Hand": (-0.3, 0.25, 1)}
-    clips["rifle_aim"] = cycle([posture(rig, (0, 1, 0), limbs=aim, spine=6, head=6, curl=62),
-                                posture(rig, (0, 1, 0), limbs=aim, spine=7, head=6, curl=62)], 4.0)
+    clips["rifle_aim"] = cycle([posture(rig, (0, 1, 0), limbs=aim, spine=6, head=6, curl=44),
+                                posture(rig, (0, 1, 0), limbs=aim, spine=7, head=6, curl=44)], 4.0)
     # A lamp in the right hand, held ahead
     lamp = {"R UpperArm": (-0.25, -1, 0.1), "R Forearm": (0.05, -0.05, 1), "R Hand": (0.05, -0.1, 1),
             "L UpperArm": (0.14, -1, -0.02), "L Forearm": (0.08, -1, 0.14), "L Hand": (0.03, -1, 0.1)}
-    clips["lamp"] = cycle([posture(rig, (0, 1, 0), limbs=lamp, curl=50), posture(rig, (0, 1, 0), limbs=lamp, spine=1, curl=50)], 4.0)
+    clips["lamp"] = cycle([posture(rig, (0, 1, 0), limbs=lamp, curl=40), posture(rig, (0, 1, 0), limbs=lamp, spine=1, curl=40)], 4.0)
     return clips
 
 

@@ -212,8 +212,8 @@ func hold(side: String, to: Vector3, fingers: Vector3, inward: Vector3) -> void:
 	var hand := pose(side + " Hand").origin
 	var knuckle := pose(side + " Finger2").origin
 	var along := (knuckle - hand).normalized()
-	# The palm looks to where the fingers curl
-	var across := (pose(side + " Finger1").origin - pose(side + " Finger4").origin).cross(along) * (1.0 if side == "L" else -1.0)
+	# From the little finger to the forefinger, across the fingers: out of the palm on the right, out of the back on the left
+	var across := (pose(side + " Finger1").origin - pose(side + " Finger4").origin).cross(along) * (-1.0 if side == "L" else 1.0)
 	var now_at := Basis.looking_at(along, across)
 	var turn := (Basis.looking_at(fingers, inward) * now_at.transposed()).get_rotation_quaternion()
 	_bend([side + " UpperArm", side + " Forearm", side + " Hand"], to - turn * (palm(side) - hand), turn)
@@ -224,7 +224,7 @@ func palm(side: String) -> Vector3:
 	var hand := pose(side + " Hand").origin
 	var knuckles := (pose(side + " Finger1").origin + pose(side + " Finger3").origin) * 0.5
 	var inner := (pose(side + " Finger1").origin - pose(side + " Finger4").origin).cross(knuckles - hand).normalized()
-	return hand.lerp(knuckles, 0.8) + inner * (0.022 if side == "L" else -0.022)
+	return hand.lerp(knuckles, 0.8) + inner * (-0.022 if side == "L" else 0.022)
 
 
 func _bend(limb: Array[String], to: Vector3, tilt: Quaternion) -> void:
