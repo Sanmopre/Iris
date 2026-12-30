@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Weather of one place**: a host can set a storm over one town, fog in a valley or snow in the mountains, with the `geoReference` of
+  the NETN-METOC objects. It is seen from outside, with its clouds and a curtain of rain, and felt by every camera inside.
+  [Weather of one place](features/world.md#weather-of-one-place)
 - **People that move**: every `rpr.Lifeform` / `rpr.Human` of the host is a person who walks, runs, crawls, kneels, swims, aims, limps or
   lies down as the host says, with the feet on the ground that is drawn. 61 people come with Iris: civilians, children, soldiers,
   police, firefighters, paramedics and more, chosen by DIS type. [People](features/people.md)
