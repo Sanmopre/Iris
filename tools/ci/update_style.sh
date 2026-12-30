@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Takes over new versions of the style (submodules/talos-style). Run every hour by .github/workflows/style.yml.
+# Takes over new releases of the style (submodules/talos-style) with the same first number: those remove no names. Run every hour by .github/workflows/style.yml.
 # A new version never goes straight to main: it goes to the branch style-update with the PDFs made again in it, and
 # build.yml (build, tests and smoke test on Windows and Linux) runs there. The next run merges the branch when that build
 # passed, and fails with a message when it did not. Needs: git with push rights, gh, typst and reportlab.
@@ -10,7 +10,8 @@ cd "$(dirname "$0")/../.."
 git fetch --quiet origin main
 git checkout --quiet -B main origin/main
 
-git submodule update --quiet --init --remote "$STYLE"
+git submodule update --quiet --init "$STYLE"
+python3 "$STYLE/tools/update.py"
 newest="$(git -C "$STYLE" rev-parse HEAD)"
 
 if git ls-remote --exit-code --quiet --heads origin "$BRANCH" >/dev/null; then
@@ -32,7 +33,8 @@ if git ls-remote --exit-code --quiet --heads origin "$BRANCH" >/dev/null; then
         fi
         git merge --abort
         echo "main changed the same files: the update is made again on it"
-        git submodule update --quiet --remote "$STYLE" ;;
+        git submodule update --quiet "$STYLE"
+        python3 "$STYLE/tools/update.py" ;;
       "completed cancelled" | "null null")
         gh workflow run build.yml --ref "$BRANCH"
         echo "started the build of $BRANCH again"

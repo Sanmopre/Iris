@@ -9,8 +9,9 @@ extends Node
 ##   netn.WaterSurface             seaState: the wind that raised the sea (Ocean)
 ##   netn.TroposphereLayer         a layer with `cloud` is a cloud layer; one with a haze of the fog kind is the fog layer
 ##
-## Only conditions without a geoReference count: Iris has one weather for the whole scene. Several conditions are put
-## together as NETN-METOC says: the average wind, the worst kind of precipitation with the average intensity, the shortest
+## Conditions with a geoReference are the weather of one place (WeatherArea): the ones with the same geoReference make one
+## area, and what they tell counts there instead of what the others tell for the whole scene. Several conditions of the
+## scene, or of one area, are put together as NETN-METOC says: the average wind, the worst kind of precipitation with the average intensity, the shortest
 ## visibility. What no condition gives keeps Iris' own value (the scene's, or the debug panel's when the first condition
 ## arrived), and it comes back when the conditions are gone. Heights above mean sea level are taken as heights above the
 ## ellipsoid, as everywhere in Iris.
@@ -47,10 +48,15 @@ const FOG := [SenNetnMetoc.HazeTypeEnum32.fog, SenNetnMetoc.HazeTypeEnum32.iceFo
 const MOISTURE: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0.25), Vector2(1, 0.7), Vector2(1, 1)]
 ## The thinnest layer of clouds (m).
 const THINNEST_LAYER := 100.0
+## Radius (m) of the weather at a point (a geoReference without a size).
+const POINT_RADIUS := 5000.0
+## Height up to which it rains or snows where nobody tells of clouds (m).
+const RAIN_TOP := 3000.0
 
 var _times: Array[SenObject] = []
 var _conditions: Array[SenObject] = []
 var _own := {} # Iris' own values, [node, property] -> value, while a host sets the weather
+var _areas := {} # geoReference as text -> WeatherArea
 var _dirty := false
 ## Off on a computer that follows another one (IrisChannels): the main one's weather and time count.
 var active := true:
@@ -78,8 +84,9 @@ func add_object(obj: SenObject) -> bool:
 	if obj.is_a(WEATHER_CLASS):
 		_conditions.append(obj)
 		obj.property_changed.connect(_on_weather_changed)
-		if obj.get_property(&"geoReference") != null:
-			push_warning("IrisEnvironment: '%s' is the weather of one place (geoReference): not shown" % obj.get_name())
+		var place = obj.get_property(&"geoReference")
+		if place != null and area_of(place) == null:
+			push_warning("IrisEnvironment: '%s' goes with an object or a feature (geoReference), not with a place: not shown" % obj.get_name())
 		_dirty = true
 		return true
 	return false
@@ -107,7 +114,7 @@ func has_time() -> bool:
 
 
 func has_weather() -> bool:
-	return not _global().is_empty()
+	return not _conditions.is_empty()
 
 
 func _process(_delta: float) -> void:
@@ -148,18 +155,15 @@ func _global() -> Array[SenObject]:
 func _apply_weather() -> void:
 	_restore()
 	var conditions := _global()
-	if conditions.is_empty():
-		applied.emit()
-		return
-	var ground: Array[SenObject] = []
-	var layers: Array[SenObject] = []
-	for o in conditions:
-		(layers if o.is_a("netn.TroposphereLayer") else ground).append(o)
-	_apply_ground(ground)
-	_apply_surface(ground)
-	_apply_fog(ground, layers)
-	_apply_clouds(ground, layers)
-	_apply_sea(conditions)
+	if not conditions.is_empty():
+		var ground := _ground_of(conditions)
+		var layers := _layers_of(conditions)
+		_apply_ground(ground)
+		_apply_surface(ground)
+		_apply_fog(ground, layers)
+		_apply_clouds(ground, layers)
+		_apply_sea(conditions)
+	_apply_areas()
 	applied.emit()
 
 
@@ -169,28 +173,16 @@ func _apply_ground(ground: Array[SenObject]) -> void:
 	var wind = _wind_of(ground)
 	if wind != null:
 		_set_value(atmosphere, &"wind_speed", minf(wind.length(), 60.0))
-		_set_value(atmosphere, &"wind_direction", fposmod(rad_to_deg(atan2(-wind.x, -wind.y)), 360.0))
+		_set_value(atmosphere, &"wind_direction", _comes_from(wind))
 		if plant_wind != null:
 			_set_value(plant_wind, &"breeze", 0.0) # no wind from the host is no wind in the trees
-	var kinds := {}
-	for p in _values(ground, &"precipitation"):
-		kinds.get_or_add(int(p.type), []).append(float(p.intensity))
-	if not kinds.is_empty():
-		var kind := Precipitation.Type.NONE
-		var intensity := 0.0
-		for pair in PRECIPITATION:
-			if kinds.has(pair[0]):
-				kind = pair[1]
-				intensity = _average(kinds[pair[0]])
-		_set_value(atmosphere, &"precipitation", kind if intensity > 0.0 else Precipitation.Type.NONE)
-		_set_value(atmosphere, &"precipitation_intensity", clampf(intensity / HEAVY_MM_H, 0.0, 1.0))
-	var ranges := []
-	for o in ground:
-		var visibility = o.get_property(&"visibilityRange")
-		if visibility != null and not _is_fog(o):
-			ranges.append(float(visibility))
-	if not ranges.is_empty():
-		_set_value(atmosphere, &"visibility", clampf(ranges.min(), 0.0, 100000.0))
+	var falls = _precipitation_of(ground)
+	if falls != null:
+		_set_value(atmosphere, &"precipitation", falls[0])
+		_set_value(atmosphere, &"precipitation_intensity", falls[1])
+	var visibility = _visibility_of(ground)
+	if visibility != null:
+		_set_value(atmosphere, &"visibility", visibility)
 
 
 ## Snow and moisture on the ground (netn.LandSurface). What the host tells stays as it says; the rest follows the rain
@@ -198,76 +190,33 @@ func _apply_ground(ground: Array[SenObject]) -> void:
 func _apply_surface(conditions: Array[SenObject]) -> void:
 	if ground_weather == null:
 		return
-	var land := conditions.filter(func(o): return o.is_a("netn.LandSurface"))
-	var depths := _values(land, &"snow").map(func(s): return maxf(float(s.depth), 0.0))
-	if not depths.is_empty():
-		_set_value(ground_weather, &"fixed_snow_depth", minf(_average(depths), GroundWeather.DEEPEST_SNOW))
-	var moisture := _values(land, &"moisture").map(func(m): return int(m))
-	if not moisture.is_empty():
-		var wettest: int = clampi(moisture.max(), 0, MOISTURE.size() - 1)
-		_set_value(ground_weather, &"fixed_wetness", MOISTURE[wettest].x)
-		_set_value(ground_weather, &"fixed_puddles", MOISTURE[wettest].y)
+	var surface := _surface_of(conditions)
+	for property in surface:
+		_set_value(ground_weather, property, surface[property])
 
 
 ## The densest fog, from a layer (its base and top) or from the ground (Iris' own base and top).
 func _apply_fog(ground: Array[SenObject], layers: Array[SenObject]) -> void:
 	if atmosphere == null:
 		return
-	var told := false
-	var densest: SenObject = null
-	for o in ground + layers:
-		told = told or o.get_property(&"haze") != null
-		if _is_fog(o) and (densest == null or _fog_visibility(o) < _fog_visibility(densest)):
-			densest = o
-	if not told:
-		return
-	_set_value(atmosphere, &"fog_visibility", _fog_visibility(densest) if densest != null else 0.0)
-	if densest != null and densest in layers:
-		var layer = densest.get_property(&"layer")
-		if layer != null:
-			_set_value(atmosphere, &"fog_base", float(layer.base))
-			_set_value(atmosphere, &"fog_top", float(layer.base) + maxf(float(layer.thickness), 1.0))
+	var fog := _fog_of(ground, layers)
+	for property in fog:
+		_set_value(atmosphere, property, fog[property])
 
 
 ## The clouds come from the host as soon as one layer says anything about clouds, also that there are none.
 func _apply_clouds(ground: Array[SenObject], layers: Array[SenObject]) -> void:
 	if clouds == null:
 		return
-	var told := false
-	var drawn: Array[SenObject] = []
-	for o in layers:
-		var cloud = o.get_property(&"cloud")
-		told = told or cloud != null
-		if cloud != null and o.get_property(&"layer") != null and float(cloud.coverage) > 0.0 \
-				and cloud_type(int(cloud.type)) >= 0:
-			drawn.append(o)
-	var wind = _wind_of(drawn)
+	var wind = _wind_of(layers.filter(_has_clouds))
 	if wind == null:
 		wind = _wind_of(ground)
 	if wind != null:
 		_set_value(clouds, &"wind", wind)
-	if not told:
+	if not _tells_clouds(layers):
 		return
-	# VolumetricClouds draws MAX_LAYERS volumetric layers and one sheet of cirrus: the lowest ones. The first is its main
-	# layer, which is also the one the infrared sensors know
-	var is_sheet := func(o: SenObject): return cloud_type(int(o.get_property(&"cloud").type)) == CloudLayer.Type.CIRRUS
-	var base := func(o: SenObject): return float(o.get_property(&"layer").base) + (1e6 if is_sheet.call(o) else 0.0)
-	drawn.sort_custom(func(a, b): return base.call(a) < base.call(b))
-	var shown: Array[CloudLayer] = []
-	for o in drawn:
-		var limit: int = 1 if is_sheet.call(o) else VolumetricClouds.MAX_LAYERS
-		var cloud = o.get_property(&"cloud")
-		var layer = o.get_property(&"layer")
-		var type := cloud_type(int(cloud.type))
-		if shown.filter(func(l): return (l.type == CloudLayer.Type.CIRRUS) == is_sheet.call(o)).size() >= limit:
-			push_warning("IrisEnvironment: '%s' is one cloud layer too many: not shown" % o.get_name())
-			continue
-		var one := CloudLayer.new()
-		one.type = type
-		one.coverage = cloud_coverage(float(cloud.coverage))
-		one.base = float(layer.base)
-		one.top = one.base + maxf(float(layer.thickness), THINNEST_LAYER)
-		shown.append(one)
+	# The first one is VolumetricClouds' main layer, which is also the one the infrared sensors know
+	var shown := _clouds_of(layers)
 	_set_value(clouds, &"coverage", shown[0].coverage if not shown.is_empty() else 0.0)
 	if not shown.is_empty():
 		var main: CloudLayer = shown.pop_front()
@@ -277,6 +226,230 @@ func _apply_clouds(ground: Array[SenObject], layers: Array[SenObject]) -> void:
 		_set_value(clouds, &"density", main.density)
 		_set_value(clouds, &"extinction", VolumetricClouds.TYPE_EXTINCTION[main.type])
 	_set_value(clouds, &"extra_layers", shown)
+
+
+# --- The weather of one place ---------------------------------------------------------------
+
+## One WeatherArea for all the conditions with the same geoReference. An area stays the same object while its weather
+## changes: the ground there keeps its water and its snow.
+func _apply_areas() -> void:
+	if atmosphere == null:
+		return
+	var places := {}
+	for o in _conditions:
+		var place = o.get_property(&"geoReference")
+		if place != null:
+			places.get_or_add(str(place), [] as Array[SenObject]).append(o)
+	for key in _areas.keys():
+		if not places.has(key):
+			_areas.erase(key)
+	var shown: Array[WeatherArea] = []
+	for key in places:
+		if not _areas.has(key):
+			_areas[key] = area_of(places[key][0].get_property(&"geoReference"))
+		var area: WeatherArea = _areas[key]
+		if area == null:
+			continue
+		_fill_area(area, places[key])
+		shown.append(area)
+	if not shown.is_empty():
+		_set_value(atmosphere, &"areas", shown)
+
+
+func _fill_area(area: WeatherArea, conditions: Array[SenObject]) -> void:
+	var ground := _ground_of(conditions)
+	var layers := _layers_of(conditions)
+	var wind = _wind_of(ground)
+	area.wind_speed = minf(wind.length(), 60.0) if wind != null else -1.0
+	area.wind_direction = _comes_from(wind) if wind != null else 0.0
+	var falls = _precipitation_of(ground)
+	area.precipitation = falls[0] if falls != null else WeatherArea.AS_THE_SCENE
+	area.precipitation_intensity = falls[1] if falls != null else 0.0
+	var visibility = _visibility_of(ground)
+	area.visibility = visibility if visibility != null else 0.0
+	area.own_clouds = _tells_clouds(layers)
+	var own: Array[CloudLayer] = []
+	if area.own_clouds:
+		own = _clouds_of(layers).filter(func(l): return l.type != CloudLayer.Type.CIRRUS)
+	area.clouds = own
+	# It rains out of the lowest clouds there
+	area.rain_top = RAIN_TOP
+	if not area.clouds.is_empty():
+		area.rain_top = lerpf(area.clouds[0].base, area.clouds[0].top, 0.2)
+	elif not area.own_clouds and clouds != null and clouds.coverage > 0.0:
+		area.rain_top = lerpf(clouds.cloud_floor, clouds.cloud_ceiling, 0.2)
+	area.fog_visibility = 0.0
+	area.fog_base = atmosphere.fog_base
+	area.fog_top = atmosphere.fog_top
+	var fog := _fog_of(ground, layers)
+	for property in fog:
+		area.set(property, fog[property])
+	area.fixed_wetness = -1.0
+	area.fixed_puddles = -1.0
+	area.fixed_snow_depth = -1.0
+	var surface := _surface_of(ground)
+	for property in surface:
+		area.set(property, surface[property])
+
+
+## The place of a netn.GeoReferenceVariant; null for those that are not a place on the ground (entities, features).
+## A polygon becomes the ellipse or the rectangle around it, whichever is closer to its size.
+static func area_of(place: Dictionary) -> WeatherArea:
+	var value = place.get("value")
+	var area := WeatherArea.new()
+	match int(place.get("key", -1)):
+		0:
+			area.latitude = value.latitude
+			area.longitude = value.longitude
+			area.half_size = Vector2.ONE * POINT_RADIUS
+		1:
+			area.latitude = value.centerPoint.latitude
+			area.longitude = value.centerPoint.longitude
+			area.half_size = Vector2.ONE * float(value.radius)
+		2:
+			_put_around(area, [value.point1, value.point2])
+			area.is_round = false
+		3:
+			if not value is Array or value.size() < 3:
+				return null
+			_put_around(area, value)
+			var twice := 0.0
+			for i in value.size():
+				var a := _from_middle(area, value[i])
+				var b := _from_middle(area, value[(i + 1) % value.size()])
+				twice += a.x * b.y - a.y * b.x
+			var filled := absf(twice) * 0.5 / maxf(4.0 * area.half_size.x * area.half_size.y, 1.0)
+			area.is_round = filled < (1.0 + PI / 4.0) * 0.5
+		_:
+			return null
+	area.edge = clampf(minf(area.half_size.x, area.half_size.y) * 0.2, 300.0, 4000.0)
+	return area
+
+
+static func _put_around(area: WeatherArea, points: Array) -> void:
+	var first := Vector2(points[0].longitude, points[0].latitude)
+	var box := Rect2(Vector2.ZERO, Vector2.ZERO)
+	for p in points:
+		# Also across the 180th meridian
+		box = box.expand(Vector2(wrapf(float(p.longitude) - first.x, -180.0, 180.0), float(p.latitude) - first.y))
+	var middle := box.get_center()
+	area.latitude = float(points[0].latitude) + middle.y
+	area.longitude = wrapf(float(points[0].longitude) + middle.x, -180.0, 180.0)
+	area.half_size = box.size * 0.5 * WeatherArea.METRES_PER_DEGREE * Vector2(cos(deg_to_rad(area.latitude)), 1.0)
+
+
+## A point (GeodeticLocation) in metres to the east and north of an area's middle.
+static func _from_middle(area: WeatherArea, point: Variant) -> Vector2:
+	return Vector2(wrapf(float(point.longitude) - area.longitude, -180.0, 180.0) * cos(deg_to_rad(area.latitude)),
+			float(point.latitude) - area.latitude) * WeatherArea.METRES_PER_DEGREE
+
+
+# --- What conditions tell together ------------------------------------------------------------
+
+static func _ground_of(conditions: Array[SenObject]) -> Array[SenObject]:
+	return conditions.filter(func(o: SenObject): return not o.is_a("netn.TroposphereLayer"))
+
+
+static func _layers_of(conditions: Array[SenObject]) -> Array[SenObject]:
+	return conditions.filter(func(o: SenObject): return o.is_a("netn.TroposphereLayer"))
+
+
+## [Precipitation.Type, intensity 0..1], or null if nobody tells.
+static func _precipitation_of(ground: Array[SenObject]) -> Variant:
+	var kinds := {}
+	for p in _values(ground, &"precipitation"):
+		kinds.get_or_add(int(p.type), []).append(float(p.intensity))
+	if kinds.is_empty():
+		return null
+	var kind := Precipitation.Type.NONE
+	var intensity := 0.0
+	for pair in PRECIPITATION:
+		if kinds.has(pair[0]):
+			kind = pair[1]
+			intensity = _average(kinds[pair[0]])
+	return [kind if intensity > 0.0 else Precipitation.Type.NONE, clampf(intensity / HEAVY_MM_H, 0.0, 1.0)]
+
+
+## The shortest visibility outside of fog (m), or null.
+static func _visibility_of(ground: Array[SenObject]) -> Variant:
+	var ranges := []
+	for o in ground:
+		var visibility = o.get_property(&"visibilityRange")
+		if visibility != null and not _is_fog(o):
+			ranges.append(float(visibility))
+	return clampf(ranges.min(), 0.0, 100000.0) if not ranges.is_empty() else null
+
+
+## The fixed_* properties of GroundWeather and of WeatherArea that these conditions tell.
+static func _surface_of(ground: Array[SenObject]) -> Dictionary:
+	var out := {}
+	var land := ground.filter(func(o): return o.is_a("netn.LandSurface")) as Array[SenObject]
+	var depths := _values(land, &"snow").map(func(s): return maxf(float(s.depth), 0.0))
+	if not depths.is_empty():
+		out[&"fixed_snow_depth"] = minf(_average(depths), GroundWeather.DEEPEST_SNOW)
+	var moisture := _values(land, &"moisture").map(func(m): return int(m))
+	if not moisture.is_empty():
+		var wettest: int = clampi(moisture.max(), 0, MOISTURE.size() - 1)
+		out[&"fixed_wetness"] = MOISTURE[wettest].x
+		out[&"fixed_puddles"] = MOISTURE[wettest].y
+	return out
+
+
+## The fog_* properties of Atmosphere and of WeatherArea that these conditions tell: those of the densest fog.
+static func _fog_of(ground: Array[SenObject], layers: Array[SenObject]) -> Dictionary:
+	var told := false
+	var densest: SenObject = null
+	for o in ground + layers:
+		told = told or o.get_property(&"haze") != null
+		if _is_fog(o) and (densest == null or _fog_visibility(o) < _fog_visibility(densest)):
+			densest = o
+	if not told:
+		return {}
+	var out := {&"fog_visibility": _fog_visibility(densest) if densest != null else 0.0}
+	if densest != null and densest in layers:
+		var layer = densest.get_property(&"layer")
+		if layer != null:
+			out[&"fog_base"] = float(layer.base)
+			out[&"fog_top"] = float(layer.base) + maxf(float(layer.thickness), 1.0)
+	return out
+
+
+static func _tells_clouds(layers: Array[SenObject]) -> bool:
+	return layers.any(func(o: SenObject): return o.get_property(&"cloud") != null)
+
+
+static func _has_clouds(o: SenObject) -> bool:
+	var cloud = o.get_property(&"cloud")
+	return cloud != null and o.get_property(&"layer") != null and float(cloud.coverage) > 0.0 and cloud_type(int(cloud.type)) >= 0
+
+
+## The cloud layers, the lowest first and the sheet of cirrus last. VolumetricClouds draws MAX_LAYERS volumetric layers and
+## one sheet of cirrus: the lowest ones.
+static func _clouds_of(layers: Array[SenObject]) -> Array[CloudLayer]:
+	var drawn := layers.filter(_has_clouds)
+	var is_sheet := func(o: SenObject): return cloud_type(int(o.get_property(&"cloud").type)) == CloudLayer.Type.CIRRUS
+	var base := func(o: SenObject): return float(o.get_property(&"layer").base) + (1e6 if is_sheet.call(o) else 0.0)
+	drawn.sort_custom(func(a, b): return base.call(a) < base.call(b))
+	var shown: Array[CloudLayer] = []
+	for o in drawn:
+		var limit: int = 1 if is_sheet.call(o) else VolumetricClouds.MAX_LAYERS
+		var cloud = o.get_property(&"cloud")
+		var layer = o.get_property(&"layer")
+		if shown.filter(func(l): return (l.type == CloudLayer.Type.CIRRUS) == is_sheet.call(o)).size() >= limit:
+			push_warning("IrisEnvironment: '%s' is one cloud layer too many: not shown" % o.get_name())
+			continue
+		var one := CloudLayer.new()
+		one.type = cloud_type(int(cloud.type))
+		one.coverage = cloud_coverage(float(cloud.coverage))
+		one.base = float(layer.base)
+		one.top = one.base + maxf(float(layer.thickness), THINNEST_LAYER)
+		shown.append(one)
+	return shown
+
+
+## The direction that a wind towards east (x) and north (y) comes from (degrees).
+static func _comes_from(wind: Vector2) -> float:
+	return fposmod(rad_to_deg(atan2(-wind.x, -wind.y)), 360.0)
 
 
 func _apply_sea(conditions: Array[SenObject]) -> void:
