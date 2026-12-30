@@ -1,0 +1,47 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Toyota Corolla"
+author: "Armored Wave; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: toyota_corolla_2014.glb
+vehicle:
+  length: 4.606
+  width: 2.160
+  body_width: 1.807
+  height: 1.465
+  mass: 1300
+  steering_wheel: { pivot: [0.3808, 0.8957, 0.586], axis: [-0.0246, 0.235, -0.9717] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7572, 0.3281, 1.328], radius: 0.3281, steers: true }
+    - { index: 1, pivot: [-0.7572, 0.3281, 1.328], radius: 0.3281, steers: true }
+    - { index: 2, pivot: [0.7572, 0.3281, -1.372], radius: 0.3281, steers: false }
+    - { index: 3, pivot: [-0.7572, 0.3281, -1.372], radius: 0.3281, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.018, 1.175], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.927, 0.8298, 1.005], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.9037, 0.8299, -0.153], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: boot, pivot: [0, 1.091, -1.806], axis: [1, 0, 0], open: 1.250 }
+    - { index: 4, name: front_right, pivot: [-0.926, 0.8298, 1.005], axis: [0, 1, 0], open: 1.100 }
+    - { index: 5, name: rear_right, pivot: [-0.9037, 0.8299, -0.153], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [0, 1.333, -1.254], size: 0.400 }
+    - { kind: brake, at: [0.7527, 0.9061, -1.986], size: 0.354 }
+    - { kind: brake, at: [-0.7527, 0.9061, -1.986], size: 0.354 }
+    - { kind: day, at: [0.4458, 0.744, 2.084], size: 0.110 }
+    - { kind: day, at: [-0.4458, 0.744, 2.084], size: 0.110 }
+    - { kind: fog_front, at: [0.738, 0.3722, 1.875], size: 0.090 }
+    - { kind: fog_rear, at: [0.513, 0.8483, -2.16], size: 0.306 }
+    - { kind: fog_front, at: [-0.738, 0.3722, 1.875], size: 0.090 }
+    - { kind: high, at: [0.5547, 0.721, 1.968], size: 0.031 }
+    - { kind: high, at: [-0.5547, 0.721, 1.968], size: 0.031 }
+    - { kind: left, at: [0.7674, 0.8594, 1.399], size: 0.109 }
+    - { kind: left, at: [0.7484, 0.9316, -2.014], size: 0.285 }
+    - { kind: right, at: [-0.7674, 0.8594, 1.399], size: 0.109 }
+    - { kind: right, at: [-0.7484, 0.9316, -2.014], size: 0.285 }
+    - { kind: plate_lamp, at: [0, 0.8975, -2.22], size: 0.050 }
+    - { kind: low, at: [0.6966, 0.7433, 1.821], size: 0.036 }
+    - { kind: low, at: [-0.6966, 0.7433, 1.821], size: 0.036 }
+    - { kind: reverse, at: [0.5146, 0.9106, -2.152], size: 0.311 }
+    - { kind: reverse, at: [-0.5146, 0.9106, -2.152], size: 0.311 }
+    - { kind: tail, at: [0.6494, 0.9317, -2.057], size: 0.354 }
+    - { kind: tail, at: [-0.6494, 0.9317, -2.057], size: 0.354 }

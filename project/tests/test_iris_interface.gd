@@ -106,12 +106,14 @@ func run() -> void:
 	check(is_equal_approx(entities.position_convergence_time, 0.5) and is_equal_approx(entities.orientation_damping, 20.0),
 		"dead reckoning applied to the entity manager")
 	var mappings := control.entityMappings
-	check(mappings.size() == 18 and mappings[0].model == "f18" and "1:2:225:1:9:1:1" in mappings[0].disCodeList,
+	check(mappings.size() == 72 and mappings[0].model == "f18" and "1:2:225:1:9:1:1" in mappings[0].disCodeList,
 		"entityMappings (%d, first f18)" % mappings.size())
 	check(entities.entity_models.get("1:2:198:4:7:0:0") == "a400m", "entity models given to the entity manager")
 	check(entities.model_for_dis("1:2:225:1:3:3:0") == "f16", "an F-16C (the JSBSim host's) maps to f16 through 1:2:225:1:3:0:0")
-	check(entities.model_for_dis("1:1:0:81:53:0:0") == "wagon" and entities.model_for_dis("1:1:0:81:99:0:0") == "sedan",
-		"a wagon maps to wagon, any other car to sedan through 1:1:0:81:0:0:0")
+	check(entities.model_for_dis("1:1:0:81:63:0:0") == "car_wagon" and entities.model_for_dis("1:1:0:81:99:0:0") == "car",
+		"a wagon maps to car_wagon, any other car to car through 1:1:0:81:0:0:0")
+	check(entities.model_for_dis("1:1:198:82:18:0:0") == "bus_articulated" and entities.model_for_dis("1:1:225:1:1:3:0") == "",
+		"a Spanish bus maps through country 0; a tank has no model")
 	check(entities.model_for_dis("1:3:225:1:2:1:0") == "cvn-65" and entities.model_for_dis("1:3:225:1:1:3:0") == "cvn-65",
 		"the CVN-65 maps to cvn-65, and so does any other US carrier through 1:3:225:1:0:0:0")
 	var display := SenDisplay.DisplayConfiguration.new(display_obj)

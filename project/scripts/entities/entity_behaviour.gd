@@ -17,9 +17,12 @@ static var now := 0.0
 static var delta := 0.0
 static var camera_position := Vector3.ZERO
 static var camera_forward := Vector3.FORWARD
+## ECEF axes into the engine's (directions; for differences of `entity.ecef`).
+static var to_engine := Basis.IDENTITY
 
 
-static func begin_frame(camera: Camera3D, time: float) -> void:
+static func begin_frame(camera: Camera3D, time: float, ecef_to_engine: Basis) -> void:
+	to_engine = ecef_to_engine
 	delta = clampf(time - now, 0.0, 0.25) if now > 0.0 else 0.0
 	now = time
 	if camera != null and camera.is_inside_tree():

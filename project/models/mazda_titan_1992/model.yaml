@@ -1,0 +1,41 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Mazda Titan"
+author: "kekomag; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: mazda_titan_1992.glb
+vehicle:
+  length: 5.000
+  width: 1.879
+  body_width: 1.670
+  height: 2.010
+  mass: 2300
+  paint: "commercial"
+  steering_wheel: { pivot: [-0.486, 1.247, 1.905], axis: [-0.0006, 0.5981, -0.8014] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.6949, 0.3534, 1.381], radius: 0.3534, steers: true }
+    - { index: 1, pivot: [-0.6873, 0.3534, 1.381], radius: 0.3534, steers: true }
+    - { index: 2, pivot: [0.6002, 0.3534, -1.216], radius: 0.3534, steers: false }
+    - { index: 3, pivot: [-0.6034, 0.3534, -1.216], radius: 0.3534, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: front_left, pivot: [0.7836, 1.218, 2.302], axis: [0, -1, 0], open: 1.100 }
+    - { index: 1, name: boot, pivot: [-0.0023, 0.7392, -2.45], axis: [-1, 0, 0], open: 1.250 }
+    - { index: 2, name: front_right, pivot: [-0.7827, 1.218, 2.302], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [0.5172, 0.6618, -2.413], size: 0.131 }
+    - { kind: brake, at: [-0.5163, 0.6618, -2.413], size: 0.131 }
+    - { kind: high, at: [0.4053, 0.6272, 2.454], size: 0.149 }
+    - { kind: high, at: [-0.4044, 0.6272, 2.454], size: 0.149 }
+    - { kind: left, at: [0.7299, 0.9149, 2.373], size: 0.191 }
+    - { kind: left, at: [0.6393, 0.661, -2.413], size: 0.118 }
+    - { kind: right, at: [-0.7287, 0.9149, 2.373], size: 0.191 }
+    - { kind: right, at: [-0.6385, 0.661, -2.413], size: 0.118 }
+    - { kind: plate_lamp, at: [0.0004, 0.6988, -2.48], size: 0.050 }
+    - { kind: low, at: [0.571, 0.6272, 2.44], size: 0.162 }
+    - { kind: low, at: [-0.5701, 0.6272, 2.44], size: 0.162 }
+    - { kind: position, at: [0.5651, 0.4152, 2.469], size: 0.113 }
+    - { kind: position, at: [-0.5642, 0.4152, 2.469], size: 0.113 }
+    - { kind: reverse, at: [0.4042, 0.6617, -2.413], size: 0.118 }
+    - { kind: reverse, at: [-0.4033, 0.6617, -2.413], size: 0.118 }
+    - { kind: tail, at: [0.5172, 0.6618, -2.413], size: 0.131 }
+    - { kind: tail, at: [-0.5163, 0.6618, -2.413], size: 0.131 }

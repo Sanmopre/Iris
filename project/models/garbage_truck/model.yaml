@@ -1,0 +1,29 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Refuse truck"
+author: "Michael van Bonn (3dcity.live)"
+license: "CC-BY-4.0"
+file: garbage_truck.glb
+vehicle:
+  length: 8.595
+  width: 2.980
+  body_width: 2.440
+  height: 3.240
+  mass: 14000
+  paint: [0.72, 0.72, 0.7]
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [1.08, 0.48, 3.002], radius: 0.4800, steers: true }
+    - { index: 1, pivot: [-1.08, 0.48, 3.002], radius: 0.4800, steers: true }
+    - { index: 2, pivot: [0.95, 0.48, -1.298], radius: 0.4800, steers: false }
+    - { index: 3, pivot: [-0.95, 0.48, -1.298], radius: 0.4800, steers: false }
+    - { index: 4, pivot: [0.95, 0.48, -2.598], radius: 0.4800, steers: false }
+    - { index: 5, pivot: [-0.95, 0.48, -2.598], radius: 0.4800, steers: false }
+  lamps:
+    - { kind: right, at: [-1.15, 0.74, 4.202], size: 0.130 }
+    - { kind: right, at: [-1.1, 0.74, -3.826], size: 0.110 }
+    - { kind: left, at: [1.1, 0.74, -3.826], size: 0.110 }
+    - { kind: left, at: [1.15, 0.74, 4.202], size: 0.130 }
+    - { kind: low, at: [-0.95, 0.74, 4.26], size: 0.279 }
+    - { kind: low, at: [0.95, 0.74, 4.26], size: 0.279 }
+    - { kind: tail, at: [-1.053, 1.293, -4.086], size: 0.300 }
+    - { kind: tail, at: [1.053, 1.293, -4.086], size: 0.300 }

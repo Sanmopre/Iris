@@ -1,0 +1,44 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Shacman X6000"
+author: "mormphy; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: shacman_x6000_2019.glb
+vehicle:
+  length: 5.767
+  width: 2.822
+  body_width: 2.346
+  height: 3.564
+  mass: 7600
+  paint: "commercial"
+  steering_wheel: { pivot: [0.6148, 2.106, 2.295], axis: [0.0058, 0.6232, -0.782] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.9546, 0.5487, 1.709], radius: 0.5487, steers: true }
+    - { index: 1, pivot: [-0.9337, 0.5565, 1.713], radius: 0.5565, steers: true }
+    - { index: 2, pivot: [0.8523, 0.5539, -1.841], radius: 0.5539, steers: false }
+    - { index: 3, pivot: [-0.8316, 0.5524, -1.841], radius: 0.5524, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: front_left, pivot: [1.181, 2.023, 2.674], axis: [0, -1, 0], open: 1.100 }
+    - { index: 1, name: front_right, pivot: [-1.18, 2.022, 2.674], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [0.73, 0.6454, -2.789], size: 0.110 }
+    - { kind: brake, at: [-0.73, 0.6454, -2.789], size: 0.110 }
+    - { kind: day, at: [0.8336, 1.02, 2.735], size: 0.525 }
+    - { kind: day, at: [-0.8323, 1.019, 2.735], size: 0.525 }
+    - { kind: fog_front, at: [0.9869, 0.7565, 2.71], size: 0.096 }
+    - { kind: fog_front, at: [-0.9869, 0.7565, 2.71], size: 0.096 }
+    - { kind: high, at: [0.8586, 0.7336, 2.743], size: 0.105 }
+    - { kind: high, at: [-0.8562, 0.7323, 2.743], size: 0.105 }
+    - { kind: left, at: [0.965, 0.4789, 2.713], size: 0.113 }
+    - { kind: left, at: [0.93, 0.6454, -2.789], size: 0.110 }
+    - { kind: right, at: [-0.9623, 0.4775, 2.713], size: 0.113 }
+    - { kind: right, at: [-0.93, 0.6454, -2.789], size: 0.110 }
+    - { kind: plate_lamp, at: [0, 0.9319, -2.863], size: 0.050 }
+    - { kind: low, at: [0.8815, 0.6755, 2.737], size: 0.106 }
+    - { kind: low, at: [-0.8791, 0.6742, 2.737], size: 0.106 }
+    - { kind: position, at: [1.036, 0.8645, 2.678], size: 0.049 }
+    - { kind: position, at: [-1.034, 0.863, 2.678], size: 0.049 }
+    - { kind: reverse, at: [0.63, 0.6454, -2.789], size: 0.110 }
+    - { kind: reverse, at: [-0.63, 0.6454, -2.789], size: 0.110 }
+    - { kind: tail, at: [0.83, 0.6454, -2.789], size: 0.110 }
+    - { kind: tail, at: [-0.83, 0.6454, -2.789], size: 0.110 }

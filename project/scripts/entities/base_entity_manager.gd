@@ -75,7 +75,9 @@ var model_registry: IrisModelRegistry
 @export var default_models: Dictionary[String, PackedStringArray] = {}
 ## What an entity does by itself, by class: a script that extends EntityBehaviour, placed with the entity every frame.
 ## The most specific class wins.
-@export var class_behaviours: Dictionary[String, Script] = {}
+@export var class_behaviours: Dictionary[String, Script] = {
+	"rpr.GroundVehicle": preload("res://scripts/entities/vehicles/ground_vehicle_driver.gd"),
+}
 ## Edge of the default cube, metres, by class; `default_cube_size` otherwise.
 @export var class_cube_sizes: Dictionary[String, float] = {
 	"rpr.Aircraft": 40.0,
@@ -135,6 +137,18 @@ var model_registry: IrisModelRegistry
 @export var detonations_enabled := true
 ## Size of the explosions.
 @export_range(0.25, 4.0, 0.05) var detonation_scale := 1.0
+
+@export_group("Vehicles")
+## Ground vehicles stand on the ground that is drawn (each wheel, near the camera) when it is within 2.5 m of where the host has them.
+@export var vehicles_follow_ground := true
+## How much a vehicle dives, squats and leans on its springs; 0: not at all.
+@export_range(0.0, 3.0, 0.05) var vehicle_body_movement := 1.0
+## Brake lamps are lit while a vehicle slows down, also when the host does not say so (brakeLightsOn).
+@export var vehicle_brake_lamps := true
+## So many vehicles near the camera light the street with their beams; the others only show their lamps.
+@export_range(0, 64) var vehicle_light_sources := 16
+## And so many of these throw shadows.
+@export_range(0, 16) var vehicle_light_shadows := 3
 
 @export_group("Dead reckoning")
 ## Smooth position and orientation between updates (Sen DrConfig.smoothing).
@@ -239,8 +253,19 @@ func apply_dead_reckoning() -> void:
 		_configure((_entities[id] as SenEntity).reckoner)
 
 
-## The model of a DIS entity type ("kind:domain:country:category:subcategory:specific:extra"), "" if not mapped.
+## The model of a DIS entity type ("kind:domain:country:category:subcategory:specific:extra"), "" if not mapped. A type of a country
+## that has no mapping of its own takes the one of country 0 (other): civilian vehicles.
 func model_for_dis(code: String) -> String:
+	var model := _model_for_code(code)
+	if model.is_empty():
+		var parts := code.split(":")
+		if parts.size() == 7 and parts[2] != "0":
+			parts[2] = "0"
+			model = _model_for_code(":".join(parts))
+	return model
+
+
+func _model_for_code(code: String) -> String:
 	if entity_models.has(code):
 		return entity_models[code]
 	var parts := code.split(":")
@@ -480,6 +505,7 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.dis_code = dis_code(obj.get_property("entityType")) if obj.has_property("entityType") else ""
 	entity.model = _choose_model(entity)
 	_configure(entity.reckoner)
+	entity.reckoner.stops = entity.is_sen_class("rpr.GroundVehicle")
 	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
 	_set_visual(entity, _create_visual(lineage, entity.model))
 	if show_labels and not _lineage_matches(lineage, unlabelled_classes):
@@ -556,7 +582,7 @@ func place_on_origin() -> void:
 	IrisProfiler.end()
 	if _behaving > 0:
 		IrisProfiler.begin(&"Entities: behaviour")
-		EntityBehaviour.begin_frame(get_viewport().get_camera_3d() if is_inside_tree() else null, IrisTime.steady())
+		EntityBehaviour.begin_frame(get_viewport().get_camera_3d() if is_inside_tree() else null, IrisTime.steady(), ecef_to_engine)
 		for id in _entities:
 			var entity: SenEntity = _entities[id]
 			if entity.has_spatial and is_instance_valid(entity.behaviour):

@@ -40,7 +40,8 @@ const SHARED := {
 		"shore_waves", "wakes"]},
 	"NightLights": {"not": ["lamp_lights"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
-	"BaseEntityManager": {"only": ["effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale"]},
+	"BaseEntityManager": {"only": ["effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale",
+		"vehicles_follow_ground", "vehicle_body_movement", "vehicle_brake_lamps"]},
 }
 
 @export var entity_manager: BaseEntityManager

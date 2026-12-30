@@ -1,0 +1,39 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Nissan 350Z"
+author: "Blue3D; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: nissan_350z_2003.glb
+vehicle:
+  length: 4.350
+  width: 1.978
+  body_width: 1.886
+  height: 1.375
+  mass: 1450
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7846, 0.3723, 1.349], radius: 0.3723, steers: true }
+    - { index: 1, pivot: [-0.7846, 0.3723, 1.349], radius: 0.3723, steers: true }
+    - { index: 2, pivot: [0.7846, 0.3723, -1.315], radius: 0.3723, steers: false }
+    - { index: 3, pivot: [-0.7846, 0.3723, -1.315], radius: 0.3723, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 0.967, 0.6778], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.7721, 0.7933, 0.663], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: boot, pivot: [0, 1.299, -0.7678], axis: [1, 0, 0], open: 1.250 }
+    - { index: 3, name: front_right, pivot: [-0.7721, 0.7933, 0.663], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [0.0058, 1.053, -1.587], size: 0.360 }
+    - { kind: brake, at: [0.6623, 0.8669, -1.792], size: 0.340 }
+    - { kind: brake, at: [-0.6621, 0.8669, -1.792], size: 0.340 }
+    - { kind: fog_rear, at: [0.5449, 0.5995, -2.098], size: 0.304 }
+    - { kind: high, at: [0.6533, 0.7997, 1.559], size: 0.039 }
+    - { kind: high, at: [-0.6533, 0.7997, 1.559], size: 0.039 }
+    - { kind: left, at: [0.8372, 0.6596, 1.213], size: 0.219 }
+    - { kind: left, at: [0.5343, 0.8279, -1.872], size: 0.120 }
+    - { kind: right, at: [-0.8372, 0.6596, 1.213], size: 0.219 }
+    - { kind: right, at: [-0.5343, 0.8279, -1.872], size: 0.120 }
+    - { kind: plate_lamp, at: [0, 0.775, -2.111], size: 0.050 }
+    - { kind: low, at: [0.6533, 0.6927, 1.689], size: 0.089 }
+    - { kind: low, at: [-0.6533, 0.6927, 1.689], size: 0.089 }
+    - { kind: reverse, at: [-0.5365, 0.5999, -2.102], size: 0.304 }
+    - { kind: tail, at: [0.6623, 0.8669, -1.792], size: 0.340 }
+    - { kind: tail, at: [-0.6621, 0.8669, -1.792], size: 0.340 }

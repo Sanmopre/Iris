@@ -1,0 +1,40 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Generic Off-Road SUV"
+author: "Daniel Zhabotinsky; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: generic_suv_1965.glb
+vehicle:
+  length: 3.982
+  width: 1.725
+  body_width: 1.497
+  height: 1.718
+  mass: 1350
+  paint: "classic"
+  steering_wheel: { pivot: [0.3229, 1.126, 0.0018], axis: [0, 0.476, -0.8794] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.6351, 0.3386, 1.381], radius: 0.3386, steers: true }
+    - { index: 1, pivot: [-0.6394, 0.3386, 1.381], radius: 0.3386, steers: true }
+    - { index: 2, pivot: [0.6351, 0.3386, -1.275], radius: 0.3386, steers: false }
+    - { index: 3, pivot: [-0.6394, 0.3386, -1.275], radius: 0.3386, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.106, 0.6568], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.7152, 1.08, 0.4579], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: boot, pivot: [-0.379, 1.153, -1.95], axis: [0, 1, 0], open: 1.700 }
+    - { index: 3, name: front_right, pivot: [-0.7152, 1.08, 0.4579], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [0.4676, 0.6116, -1.951], size: 0.090 }
+    - { kind: brake, at: [-0.4676, 0.6116, -1.951], size: 0.090 }
+    - { kind: high, at: [0.3198, 0.9065, 1.748], size: 0.167 }
+    - { kind: high, at: [-0.3191, 0.9065, 1.748], size: 0.167 }
+    - { kind: left, at: [0.2851, 0.7256, 1.734], size: 0.082 }
+    - { kind: left, at: [0.4762, 0.7578, -1.914], size: 0.079 }
+    - { kind: right, at: [-0.2865, 0.7256, 1.734], size: 0.082 }
+    - { kind: right, at: [-0.4795, 0.756, -1.914], size: 0.094 }
+    - { kind: plate_lamp, at: [-0.4545, 0.5518, -1.912], size: 0.050 }
+    - { kind: low, at: [0.3198, 0.9065, 1.748], size: 0.167 }
+    - { kind: low, at: [-0.3191, 0.9065, 1.748], size: 0.167 }
+    - { kind: reverse, at: [0.4787, 0.854, -1.911], size: 0.065 }
+    - { kind: reverse, at: [-0.478, 0.854, -1.911], size: 0.065 }
+    - { kind: tail, at: [0.4676, 1.114, -1.958], size: 0.090 }
+    - { kind: tail, at: [-0.4673, 1.114, -1.958], size: 0.090 }

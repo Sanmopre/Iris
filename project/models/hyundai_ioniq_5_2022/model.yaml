@@ -1,0 +1,44 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Hyundai Ioniq 5"
+author: "andikapratamaw; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: hyundai_ioniq_5_2022.glb
+vehicle:
+  length: 4.657
+  width: 2.171
+  body_width: 1.897
+  height: 1.628
+  mass: 1910
+  steering_wheel: { pivot: [0.37, 0.9801, 0.42], axis: [0, 0.3362, -0.9418] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7721, 0.3757, 1.459], radius: 0.3757, steers: true }
+    - { index: 1, pivot: [-0.7725, 0.3757, 1.459], radius: 0.3757, steers: true }
+    - { index: 2, pivot: [0.7721, 0.3757, -1.564], radius: 0.3757, steers: false }
+    - { index: 3, pivot: [-0.7725, 0.3757, -1.564], radius: 0.3757, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.082, 0.9951], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.9396, 0.9144, 0.9544], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.9487, 0.9358, -0.2182], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: boot, pivot: [0, 1.401, -1.463], axis: [1, 0, 0], open: 1.250 }
+    - { index: 4, name: front_right, pivot: [-0.9396, 0.9144, 0.9544], axis: [0, 1, 0], open: 1.100 }
+    - { index: 5, name: rear_right, pivot: [-0.9487, 0.9358, -0.2182], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: left, at: [0.8792, 0.7793, 1.405], size: 0.299 }
+    - { kind: right, at: [-0.8792, 0.7793, 1.405], size: 0.299 }
+    - { kind: brake, at: [0, 1.469, -1.788], size: 0.440 }
+    - { kind: brake, at: [0.6417, 0.9966, -2.154], size: 0.304 }
+    - { kind: brake, at: [-0.6417, 0.9966, -2.154], size: 0.304 }
+    - { kind: day, at: [0.6382, 0.787, 2.029], size: 0.417 }
+    - { kind: day, at: [-0.6425, 0.7904, 2.026], size: 0.417 }
+    - { kind: high, at: [0.7455, 0.8036, 1.897], size: 0.163 }
+    - { kind: high, at: [-0.7455, 0.8036, 1.897], size: 0.163 }
+    - { kind: left, at: [0.6123, 0.9746, -2.168], size: 0.302 }
+    - { kind: right, at: [-0.6091, 0.9746, -2.169], size: 0.302 }
+    - { kind: plate_lamp, at: [0, 0.7217, -2.25], size: 0.036 }
+    - { kind: low, at: [0.531, 0.7891, 2.128], size: 0.164 }
+    - { kind: low, at: [-0.531, 0.7891, 2.128], size: 0.164 }
+    - { kind: reverse, at: [0.4435, 0.9898, -2.221], size: 0.052 }
+    - { kind: reverse, at: [-0.4437, 0.9898, -2.221], size: 0.052 }
+    - { kind: tail, at: [0.5737, 0.9464, -2.18], size: 0.488 }
+    - { kind: tail, at: [-0.5976, 0.9465, -2.171], size: 0.488 }

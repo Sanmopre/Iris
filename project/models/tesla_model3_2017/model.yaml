@@ -1,0 +1,45 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Tesla Model 3"
+author: "wintrez; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: tesla_model3_2017.glb
+vehicle:
+  length: 4.692
+  width: 2.096
+  body_width: 2.046
+  height: 1.455
+  mass: 1922
+  steering_wheel: { pivot: [0.4611, 0.8064, 0.607], axis: [-0.0002, 0.203, -0.9792] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.804, 0.3661, 1.549], radius: 0.3661, steers: true }
+    - { index: 1, pivot: [-0.804, 0.3661, 1.549], radius: 0.3661, steers: true }
+    - { index: 2, pivot: [0.804, 0.3661, -1.405], radius: 0.3661, steers: false }
+    - { index: 3, pivot: [-0.804, 0.3661, -1.405], radius: 0.3661, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 0.9577, 1.117], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.9276, 0.6326, 1.029], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.9278, 0.6872, -0.1649], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: front_right, pivot: [-0.9276, 0.6326, 1.029], axis: [0, 1, 0], open: 1.100 }
+    - { index: 4, name: rear_right, pivot: [-0.9278, 0.6872, -0.1649], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [-0.0062, 1.334, -1.349], size: 0.400 }
+    - { kind: brake, at: [0.6455, 0.919, -2.073], size: 0.162 }
+    - { kind: brake, at: [-0.6455, 0.919, -2.073], size: 0.162 }
+    - { kind: day, at: [0.6982, 0.6644, 2.044], size: 0.286 }
+    - { kind: day, at: [-0.6982, 0.6644, 2.044], size: 0.286 }
+    - { kind: fog_front, at: [0.6193, 0.4517, 2.2], size: 0.036 }
+    - { kind: fog_rear, at: [0.4687, 0.9031, -2.183], size: 0.186 }
+    - { kind: fog_front, at: [-0.6193, 0.4517, 2.2], size: 0.036 }
+    - { kind: high, at: [0.605, 0.7052, 2.06], size: 0.052 }
+    - { kind: high, at: [-0.605, 0.7052, 2.06], size: 0.052 }
+    - { kind: left, at: [0.8068, 0.6074, 1.641], size: 0.281 }
+    - { kind: left, at: [0.6234, 0.8556, -2.123], size: 0.166 }
+    - { kind: right, at: [-0.8068, 0.6074, 1.641], size: 0.281 }
+    - { kind: right, at: [-0.6234, 0.8556, -2.123], size: 0.166 }
+    - { kind: plate_lamp, at: [0, 0.8729, -2.292], size: 0.041 }
+    - { kind: low, at: [0.72, 0.7382, 1.925], size: 0.060 }
+    - { kind: low, at: [-0.72, 0.7382, 1.925], size: 0.060 }
+    - { kind: reverse, at: [-0.4684, 0.8999, -2.182], size: 0.183 }
+    - { kind: tail, at: [0.5459, 0.927, -2.147], size: 0.381 }
+    - { kind: tail, at: [-0.5482, 0.9259, -2.146], size: 0.381 }
