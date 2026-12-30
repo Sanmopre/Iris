@@ -9,6 +9,17 @@ matching section below.
 - **Burning flares**: the flames at the tips of refinery flares move, light up what is around them
   at night, and are shown hot by the infrared camera. They belong to the light group `industry/flares`, so a host can switch them.
   [Refinery flares](features/world.md#refinery-flares)
+- **Infrared far from the start**: aircraft kept the right heat and fireballs stayed in place only until the scene's origin moved, every
+  2 km. Both now follow the world. Models that arrive late get their hot parts at the right size, and infrared that is
+  switched off costs no more time while tiles load.
+- **Line of sight**: an entity whose model loads later is hit in its real shape, not in a 40 m box; a line through many surfaces ends
+  as blocked instead of clear. Heights under bridges and roofs start from the point asked for.
+- **Less work per frame**: looking for the view control and for entities by name no longer walks the whole scene. A standing request that
+  a host changes in several properties is answered once.
+- **Honest status**: `cpu.physicalCores`, `modelId` and `microcodeRevision` are read on Linux and are 0 where Iris does not know them;
+  `physicalCores` used to repeat the logical cores.
+- **Slow motion**: Iris' own clock follows the engine's time scale.
+- **Late views** have the texture filtering and render scale of the first one.
 - **Wet and white ground**: rain makes streets, roofs and the terrain dark and shiny and fills puddles along kerbs and in hollows;
   snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
   and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.

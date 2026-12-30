@@ -201,7 +201,7 @@ func get_queries() -> Array[String]:
 
 func add_query(query: String) -> String:
 	var q := query.strip_edges()
-	if q in _queries:
+	if q in _queries or _subscriptions.has(q): # (the second: another call waits for Sen's answer to it)
 		return "Query already exists"
 	if RegEx.create_from_string("(?i)\\bFROM\\s+\\S").search(q) == null:
 		return "The query names no bus (no FROM <bus>)"

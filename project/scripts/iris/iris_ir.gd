@@ -24,11 +24,16 @@ const MODULE := "res://addons/iris_ir/ir_sensor.gd"
 const SCENE := "res://addons/iris_ir/ir_scene.gd"
 const SHADERS := "res://addons/iris_ir/ir_twin_shader.gd"
 const FREE_CAMERA := "free"
+## Faster than this (m/s) an entity did not fly: the host moved it.
+const MAX_SPEED := 12000.0
+## Seconds a detonation is seen: its fireball, then the hot ground.
+const FIREBALL_SECONDS := 1.2
+const RESIDUE_SECONDS := 60.0
 
 signal sensors_changed
 
 @export var geo_camera: Camera3D
-@export var entity_manager: Node
+@export var entity_manager: BaseEntityManager
 @export var georeference: Node
 @export var toggle_key := KEY_F6
 @export var default_profile := "lwir_uncooled_640"
@@ -53,7 +58,8 @@ signal sensors_changed
 
 var _sensors := {} # Camera3D -> IRSensor
 var _names := {}
-var _speed := {} # SenEntity -> [last position, last time, recovery factor]
+var _speed := {} # SenEntity -> [last ECEF position (empty: none yet), its time, recovery factor, warm-up]
+var _fireballs: Array[Dictionary] = [] # {node, material, ecef, born}
 var _geo_zoom_saved := -1.0
 var _geo_max_zoom_saved := -1.0
 var _heat_wait := 0.0
@@ -89,6 +95,7 @@ func _ready() -> void:
 		infrared.toggle_key = KEY_NONE
 	if entity_manager != null:
 		entity_manager.entity_added.connect(add_signature)
+		entity_manager.entity_visual_changed.connect(_renew_signature)
 		entity_manager.detonation_shown.connect(_on_detonation)
 		for e in entity_manager.get_entities():
 			add_signature(e)
@@ -249,6 +256,7 @@ func _process(delta: float) -> void:
 	if _heat_wait <= 0.0:
 		_heat_wait = 0.5
 		_update_heating()
+	_update_fireballs()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -272,12 +280,27 @@ func _signature(entity: SenEntity) -> Dictionary:
 	return default_signature
 
 
+## The entity's model has loaded: the hot parts where they are on it, and as large.
+func _renew_signature(entity: SenEntity) -> void:
+	var old := entity.get_node_or_null(^"IRHeat")
+	if old != null:
+		entity.remove_child(old)
+		old.queue_free()
+	var motion: Array = _speed.get(entity, [])
+	add_signature(entity)
+	if not motion.is_empty():
+		_speed[entity] = motion
+
+
 ## The physical signature of an entity (BaseEntityManager.entity_added): its twins' material, hot parts, plume.
 func add_signature(entity: SenEntity) -> void:
 	if not available() or entity.has_node(^"IRHeat"):
 		return
 	var sig := _signature(entity)
-	var size: float = entity_manager.call(&"get_entity_size", entity) if entity_manager != null else 10.0
+	var box: AABB = entity_manager.get_entity_bounds(entity) if entity_manager != null else AABB()
+	if box.size == Vector3.ZERO:
+		box = AABB(-Vector3.ONE * 5.0, Vector3.ONE * 10.0)
+	var size := box.get_longest_axis_size()
 	entity.set_meta(&"ir_signature", {"material": str(sig.get("material", "vehicle_paint")),
 			"temperature_offset": float(sig.get("warm", 0.0))})
 	var shaders: GDScript = load(SHADERS)
@@ -294,7 +317,7 @@ func add_signature(entity: SenEntity) -> void:
 		sphere.height = sphere.radius * 2.0
 		sphere.radial_segments = 12
 		sphere.rings = 6
-		root.add_child(_part(sphere, m, Transform3D(Basis(), (h[0] as Vector3) * size), layer))
+		root.add_child(_part(sphere, m, Transform3D(Basis(), box.get_center() + (h[0] as Vector3) * box.size), layer))
 	if sig.has("plume"):
 		var p: Array = sig.plume
 		var length := float(p[1]) * size
@@ -309,7 +332,7 @@ func add_signature(entity: SenEntity) -> void:
 		cone.height = length
 		cone.radial_segments = 12
 		var hot: Array = sig.get("hot", [[Vector3(0, 0, 0.45), 0.1, 600.0]])
-		var at: Vector3 = (hot[0][0] as Vector3) * size + Vector3(0, 0, length * 0.5)
+		var at: Vector3 = box.get_center() + (hot[0][0] as Vector3) * box.size + Vector3(0, 0, length * 0.5)
 		root.add_child(_part(cone, m, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), at), layer))
 	if sig.has("flare"):
 		var m := ShaderMaterial.new()
@@ -320,7 +343,7 @@ func add_signature(entity: SenEntity) -> void:
 		sphere.height = sphere.radius * 2.0
 		root.add_child(_part(sphere, m, Transform3D.IDENTITY, layer))
 		entity.set_meta(&"ir_signature", {"ignore": true}) # the burning pellet is all the IR sees
-	_speed[entity] = [entity.global_position, Time.get_ticks_msec(), float(sig.get("recovery", 0.0)),
+	_speed[entity] = [PackedFloat64Array(), 0.0, float(sig.get("recovery", 0.0)),
 			float(sig.get("warm", 0.0))]
 	if not entity.tree_exiting.is_connected(_forget):
 		entity.tree_exiting.connect(_forget.bind(entity), CONNECT_ONE_SHOT)
@@ -354,25 +377,31 @@ func _scene() -> Node:
 	return get_tree().get_first_node_in_group(&"iris_ir_scene")
 
 
-## Aerodynamic heating: the skin approaches the recovery temperature T_air + r v^2 / (2 cp) (the speed from the
-## entity's motion over the last half second).
+## Aerodynamic heating: the skin approaches the recovery temperature T_air + r v^2 / (2 cp). The speed comes from the entity's
+## motion over the ground in the last half second, in ECEF: engine coordinates jump when the floating origin moves.
 func _update_heating() -> void:
 	var scene := _scene()
 	if scene == null:
 		return
-	var now := Time.get_ticks_msec()
+	var now := IrisTime.steady()
 	for entity in _speed.keys():
 		if not is_instance_valid(entity):
 			_speed.erase(entity)
 			continue
-		var s: Array = _speed[entity]
-		var dt := (now - int(s[1])) / 1000.0
-		if dt <= 0.05:
+		if not entity.has_spatial:
 			continue
-		var pos: Vector3 = entity.global_position
-		var v: float = (pos - (s[0] as Vector3)).length() / dt
-		s[0] = entity.global_position
+		var s: Array = _speed[entity]
+		var last: PackedFloat64Array = s[0]
+		var dt: float = now - s[1]
+		if dt <= 0.05 and not last.is_empty():
+			continue
+		s[0] = entity.ecef.duplicate()
 		s[1] = now
+		if last.is_empty():
+			continue
+		var v := Vector3(entity.ecef[0] - last[0], entity.ecef[1] - last[1], entity.ecef[2] - last[2]).length() / dt
+		if v > MAX_SPEED: # it was put somewhere else
+			continue
 		var recovery := float(s[2])
 		var warm := float(s[3])
 		var offset: float = warm + recovery * v * v / (2.0 * 1005.0)
@@ -385,9 +414,6 @@ func _update_heating() -> void:
 func _on_detonation(ecef: PackedFloat64Array, size: float, _kind: int) -> void:
 	if not available() or _scene() == null or georeference == null or ecef.size() < 3:
 		return
-	var basis: Basis = georeference.call(&"get_tx_ecef_to_engine").basis
-	var at: Vector3 = basis * Vector3(ecef[0] - georeference.call(&"get_ecef_x"), ecef[1] - georeference.call(&"get_ecef_y"),
-			ecef[2] - georeference.call(&"get_ecef_z"))
 	var shaders: GDScript = load(SHADERS)
 	var m := ShaderMaterial.new()
 	m.shader = shaders.call(&"emitter")
@@ -396,18 +422,38 @@ func _on_detonation(ecef: PackedFloat64Array, size: float, _kind: int) -> void:
 	var sphere := SphereMesh.new()
 	sphere.radius = maxf(size, 0.5)
 	sphere.height = sphere.radius * 2.0
-	var fireball := _part(sphere, m, Transform3D(Basis(), at), _twin_layer())
+	var fireball := _part(sphere, m, Transform3D.IDENTITY, _twin_layer())
 	fireball.name = "IRDetonation"
 	add_child(fireball)
-	# Fireball: 2500 K, cooling and growing over a second; then a residue (burning debris, heated ground)
-	var tween := create_tween()
-	tween.tween_method(func(k: float) -> void:
-		m.set_shader_parameter(&"temperature", lerpf(2500.0, 700.0, k))
-		m.set_shader_parameter(&"emissivity", lerpf(0.6, 0.25, k))
-		fireball.scale = Vector3.ONE * lerpf(0.6, 1.3, k), 0.0, 1.0, 1.2)
-	tween.tween_callback(func() -> void:
-		fireball.scale = Vector3.ONE * 0.35
-		m.set_shader_parameter(&"emissivity", 0.9))
-	tween.tween_method(func(t: float) -> void: m.set_shader_parameter(&"temperature", t), 650.0, 310.0, 60.0) \
-			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	tween.tween_callback(fireball.queue_free)
+	_fireballs.append({"node": fireball, "material": m, "ecef": ecef.duplicate(), "born": IrisTime.steady()})
+	_update_fireballs()
+
+
+## Every fireball where it went off, whatever the floating origin did since, and as hot as it is by now: 2500 K, cooling and
+## growing over a second; then a residue (burning debris, heated ground). By IrisTime: the same on every channel.
+func _update_fireballs() -> void:
+	if _fireballs.is_empty():
+		return
+	var to_engine: Basis = georeference.call(&"get_tx_ecef_to_engine").basis
+	var origin := PackedFloat64Array([georeference.call(&"get_ecef_x"), georeference.call(&"get_ecef_y"), georeference.call(&"get_ecef_z")])
+	for i in range(_fireballs.size() - 1, -1, -1):
+		var f := _fireballs[i]
+		var node: MeshInstance3D = f.node
+		var m: ShaderMaterial = f.material
+		var e: PackedFloat64Array = f.ecef
+		var age: float = IrisTime.steady() - f.born
+		if age > FIREBALL_SECONDS + RESIDUE_SECONDS:
+			node.queue_free()
+			_fireballs.remove_at(i)
+			continue
+		var size := 0.35
+		if age < FIREBALL_SECONDS:
+			var k := maxf(age, 0.0) / FIREBALL_SECONDS
+			size = lerpf(0.6, 1.3, k)
+			m.set_shader_parameter(&"temperature", lerpf(2500.0, 700.0, k))
+			m.set_shader_parameter(&"emissivity", lerpf(0.6, 0.25, k))
+		else:
+			m.set_shader_parameter(&"temperature", lerpf(310.0, 650.0, pow(2.0, -10.0 * (age - FIREBALL_SECONDS) / RESIDUE_SECONDS)))
+			m.set_shader_parameter(&"emissivity", 0.9)
+		node.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * size),
+				to_engine * Vector3(e[0] - origin[0], e[1] - origin[1], e[2] - origin[2]))
