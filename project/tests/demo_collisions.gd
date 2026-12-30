@@ -1,21 +1,23 @@
 extends "res://tests/demo_hat_hot.gd"
 ## Demo of collision detection in debug mode, in a street of Madrid (La Latina): this script publishes, as a host would,
-##   COL-CAR     a car that drives up to the nearest wall and back, with segments (feelers) out of its front, its sides, its
+##   COL-CAR     a car that drives up to a wall and back, with segments (feelers) out of its front, its sides, its
 ##               corners and down to the road, and a box around it
 ##   COL-PARKED  a car beside its way, with a box of its own
 ##   gate        a sphere at a place on the map, over the car's way
 ## each with a CollisionDetectionRequest, and Iris draws them: white, red while they touch something. The readout lists what
 ## the response of the car says.
-##   godot --path project -s res://tests/demo_collisions.gd --resolution 1600x900 -- [lat=<deg>] [lon=<deg>] [shots=<dir>]
-## shots: saves a picture away from the wall, one beside the other car and one at the wall, and quits.
+##   godot --path project -s res://tests/demo_collisions.gd --resolution 1600x900 -- [lat=<deg>] [lon=<deg>] [heading=<deg>] [shots=<dir>]
+## The wall is the first one from that place in that direction. shots: saves a picture away from the wall, one beside the other car and one at the wall, and quits.
 
 const CAR := "COL-CAR"
 const PARKED := "COL-PARKED"
-const STREET := Vector2(40.41258, -3.70762)
+## A place with room, and the direction from it to the wall (degrees from north)
+const PLACE := Vector2(40.41150, -3.71020)
+const HEADING := 0.0
 const ALL := {"object": true, "building": true, "biomeTree": true, "biomeBush": true, "solidGround": true,
 	"water": true, "particle": true, "dynamicObject": true, "streamedObject": true, "softGround": true}
 ## Where the car's reference point is from the wall: farthest and nearest (m).
-const FAR := 9.0
+const FAR := 12.0
 const NEAR := 2.0
 ## Feelers of the car: name, start, end (x forward, y right, z up).
 const FEELERS := [
@@ -40,13 +42,19 @@ func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.split("=", true, 1)
 		options[parts[0]] = parts[1] if parts.size() > 1 else ""
-	var lat := float(options.get("lat", STREET.x))
-	var lon := float(options.get("lon", STREET.y))
+	var lat := float(options.get("lat", PLACE.x))
+	var lon := float(options.get("lon", PLACE.y))
+	var heading := deg_to_rad(float(options.get("heading", HEADING)))
 	var shots: String = options.get("shots", "")
 	var main: Node = load("res://main.tscn").instantiate()
 	if not shots.is_empty():
 		main.get_node("VolumetricClouds").free()
 		RenderingServer.viewport_set_active(root.get_viewport_rid(), false) # faster without a graphics card
+		main.get_node("BouncedLight").enabled = false # takes many frames; a stand-in for it
+		main.get_node("Atmosphere").ambient_scale = 3.0
+		main.get_node("WorldEnvironment").environment.sky.process_mode = Sky.PROCESS_MODE_QUALITY
+		main.get_node("EyeAdaptation").speed = 20.0
+		main.get_node("CelestialClock").start_utc = "2026-06-21T11:00:00Z"
 	root.add_child(main)
 	var config := root.get_node_or_null(^"IrisConfig")
 	if config != null:
@@ -59,7 +67,7 @@ func run() -> void:
 	var start := Time.get_ticks_msec()
 	while _wall.is_empty() and Time.get_ticks_msec() - start < 120000:
 		await create_timer(1.0).timeout
-		_find_wall(lat, lon)
+		_find_wall(lat, lon, heading)
 	if _wall.is_empty():
 		push_error("demo_collisions: no wall near %.5f, %.5f" % [lat, lon])
 		quit(1)
@@ -72,12 +80,12 @@ func run() -> void:
 		await _take(main, shots)
 
 
-## The free camera behind the car and to its side, looking at its way.
+## The free camera behind the car, a little to its side, looking at its way.
 func _place_camera(cam: GeoCamera) -> void:
-	var at := _on_way(10.5, 6.0)
+	var at := _on_way(17.0, 3.4)
 	var lla := CesiumGeoreference.ecef_to_lla(at[0], at[1], at[2])
-	cam.set_lla(lla[0], lla[1], lla[2] + 3.6)
-	_look_at(cam, _on_way(3.6, -0.6, 0.4))
+	cam.set_lla(lla[0], lla[1], lla[2] + 3.2)
+	_look_at(cam, _on_way(6.0, -0.2, 0.8))
 
 
 func _axes_at(lat: float, lon: float) -> void:
@@ -87,23 +95,20 @@ func _axes_at(lat: float, lon: float) -> void:
 	_up = axes[2]
 
 
-## The nearest building with room for the car in front of it.
-func _find_wall(lat: float, lon: float) -> void:
+## The wall in a direction from a place.
+func _find_wall(lat: float, lon: float, heading: float) -> void:
 	var ground := _service.query_quietly(lat, lon, 3000.0)
 	if not ground.valid:
 		return
-	var from := CesiumGeoreference.lla_to_ecef(lat, lon, float(ground.hot) + 1.0)
-	var nearest := INF
-	for i in 72:
-		var direction := _north * cos(TAU * i / 72.0) + _east * sin(TAU * i / 72.0)
-		var hit := _service.line_of_sight.first_surface(from, PackedFloat64Array([direction.x, direction.y, direction.z]), 0.0, 60.0, {"building": true})
-		if hit.is_empty() or hit.range > nearest:
-			continue
-		nearest = hit.range
-		var normal := _service._engine_to_ecef_basis() * (hit.normal as Vector3)
-		normal = (normal - _up * normal.dot(_up)).normalized()
-		var towards := normal if normal.dot(direction) > 0.0 else -normal
-		_wall = {"position": hit.ecef, "towards": towards, "side": towards.cross(_up)}
+	var direction := _north * cos(heading) + _east * sin(heading)
+	var hit := _service.line_of_sight.first_surface(CesiumGeoreference.lla_to_ecef(lat, lon, float(ground.hot) + 1.0),
+			PackedFloat64Array([direction.x, direction.y, direction.z]), 0.0, 60.0, {"building": true})
+	if hit.is_empty():
+		return
+	var normal := _service._engine_to_ecef_basis() * (hit.normal as Vector3)
+	normal = (normal - _up * normal.dot(_up)).normalized()
+	var towards := normal if normal.dot(direction) > 0.0 else -normal
+	_wall = {"position": hit.ecef, "towards": towards, "side": towards.cross(_up)}
 
 
 ## A point `back` metres before the wall, `side` metres to the right of the way, `up` above the ground there (ECEF).
@@ -129,7 +134,7 @@ func _publish_all() -> void:
 		segments.append({"id": i + 1, "enabled": true, "start": _xyz(FEELERS[i][1]), "end": _xyz(FEELERS[i][2]), "materialMask": ALL, "materials": []})
 	_ask("car", _of_entity(CAR), segments, [_box(1, Vector3(5.0, 2.2, 1.7), 0.85)])
 	_ask("parked", _of_entity(PARKED), [], [_box(1, Vector3(5.0, 2.2, 1.7), 0.85)])
-	var gate := _on_way(8.5, 2.2, 1.0)
+	var gate := _on_way(7.5, 2.2, 1.0)
 	var lla := CesiumGeoreference.ecef_to_lla(gate[0], gate[1], gate[2])
 	_ask("gate", {"key": 0, "value": {"position": {"lat": lla[0], "lon": lla[1], "alt": lla[2]}, "orientation": {"yaw": 0.0, "pitch": 0.0, "roll": 0.0}}},
 		[], [{"id": 1, "enabled": true, "centre": _xyz(Vector3.ZERO), "orientation": {"yaw": 0.0, "pitch": 0.0, "roll": 0.0},
@@ -200,7 +205,7 @@ func _take(main: Node, folder: String) -> void:
 		var st: Dictionary = tiles.get_frame_stats()
 		quiet = quiet + 1 if int(st.get("load_queue", 0)) == 0 and int(st.get("tiles_created", 0)) == 0 else 0
 	main.get_node("LoadingScreen").visible = false
-	for shot: Array in [["free", 9.0], ["beside", 5.0], ["wall", 2.55]]:
+	for shot: Array in [["free", FAR], ["beside", 5.0], ["wall", 2.55]]:
 		_cars[CAR].spatial = _spatial(shot[1], 0.0)
 		start = Time.get_ticks_msec()
 		while Time.get_ticks_msec() - start < 3000:

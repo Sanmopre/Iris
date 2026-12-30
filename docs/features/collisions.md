@@ -80,8 +80,8 @@ longer jump is taken as a new place. What was only touched on the way is reporte
 In debug mode (++f3++, or `IrisControl.debugMode`) segments and volumes are drawn over the scene: **white**, **grey** when their
 request is not enabled, **red** while they touch something, with a red cross at the point hit.
 
-`project/tests/demo_collisions.gd` shows it in a street: a car with feelers all around drives up to a wall, and a second car passes it.
+`project/tests/demo_collisions.gd` shows it in a square of Madrid: a car with feelers all around drives past a parked car and a gate (a sphere) up to a wall.
 
 ```
-godot --path project -s res://tests/demo_collisions.gd --resolution 1600x900 -- [lat=<deg>] [lon=<deg>]
+godot --path project -s res://tests/demo_collisions.gd --resolution 1600x900 -- [lat=<deg>] [lon=<deg>] [heading=<deg>]
 ```
