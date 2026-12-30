@@ -116,20 +116,9 @@ func _surfaces() -> void:
 	var service := HatHotService.new()
 	check(service._material_of({"surface_material": "brick"}) == MAT.brick, "a wall of brick")
 	check(service._material_of({"surface_material": "generic"}) == MAT.unknown, "something the tileset cannot name: unknown")
-	var classes := Image.create(4, 2, false, Image.FORMAT_L8)
-	classes.set_pixel(1, 0, Color8(8, 8, 8))
-	classes.set_pixel(2, 1, Color8(5, 5, 5))
-	var ground := StandardMaterial3D.new()
-	ground.set_meta(&"landcover_class_texture", ImageTexture.create_from_image(classes))
-	ground.set_meta(&"surface_material", "terrain")
-	var mesh := BoxMesh.new()
-	mesh.material = ground
-	var tile := MeshInstance3D.new()
-	tile.mesh = mesh
-	var at := func(uv: Vector2) -> int: return service._material_of({"node": tile, "surface": 0, "uv": uv, "surface_material": "terrain"})
-	check(at.call(Vector2(0.3, 0.2)) == MAT.asphalt and at.call(Vector2(0.6, 0.9)) == MAT.grass, "ground by its land-cover class: a road, grass")
-	check(at.call(Vector2(0.9, 0.1)) == MAT.soil, "ground without a class: soil")
-	tile.free()
+	var ground := func(land: int) -> int: return service._material_of({"surface_material": "terrain", "landcover_class": land})
+	check(ground.call(8) == MAT.asphalt and ground.call(5) == MAT.grass, "ground by its land-cover class: a road, grass")
+	check(ground.call(0) == MAT.soil, "ground without a class: soil")
 	service.free()
 
 
