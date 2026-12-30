@@ -92,7 +92,7 @@ var _viewports_window := Vector2.ZERO
 
 func _init() -> void:
 	layer = -1 # under the other UI layers
-	process_priority = 40 # before GeoViews (50): the origin follows the main view
+	process_priority = IrisOrder.VIEWS
 
 
 func _ready() -> void:

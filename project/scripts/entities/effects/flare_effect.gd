@@ -79,7 +79,7 @@ var _rng: RandomNumberGenerator # the same flare on every computer
 
 
 func _init() -> void:
-	process_priority = 61 # after BaseEntityManager has placed the entity (GeoViews, 50, or itself at 60)
+	process_priority = IrisOrder.ON_ENTITIES
 
 
 func _ready() -> void:

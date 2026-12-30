@@ -62,7 +62,7 @@ var _lights: AircraftLights # null: no lamps on this visual
 
 func _init() -> void:
 	name = "Effects"
-	process_priority = 61 # after BaseEntityManager placed the entity (60), before the trails (62)
+	process_priority = IrisOrder.ON_ENTITIES
 
 
 ## Binds to `entity` (its visual and Sen object); call after adding this node under it, and again when the

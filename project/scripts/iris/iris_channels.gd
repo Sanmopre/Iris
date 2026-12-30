@@ -123,7 +123,7 @@ var _own_damage := true
 
 
 func _init() -> void:
-	process_priority = -2000 # before everything that moves
+	process_priority = IrisOrder.CHANNELS
 
 
 func _ready() -> void:
@@ -776,7 +776,7 @@ class _After extends Node:
 	var run: Callable
 
 	func _init() -> void:
-		process_priority = 51
+		process_priority = IrisOrder.AFTER_ORIGIN
 
 	func _process(_delta: float) -> void:
 		run.call()

@@ -66,7 +66,7 @@ var _hint_layer: CanvasLayer
 
 
 func _init() -> void:
-	process_priority = 45
+	process_priority = IrisOrder.ORBIT_CAMERA
 
 
 func _ready() -> void:

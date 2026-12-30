@@ -62,7 +62,7 @@ static func find(tree: SceneTree) -> IrisStreaming:
 func _ready() -> void:
 	add_to_group(&"iris_streaming")
 	# After the module took this frame's pictures (its node: 1 << 30), which show the previous frame
-	process_priority = (1 << 30) + 1
+	process_priority = IrisOrder.STREAMING
 	if not available():
 		return
 	if geo_camera == null:

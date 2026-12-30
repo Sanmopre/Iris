@@ -75,7 +75,7 @@ static func find(tree: SceneTree) -> IrisIr:
 
 func _ready() -> void:
 	add_to_group(&"iris_ir")
-	process_priority = 900 # before the sensors (1000)
+	process_priority = IrisOrder.SENSOR_SETTINGS
 	if not available():
 		return
 	if geo_camera == null:

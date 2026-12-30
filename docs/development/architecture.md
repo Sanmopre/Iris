@@ -17,6 +17,7 @@ Iris/
       ui/                     debug panel, quit dialog, loading screen, orbit camera, entity views
       iris_config.gd          the IrisConfig autoload
       iris_nodes.gd           finds the scene's parts by class (IrisNodes)
+      iris_order.gd           the order in which the parts work in a frame (IrisOrder)
     addons/
       iris_eo/, iris_ir/, iris_gimbal/   the EO camera, infrared and gimbal modules (Iris' own)
       cesium_godot, godot_sen, godot_streaming   linked from the submodules

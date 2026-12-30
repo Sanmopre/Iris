@@ -42,7 +42,7 @@ static func leave(driver: GroundVehicleDriver) -> void:
 
 
 func _init() -> void:
-	process_priority = 61 # after the entities are placed
+	process_priority = IrisOrder.ON_ENTITIES
 
 
 func _process(_delta: float) -> void:

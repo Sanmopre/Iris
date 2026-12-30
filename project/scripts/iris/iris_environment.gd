@@ -69,7 +69,7 @@ var active := true:
 
 func _ready() -> void:
 	# Before the nodes that read these values in the same frame
-	process_priority = -10
+	process_priority = IrisOrder.ENVIRONMENT
 
 
 ## Takes an object that a query delivers. Returns whether it is one of these.

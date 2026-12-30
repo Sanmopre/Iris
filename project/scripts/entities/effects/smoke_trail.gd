@@ -64,7 +64,7 @@ var _drift_age := 1e9
 
 
 func _init() -> void:
-	process_priority = 62 # after the entities (60) and their effects anchors (61)
+	process_priority = IrisOrder.TRAILS
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	layers = IrisFx.PARTICLE_LAYER

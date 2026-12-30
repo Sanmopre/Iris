@@ -217,7 +217,7 @@ var _given_motions := PackedFloat32Array()
 
 
 func _init() -> void:
-	process_priority = 60
+	process_priority = IrisOrder.ENTITIES
 
 
 func _ready() -> void:

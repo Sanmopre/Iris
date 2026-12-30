@@ -56,7 +56,7 @@ static func find(tree: SceneTree) -> IrisEo:
 
 func _ready() -> void:
 	add_to_group(&"iris_eo")
-	process_priority = 900 # before the sensors (1000)
+	process_priority = IrisOrder.SENSOR_SETTINGS
 	if not available():
 		return
 	if geo_camera == null:
