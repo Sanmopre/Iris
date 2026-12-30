@@ -10,14 +10,19 @@ extends RefCounted
 ## shader_time() starts again after so many seconds: a shader's numbers have 7 digits.
 const ROLLOVER := 3600.0
 
+static var _own := 0.0
+static var _own_at := Time.get_ticks_usec()
 static var _held := NAN
 static var _shift := 0.0 # this computer's clock + this = the shared one
 static var _jumps := 0.0 # the changes of clock in now(), which steady() leaves out
 
 
-## This computer's own clock (s).
+## This computer's own clock (s). It runs at Engine.time_scale (general.timeDilation), like everything else that Godot moves.
 static func own() -> float:
-	return Time.get_ticks_usec() * 1e-6
+	var ticks := Time.get_ticks_usec()
+	_own += (ticks - _own_at) * 1e-6 * Engine.time_scale
+	_own_at = ticks
+	return _own
 
 
 ## The time (s): the shared one while IrisChannels holds it.
