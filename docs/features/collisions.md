@@ -4,6 +4,8 @@ A host asks Iris whether its vehicles touch something, and Iris tells it, frame 
 rotor in a tree, a bumper against a wall, two aircraft too close to each other. It does what the collision detection of
 [CIGI](https://cigi.sourceforge.io/) does (segments and volumes, version 3.3 and 4.0), over Sen.
 
+![A car between a parked one and a gate, in debug mode](../images/collisions.jpg)
+
 Iris only reports. It moves nothing and damages nothing: what a collision means is up to the host.
 
 ## Asking

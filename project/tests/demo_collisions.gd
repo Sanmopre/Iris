@@ -50,8 +50,7 @@ func run() -> void:
 	if not shots.is_empty():
 		main.get_node("VolumetricClouds").free()
 		RenderingServer.viewport_set_active(root.get_viewport_rid(), false) # faster without a graphics card
-		main.get_node("BouncedLight").enabled = false # takes many frames; a stand-in for it
-		main.get_node("Atmosphere").ambient_scale = 3.0
+		main.get_node("BouncedLight").enabled = false # takes many frames; the shade is black without it
 		main.get_node("WorldEnvironment").environment.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 		main.get_node("EyeAdaptation").speed = 20.0
 		main.get_node("CelestialClock").start_utc = "2026-06-21T11:00:00Z"
