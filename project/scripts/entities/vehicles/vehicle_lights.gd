@@ -9,7 +9,9 @@ const REACH := 220.0
 const LOW_CANDELA := 14000.0
 const HIGH_CANDELA := 45000.0
 const BLUE_CANDELA := 30.0
-const MAX_ENERGY := 60.0
+## The sharpest of what the picture can take: the street lamps of the tiles are weaker than real ones as well.
+const MAX_LOW := 1200.0
+const MAX_HIGH := 3000.0
 const MAX_BLUE := 5.0
 const ANGLE := 42.0
 
@@ -95,7 +97,7 @@ func _aim(light: SpotLight3D, driver: GroundVehicleDriver, exposure: float, orde
 	light.global_transform = pose * Transform3D(Basis(Vector3.RIGHT, -driver._springs.x), Vector3(0.0, at.y, -at.z))
 	light.light_projector = _pattern(high)
 	light.spot_range = 160.0 if high else 75.0
-	light.light_energy = minf((HIGH_CANDELA if high else LOW_CANDELA) * exposure, MAX_ENERGY)
+	light.light_energy = minf(HIGH_CANDELA * exposure, MAX_HIGH) if high else minf(LOW_CANDELA * exposure, MAX_LOW)
 	light.shadow_enabled = order < manager.vehicle_light_shadows
 
 
