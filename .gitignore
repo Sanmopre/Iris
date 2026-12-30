@@ -1,12 +1,13 @@
 # Godot cache, except the extension list (a fresh clone then loads both extensions on first open)
 /project/.godot/*
 !/project/.godot/extension_list.cfg
-# Junctions to the submodules' addons, created by tools/link_addons.py (iris_eo, iris_ir, iris_gimbal and iris_world are Iris' own addons)
+# Junctions to the submodules' addons, created by tools/link_addons.py (iris_eo, iris_ir, iris_gimbal, iris_sensor and iris_world are Iris' own addons)
 /project/addons/*
 !/project/addons/iris_eo/
 !/project/addons/iris_ir/
 !/project/addons/iris_world/
 !/project/addons/iris_gimbal/
+!/project/addons/iris_sensor/
 
 # Sen type sources copied by the generator (tools/gen_types.sh); the originals are in project/types/
 /project/sen_types/*/sen_sources/
