@@ -6,5 +6,4 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 Free to use in personal, educational and commercial projects. Credit is not required; we credit Quaternius anyway.
 
-Files in this repository: public/models/animations/humanoid.glb (the rig and 15 of the library's clips), and the
-same clips on the universal skeleton in public/models/animations/universal/.
+The files made from it for Iris: project/models/people/clips.glb
