@@ -16,7 +16,7 @@ once.
 
 | RPR attribute | Use |
 |---|---|
-| `spatial` | Position, orientation, velocities and the dead-reckoning algorithm |
+| `spatial` | Position, orientation, velocities and the dead-reckoning algorithm. Height, roll and pitch of ships come from the waves unless a [setting](../features/ships.md#who-decides-what) leaves them to the host |
 | `entityType` | DIS type → model ([External models](../features/models.md)) |
 | `marking` | The label |
 | `articulatedParametersArray` | Moving parts of external models; indicators and doors of [road vehicles](../features/vehicles.md); speed or angle of [rotors and propellers](../features/rotors.md#how-fast-they-turn) |

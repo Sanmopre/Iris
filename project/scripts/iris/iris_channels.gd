@@ -37,7 +37,7 @@ const SHARED := {
 	"VolumetricClouds": {"not": ["resolution_divider", "shadow_map_size", "max_steps", "min_step", "max_step", "shadow_steps",
 		"step_growth_distance", "accumulation"]},
 	"Ocean": {"not": ["sea_osm_id", "map_size", "wave_mesh", "mesh_radius", "mesh_spacing", "mesh_resolution", "mesh_max_height",
-		"shore_waves", "wakes"]},
+		"shore_waves", "wakes", "ship_waves", "ship_wave_resolution"]},
 	"NightLights": {"not": ["lamp_lights"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
@@ -46,7 +46,8 @@ const SHARED := {
 	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card
 	"BaseEntityManager": {"only": ["detonations_enabled", "detonation_scale", "effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale",
 		"vehicles_follow_ground", "vehicle_body_movement", "vehicle_brake_lamps", "people_follow_ground",
-		"rotors_turn_in_flight", "rotor_wash", "lights_enabled", "light_brightness"]},
+		"rotors_turn_in_flight", "rotor_wash", "lights_enabled", "light_brightness", "ship_height", "ship_rotation", "ship_buoyancy",
+		"ship_wake"]},
 }
 
 @export var entity_manager: BaseEntityManager

@@ -17,6 +17,7 @@ uniform float foam_time = 120.0;
 uniform float slick_time = 1200.0;
 
 varying vec4 at; // m behind the stern, m to starboard, s since, half width (m)
+varying float begun; // m since the wake began
 varying vec4 way; // strength, speed, how straight, share of a pixel it fills
 
 void vertex() {
@@ -41,6 +42,7 @@ void vertex() {
 	}
 	at = vec4(behind, CUSTOM0.z * wide, age, wide);
 	way = vec4(CUSTOM1.y, CUSTOM1.z, 1.0 - smoothstep(0.25, 0.9, wide * CUSTOM1.w), fills);
+	begun = CUSTOM1.x;
 	VERTEX += starboard * (CUSTOM0.z * wide) - ahead * (0.5 * ship_length);
 }
 
@@ -98,8 +100,12 @@ void fragment() {
 		// white water at the stern, then a torn carpet of foam, and for long a net along its rims
 		float fresh = exp(-at.z / (0.12 * foam_time));
 		float foam = 0.95 * fresh + (0.5 + 0.28 * rim) * exp(-at.z / foam_time) * (1.0 - fresh) + 0.16 * rim * exp(-at.z / (4.0 * foam_time));
+		// a large ship that is slow for its length leaves bubbles rather than a carpet
+		float froude = way.y / sqrt(9.81 * ship_length);
+		foam *= mix(0.5, 1.0, smoothstep(0.15, 0.6, froude));
 		o.r = strength * foam * body * way.w;
 		o.g = min(strength * 1.6, 1.0) * exp(-at.z / slick_time) * body * smoothstep(0.0, 0.6, at.x / ship_beam) * way.w;
 	}
+	o.rgb *= smoothstep(0.0, 1.5, begun / ship_beam);
 	COLOR = o;
 }

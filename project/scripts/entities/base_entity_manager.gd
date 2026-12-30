@@ -194,7 +194,10 @@ enum ShipControl { HOST, WAVES, HOST_AND_WAVES }
 ## How much ships feel the waves: 1 as in reality, 0 they lie still on the water.
 @export_range(0.0, 2.0, 0.05) var ship_buoyancy := 1.0
 ## Strength of the waves, foam and trail that ships make: 1 as in reality, 0 none.
-@export_range(0.0, 2.0, 0.05) var ship_wake := 1.0
+@export_range(0.0, 2.0, 0.05) var ship_wake := 1.0:
+	set(value):
+		ship_wake = value
+		_apply_effects()
 
 @export_group("Dead reckoning")
 ## Smooth position and orientation between updates (Sen DrConfig.smoothing).
@@ -758,6 +761,7 @@ func _configure_effects(fx: EntityEffects) -> void:
 	fx.contrail_altitude = contrail_altitude
 	fx.munition_motor = munition_motor
 	fx.scale_factor = effects_scale
+	fx.wake_strength = ship_wake
 	fx.lights_enabled = lights_enabled
 	fx.light_brightness = light_brightness
 	fx.keeper = self

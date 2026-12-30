@@ -376,7 +376,7 @@ void fragment() {
 	WakeWater wake = WakeWater(0.0, 0.0, 0.0, vec2(0.0));
 	if (wake_enabled) { // no lane has a ruler's edge
 		vec2 q = p + noise_offset;
-		vec2 wander = textureLod(foam_texture, q / 51.2, 2.0).rb * 3.0 + textureLod(foam_texture, q.yx / 512.0, 2.0).br * 7.0 - 5.0;
+		vec2 wander = textureLod(foam_texture, q / 51.2, 5.0).rb * 1.6 + textureLod(foam_texture, q.yx / 512.0, 4.0).br * 5.0 - 3.3;
 		wake = wake_water(v_flat, v_flat + pattern_east * wander.x + pattern_north * wander.y, footprint);
 	}
 	vec3 gradient = vec3(0.0);

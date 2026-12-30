@@ -73,6 +73,10 @@ static func box(box_length: float, box_beam: float, box_draft: float, freeboard 
 	return measure([[mesh, Transform3D(Basis.IDENTITY, Vector3(0, (freeboard - box_draft) * 0.5, 0))]], {"waterline": 0.0})
 
 
+func _to_string() -> String:
+	return "%.1f m long, %.1f m wide, %.2f m deep, %.0f m3, metacentre %.2f m" % [length, beam, draft, displaced, metacentric_height]
+
+
 func _build(triangles: PackedVector3Array, block: Dictionary) -> void:
 	var low := Vector3(INF, INF, INF)
 	var high := -low

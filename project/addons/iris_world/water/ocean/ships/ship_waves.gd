@@ -332,13 +332,14 @@ func _step(patch: _Patch, number: int, share: float) -> void:
 		weights[i] = ocean.cascades[i].displacement_scale * smoothstep(4.0 * cell, 24.0 * cell, length)
 	var data := _sea_frame(patch.center, weights, ship)
 	var hold := minf(14.0, 0.25 * 4.0 * cell / (STEP * STEP * 9.81 * PI))
-	var highest := 0.55 * ship.speed * ship.speed / (2.0 * 9.81) + 0.12 * hull.draft + 0.05
+	var highest := minf(0.55 * ship.speed * ship.speed / (2.0 * 9.81), 0.6 * hull.draft) + 0.12 * hull.draft + 0.05
+	var lifted := smoothstep(0.55, 1.1, ship.speed / sqrt(9.81 * hull.length)) # a planing boat skims over the water
 	data.append_array([cell, resolution, shift.x, shift.y,
 			to_ship.dot(patch.frame[0]), to_ship.dot(patch.frame[1]), ship.heave, hull.draft,
 			cos(ship.heading), sin(ship.heading), sin(ship.roll), sin(ship.pitch),
 			hull.area.position.x, hull.area.position.y, hull.area.size.x, hull.area.size.y,
 			ship.speed, hull.length, hull.beam, highest,
-			STEP, hold, strength * ship.strength, 1.0 if patch.first else 0.0,
+			STEP, hold, strength * ship.strength * (1.0 - 0.7 * lifted), 1.0 if patch.first else 0.0,
 			patch.index, ship.layer, patch.half, 0.0])
 	patch.first = false
 	var bytes := data.to_byte_array()

@@ -86,14 +86,19 @@ func advance(water: PackedFloat32Array, seconds: float, speed: float, turn: floa
 	var pitch_brake := 2.0 * (0.32 + 0.3 * planing) * heave_rate
 	var roll_rate := sqrt(GRAVITY * maxf(hull.metacentric_height, 0.05) / _roll_inertia)
 	var roll_brake := 2.0 * (0.07 + 0.12 * minf(froude * 3.0, 1.0) + 0.25 * planing) * roll_rate
+	var slope := 0.0
 	for step in steps:
 		var share := float(step + 1) / steps
 		for i in water.size():
 			now[i] = lerpf(_before[i], water[i], share)
+			slope += now[i] * hull.column_area[i] * hull.column_at[i].x
 		var push := _lift(now, heave - lift, roll, pitch - trim)
+		# a ship rights itself to the water, not to the horizon: what the columns have too much of it is taken off against its slope
+		var tilted := roll + slope / maxf(across, 0.01)
+		slope = 0.0
 		var up := (push.x / hull.displaced - 1.0) * GRAVITY / 1.9
 		heave_speed += (clampf(up, -GRAVITY, 3.0 * GRAVITY) - heave_brake * (heave_speed - rises)) * dt
-		var over := (push.y - _rest_roll - _roll_stiffness * sin(roll) + heel) * GRAVITY / _roll_inertia
+		var over := (push.y - _rest_roll - _roll_stiffness * sin(tilted) + heel) * GRAVITY / _roll_inertia
 		roll_speed += (over - roll_brake * (roll_speed - leans * 0.5) - 0.6 * roll_speed * absf(roll_speed)) * dt
 		var bow := (push.z - _rest_pitch) * GRAVITY / _pitch_inertia
 		pitch_speed += (bow - pitch_brake * (pitch_speed - tips)) * dt

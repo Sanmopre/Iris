@@ -15,8 +15,10 @@ extends Node
 ##   `sea_state` (0..1, in the material) scales the surf.
 ## - A ShoreField child keeps the distance to the coast and the beaches around the camera. Surf breaks on beaches only
 ##   (sand in the terrain's land-cover map) that the open sea reaches: not in harbours, nor along quays, moles or rocks.
-## - A WakeField child draws the wakes of ships (`add_wake`): foam at the bow and along the hull, the Kelvin arms, and
-##   the stern's turbulent wake, white then a smooth slick that lasts minutes, staying where the ship passed.
+## - A WakeField child draws the wakes of ships (`add_wake`): white water that tears into a
+##   net of foam, a smooth lane that lasts half an hour, and the V of waves, staying where the ship passed.
+## - A ShipWaves child works out the water around the nearest ships: the waves they make, those that break on them, their
+##   foam; and tells every ship how high the water is under it (docs/features/ships.md).
 ##
 ## Needs the Forward+ or Mobile renderer (compute shaders) and, for the wave mesh, the tileset's ray data
 ## (`build_ray_data`) or physics meshes (`create_physics_meshes`); the surf needs the ray data.
@@ -221,15 +223,15 @@ func get_sea_tiles() -> Array[MeshInstance3D]:
 
 
 ## Starts the wake of a ship: `source` is the ship (its -Z forward, its position on the waterline), `length` and
-## `beam` its waterline size (m). Returns the wake's id (-1 without wakes).
-func add_wake(source: Node3D, length: float, beam: float) -> int:
-	return wake.add(source, length, beam) if wake else -1
+## `beam` its waterline size (m), `strength` 1: as in reality, 0: none. Returns the wake's id (-1 without wakes).
+func add_wake(source: Node3D, length: float, beam: float, strength := 1.0) -> int:
+	return wake.add(source, length, beam, strength) if wake else -1
 
 
 ## Another node or size for a wake (the ship's model changed).
-func set_wake_source(id: int, source: Node3D, length: float, beam: float) -> void:
+func set_wake_source(id: int, source: Node3D, length: float, beam: float, strength := 1.0) -> void:
 	if wake:
-		wake.set_source(id, source, length, beam)
+		wake.set_source(id, source, length, beam, strength)
 
 
 ## The ship is gone: its wake stays on the sea and fades.

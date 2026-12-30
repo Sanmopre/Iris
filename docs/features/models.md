@@ -76,6 +76,8 @@ articulations:               # RPR ArticulatedParametersArray -> parts of the mo
   - { part: OtherExtendableParts, metric: Position, motion: rotate, bone: lantern_jnt, frame: model, axis: [0, 0, 1], scale: 1.0472 }
 rotors:                      # what turns by itself (see Rotors and propellers)
   - { kind: propeller, node: prop, rpm: 2400 }
+hull:                        # a ship's hull (see Ships on the water)
+  waterline: 0
 effects:                     # where Iris' built-in effects go (see Effects)
   - { kind: exhaust, bone: turbine_jnt, offset: 0.65, size: 0.48 }
 lights:                      # where its lamps are (see Lights)
@@ -105,6 +107,10 @@ and rebuilds the pose only when a value changes.
 `rotors` says which nodes or bones are rotors and propellers. They turn with the engine, blur when they are fast, and raise dust, snow and
 spray: [Rotors and propellers](rotors.md).
 
+### Hulls
+
+`hull` says how a ship lies in the water, for what its shape does not tell: [Ships on the water](ships.md#how-it-floats).
+
 ### Effect points
 
 `effects` places the [built-in effects](effects.md) on the model:
@@ -117,7 +123,7 @@ spray: [Rotors and propellers](rotors.md).
 | `fire` | Flames |
 | `dust` | Dust trail of ground vehicles |
 | `wheel_spray` | Spray behind the wheels of ground vehicles and aircraft on wet ground (`size`: width, metres) |
-| `wake` | Foam and wake a ship leaves on the sea (`size`: the waterline beam, metres) |
+| `wake` | The [trail](ships.md#the-trail) a ship leaves on the sea (`size`: the waterline beam, metres) |
 
 Where: `node`, `bone`, or `position` (`[x, y, z]` in the model frame after `transform`); `direction` (default: the
 node's −Z), `offset` (metres along the direction), `size`. Without `effects`, Iris puts an exhaust at the tail of

@@ -47,7 +47,7 @@ def materials():
         "marks": m("ship_marks", 0.6, tex=6, alphaMode="MASK", alphaCutoff=0.5),
         "steel": m("ship_steel", 0.4, 0.6),
         "rubber": m("ship_rubber", 0.92),
-        "glass": m("ship_glass", 0.06, 0.1),
+        "glass": m("ship_glass", 0.06, 0.1),  # its colour is the material's: Godot leaves out the vertices' for this one
         "lamp": m("ship_lamp", 0.4),
     }
 
@@ -104,7 +104,11 @@ def write_glb(path, name, parts):
         col = np.concatenate([np.clip(v[:, 6:9] * 255 + 0.5, 0, 255), np.full((len(v), 1), 255)], 1).astype(np.uint8)
         size = {"hull": HULL_M, "paint": PAINT_M}.get(mat, 1.0)
         attributes = {"POSITION": add(pos, 34962, "VEC3", 5126, min=pos.min(0).tolist(), max=pos.max(0).tolist()),
-                      "NORMAL": add(nrm, 34962, "VEC3", 5126), "COLOR_0": add(col, 34962, "VEC4", 5121, normalized=True)}
+                      "NORMAL": add(nrm, 34962, "VEC3", 5126)}
+        if mat == "glass":
+            mats[mat]["pbrMetallicRoughness"]["baseColorFactor"] = [round(float(c), 4) for c in np.median(v[:, 6:9], 0)] + [1.0]
+        else:
+            attributes["COLOR_0"] = add(col, 34962, "VEC4", 5121, normalized=True)
         if mat in ("hull", "paint", "box", "marks"):
             attributes["TEXCOORD_0"] = add((v[:, 9:11] / size).astype("<f4"), 34962, "VEC2", 5126)
         flat = t.reshape(-1)

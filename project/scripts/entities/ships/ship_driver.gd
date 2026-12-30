@@ -268,7 +268,7 @@ func _look_for_water(lla: PackedFloat64Array) -> float:
 
 func place() -> void:
 	super.place()
-	if hull == null or not _find_waves():
+	if hull == null:
 		return
 	# as it is shown, whoever decided it: the host, the water, or the main computer of several
 	var at := entity.ecef
@@ -288,6 +288,8 @@ func place() -> void:
 	_shown_pitch = asin(clampf(axes[0].dot(up), -1.0, 1.0))
 	_shown_roll = asin(clampf(-axes[1].dot(up) / maxf(cos(_shown_pitch), 0.1), -1.0, 1.0))
 	_shown_height = entity.get_lla()[2] + hull.waterline - water_level
+	if not _find_waves():
+		return
 	var still := PackedFloat64Array([at[0] - up.x * _shown_height, at[1] - up.y * _shown_height, at[2] - up.z * _shown_height])
 	var sails := absf(_shown_height) < maxf(3.0 * hull.draft, 15.0)
 	_waves.place(_wave_id, still, _heading, _shown_roll, _shown_pitch, _shown_height, absf(_way),
