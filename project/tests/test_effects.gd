@@ -40,6 +40,7 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	_check_descriptor()
 	_check_classify()
+	_check_places()
 	await _check_sen()
 	if args.size() >= 1 and DisplayServer.get_name() != "headless":
 		await _demo(args[0], args[1] if args.size() >= 2 else "")
@@ -55,7 +56,14 @@ func _check_descriptor() -> void:
 		{"kind": "smoke_large", "position": [1, 2, 3]},
 		{"kind": "fire", "node": "fx", "direction": [0, 2, 0]},
 		{"kind": "rainbow"},
+	], "lights": [
+		{"kind": "beacon", "node": "fin", "color": [1, 1, 1], "intensity": 500},
+		{"kind": "navigation_left", "position": [0, 0, -5]},
+		{"kind": "disco"},
 	]})
+	check(d.lights.size() == 2 and d.lights[0].node == "fin" and d.lights[0].color == Color.WHITE and d.lights[0].intensity == 500.0,
+		"2 lamps, with node, colour and intensity (an unknown kind is left out: %d)" % d.lights.size())
+	check(d.lights.size() == 2 and d.lights[1].color.a == 0.0 and d.lights[1].position == Vector3(0, 0, -5), "a lamp of the usual colour at a position")
 	check(d.effects.size() == 3, "3 effect points (an unknown kind is left out with a warning: %d)" % d.effects.size())
 	if d.effects.size() == 3:
 		check(d.effects[0].kind == "exhaust" and d.effects[0].node == "nozzle_jnt" and d.effects[0].offset == 0.6
@@ -82,6 +90,35 @@ func _check_classify() -> void:
 	check(is_equal_approx(c.size, 12.0), "the scale multiplies the size (%s)" % [c])
 
 
+func _check_places() -> void:
+	print("== where the lamps go")
+	# A body 10 m long, a wing 8 m wide and a fin, nose along -Z
+	var scene := Node3D.new()
+	for part in [[Vector3(1, 1, 10), Vector3.ZERO], [Vector3(8, 0.1, 2), Vector3(0, 0, 1)], [Vector3(0.1, 2, 1), Vector3(0, 1.5, 4)]]:
+		var m := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = part[0]
+		box.subdivide_depth = 20
+		m.mesh = box
+		m.position = part[1]
+		scene.add_child(m)
+	var p := AircraftLights.find_places(scene, Transform3D.IDENTITY)
+	check((p.left as Vector3).is_equal_approx(Vector3(-4, 0, 1)) and (p.right as Vector3).is_equal_approx(Vector3(4, 0, 1)), "wing tips (%s, %s)" % [p.left, p.right])
+	check(is_equal_approx(p.tail.z, 5.0) and is_equal_approx(p.top.y, 2.5), "tail and fin tip (%s, %s)" % [p.tail, p.top])
+	check(p.has("belly") and is_equal_approx(p.belly.y, -0.5) and p.has("front") and p.front.z < -2.0, "belly and under the nose")
+	check(p.has("nose") and is_equal_approx(p.nose[1].x, 0.5), "sides of the nose")
+	scene.free()
+	var fighter := AircraftLights.default_lamps(p, {}, false)
+	var airliner := AircraftLights.default_lamps(p, {"landing": true}, true)
+	check(fighter.filter(func(l): return l[0] == "strobe").is_empty(), "a fighter has no strobes")
+	check(airliner.filter(func(l): return l[0] == "strobe").size() == 2 and airliner.filter(func(l): return l[0] == "landing").is_empty(),
+		"others have two; a kind that the descriptor places gets no usual lamp")
+	var lit := 0
+	for i in 1200:
+		lit += int(AircraftLights.flash_level(AircraftLights.Flash.BEACON, i * 0.01, 0.0) > 0.5)
+	check(lit > 60 and lit < 300, "a beacon is lit a small part of the time (%d of 1200)" % lit)
+
+
 func _check_sen() -> void:
 	print("== through Sen and BaseEntityManager")
 	var sen := root.get_node_or_null(^"Sen") as SenClient
@@ -105,6 +142,20 @@ func _check_sen() -> void:
 	check(jet.effects != null, "an aircraft gets EntityEffects")
 	check(jet.effects.get_exhausts().size() == 1, "one exhaust at the tail by default")
 	check(not jet.effects.get_state().get("afterburner", true), "afterburner off")
+	var lights := jet.effects.get_lights()
+	check(lights != null and lights.get_lit().is_empty() and not lights.visible, "lamps, all off")
+	aircraft.navigationLightsOn = true
+	check(await until(func(): return lights.get_lit().size() == 3), "navigationLightsOn: red, green and white (%s)" % [lights.get_lit()])
+	aircraft.antiCollisionLightsOn = true
+	aircraft.landingLightsOn = true
+	check(await until(func(): return lights.get_lit().has("beacon") and lights.get_lit().has("landing")), "beacons and landing light")
+	check(lights.multimesh.instance_count == 6 and lights.visible, "drawn at once (%d lamps)" % lights.multimesh.instance_count)
+	aircraft.navigationLightsOn = false
+	check(await until(func(): return not lights.get_lit().has("navigation_left")), "navigation lights off again")
+	manager.lights_enabled = false
+	check(jet.effects.get_lights() == null, "lights_enabled off: none")
+	manager.lights_enabled = true
+	check(jet.effects.get_lights().get_lit().has("landing"), "on again, as the aircraft says")
 	aircraft.afterburnerOn = true
 	check(await until(func(): return jet.effects.get_state().get("afterburner", false)), "afterburnerOn: on")
 	check(await until(func(): return jet.effects.get_exhausts()[0].get_level() > 0.99), "the flame lights up")

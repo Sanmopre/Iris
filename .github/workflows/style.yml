@@ -1,4 +1,4 @@
-# Takes over new versions of the style (submodules/talos-style, https://github.com/Sanmopre/talos-style): builds and tests
+# Takes over new releases of the style (submodules/talos-style, https://github.com/Sanmopre/talos-style): builds and tests
 # Iris with them on the branch style-update, and merges that into main an hour later when it passed (tools/ci/update_style.sh).
 name: style
 

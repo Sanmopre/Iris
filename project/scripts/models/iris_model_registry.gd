@@ -176,7 +176,7 @@ func request(model_name: String) -> bool:
 	if verbose:
 		print("IrisModelRegistry: loading %s (%s)" % [model_name, definition.file])
 	if not threaded:
-		_finish(model_name, _load_scene(definition.file))
+		_finish(model_name, _load_scene(definition.file, definition.placement()))
 		return _scenes.has(model_name)
 	if definition.file.begins_with("res://"):
 		_loading[model_name] = NO_TASK
@@ -184,7 +184,7 @@ func request(model_name: String) -> bool:
 		if _imported.size() == 1:
 			(Engine.get_main_loop() as SceneTree).process_frame.connect(_load_imported)
 		return false
-	_loading[model_name] = WorkerThreadPool.add_task(_load_task.bind(model_name, definition.file), false,
+	_loading[model_name] = WorkerThreadPool.add_task(_load_task.bind(model_name, definition.file, definition.placement()), false,
 		"Iris model " + model_name)
 	return false
 
@@ -200,6 +200,7 @@ func instantiate(model_name: String) -> Node3D:
 	root.name = "Model_" + model_name.validate_node_name()
 	root.set_meta(&"iris_model", model_name)
 	root.transform = definition.placement()
+	root.set_meta(&"iris_light_places", packed.get_meta(&"iris_light_places", {}))
 	var scene := packed.instantiate() as Node3D
 	root.add_child(scene)
 	if not definition.articulations.is_empty():
@@ -228,12 +229,13 @@ func _load_imported() -> void:
 		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_load_imported)
 	if _loading.has(model_name) and _definitions.has(model_name):
 		IrisProfiler.begin(&"Entities: load models")
-		_finish(model_name, _load_scene((_definitions[model_name] as IrisModelDefinition).file))
+		var definition: IrisModelDefinition = _definitions[model_name]
+		_finish(model_name, _load_scene(definition.file, definition.placement()))
 		IrisProfiler.end()
 
 
-func _load_task(model_name: String, file: String) -> void:
-	var result: Variant = _load_scene(file)
+func _load_task(model_name: String, file: String, placement: Transform3D) -> void:
+	var result: Variant = _load_scene(file, placement)
 	_finish.call_deferred(model_name, result)
 
 
@@ -253,8 +255,8 @@ func _finish(model_name: String, result: Variant) -> void:
 		model_loaded.emit(model_name, false)
 
 
-## glTF file -> PackedScene, or the error text. Runs on a worker thread.
-static func _load_scene(file: String) -> Variant:
+## glTF file -> PackedScene, or the error text. Runs on a worker thread. `placement`: glTF scene -> body frame.
+static func _load_scene(file: String, placement: Transform3D) -> Variant:
 	var start := Time.get_ticks_msec()
 	if file.begins_with("res://"):
 		var imported := ResourceLoader.load(file) as PackedScene
@@ -272,6 +274,7 @@ static func _load_scene(file: String) -> Variant:
 	_prepare(scene, scene)
 	var packed := PackedScene.new()
 	error = packed.pack(scene)
+	packed.set_meta(&"iris_light_places", AircraftLights.find_places(scene, placement))
 	scene.free()
 	if error != OK:
 		return "cannot pack the scene of %s (%s)" % [file, error_string(error)]

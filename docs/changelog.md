@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Weather of one place**: a host can set a storm over one town, fog in a valley or snow in the mountains, with the `geoReference` of
+  the NETN-METOC objects. It is seen from outside, with its clouds and a curtain of rain, and felt by every camera inside.
+  [Weather of one place](features/world.md#weather-of-one-place)
 - **People that move**: every `rpr.Lifeform` / `rpr.Human` of the host is a person who walks, runs, crawls, kneels, swims, aims, limps or
   lies down as the host says, with the feet on the ground that is drawn. 61 people come with Iris: civilians, children, soldiers,
   police, firefighters, paramedics and more, chosen by DIS type. [People](features/people.md)
@@ -38,10 +41,16 @@ matching section below.
   `physicalCores` used to repeat the logical cores.
 - **Slow motion**: Iris' own clock follows the engine's time scale.
 - **Late views** have the texture filtering and render scale of the first one.
+- **Aircraft lights**: navigation, anti-collision, formation and landing lights, as the aircraft says they are on. Red, green and white are
+  seen from their real sectors, beacons and strobes flash, and the landing light lights the ground. They find their places on any
+  model, or a descriptor places them. [Aircraft lights](features/effects.md#aircraft-lights)
 - **Wet and white ground**: rain makes streets, roofs and the terrain dark and shiny and fills puddles along kerbs and in hollows;
   snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
   and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.
   [Wet and white ground](features/world.md#wet-and-white-ground)
+- **Weather of one place**: a host can set a storm over one town, fog in a valley or snow in the mountains, with the `geoReference` of
+  the NETN-METOC objects. It is seen from outside, with its clouds and a curtain of rain, and felt by every camera inside.
+  [Weather of one place](features/world.md#weather-of-one-place)
 - **Several computers, one scene**: walls of screens, domes and cockpit windows driven by several computers, each running Iris. They
   draw every frame together, with the same time, aircraft, waves, clouds, smoke, weather and exposure. A computer that is late
   or lost does not stop the others. Start each one with `Iris -- --channel=<name>`. [Several computers](features/multi-channel.md)

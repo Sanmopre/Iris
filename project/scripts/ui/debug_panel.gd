@@ -699,6 +699,8 @@ func _effects_page(entities: Node) -> void:
 	_section(box, "On entities: afterburner, contrails, missile smoke, dust, smoke columns, fire")
 	_properties(box, entities, ["effects_enabled", "trail_mode", "contrail_altitude", "munition_motor",
 			"effects_scale"])
+	_section(box, "Aircraft lights: navigation, anti-collision, formation, landing")
+	_properties(box, entities, ["lights_enabled", "light_brightness"])
 	_section(box, "Detonations (MunitionDetonation events)")
 	_properties(box, entities, ["detonations_enabled", "detonation_scale"])
 	var ahead := func(kind: int, size: float, distance: float) -> void:
