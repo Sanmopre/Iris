@@ -106,20 +106,13 @@ func set_parameters(parameters: Array) -> void:
 	for i in _raw.size():
 		_rate[i] = 0.0
 	for parameter in parameters:
-		var entry: Dictionary = parameter.to_dict() if parameter is Object and parameter.has_method(&"to_dict") \
-			else (parameter if parameter is Dictionary else {})
-		var variant = entry.get("parameterValue", {})
-		if not variant is Dictionary or int(variant.get("key", -1)) != 0:
+		var said := read_parameter(parameter)
+		if said.is_empty():
 			continue
-		var part = variant.get("value", {})
-		if part is Object and part.has_method(&"to_dict"):
-			part = part.to_dict()
-		if not part is Dictionary:
-			continue
-		var metric := int(part.get("typeMetric", 0))
+		var metric: int = said.metric
+		var value: float = said.value
 		var rate := metric % 2 == 0
-		var key := (int(part.get("classVal", 0)) << 8) | (metric - 1 if rate else metric)
-		var value := float(part.get("value", 0.0))
+		var key: int = (int(said.part) << 8) | (metric - 1 if rate else metric)
 		for i in _by_pair.get(key, PackedInt32Array()):
 			if rate:
 				_rate[i] = value
@@ -132,6 +125,21 @@ func set_parameters(parameters: Array) -> void:
 			_raw[i] = a.default_value
 		_set_target(i, a.map(_raw[i]))
 	_update_processing()
+
+
+## One entry of an ArticulatedParametersArray (a struct object or its Dictionary): {part, metric, value}, {} if it is an attached part.
+static func read_parameter(parameter: Variant) -> Dictionary:
+	var entry: Dictionary = parameter.to_dict() if parameter is Object and parameter.has_method(&"to_dict") \
+		else (parameter if parameter is Dictionary else {})
+	var variant = entry.get("parameterValue", {})
+	if not variant is Dictionary or int(variant.get("key", -1)) != 0:
+		return {}
+	var part = variant.get("value", {})
+	if part is Object and part.has_method(&"to_dict"):
+		part = part.to_dict()
+	if not part is Dictionary:
+		return {}
+	return {"part": int(part.get("classVal", 0)), "metric": int(part.get("typeMetric", 0)), "value": float(part.get("value", 0.0))}
 
 
 ## Sets the Sen value of one (part, metric) pair (as the RPR data would), for tests and tools.
@@ -307,19 +315,23 @@ func _apply_animation(i: int) -> void:
 
 # ---------------------------------------------------------------- resolution
 
-## A node (Node3D) or a skeleton bone by name, anywhere in the scene; "a/b" is a path from the scene root.
 func _resolve_target(target_name: String) -> Dictionary:
+	return resolve(scene, target_name)
+
+
+## A node (Node3D) or a skeleton bone by name, anywhere in a model; "a/b" is a path from its root. {node} or {skeleton, bone}.
+static func resolve(model: Node3D, target_name: String) -> Dictionary:
 	if target_name.contains("/"):
-		var by_path := scene.get_node_or_null(NodePath(target_name)) as Node3D
+		var by_path := model.get_node_or_null(NodePath(target_name)) as Node3D
 		if by_path != null:
 			return {"node": by_path}
-	for skeleton in scene.find_children("*", "Skeleton3D", true, false):
+	for skeleton in model.find_children("*", "Skeleton3D", true, false):
 		var bone: int = skeleton.find_bone(target_name)
 		if bone >= 0:
 			return {"skeleton": skeleton, "bone": bone}
-	if scene.name == target_name:
+	if model.name == target_name:
 		return {}
-	var node := scene.find_child(target_name, true, false) as Node3D
+	var node := model.find_child(target_name, true, false) as Node3D
 	if node != null and not node is Skeleton3D:
 		return {"node": node}
 	return {}

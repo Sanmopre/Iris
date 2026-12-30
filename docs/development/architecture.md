@@ -9,7 +9,8 @@ Iris/
     config/                   the default configuration (YAML)
     scripts/                  Iris' GDScript
       entities/               BaseEntityManager, what entities look like (EntityVisuals), explosions (EntityDetonations), SenEntity,
-                              the dead reckoner, effects/
+                              the dead reckoner, effects/, vehicles/, people/, rotors/ (RotorDriver turns the blades, RotorBlades finds and
+                              blurs them, RotorWash raises dust, WaterWash marks the water)
       ig/                     IgViewManager, IgView, the sensor-view shader
       iris/                   the Sen objects (IrisSenControl, status, global settings), the glue to the
                               optional modules (IrisEo, IrisIr, IrisGimbal, IrisStreaming) and their Sen adapters

@@ -70,6 +70,8 @@ uniform float flow_speed = 0.8;
 uniform float flow_cycle = 4.0;
 
 varying vec2 position;
+#include "res://addons/iris_world/water/water_wash.gdshaderinc"
+
 varying vec3 wposition;
 varying vec2 metres; // UV: metres east, north
 varying vec2 flow;   // UV2: flow direction, length 1 + share of white water; (0, 0) on standing water
@@ -337,6 +339,11 @@ void fragment() {
 	}
 	NORMAL += tangent * (normmap.x - 0.5) * normalstrength;
 	NORMAL += binormal * (normmap.y - 0.5) * normalstrength;
+	if (wash_count > 0) { // under a rotor (RotorWash)
+		vec4 blown = rotor_wash(wposition, length(VERTEX) * 0.0012);
+		NORMAL -= (VIEW_MATRIX * vec4(blown.xyz, 0.0)).xyz * (FRONT_FACING ? 1.0 : -1.0);
+		white = max(white, blown.w);
+	}
 	NORMAL = normalize(NORMAL);
 
 	ROUGHNESS = 0.05;

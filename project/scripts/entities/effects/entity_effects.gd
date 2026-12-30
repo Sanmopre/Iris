@@ -8,6 +8,8 @@ extends Node3D
 ## | rocket motor flame + smoke trail | guided munitions (DIS kind 2, category 1) while they fly | `exhaust` points |
 ## | contrail (SmokeTrail) | trailingEffectsCode (aircraft; see `trail_mode`) | `contrail` points, else `exhaust` |
 ## | dust trail | trailingEffectsCode (ground vehicles, while moving) | `dust` points |
+## | spray of the wheels | the ground is wet (GroundWeather) and a ground vehicle, or an aircraft on its wheels, runs fast over it |
+##   `wheel_spray` points, else `dust` (vehicles) or below the middle (aircraft) |
 ## | engine smoke | engineSmokeOn | `exhaust` points |
 ## | smoke column | smokePlumePresent, damage (slight: small, moderate / destroyed: large) | `smoke_*` points |
 ## | fire | flamesPresent, damageState destroyed | `fire` points |
@@ -29,6 +31,11 @@ const TRAIL_ATTRIBUTES := [&"afterburnerOn", &"trailingEffectsCode", &"smokePlum
 ## Aircraft contrails: OFF, PUBLISHED (trailingEffectsCode), HIGH_ALTITUDE (published, or above
 ## `contrail_altitude`), ALWAYS.
 var trail_mode := TrailMode.HIGH_ALTITUDE
+## Slower than this (m/s) wheels raise no spray, and at SPRAY_FULL all of it; it is looked at every SPRAY_SECONDS.
+const SPRAY_FROM := 7.0
+const SPRAY_FULL := 30.0
+const SPRAY_SECONDS := 0.4
+
 ## Ellipsoid height above which aircraft leave contrails in HIGH_ALTITUDE mode, metres.
 var contrail_altitude := 7500.0
 ## Guided munitions burn their motor (flame and smoke trail) while they exist.
@@ -57,6 +64,10 @@ var _is_munition := false
 var _is_ship := false
 var _wake_id := -1 # the entity's wake in the Ocean, -1: none
 var _guided := false
+var _spray_wait := 0.0
+var _spray_last := PackedFloat64Array()
+var _spray_at := 0.0
+var _bottom := 0.0 # of the visual (m, body frame)
 var _lights: AircraftLights # null: no lamps on this visual
 
 
@@ -205,6 +216,15 @@ func _build_points() -> void:
 	if not _points.has("dust") and _is_ground:
 		_add_point("dust", {}, Vector3(centre.x, bounds.position.y, bounds.end.z), Vector3.UP,
 				clampf(bounds.size.x, 1.5, 6.0), 0.0)
+	_bottom = bounds.position.y
+	if not _points.has("wheel_spray") and (_is_ground or _is_aircraft):
+		if _is_ground and definition != null and _points.has("dust"):
+			for p in _points["dust"].duplicate():
+				_add_point("wheel_spray", p.target, p.base, p.dir, p.size, p.offset)
+		else: # an aircraft's main wheels stand a third of its width apart, a little behind the middle
+			var width := clampf(bounds.size.x * (0.9 if _is_ground else 0.18), 1.2, 8.0)
+			_add_point("wheel_spray", {}, Vector3(centre.x, bounds.position.y + 0.2,
+					bounds.end.z - 0.3 if _is_ground else centre.z + length * 0.08), Vector3.UP, width, 0.0)
 
 
 func _add_point(kind: String, target: Dictionary, base: Vector3, dir: Vector3, size: float, offset: float) -> Node3D:
@@ -337,6 +357,11 @@ func _build_effects() -> void:
 			"spacing": 2.5, "rate": 0.0, "max_puffs": 1024, "lifetime": 10.0, "start_size": 0.6 * w * s,
 			"end_size": 5.0 * w * s, "opacity": 0.45, "color": Color(0.6, 0.53, 0.42), "rise": 0.4,
 			"scatter": 0.3 * w})
+	for p in _points.get("wheel_spray", []):
+		var w: float = p.size if p.size > 0.0 else 2.0
+		_trail("wheel_spray", p.anchor, {
+			"spacing": 0.8, "rate": 0.0, "max_puffs": 512, "lifetime": 2.4, "start_size": 0.5 * w * s,
+			"end_size": 1.9 * w * s, "opacity": 0.4, "color": Color(0.95, 0.97, 1.0), "rise": 0.35, "scatter": 0.3 * w})
 
 
 ## The lamps: those of the descriptor (any platform), and on aircraft the usual ones for the kinds it does not place.
@@ -454,6 +479,7 @@ func _refresh() -> void:
 		"smoke_small": damage == SenRprEnumerationsV20.DamageStatusEnum32.slightDamage and not smoke_plume,
 		"smoke_large": smoke_plume or damage >= SenRprEnumerationsV20.DamageStatusEnum32.moderateDamage,
 		"fire": flames or destroyed,
+		"wheel_spray": _state.get("wheel_spray", false),
 	}
 	for e in _exhausts:
 		e.on = _state.afterburner or _state.motor
@@ -485,6 +511,11 @@ func _process(delta: float) -> void:
 			var energy := minf(40000.0 * scale_factor * exposure, 300.0) * flicker
 			_fire_lights[i].light_energy = energy
 			_fire_lights[i].omni_range = clampf(sqrt(energy / 0.002), 5.0, 600.0)
+	if _trails.has("wheel_spray"):
+		_spray_wait -= delta
+		if _spray_wait <= 0.0:
+			_spray_wait = SPRAY_SECONDS
+			_look_for_spray()
 	# Altitude for high-altitude contrails, twice a second
 	if _is_aircraft and trail_mode == TrailMode.HIGH_ALTITUDE and _entity.has_spatial:
 		_altitude_age += delta
@@ -494,3 +525,44 @@ func _process(delta: float) -> void:
 			_altitude = _entity.get_lla()[2]
 			if was != (_altitude > contrail_altitude):
 				_refresh()
+
+
+## Wheels that run fast through water leave a mist behind them.
+func _look_for_spray() -> void:
+	var at := _entity.ecef
+	var now := IrisFx.now()
+	var speed := 0.0
+	if _spray_last.size() == 3 and at.size() == 3 and now > _spray_at:
+		speed = Vector3(at[0] - _spray_last[0], at[1] - _spray_last[1], at[2] - _spray_last[2]).length() / (now - _spray_at)
+	_spray_last = at.duplicate()
+	_spray_at = now
+	var share := 0.0
+	if speed > SPRAY_FROM and speed < 150.0 and _entity.has_spatial:
+		var weather := IrisNodes.find(get_tree(), &"GroundWeather") as GroundWeather
+		if weather != null and weather.enabled and not weather.is_dry():
+			var lla := _entity.get_lla()
+			var lies := weather.ground_at(lla[0], lla[1])
+			if lies.z < 0.01: # snow is not water
+				share = clampf(smoothstep(0.25, 0.8, lies.x) * 0.6 + lies.y * 0.6, 0.0, 1.0) * smoothstep(SPRAY_FROM, SPRAY_FULL, speed)
+	if share > 0.02 and _is_aircraft and not _on_wheels():
+		share = 0.0
+	var on := share > 0.02
+	_state["wheel_spray"] = on
+	for trail in _trails["wheel_spray"]:
+		trail.emitting = on
+		if on:
+			trail.opacity = 0.5 * share
+			trail.apply_look()
+
+
+## Whether the lowest point of an aircraft is on the ground (or nearly).
+func _on_wheels() -> bool:
+	var service := IrisNodes.hat_hot(get_tree())
+	if service == null:
+		return false
+	var at := _entity.ecef
+	var up := IrisFx.up_ecef(at)
+	const ABOVE := 3.0
+	var from := PackedFloat64Array([at[0] + up.x * ABOVE, at[1] + up.y * ABOVE, at[2] + up.z * ABOVE])
+	var hit := service.cast_ray(from, PackedFloat64Array([-up.x, -up.y, -up.z]), 0.0, 60.0)
+	return not hit.is_empty() and float(hit.range) - ABOVE + _bottom < 0.7

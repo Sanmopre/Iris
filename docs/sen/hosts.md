@@ -23,7 +23,7 @@ Publish RPR FOM objects (any class derived from `rpr.BaseEntity`: `rpr.Aircraft`
 | `marking` | The label (else the object name) |
 
 Optional: `articulatedParametersArray` for moving parts, and the appearance attributes that switch
-[effects](../features/effects.md) (`afterburnerOn`, `trailingEffectsCode`, `damageState`...).
+[effects](../features/effects.md) (`afterburnerOn`, `trailingEffectsCode`, `damageState`...) and turn rotors and propellers (`powerPlantOn`).
 Road vehicles turn their wheels, brake and lean by themselves; lamps, indicators and doors are switched by
 [attributes of `rpr.GroundVehicle`](../features/vehicles.md#what-the-host-switches).
 
