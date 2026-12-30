@@ -22,6 +22,8 @@ const OBJECT_KEYS: PackedStringArray = ["name", "class", "bus"]
 const KERNEL_EXTRA_KEYS: PackedStringArray = ["include", "objects"]
 
 ## One problem: {"level": "error" | "warning", "file": file name, "path": "a.b[2].c", "message": text}
+const Config := preload("res://scripts/iris_config.gd")
+
 var problems: Array[Dictionary] = []
 
 var _defs := {}
@@ -213,12 +215,18 @@ static func _includes(main: String) -> PackedStringArray:
 ## Warnings for paths that are not there (the same resolution as IrisConfig).
 func _check_paths(config_dir: String, values: Dictionary, origin: Dictionary) -> void:
 	var tileset := str(values.get("tileset", "")).strip_edges()
-	if not tileset.is_empty() and not tileset.contains("://"):
+	if tileset == "auto":
+		if Config.find_near(config_dir, Config.AUTO_TILESET).is_empty():
+			_problem("warning", origin.get("tileset", "config.yaml"), "tileset", "auto: no %s found near Iris: Iris shows no terrain" % Config.AUTO_TILESET)
+	elif not tileset.is_empty() and not tileset.contains("://"):
 		var path := tileset if tileset.is_absolute_path() else config_dir.path_join(tileset)
 		if not FileAccess.file_exists(path):
 			_problem("warning", origin.get("tileset", "config.yaml"), "tileset", "%s does not exist: Iris shows no terrain" % tileset)
 	var models := str(values.get("modelsPath", "")).strip_edges()
-	if not models.is_empty():
+	if models == "auto":
+		if Config.find_near(config_dir, Config.AUTO_MODELS).is_empty():
+			_problem("warning", origin.get("modelsPath", "config.yaml"), "modelsPath", "auto: no folder %s found near Iris: entities show placeholders" % Config.AUTO_MODELS)
+	elif not models.is_empty():
 		var path := models if models.is_absolute_path() else config_dir.path_join(models)
 		if not DirAccess.dir_exists_absolute(path):
 			_problem("warning", origin.get("modelsPath", "config.yaml"), "modelsPath", "%s does not exist: entities show placeholders" % models)

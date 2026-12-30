@@ -44,7 +44,8 @@ func _initialize() -> void:
 	print("== materials")
 	var mats := IRMaterials.new()
 	check(mats.has("asphalt") and mats.has("water") and mats.count() >= 31, "built-in catalogue (%d)" % mats.count())
-	var world := "C:/Repos/spain_tileset_generator/tiles/world"
+	var world: String = load("res://scripts/iris_config.gd").find_near(ProjectSettings.globalize_path("res://"),
+			"spain_tileset_generator/tiles/world")
 	if FileAccess.file_exists(world.path_join("materials.json")):
 		check(mats.load_catalogue(world.path_join("materials.json")), "the tileset's materials.json")
 		check(mats.load_classes(world.path_join("landcover_classes.json")), "the tileset's landcover_classes.json")
@@ -53,6 +54,29 @@ func _initialize() -> void:
 
 	check(mats.get_material("painted_metal").eps_lw > 0.8 and mats.get_material("metal_sheet").eps_lw < 0.5,
 			"paint emits, bare metal reflects")
+
+	print("== several cameras, each with its band")
+	var bands := IRScene.new()
+	var cameras: Array[RefCounted] = []
+	for i in 10:
+		cameras.append(RefCounted.new())
+	var slot := func(camera: RefCounted, lo: float, hi: float) -> int:
+		return (bands.camera_layers(camera, IRBand.new(lo, hi)) >> IRScene.BAND_SHIFT) & 7
+	var a: int = slot.call(cameras[0], 8.0, 14.0)
+	var b: int = slot.call(cameras[1], 8.0, 12.0)
+	var c: int = slot.call(cameras[2], 3.6, 4.9)
+	check(a != b and b != c and a != c and is_equal_approx(bands.bands[a].hi_um, 14.0), "8-14, 8-12 and 3.6-4.9 um: a slot each")
+	check(slot.call(cameras[3], 8.0, 14.0) == a and slot.call(cameras[0], 8.0, 14.0) == a, "the same band shares a slot")
+	bands.free_band(cameras[0])
+	check(bands.bands[a] != null, "a slot stays while a camera uses it")
+	bands.free_band(cameras[3])
+	check(bands.bands[a] == null and slot.call(cameras[4], 3.4, 5.0) == a, "and is given to the next band afterwards")
+	check(slot.call(cameras[1], 3.4, 5.0) == a and bands.bands[b] == null, "a camera that changes its band lets go of the old one")
+	for i in 7:
+		slot.call(cameras[i], 8.0 + i * 0.1, 12.0)
+	slot.call(cameras[7], 3.4, 5.0)
+	check(slot.call(cameras[8], 3.5, 5.0) == slot.call(cameras[7], 3.4, 5.0), "a ninth band gets the nearest one")
+	bands.free()
 
 	print("== surfaces of the tiles")
 	var picture := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))

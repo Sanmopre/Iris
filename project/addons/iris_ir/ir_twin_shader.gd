@@ -10,7 +10,7 @@ extends RefCounted
 ## The surface temperature is the thermal model's (IRThermalModel), for the surface's material and orientation:
 ## shaded in fragment(); light() adds the difference to the sunlit temperature times the sun's ATTENUATION, so
 ## the renderer's own shadow maps decide what is in the sun. The band is the camera's: CAMERA_VISIBLE_LAYERS
-## carries IRScene.MWIR_LAYER for 3-5 um cameras. Glint (the sun reflected by water and metal) is added in light().
+## carries its slot in the table of bands (IRScene.camera_layers(), up to 8 bands at once). Glint (the sun reflected by water and metal) is added in light().
 
 ## Global uniforms (IRScene registers and updates them).
 const GLOBALS := {
@@ -20,9 +20,7 @@ const GLOBALS := {
 	&"ir_north": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
 	&"ir_sun": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
 	&"ir_air": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
-	&"ir_sky_lw": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
-	&"ir_sky_mw": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
-	&"ir_bands": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
+	&"ir_bands": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D,
 }
 
 ## Shared by every twin shader (and mirrored in IRShaders.COMMON for the compositor).
@@ -33,12 +31,12 @@ global uniform vec4 ir_up;     // world up
 global uniform vec4 ir_north;  // world north
 global uniform vec4 ir_sun;    // xyz world direction to the sun; w: weight of the sunlit history where no shadow is known
 global uniform vec4 ir_air;    // T_air (K), T_cloud (K), cloud cover, texture detail
-global uniform vec4 ir_sky_lw; // B(T_air), B(T_cloud), sky emissivity at the zenith, solar irradiance in band (W/m2)
-global uniform vec4 ir_sky_mw;
-global uniform vec4 ir_bands;  // LWIR lo, hi, MWIR lo, hi (um)
+// One column per band in use. Row 0: B(T_air), B(T_cloud), sky emissivity at the zenith, solar irradiance in band (W/m2);
+// row 1: lo, hi (um), 1 for MWIR
+global uniform sampler2D ir_bands : filter_nearest;
 
 const int IR_BINS = 17;
-const uint IR_MWIR_BIT = 33554432u; // 1 << 25
+const uint IR_BAND_SHIFT = 25u; // IRScene.BAND_SHIFT
 
 float ir_planck(float t, float lo, float hi) {
 	float dl = (hi - lo) / 12.0;
@@ -80,6 +78,16 @@ vec2 ir_state(int row, vec3 n) {
 }
 """
 
+## The camera's band, in fragment() (CAMERA_VISIBLE_LAYERS is not known outside of it): sky, lo, hi, mw.
+const BAND := """
+	int band_slot = int((CAMERA_VISIBLE_LAYERS >> IR_BAND_SHIFT) & 7u);
+	vec4 sky = texelFetch(ir_bands, ivec2(band_slot, 0), 0);
+	vec3 band = texelFetch(ir_bands, ivec2(band_slot, 1), 0).rgb;
+	float lo = band.x;
+	float hi = band.y;
+	bool mw = band.z > 0.5;
+"""
+
 const TWIN := """
 shader_type spatial;
 render_mode CULL, ambient_light_disabled, fog_disabled, specular_disabled, diffuse_lambert, depth_draw_opaque;
@@ -117,10 +125,7 @@ void fragment() {
 	float detail = ir_air.w;
 	vec4 props = texelFetch(ir_table, ivec2(IR_BINS, r), 0);     // eps LWIR, eps MWIR, roughness, solar albedo
 	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal
-	bool mw = (CAMERA_VISIBLE_LAYERS & IR_MWIR_BIT) != 0u;
-	vec4 sky = mw ? ir_sky_mw : ir_sky_lw;
-	float lo = mw ? ir_bands.z : ir_bands.x;
-	float hi = mw ? ir_bands.w : ir_bands.y;
+	IR_BAND
 	vec2 t = ir_state(r, n) + temperature_offset;
 	SNOW_LINES
 	// Texture: the visible albedo of the pixel against the material's (darker absorbs more sun)
@@ -180,7 +185,8 @@ void light() {
 }
 """
 
-## Hot parts of entities (engines, nozzles, exhausts, flares, a detonation's fireball) at a set temperature.
+## Hot parts of entities (engines, nozzles, exhausts, flares, a detonation's fireball) at a set temperature. An unshaded
+## material shows its ALBEDO alone: Godot leaves EMISSION out.
 const EMITTER := """
 shader_type spatial;
 render_mode unshaded, cull_back, fog_disabled, shadows_disabled;
@@ -189,14 +195,12 @@ uniform float temperature = 600.0; // K
 uniform float emissivity = 0.9;
 
 void fragment() {
-	bool mw = (CAMERA_VISIBLE_LAYERS & IR_MWIR_BIT) != 0u;
-	vec4 sky = mw ? ir_sky_mw : ir_sky_lw;
+	IR_BAND
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float eps = emissivity * mix(0.8, 1.0, clamp(dot(n, v), 0.0, 1.0));
-	float b = ir_planck(temperature, mw ? ir_bands.z : ir_bands.x, mw ? ir_bands.w : ir_bands.y);
-	ALBEDO = vec3(0.0);
-	EMISSION = vec3(eps * b + (1.0 - eps) * sky.x - sky.x, eps, temperature - ir_air.x);
+	float b = ir_planck(temperature, lo, hi);
+	ALBEDO = vec3(eps * b + (1.0 - eps) * sky.x - sky.x, eps, temperature - ir_air.x);
 }
 """
 
@@ -216,15 +220,13 @@ void vertex() {
 }
 
 void fragment() {
-	bool mw = (CAMERA_VISIBLE_LAYERS & IR_MWIR_BIT) != 0u;
-	vec4 sky = mw ? ir_sky_mw : ir_sky_lw;
+	IR_BAND
 	float edge = smoothstep(0.0, 0.6, abs(dot(NORMAL, VIEW)));
 	// Gas emissivity: the CO2 band at 4.3 um makes plumes far more visible in MWIR
 	float eps = density * pow(1.0 - along, 1.6) * mix(0.3, 0.55, edge) * (mw ? 1.0 : 0.25);
 	float t = mix(temperature, ir_air.x + 20.0, along);
-	float b = ir_planck(t, mw ? ir_bands.z : ir_bands.x, mw ? ir_bands.w : ir_bands.y);
-	ALBEDO = vec3(0.0);
-	EMISSION = vec3(eps * max(b - sky.x, 0.0), 0.0, 0.0);
+	float b = ir_planck(t, lo, hi);
+	ALBEDO = vec3(eps * max(b - sky.x, 0.0), 0.0, 0.0);
 }
 """
 
@@ -252,7 +254,7 @@ static var _cache := {}
 static func twin(cull: String, alpha_scissor: bool) -> Shader:
 	var key := "%s|%s" % [cull, alpha_scissor]
 	if not _cache.has(key):
-		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON)
+		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
 		code = code.replace("SCISSOR_LINE", "ALPHA = a;\n\tALPHA_SCISSOR_THRESHOLD = scissor;" if alpha_scissor else "")
 		var weather := has_weather()
 		code = code.replace("#include_weather", (load(WEATHER) as GDScript).get_script_constant_map().HEAD if weather else "")
@@ -274,7 +276,7 @@ static func has_weather() -> bool:
 static func emitter() -> Shader:
 	if not _cache.has("emitter"):
 		var s := Shader.new()
-		s.code = EMITTER.replace("#include_common", COMMON)
+		s.code = EMITTER.replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
 		_cache["emitter"] = s
 	return _cache["emitter"]
 
@@ -282,6 +284,6 @@ static func emitter() -> Shader:
 static func plume() -> Shader:
 	if not _cache.has("plume"):
 		var s := Shader.new()
-		s.code = PLUME.replace("#include_common", COMMON)
+		s.code = PLUME.replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
 		_cache["plume"] = s
 	return _cache["plume"]
