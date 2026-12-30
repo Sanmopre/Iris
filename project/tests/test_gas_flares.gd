@@ -46,8 +46,8 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	print("== flames")
-	var m := node.get_surface_override_material(1)
-	check(node.get_surface_override_material(0) == null, "steel stays as it is")
+	var m := mesh.surface_get_material(1)
+	check(not mesh.surface_get_material(0) is ShaderMaterial and node.get_surface_override_material(1) == null, "steel stays as it is")
 	check(m is ShaderMaterial and str(m.get_meta(&"surface_material", "")) == "flame", "the flame moves, and is still a flame for the infrared camera")
 	var lights := node.find_children("*", "OmniLight3D", true, false)
 	check(lights.size() == 2, "a light for each flare: %d" % lights.size())
@@ -66,6 +66,24 @@ func run() -> void:
 		await process_frame
 		check(not lights[0].visible and m.get_shader_parameter(&"level") == 0.0, "the host switches them off")
 	check(GasFlares.flicker(12.5, 3.0) == GasFlares.flicker(12.5, 3.0) and GasFlares.flicker(12.5, 3.0) != GasFlares.flicker(12.5, 4.0), "the same flicker on every computer")
+	print("== a tile that comes in softly")
+	# The loader draws it with copies of its materials for a moment, then takes them away
+	var late := MeshInstance3D.new()
+	var its := ArrayMesh.new()
+	_surface(its, "flame", [[Vector3(0, 60, 0), 5]])
+	late.mesh = its
+	late.set_surface_override_material(0, its.surface_get_material(0).duplicate())
+	tiles.add_child(late)
+	await process_frame
+	await process_frame
+	late.set_surface_override_material(0, null)
+	check(late.get_active_material(0) is ShaderMaterial and late.find_children("*", "OmniLight3D", true, false).size() == 1, "it burns too")
+	tiles.remove_child(late)
+	await process_frame
+	tiles.add_child(late)
+	await process_frame
+	await process_frame
+	check(late.find_children("*", "OmniLight3D", true, false).size() == 1, "one light, also after it was away")
 	print("== infrared")
 	var model := IRThermalModel.new()
 	var env := IREnvironment.new()

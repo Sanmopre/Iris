@@ -44,13 +44,19 @@ func _dress(node: Variant) -> void:
 	var mesh: Mesh = node.mesh
 	for s in mesh.get_surface_count():
 		var m := mesh.surface_get_material(s)
-		if m == null or str(m.get_meta(&"surface_material", "")) != SURFACE or node.get_surface_override_material(s) != null:
+		if m == null or str(m.get_meta(&"surface_material", "")) != SURFACE:
 			continue
+		# In the mesh itself: while the detail changes softly, the loader has a material of its own on the node (TileFader)
 		var group := str(m.get_meta(&"light_group", ""))
-		node.set_surface_override_material(s, _material(group))
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if mesh.get_surface_count() == 1 else node.cast_shadow
+		if m != _material(group):
+			mesh.surface_set_material(s, _material(group))
+		if node.has_meta(&"gas_flares"):
+			continue # (a tile that comes back)
+		if mesh.get_surface_count() == 1:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for at in burners(mesh.surface_get_arrays(s)):
 			_add_light(node, at, group)
+		node.set_meta(&"gas_flares", true)
 
 
 func _material(group: String) -> ShaderMaterial:
@@ -58,6 +64,7 @@ func _material(group: String) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_meta(&"surface_material", SURFACE)
+		m.set_meta(&"light_group", group)
 		_materials[group] = m
 	return _materials[group]
 
