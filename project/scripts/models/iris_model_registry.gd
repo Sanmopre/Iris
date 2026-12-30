@@ -14,7 +14,7 @@ extends RefCounted
 ## Descriptors are read when the folder is scanned; a glTF is loaded the first time an entity needs it (or at scan
 ## time with `preload: true`), on a worker thread: GLTFDocument -> scene -> PackedScene, cached and instantiated once
 ## per entity. A model under res:// (its `file` a glTF or a .tscn) is a scene Godot has imported: compressed textures,
-## mipmaps and levels of detail. Problems (a descriptor that does not validate, a glTF that does not load) are reported and the
+## mipmaps and levels of detail, loaded on the main thread, one per frame. Problems (a descriptor that does not validate, a glTF that does not load) are reported and the
 ## model is left out: the entity keeps its built-in visual.
 
 ## A model finished loading (`ok`: it can be instantiated now).
@@ -25,6 +25,7 @@ const FLAT_SUFFIX := ".model.yaml"
 const SETS := "sets.yaml"
 ## The models that come with Iris.
 const BUILT_IN_DIR := "res://models"
+const NO_TASK := -1
 
 static var _shared: IrisModelRegistry
 
@@ -37,7 +38,8 @@ var _definitions := {} # name -> IrisModelDefinition
 var _sets := {} # name -> PackedStringArray of model names (sets.yaml)
 var _scenes := {} # name -> PackedScene
 var _failed := {} # name -> error text
-var _loading := {} # name -> WorkerThreadPool task id
+var _loading := {} # name -> WorkerThreadPool task id (NO_TASK: an imported scene waiting for its frame)
+var _imported: Array[String] = [] # imported scenes to load, in order
 var _problems_reported := {} # name -> true, so binding problems are printed once per model
 
 
@@ -176,6 +178,12 @@ func request(model_name: String) -> bool:
 	if not threaded:
 		_finish(model_name, _load_scene(definition.file))
 		return _scenes.has(model_name)
+	if definition.file.begins_with("res://"):
+		_loading[model_name] = NO_TASK
+		_imported.append(model_name)
+		if _imported.size() == 1:
+			(Engine.get_main_loop() as SceneTree).process_frame.connect(_load_imported)
+		return false
 	_loading[model_name] = WorkerThreadPool.add_task(_load_task.bind(model_name, definition.file), false,
 		"Iris model " + model_name)
 	return false
@@ -212,6 +220,18 @@ static func get_driver(instance: Node) -> ArticulationDriver:
 	return instance.get_node_or_null(^"Articulations") as ArticulationDriver if instance != null else null
 
 
+## Imported scenes: one per frame on the main thread, a few ms each. On worker threads several of them at once, while the
+## terrain loads as well, can lock Godot 4.7 up for good: every worker then waits for a shader that needs a free worker.
+func _load_imported() -> void:
+	var model_name: String = _imported.pop_front()
+	if _imported.is_empty():
+		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_load_imported)
+	if _loading.has(model_name) and _definitions.has(model_name):
+		IrisProfiler.begin(&"Entities: load models")
+		_finish(model_name, _load_scene((_definitions[model_name] as IrisModelDefinition).file))
+		IrisProfiler.end()
+
+
 func _load_task(model_name: String, file: String) -> void:
 	var result: Variant = _load_scene(file)
 	_finish.call_deferred(model_name, result)
@@ -219,7 +239,8 @@ func _load_task(model_name: String, file: String) -> void:
 
 func _finish(model_name: String, result: Variant) -> void:
 	if _loading.has(model_name):
-		WorkerThreadPool.wait_for_task_completion(_loading[model_name])
+		if _loading[model_name] != NO_TASK:
+			WorkerThreadPool.wait_for_task_completion(_loading[model_name])
 		_loading.erase(model_name)
 	if result is PackedScene:
 		_scenes[model_name] = result

@@ -54,7 +54,9 @@ The visual of an entity is chosen in this order:
    `rpr.Expendables` uses the burning flare scene, for example.
 3. **A cube** sized and coloured by class (`class_cube_sizes`, `class_colors`).
 
-While an external model loads (on a worker thread, the first time it is needed), the entity shows its fallback.
+While an external model loads (the first time it is needed), the entity shows its fallback.
+
+Road vehicles then move by themselves: wheels, springs, lamps ([Cars, vans, lorries and buses](vehicles.md)).
 
 ## Labels
 

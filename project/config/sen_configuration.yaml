@@ -27,7 +27,7 @@ publishBus: "iris.control"
 #tilesetCacheCheckHours: 24
 tileset: "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
 # modelsPath: the folder of external models (glTF + YAML descriptors, see "External models" in README.md), absolute or relative
-# to this folder. Absent: "models" in this folder, if there is one. Iris ships no models.
+# to this folder. Absent: "models" in this folder, if there is one. Iris itself only has road vehicles.
 modelsPath: "C:/Users/molin/OneDrive/Desktop/iris_models"
 currentQueries:
   - "SELECT rpr.BaseEntity FROM ig.result"

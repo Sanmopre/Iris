@@ -8,6 +8,6 @@ Iris comes as a ready-to-run release for Windows and Linux, or you can build it 
 4. **[Operator controls](controls.md)**: the keys for the free camera, the orbit camera, sensors, the debug panel.
 
 !!! info "What Iris does not ship"
-    Iris ships no terrain and no 3D models. You give it a 3D Tiles tileset (`tileset` in
+    Iris ships no terrain, and of 3D models only road vehicles. You give it a 3D Tiles tileset (`tileset` in
     `config/sen_configuration.yaml`) and, optionally, a folder of glTF models (`modelsPath`). Without a tileset it
     runs with an empty globe: sky, clouds and entities, but no ground.
