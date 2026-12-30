@@ -9,6 +9,7 @@ matching section below.
 - **People that move**: every `rpr.Lifeform` / `rpr.Human` of the host is a person who walks, runs, crawls, kneels, swims, aims, limps or
   lies down as the host says, with the feet on the ground that is drawn. 61 people come with Iris: civilians, children, soldiers,
   police, firefighters, paramedics and more, chosen by DIS type. [People](features/people.md)
+- **Several computers**: a computer that started while others were busy sometimes got no entities from Sen. Fixed.
 - **Cars, vans, lorries and buses**: Iris comes with 37 detailed road vehicles, driven by `rpr.GroundVehicle` objects. Wheels turn and steer,
   bodies dive and lean on their springs, every wheel stands on the ground, and lamps, indicators, blue lights and doors work. Headlamps light
   the road at night, and braking vehicles no longer roll backwards between two updates. The DIS types of civilian cars in

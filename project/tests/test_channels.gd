@@ -196,6 +196,12 @@ func _state_of(channel := "left") -> int:
 	return -1
 
 
+## The channel shows the aircraft and the person.
+func _all_arrived() -> bool:
+	var theirs := _theirs()
+	return not theirs.is_empty() and theirs[-1].has("jet") and theirs[-1].has("step")
+
+
 func _in_step() -> bool:
 	return _state_of() == SenChannels.ChannelState.inStep
 
@@ -247,6 +253,7 @@ func _be_main() -> void:
 	print("== the same frames")
 	check(await until(func(): return _notes[_channels.frame].has("jet")), "the aircraft is shown")
 	check(await until(func(): return _notes[_channels.frame].has("step")), "a person walks")
+	check(await until(_all_arrived), "left has found both on Sen")
 	await _seconds(1.0)
 	var from := _channels.frame
 	var camera: GeoCamera = _main.get_node("GeoCamera")
@@ -341,6 +348,7 @@ func _be_main() -> void:
 	check(await until(func(): return _state_of() == SenChannels.ChannelState.absent), "left is gone")
 	pid = _launch("left")
 	check(await until(_in_step), "started again, it is in step")
+	check(await until(_all_arrived), "  and has found the aircraft and the person")
 	await _seconds(1.0)
 	shown = _theirs()[-1]
 	check(_same(shown.weather, _notes[_channels.frame].weather) and shown.buildings == {"w1": "damaged"}, "  with the scene as it is now")
