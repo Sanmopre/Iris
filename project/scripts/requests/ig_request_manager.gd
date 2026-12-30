@@ -58,6 +58,7 @@ var _external := false
 ##   request: Dictionary, period: int, kind: String, entity: String, points: Array, point_type: int, next_frame: int,
 ##   error: String}
 var _persistent := {}
+var _changed := {} # ids of standing requests that the host changed since the last frame
 ## SenObject id of a host line of sight request -> {source: SenObject, name, object: LineOfSightResponseBase,
 ##   period: int, next_frame: int, error: String}
 var _los := {}
@@ -124,6 +125,10 @@ func get_persistent_requests() -> Dictionary:
 
 func _process(_delta: float) -> void:
 	var frame := Engine.get_process_frames()
+	for id in _changed:
+		if _persistent.has(id):
+			_apply_request(_persistent[id])
+	_changed.clear()
 	for id in _persistent:
 		var p: Dictionary = _persistent[id]
 		if p.object != null and frame >= p.next_frame:
@@ -221,8 +226,7 @@ func _forget(id: int) -> void:
 
 
 func _on_request_changed(_property: StringName, _value: Variant, id: int) -> void:
-	if _persistent.has(id):
-		_apply_request(_persistent[id])
+	_changed[id] = true
 
 
 ## Reads the host's request and answers it: publishes the response object (again, when its class or its contact
@@ -340,15 +344,13 @@ func _forget_los(id: int) -> void:
 		print("[IgRequestManager] persistent line of sight %s removed" % l.name)
 
 
-## The host changed its request: answered again at once.
+## The host changed its request: answered again with the next frame, once for everything it changed.
 func _on_los_changed(_property: StringName, _value: Variant, id: int) -> void:
 	if not _los.has(id):
 		return
 	var l: Dictionary = _los[id]
 	l.period = maxi(int(l.source.get_property(&"updatePeriod")), 1)
-	if l.object != null:
-		_update_los(l)
-		l.next_frame = Engine.get_process_frames() + l.period
+	l.next_frame = 0
 
 
 ## Answers the request as it is now: latestResponse, and newResponse (`emit`).
