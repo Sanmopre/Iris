@@ -106,7 +106,7 @@ func _init() -> void:
 	_environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	_environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_environment.tonemap_exposure = 1.0
-	_seed = randi() % 100000 + 1
+	_seed = absi(hash(str(name))) % 100000 + 1 # each camera has its own faults, and the same ones every time
 
 
 func _ready() -> void:

@@ -27,13 +27,13 @@ const Material_ := SenBasicTypes.Material_
 ## Variant keys of ig_interface.RequestPosition
 const GEODETIC := 0
 const ENTITY := 1
-## Terrain surfaces passed through (mask) before giving up
-const MAX_PASSES := 8
+## Surfaces of the tiles that a ray can pass (those the mask lets through). After so many it counts as blocked by the last
+## one: a doubtful line of sight is not reported as a free one.
+const MAX_PASSES := 64
 ## A segment ends this short of its destination, so that the surface the destination lies on does not hide it
 const DESTINATION_MARGIN := 0.25
 
 var service: HatHotService
-var _boxes := {} # SenEntity instance id -> [model name, AABB in the entity's frame]
 
 
 func _init(hat_hot_service: HatHotService) -> void:
@@ -126,12 +126,12 @@ func _cast(from: Dictionary, dir: Vector3, start: float, end: float, drawn: floa
 	var terrain_range := INF
 	var a := start
 	var layer_mask := _layer_mask(mask)
-	for pass_index in MAX_PASSES:
+	for pass_index in MAX_PASSES if _any_terrain(mask) else 0:
 		var hit := service.cast_ray(o, direction, a, end, layer_mask)
 		if hit.is_empty():
 			break
 		var material := service._material_code(hit)
-		if hit.has("class") or _blocks(material, mask): # (a query layer has applied the mask)
+		if hit.has("class") or _blocks(material, mask) or pass_index == MAX_PASSES - 1: # (a query layer has applied the mask)
 			terrain_range = hit.range
 			hits.append({"range": hit.range, "ecef": hit.ecef, "normal": hit.normal, "entity": null, "hit": hit,
 				"material": material})
@@ -185,6 +185,14 @@ static func _layer_mask(mask: Dictionary) -> int:
 		if bool(mask.get(flag, false)):
 			bits |= BITS[flag]
 	return bits
+
+
+## Whether the mask has anything that stands still.
+static func _any_terrain(mask: Dictionary) -> bool:
+	for flag in ["solidGround", "softGround", "water", "building", "object", "streamedObject", "biomeTree", "biomeBush"]:
+		if bool(mask.get(flag, false)):
+			return true
+	return false
 
 
 ## Whether a surface of the tiles shown stops the ray.
@@ -253,25 +261,25 @@ static func _color_of(hit: Dictionary) -> Color:
 	return Color(0.5, 0.5, 0.5)
 
 
-## The box around an entity's model, in the entity's frame (cached per model).
+## The box around an entity's model, in the entity's frame. Kept with the visual itself: an entity shows a cube until its
+## model has loaded, and gets another visual then.
 func _box(entity: SenEntity) -> AABB:
-	var id := entity.get_instance_id()
-	var cached: Array = _boxes.get(id, [])
-	if not cached.is_empty() and cached[0] == entity.model and is_instance_valid(entity.visual):
-		return cached[1]
+	if not is_instance_valid(entity.visual):
+		return AABB()
+	if entity.visual.has_meta(&"los_box"):
+		return entity.visual.get_meta(&"los_box")
 	var box := AABB()
 	var first := true
-	if entity.visual != null:
-		var inv := entity.global_transform.affine_inverse()
-		for mi in entity.visual.find_children("*", "MeshInstance3D", true, false):
-			var m := mi as MeshInstance3D
-			if m.mesh == null:
-				continue
-			var b := (inv * m.global_transform) * m.get_aabb()
-			box = b if first else box.merge(b)
-			first = false
+	var inv := entity.global_transform.affine_inverse()
+	for mi in [entity.visual] + entity.visual.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m == null or m.mesh == null:
+			continue
+		var b := (inv * m.global_transform) * m.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
 	if not first:
-		_boxes[id] = [entity.model, box]
+		entity.visual.set_meta(&"los_box", box)
 	return box
 
 
