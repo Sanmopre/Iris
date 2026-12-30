@@ -242,6 +242,8 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(camera) or not is_instance_valid(_sensors[camera]):
 			_sensors.erase(camera)
 			_names.erase(camera)
+		else:
+			_sensors[camera].set(&"shared_clock", IrisTime.now())
 	var s := sensor_for(geo_camera, false)
 	if s != null and s.call(&"is_enabled") and &"zoom" in geo_camera:
 		s.set(&"zoom", float(geo_camera.get(&"zoom")))

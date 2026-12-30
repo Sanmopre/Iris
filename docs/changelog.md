@@ -9,6 +9,7 @@ matching section below.
 - **Hot things are hot in infrared**: engines, exhaust plumes, flares and explosions were drawn as cold as the air. They now show at their
   temperature.
 - **A band for each infrared camera**: cameras with different profiles at the same time no longer change each other's picture.
+- **Clouds in infrared** drift alike on several computers that show one scene.
 - **The old infrared is gone** (`Infrared`, the look by colour from before the infrared module), and with it a set of hidden shapes on every entity.
   Without the infrared module, views through an infrared sensor show the plain picture.
 - **Tileset and models are found by themselves**: `tileset: "auto"` and `modelsPath: "auto"`, as shipped, look near Iris, in `Repos` and on

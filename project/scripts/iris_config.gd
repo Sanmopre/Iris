@@ -193,13 +193,15 @@ static func fill_object(object: SenLocalObjectBase, values: Dictionary, property
 		return OK
 	var dir := "user://iris_objects"
 	DirAccess.make_dir_recursive_absolute(dir)
-	var path := dir.path_join("%s.yaml" % object.get_object_name().validate_filename())
+	var path := dir.path_join("%s_%d.yaml" % [object.get_object_name().validate_filename(), OS.get_process_id()])
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
 	f.store_string(JSON.stringify(own)) # JSON is YAML
 	f.close()
-	return object.load_yaml(path)
+	var err := object.load_yaml(path)
+	DirAccess.remove_absolute(path)
+	return err
 
 
 ## A top-level number of the configuration; `default` where there is none (IrisConfigCheck reports what does not fit).

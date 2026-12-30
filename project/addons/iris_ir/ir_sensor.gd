@@ -92,6 +92,9 @@ var _nuc_left := 0.0
 var _nuc_count := 0
 var _frame_wait := 0.0
 var _clock := 0.0
+## Seconds the clouds have drifted for, given from outside (NAN: counted here from the start). Several computers that show one scene
+## need the same.
+var shared_clock := NAN
 
 
 func _init() -> void:
@@ -314,7 +317,7 @@ func get_status() -> Dictionary:
 func _process(delta: float) -> void:
 	if not enabled or camera == null or not is_instance_valid(camera) or profile == null:
 		return
-	_clock += delta
+	_clock = shared_clock if not is_nan(shared_clock) else _clock + delta
 	_apply_camera_state()
 	var hold := false
 	# Shutter (non-uniformity correction): the image freezes, the offsets' drift is corrected
