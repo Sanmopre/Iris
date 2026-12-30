@@ -26,6 +26,29 @@ exhaust at the tail, smoke and fire at the centre and dust at the bottom, from t
 **Trails outlive their entity.** Contrails, smoke and dust trails are anchored in ECEF (they stay put while the
 floating origin moves) and fade out after the entity is gone, instead of vanishing with it.
 
+## Aircraft lights
+
+An aircraft shows the lamps that its RPR attributes switch on (`AircraftLights`):
+
+| Attribute | Lamps |
+|---|---|
+| `navigationLightsOn` | Red on the left, green on the right, white at the tail |
+| `antiCollisionLightsOn` | Red beacons that flash, above and below, and white strobes at the wing tips (not on fighters and attack aircraft) |
+| `formationLightsOn` | Dim green strips along the nose and the fin (only with an external model) |
+| `landingLightsOn` | A white beam ahead, which lights the ground |
+
+![An F-16 at night from ahead and from behind](../images/aircraft_lights.jpg)
+
+- **Navigation lights have their real sectors**: 110° from straight ahead for red and green, 70° to each side of straight behind for
+  white. So the colours tell which way an aircraft flies, in every view.
+- Their brightness is physical (candela, times the exposure): they fade with distance, haze and fog, stay points of light far away and
+  hardly show at noon. Beacons light the skin of an aircraft that is near.
+- **Where they are**: `lights` of the [model's descriptor](models.md#lights). Lamps it does not place go on the shape of the model:
+  wing tips, tail, fin, belly and nose. For a helicopter place them yourself: its widest points are the blades.
+- Several computers that show one scene flash together.
+
+Infrared cameras do not see the lamps.
+
 ## Flares and chaff
 
 `rpr.Expendables` entities are drawn as **burning decoy flares**: a white-hot core that stays a few pixels wide far
@@ -52,6 +75,6 @@ everything. Each explosion lights its surroundings with a flash.
 ## Settings and demo
 
 Effect settings are in `BaseEntityManager`'s Effects group: `effects_enabled`, `trail_mode`, `contrail_altitude`,
-`munition_motor`, `effects_scale` (size), `detonations_enabled` and `detonation_scale`. The [debug panel](debug-panel.md)'s **Effects** page edits them live, spawns test explosions
+`munition_motor`, `effects_scale` (size), `lights_enabled`, `light_brightness`, `detonations_enabled` and `detonation_scale`. The [debug panel](debug-panel.md)'s **Effects** page edits them live, spawns test explosions
 of each kind and size, and runs a **demo** on a local bus: two jets with afterburners and contrails, missiles, a
 burning wreck and a tank, without any host.

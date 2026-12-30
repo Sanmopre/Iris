@@ -38,6 +38,9 @@ matching section below.
   `physicalCores` used to repeat the logical cores.
 - **Slow motion**: Iris' own clock follows the engine's time scale.
 - **Late views** have the texture filtering and render scale of the first one.
+- **Aircraft lights**: navigation, anti-collision, formation and landing lights, as the aircraft says they are on. Red, green and white are
+  seen from their real sectors, beacons and strobes flash, and the landing light lights the ground. They find their places on any
+  model, or a descriptor places them. [Aircraft lights](features/effects.md#aircraft-lights)
 - **Wet and white ground**: rain makes streets, roofs and the terrain dark and shiny and fills puddles along kerbs and in hollows;
   snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
   and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.
