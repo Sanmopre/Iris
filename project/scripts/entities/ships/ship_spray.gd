@@ -7,11 +7,11 @@ extends MultiMeshInstance3D
 ## kept in ECEF: the floating origin moves.
 
 const SHADER := preload("res://scripts/entities/ships/ship_spray.gdshader")
-const PUFFS := 1200
+const PUFFS := 2400
 const LONGEST := 4.0
 const FAR := 4000.0
 ## Puffs a second at the most, for each side.
-const RATE := 150.0
+const RATE := 260.0
 
 ## Which entity it belongs to (its Sen id).
 var key := 0
@@ -66,7 +66,7 @@ func throw(sides: Array[Dictionary], way: Vector3, up: Vector3, size: float, str
 		var at := Vector3(here[0] - _anchor[0], here[1] - _anchor[1], here[2] - _anchor[2])
 		for number in range(int(ceil(from * RATE)), int(floor(now * RATE)) + 1):
 			var dice := _dice(number * 2 + s)
-			if number / RATE <= from or dice[0] > amount * minf(strength, 1.5) * 1.3:
+			if number / RATE <= from or dice[0] > amount * minf(strength, 1.5) * 2.0:
 				continue
 			_put(number / RATE, at, side.out, way, up, size, amount, strength, dice)
 			_last_puff = now
@@ -75,16 +75,19 @@ func throw(sides: Array[Dictionary], way: Vector3, up: Vector3, size: float, str
 func _put(born: float, at: Vector3, out: Vector3, way: Vector3, up: Vector3, size: float, amount: float, strength: float, dice: Array[float]) -> void:
 	var lump := dice[1] < 0.4
 	var high := (1.8 + 5.5 * amount) * (0.45 + 0.75 * dice[2]) * clampf(sqrt(size / 3.0), 0.5, 1.7) # m/s
-	var velocity := up * high + out * high * (0.35 + 0.75 * dice[3]) + way * (0.55 + 0.35 * dice[4])
+	var flung := dice[5] > 0.8 # a few drops fly much further than the rest
+	if flung:
+		high *= 1.35
+	var velocity := up * high + out * high * (0.35 + 1.0 * dice[3] * dice[3] + (0.4 if flung else 0.0)) + way * (0.55 + 0.35 * dice[4])
 	var ahead := way.normalized() if way.length() > 0.1 else Vector3.ZERO
 	var start := at + ahead * (dice[4] - 0.75) * size * 1.6 + out * size * 0.12 * dice[5]
-	var wide := (0.32 + 0.6 * dice[5]) * clampf(size / 3.0, 0.35, 2.6) * (0.55 if lump else 1.0) * (0.6 + 0.6 * amount)
+	var wide := (0.32 + 0.6 * dice[5]) * clampf(size / 3.0, 0.35, 2.6) * (0.55 if lump else 1.0) * (0.6 + 0.6 * amount) * (0.6 if flung else 1.0)
 	var lifetime := clampf((1.0 if lump else 1.4) * (0.6 + 0.8 * dice[3]) * high / 4.0 + 0.4, 0.5, LONGEST - 0.2)
 	var i := _next
 	_next = (_next + 1) % PUFFS
 	thrown += 1
 	multimesh.set_instance_transform(i, Transform3D(Basis(velocity, up, velocity.cross(up).normalized() * 0.1 + up * 1e-3), start))
-	multimesh.set_instance_color(i, Color(1, 1, 1, clampf((0.95 if lump else 0.6) * (0.5 + 0.6 * amount) * minf(strength, 1.3), 0.0, 1.0)))
+	multimesh.set_instance_color(i, Color(1, 1, 1, clampf((0.95 if lump else 0.6) * (0.22 + 0.85 * amount) * minf(strength, 1.3), 0.0, 1.0)))
 	multimesh.set_instance_custom_data(i, Color(born, dice[2] * 0.99 + 0.005, wide, lifetime + (100.0 if lump else 0.0)))
 
 

@@ -45,18 +45,19 @@ void fragment() {
 	vec2 c = UV * 2.0 - 1.0;
 	float r = length(c);
 	float t = v_puff.x;
-	vec2 place = UV * mix(0.22, 0.10, v_puff.w) + vec2(v_puff.y * 7.31, v_puff.y * 3.17);
-	vec3 torn = texture(drops, place).rgb;
-	float fine = texture(drops, UV * 0.9 + v_puff.y * 5.7).g;
+	vec2 turned = mat2(vec2(cos(v_puff.y * 40.0), sin(v_puff.y * 40.0)), vec2(-sin(v_puff.y * 40.0), cos(v_puff.y * 40.0))) * c;
+	vec3 torn = texture(drops, turned * 0.10 + v_puff.y * vec2(7.31, 3.17)).rgb;
+	float fine = texture(drops, turned * mix(0.30, 0.42, v_puff.w) + v_puff.y * vec2(5.7, 9.1)).g;
+	float round = smoothstep(1.0, 0.1, r);
 	// dense at first, then only drops are left of it
-	float left = mix(0.95, 0.35, t) * smoothstep(1.0, 0.25, r);
-	float cover = smoothstep(1.0 - left, 1.25 - left, torn.r * 0.75 + fine * 0.35);
+	float left = mix(0.92, 0.32, sqrt(t)) * round;
+	float cover = smoothstep(1.0 - left, 1.35 - left, torn.r * 0.45 + fine * 0.62);
+	// mist between the drops
+	float mist = round * round * (0.3 + 0.7 * torn.r) * mix(0.30, 0.12, v_puff.w);
+	cover = 1.0 - (1.0 - cover) * (1.0 - mist);
 	float behind = texture(scene_depth, SCREEN_UV).r;
 	vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, behind, 1.0);
 	float soft = clamp((VERTEX.z - there.z / there.w) / (0.3 * v_puff.z + 0.05), 0.0, 1.0) * smoothstep(0.3, 1.2, -VERTEX.z);
-	// mist between the drops
-	float mist = pow(max(1.0 - r, 0.0), 1.6) * (0.35 + 0.65 * torn.r) * mix(0.34, 0.10, v_puff.w);
-	cover = 1.0 - (1.0 - cover) * (1.0 - mist);
 	ALPHA = clamp(cover * v_alpha * smoothstep(0.0, 0.06, t) * pow(1.0 - t, 0.9) * soft, 0.0, 1.0);
 	ALBEDO = vec3(0.93, 0.95, 0.96) * (0.88 + 0.12 * fine);
 	// light goes through it from everywhere: mostly lit as the foam on the water is
