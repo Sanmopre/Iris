@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bjcjuuhieyaps"
+path="res://.godot/imported/sea_probe.glsl-798958cc7d559e172f72843c5e86e06d.res"
+
+[deps]
+
+source_file="res://addons/iris_world/water/ocean/ships/sea_probe.glsl"
+dest_files=["res://.godot/imported/sea_probe.glsl-798958cc7d559e172f72843c5e86e06d.res"]
+
+[params]
+

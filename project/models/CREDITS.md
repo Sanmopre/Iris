@@ -5,6 +5,12 @@ these credits.
 
 The full texts of the licences are in the folder [licenses](licenses/).
 
+## Ships
+
+`bulk_carrier`, `cargo_ship`, `container_ship`, `cruise_ship`, `fast_ferry`, `ferry`, `motorboat`, `open_boat`, `tanker`, `trawler`, `tug`, `yacht` and
+`ship_pictures`: Iris' own work, drawn by the program in `tools/ships` with the ship models of
+[spain_tileset_generator](https://github.com/Sanmopre/spain_tileset_generator). No other authors, under the licence of Iris itself.
+
 ## Cars, vans and lorries: OpenX Assets
 
 - Source: [OpenX Assets](https://github.com/vevalabs/openx-assets), release 20261015, copyright 2025 Dogan Ulus. Each vehicle is based on

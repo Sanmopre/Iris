@@ -84,6 +84,8 @@ var model_registry: IrisModelRegistry
 	"rpr.Lifeform": preload("res://scripts/entities/people/person_driver.gd"),
 	"rpr.NonHuman": null,
 	"rpr.GroundVehicle": preload("res://scripts/entities/vehicles/ground_vehicle_driver.gd"),
+	"rpr.SurfaceVessel": preload("res://scripts/entities/ships/ship_driver.gd"),
+	"rpr.SubmersibleVessel": preload("res://scripts/entities/ships/ship_driver.gd"),
 	"rpr.Platform": preload("res://scripts/entities/rotors/rotor_driver.gd"),
 	"rpr.Munition": preload("res://scripts/entities/rotors/rotor_driver.gd"),
 }
@@ -191,6 +193,23 @@ var model_registry: IrisModelRegistry
 @export_range(0, 64) var vehicle_light_sources := 16
 ## And so many of these throw shadows.
 @export_range(0, 16) var vehicle_light_shadows := 3
+
+## Who decides something about a ship: HOST: its spatial. WAVES: the water that Iris shows under it. HOST_AND_WAVES: the movement on
+## the waves is added to what the host says.
+enum ShipControl { HOST, WAVES, HOST_AND_WAVES }
+
+@export_group("Ships")
+## Height of ships (rpr.SurfaceVessel, and submarines at the surface). Where they are and head always comes from the host.
+@export var ship_height := ShipControl.WAVES
+## Roll and pitch of ships.
+@export var ship_rotation := ShipControl.WAVES
+## How much ships feel the waves: 1 as in reality, 0 they lie still on the water.
+@export_range(0.0, 2.0, 0.05) var ship_buoyancy := 1.0
+## Strength of the waves, foam and trail that ships make: 1 as in reality, 0 none.
+@export_range(0.0, 2.0, 0.05) var ship_wake := 1.0:
+	set(value):
+		ship_wake = value
+		_apply_effects()
 
 @export_group("Dead reckoning")
 ## Smooth position and orientation between updates (Sen DrConfig.smoothing).
@@ -461,6 +480,8 @@ func advance_entities() -> void:
 		var entity: SenEntity = _entities[id]
 		if entity.has_spatial:
 			entity.advance(now)
+			if is_instance_valid(entity.behaviour):
+				entity.behaviour.situate(now)
 	IrisProfiler.end()
 
 
@@ -752,6 +773,7 @@ func _configure_effects(fx: EntityEffects) -> void:
 	fx.contrail_altitude = contrail_altitude
 	fx.munition_motor = munition_motor
 	fx.scale_factor = effects_scale
+	fx.wake_strength = ship_wake
 	fx.lights_enabled = lights_enabled
 	fx.light_brightness = light_brightness
 	fx.vapour = vapour

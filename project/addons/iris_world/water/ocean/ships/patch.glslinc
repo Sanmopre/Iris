@@ -1,0 +1,28 @@
+// One patch of the waves that a ship makes (ShipWaves), shared by its compute shaders. Goes after sea_frame.glslinc (an included file
+// cannot include another here).
+
+layout(set = 0, binding = 0, std140) uniform Params {
+	SeaFrame sea; // of the patch's middle
+	vec4 grid; // metres per cell, cells per side, shift since the last step (cells east, north)
+	vec4 place; // the hull's middle from the patch's (m east, north), its height over the still water (m), its draft (m)
+	vec4 heading; // cos, sin of the heading, sin of the roll, sin of the pitch
+	vec4 area; // the hull map's corner (starboard, bow) and size (m)
+	vec4 speeds; // through the water (m/s), length (m), beam (m), highest wave it makes (m)
+	vec4 step; // seconds, how hard the hull holds the water down, strength of its waves, 1: the first step
+	vec4 layers; // the patch's, the hull map's, which half of the buffers is read (0 or 1)
+};
+#ifdef USES_STATE
+layout(set = 0, binding = 1, std430) buffer State { vec4 state[]; }; // height, potential, fresh foam, old foam; two halves
+layout(set = 0, binding = 2, std430) buffer Hulls { vec2 hulls[]; }; // depth of the hull in the water (m), how much it touches; two halves
+#endif
+layout(set = 0, binding = 3, std430) buffer Work { vec4 work[]; }; // four fields of two complex numbers per cell
+#ifdef USES_SEA
+layout(set = 0, binding = 4) uniform sampler2DArray hull_maps; // underside, side (m over the waterline)
+#endif
+#ifdef DRAWS
+layout(set = 0, binding = 5, rgba16f) restrict writeonly uniform image2DArray out_displacement;
+layout(set = 0, binding = 6, rgba16f) restrict writeonly uniform image2DArray out_slope;
+#endif
+
+int cells() { return int(grid.y); }
+int half_at(int which) { return which * cells() * cells(); }
