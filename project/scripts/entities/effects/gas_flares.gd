@@ -11,13 +11,13 @@ const SURFACE := "flame"
 @export var tileset: Node
 @export var atmosphere: Node
 ## Radiance of the flame, cd/m2, and the brightest it is drawn (display units, 1 = white).
-@export var luminance := 60000.0
-@export var max_display := 6.0
+@export var luminance := 40000.0
+@export var max_display := 3.5
 @export var min_display := 1.6
 ## The light at the burner: intensity (cd), the most it adds at 30 m (display units), how far it reaches (m).
-@export var intensity := 40000.0
-@export var pool_max_display := 1.1
-@export var light_range := 220.0
+@export var intensity := 250000.0
+@export var pool_max_display := 8.0
+@export var light_range := 400.0
 @export var light_color := Color(1.0, 0.56, 0.22)
 
 var _shader: Shader = preload("res://scripts/entities/effects/gas_flare.gdshader")
