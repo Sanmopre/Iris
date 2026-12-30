@@ -208,6 +208,7 @@ func instantiate(model_name: String) -> Node3D:
 	root.set_meta(&"iris_model", model_name)
 	root.transform = definition.placement()
 	root.set_meta(&"iris_light_places", packed.get_meta(&"iris_light_places", {}))
+	root.set_meta(WingShape.META, packed.get_meta(WingShape.META, {}))
 	root.set_meta(ROTORS, packed.get_meta(ROTORS, []))
 	var scene := packed.instantiate() as Node3D
 	root.add_child(scene)
@@ -292,6 +293,7 @@ static func _load_scene(definition: IrisModelDefinition) -> Variant:
 	var packed := PackedScene.new()
 	var packing := packed.pack(scene)
 	packed.set_meta(&"iris_light_places", AircraftLights.find_places(scene, definition.placement()))
+	packed.set_meta(WingShape.META, WingShape.measure(scene, definition.placement()))
 	packed.set_meta(ROTORS, rotors)
 	scene.free()
 	if packing != OK:

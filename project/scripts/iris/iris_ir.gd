@@ -215,7 +215,8 @@ func add_signature(entity: SenEntity) -> void:
 		cone.radial_segments = 12
 		var hot: Array = sig.get("hot", [[Vector3(0, 0, 0.45), 0.1, 600.0]])
 		var at: Vector3 = box.get_center() + (hot[0][0] as Vector3) * box.size + Vector3(0, 0, length * 0.5)
-		root.add_child(_part(cone, m, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), at), layer))
+		# The top of the cylinder is at the nozzle, and the plume goes aft (+Z)
+		root.add_child(_part(cone, m, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), at), layer))
 	if sig.has("flare"):
 		var m := ShaderMaterial.new()
 		m.shader = IRTwinShader.emitter()

@@ -183,6 +183,12 @@ func _apply_ground(ground: Array[SenObject]) -> void:
 	var visibility = _visibility_of(ground)
 	if visibility != null:
 		_set_value(atmosphere, &"visibility", visibility)
+	var humidities := _values(ground, &"humidity")
+	if not humidities.is_empty():
+		_set_value(atmosphere, &"humidity", clampf(_average(humidities), 1.0, 100.0))
+	var temperatures := _values(ground, &"temperature")
+	if not temperatures.is_empty():
+		_set_value(atmosphere, &"air_temperature", clampf(_average(temperatures), -50.0, 50.0))
 
 
 ## Snow and moisture on the ground (netn.LandSurface). What the host tells stays as it says; the rest follows the rain

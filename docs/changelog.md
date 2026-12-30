@@ -13,6 +13,12 @@ matching section below.
 - **Shade keeps the colour of what is around it**: in corners and under eaves, light walls stay light, as the light that bounces between
   them does in reality. They came out too grey and too dark.
 - **Hair and leaves in the distance**: cut-out pictures of people and of a host's own models keep their share of holes at every distance.
+- **Vapour and shock waves of fast aircraft**: clouds over the wings in hard turns and pull-ups, white threads behind their tips, the cone of
+  cloud near the speed of sound and, above it, faint shock waves. Nothing new has to be published: they follow from the speed, the turn,
+  the height and the humidity. [Vapour and shock waves](features/vapour.md)
+- **Trails without gaps**: contrails and the smoke of missiles, engines, flares and burning aircraft no longer look like dotted lines. Each is
+  one tube of smoke, lit by the sun. [Effects](features/effects.md#entity-effects)
+- **Exhaust plumes in the infrared** were the wrong way round: hottest at their far end. They are hottest at the engine now.
 - **Rotors and propellers turn**: a model's `model.yaml` says which parts are rotors. They start and stop with `powerPlantOn` or turn as fast as the
   host's articulated parts say, and fast blades blur. Under them dust, powder snow and spray fly, by what the ground is made of and how wet it
   is, so that a helicopter that hovers low over sand hides in its own cloud. Wheels raise spray on a wet runway or road.

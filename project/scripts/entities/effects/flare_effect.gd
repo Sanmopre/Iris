@@ -8,15 +8,12 @@ extends Node3D
 ##   - Light: a flickering OmniLight3D with inverse-square falloff. Its energy is the flare's
 ##     luminous intensity times the Atmosphere's exposure, so a flare lights the smoke, the
 ##     aircraft and the ground at night and barely matters at noon.
-##   - Trail: puffs left in the air along the path (flare_smoke.gdshader, one MultiMesh). Their
-##     birth positions are kept in ECEF relative to an anchor, so they stay put while the
-##     floating origin follows the camera; the first fraction of a second they burn (the flame
-##     tail), then turn to smoke that grows, drifts with the wind, rises and fades.
+##   - Trail: its way as one tube of smoke (SmokeTube), which burns for the first fraction of a second (the flame tail), then
+##     grows, drifts with the wind, rises and fades.
 ## When the entity is removed (the flare burnt out) BaseEntityManager calls release(): the flare
 ## goes out and the trail stays until its smoke has faded.
 
 const CORE_SHADER := preload("res://scripts/entities/effects/flare_core.gdshader")
-const SMOKE_SHADER := preload("res://scripts/entities/effects/flare_smoke.gdshader")
 ## Exposure (display units per lux) without an Atmosphere in the scene: about noon.
 const FALLBACK_EXPOSURE := 0.85 / 100000.0
 
@@ -42,16 +39,12 @@ const FALLBACK_EXPOSURE := 0.85 / 100000.0
 @export_range(0.0, 1.0) var flicker := 0.25
 
 @export_group("Trail")
-## A puff every `puff_spacing` metres travelled, at least `min_puff_rate` per second.
-@export var puff_spacing := 1.8
-@export var min_puff_rate := 15.0
-@export var max_puffs := 1024
 @export var smoke_lifetime := 12.0
 @export var smoke_start_size := 0.8
 @export var smoke_end_size := 12.0
 @export_range(0.0, 1.0) var smoke_opacity := 0.6
 @export var smoke_color := Color(0.8, 0.8, 0.82)
-## Seconds a puff glows as flame before it turns to smoke.
+## Seconds the smoke glows as flame before it turns to smoke.
 @export var heat_time := 0.3
 ## Luminance of the flame tail (cd/m2), and the brightness range it is shown with.
 @export var fire_luminance := 2.0e6
@@ -65,13 +58,7 @@ var _entity: SenEntity
 var _georeference: CesiumGeoreference
 var _core: MeshInstance3D
 var _light: OmniLight3D
-var _trail: MultiMeshInstance3D
-var _multimesh: MultiMesh
-var _next_puff := 0
-var _bounds := PuffBounds.new()
-var _anchor := PackedFloat64Array() # ECEF the puff positions are relative to
-var _last := PackedFloat64Array() # ECEF of the last puff
-var _last_time := 0.0
+var _trail: SmokeTube
 var _born := -1.0
 var _released := false
 var _out_since := -1.0 # clock time the flare went out
@@ -106,26 +93,27 @@ func _ready() -> void:
 	_light.light_specular = 0.4
 	add_child(_light)
 
-	_multimesh = MultiMesh.new()
-	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	_multimesh.use_custom_data = true
-	_multimesh.mesh = _smoke_mesh()
-	_multimesh.instance_count = max_puffs
-	for i in max_puffs:
-		_multimesh.set_instance_custom_data(i, Color(-1.0e6, 0.0, 0.0, 0.0)) # long dead
-	_trail = MultiMeshInstance3D.new()
-	_trail.name = "Trail"
-	_trail.multimesh = _multimesh
-	_trail.top_level = true
-	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_trail.visible = false
-	add_child(_trail)
-
 	_entity = _find_entity()
 	_rng = IrisFx.random(_entity.sen_object.id if _entity != null and _entity.sen_object != null else randi())
 	_phase = Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU
 	_georeference = IrisFx.find_georeference(self)
 	_atmosphere = IrisNodes.atmosphere(get_tree())
+
+	_trail = SmokeTube.new()
+	_trail.name = "Trail"
+	_trail.piece = 4.0
+	_trail.max_puffs = 512
+	_trail.lifetime = smoke_lifetime
+	_trail.start_size = smoke_start_size
+	_trail.end_size = smoke_end_size
+	_trail.opacity = smoke_opacity
+	_trail.color = smoke_color
+	_trail.heat_time = heat_time
+	_trail.fire_luminance = fire_luminance
+	_trail.fire_brightness_range = fire_brightness_range
+	_trail.rise = smoke_rise
+	_trail.emitting = false
+	add_child(_trail)
 
 
 ## The entity is gone: the flare goes out, the trail stays (re-parented under `keeper`) until
@@ -168,23 +156,7 @@ func _process(_delta: float) -> void:
 		# Range where the light falls to ~0.002 display units
 		_light.omni_range = clampf(sqrt(energy / 0.002), 5.0, 4000.0)
 
-	# Trail
-	if burning and _entity != null and _entity.has_spatial:
-		_spawn_puffs(_entity.ecef, t)
-	if _anchor.is_empty():
-		return
-	var to_engine := _georeference.get_tx_ecef_to_engine().basis
-	var offset := Vector3(_anchor[0] - _georeference.get_ecef_x(), _anchor[1] - _georeference.get_ecef_y(),
-			_anchor[2] - _georeference.get_ecef_z())
-	_trail.global_transform = Transform3D(to_engine, to_engine * offset)
-	_trail.visible = true
-	_trail.set_instance_shader_parameter(&"now", t)
-	var drift := _drift(to_engine)
-	_trail.set_instance_shader_parameter(&"drift", drift)
-	_bounds.apply(_trail, t, drift * to_engine, smoke_lifetime, smoke_end_size)
-	_trail.set_instance_shader_parameter(&"fire_brightness",
-			clampf(fire_luminance * exposure, fire_brightness_range.x, fire_brightness_range.y))
-
+	_trail.emitting = burning and _entity != null and _entity.has_spatial
 	if _out_since >= 0.0 and t - _out_since > smoke_lifetime + 0.5 and _released:
 		queue_free()
 
@@ -208,81 +180,10 @@ func _level(t: float) -> float:
 	return level
 
 
-func _spawn_puffs(ecef: PackedFloat64Array, t: float) -> void:
-	if _anchor.is_empty():
-		_anchor = ecef.duplicate()
-		_last = ecef.duplicate()
-		_last_time = t
-		_add_puff(Vector3.ZERO, t)
-		return
-	var step := Vector3(ecef[0] - _last[0], ecef[1] - _last[1], ecef[2] - _last[2])
-	var distance := step.length()
-	var elapsed := t - _last_time
-	if distance > 2000.0:
-		# A jump (late update, restarted recording): no trail across it, and a new anchor so
-		# the puff offsets stay small
-		_anchor = ecef.duplicate()
-		_last = ecef.duplicate()
-		_last_time = t
-		_bounds.clear()
-		for i in max_puffs:
-			_multimesh.set_instance_custom_data(i, Color(-1.0e6, 0.0, 0.0, 0.0))
-		return
-	var count := floori(distance / puff_spacing)
-	if count == 0 and elapsed * min_puff_rate >= 1.0:
-		count = 1
-	if count == 0:
-		return
-	count = mini(count, max_puffs / 4)
-	var start := Vector3(_last[0] - _anchor[0], _last[1] - _anchor[1], _last[2] - _anchor[2])
-	for i in range(1, count + 1):
-		var k := float(i) / float(count)
-		_add_puff(start + step * k, _last_time + elapsed * k)
-	_last = ecef.duplicate()
-	_last_time = t
-
-
-func _add_puff(position_from_anchor: Vector3, birth: float) -> void:
-	_multimesh.set_instance_transform(_next_puff, Transform3D(Basis.IDENTITY, position_from_anchor))
-	_multimesh.set_instance_custom_data(_next_puff, Color(birth, _rng.randf(), 0.0, 0.0))
-	_next_puff = (_next_puff + 1) % max_puffs
-	_bounds.add(position_from_anchor)
-
-
-## Wind (from the Atmosphere's weather) plus the rise of the smoke, in the engine frame.
-func _drift(to_engine: Basis) -> Vector3:
-	var lla := CesiumGeoreference.ecef_to_lla(_anchor[0], _anchor[1], _anchor[2])
-	var lat := deg_to_rad(lla[0])
-	var lon := deg_to_rad(lla[1])
-	var up := (to_engine * Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))).normalized()
-	var drift := up * smoke_rise
-	if is_instance_valid(_atmosphere) and _atmosphere.wind_speed > 0.0:
-		var east := (to_engine * Vector3(-sin(lon), cos(lon), 0.0)).normalized()
-		var north := (to_engine * Vector3(-sin(lat) * cos(lon), -sin(lat) * sin(lon), cos(lat))).normalized()
-		var from := deg_to_rad(_atmosphere.wind_direction)
-		drift -= (east * sin(from) + north * cos(from)) * _atmosphere.wind_speed
-	return drift
-
-
 func _exposure() -> float:
 	if is_instance_valid(_atmosphere):
 		return _atmosphere.exposure
 	return FALLBACK_EXPOSURE
-
-
-func _smoke_mesh() -> QuadMesh:
-	var quad := QuadMesh.new()
-	var material := ShaderMaterial.new()
-	material.shader = SMOKE_SHADER
-	material.set_shader_parameter("lifetime", smoke_lifetime)
-	material.set_shader_parameter("start_size", smoke_start_size)
-	material.set_shader_parameter("end_size", smoke_end_size)
-	material.set_shader_parameter("heat_time", heat_time)
-	material.set_shader_parameter("smoke_color", smoke_color)
-	material.set_shader_parameter("opacity", smoke_opacity)
-	IrisFx.cloud_mask(material)
-	quad.material = material
-	return quad
 
 
 func _find_entity() -> SenEntity:

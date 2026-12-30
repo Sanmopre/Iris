@@ -100,6 +100,11 @@ func get_algorithm() -> Algorithm:
 	return _algorithm
 
 
+## The last update as the host sent it, with the time it was received; velocity and acceleration in the axes of get_algorithm().
+func get_update() -> Situation:
+	return _last
+
+
 ## Stores a new RPR spatial (the Sen variant Dictionary {key, type, value}) received at `time`.
 func update_spatial(spatial, time: float) -> void:
 	if not spatial is Dictionary or not spatial.get("value") is Dictionary:
