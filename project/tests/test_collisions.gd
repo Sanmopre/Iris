@@ -358,8 +358,12 @@ func _sen(world: Node3D) -> void:
 	await _frames(10)
 	check(segment_events.size() == 1 and segment_events[0].phase == Phase.began, "  one event, at the beginning (%d)" % segment_events.size())
 	host.reporting = Reporting.everyFrame
-	await _frames(20)
-	check(segment_events.size() > 10 and segment_events[-1].phase == Phase.ongoing, "every frame, as CIGI: %d events" % segment_events.size())
+	await _until(func(): return segment_events.size() > 1) # (the change takes some frames to get there)
+	var had := segment_events.size()
+	var frame := Engine.get_process_frames()
+	await _until(func(): return segment_events.size() >= had + 100)
+	var took := Engine.get_process_frames() - frame
+	check(absi(took - 100) < 30 and segment_events[-1].phase == Phase.ongoing, "every frame, as CIGI: 100 events in %d frames" % took)
 	var other := SenCollisionRequests.CollisionDetectionRequestBase.new("zone")
 	other.sen_local.set_property(&"owner", _place(LAT, LON, GROUND + 26.0, 0.0, 0.0, 0.0))
 	other.sen_local.set_property(&"volumes", [_volume(2, Vector3.ZERO, 5.0)])
