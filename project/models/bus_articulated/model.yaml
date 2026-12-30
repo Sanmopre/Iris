@@ -1,0 +1,32 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Articulated city bus, 18 m"
+author: "Michael van Bonn (3dcity.live)"
+license: "CC-BY-4.0"
+file: bus_articulated.glb
+vehicle:
+  length: 18.280
+  width: 2.830
+  body_width: 2.550
+  height: 3.227
+  mass: 17000
+  paint: [0.02, 0.12, 0.42]
+  joint: -1.75
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [1.085, 0.48, 6.315], radius: 0.4800, steers: true }
+    - { index: 1, pivot: [-1.085, 0.48, 6.315], radius: 0.4800, steers: true }
+    - { index: 2, pivot: [1.085, 0.48, 0.415], radius: 0.4800, steers: false }
+    - { index: 3, pivot: [-1.085, 0.48, 0.415], radius: 0.4800, steers: false }
+    - { index: 4, pivot: [1.085, 0.48, -5.885], radius: 0.4800, steers: false }
+    - { index: 5, pivot: [-1.085, 0.48, -5.885], radius: 0.4800, steers: false }
+  lamps:
+    - { kind: right, at: [-1.139, 0.76, -8.717], size: 0.140 }
+    - { kind: right, at: [-0.99, 0.72, 8.95], size: 0.109 }
+    - { kind: left, at: [1.135, 0.62, 8.633], size: 0.110 }
+    - { kind: left, at: [1.139, 0.76, -8.717], size: 0.140 }
+    - { kind: reverse, at: [-1, 0.84, -9.05], size: 0.127 }
+    - { kind: low, at: [-0.7225, 0.632, 9.016], size: 0.300 }
+    - { kind: low, at: [0.7225, 0.632, 9.016], size: 0.300 }
+    - { kind: reverse, at: [1, 0.84, -9.05], size: 0.127 }
+    - { kind: tail, at: [-1, 1.31, -9.05], size: 0.180 }
+    - { kind: tail, at: [1, 1.31, -9.05], size: 0.180 }

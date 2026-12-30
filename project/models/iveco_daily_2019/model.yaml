@@ -1,0 +1,46 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Iveco Daily"
+author: "Max; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: iveco_daily_2019.glb
+vehicle:
+  length: 5.566
+  width: 2.472
+  body_width: 2.009
+  height: 2.090
+  mass: 2200
+  paint: "commercial"
+  steering_wheel: { pivot: [0.4779, 1.319, 1.389], axis: [0.0074, 0.7625, -0.647] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.8756, 0.3604, 1.757], radius: 0.3604, steers: true }
+    - { index: 1, pivot: [-0.8757, 0.3604, 1.757], radius: 0.3604, steers: true }
+    - { index: 2, pivot: [0.8756, 0.3604, -1.763], radius: 0.3604, steers: false }
+    - { index: 3, pivot: [-0.8757, 0.3604, -1.763], radius: 0.3604, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.372, 1.839], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [1.012, 1.145, 1.663], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: boot, pivot: [-0.8468, 1.224, -2.636], axis: [0, 1, 0], open: 1.700 }
+    - { index: 3, name: boot_2, pivot: [0.8462, 1.224, -2.628], axis: [0, -1, 0], open: 1.700 }
+    - { index: 4, name: front_right, pivot: [-1.012, 1.145, 1.663], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: left, at: [1.047, 1.23, 1.826], size: 0.228 }
+    - { kind: plate_lamp, at: [0.3601, 0.7098, -2.616], size: 0.050 }
+    - { kind: right, at: [-1.047, 1.23, 1.826], size: 0.228 }
+    - { kind: brake, at: [0, 2.052, -2.587], size: 0.396 }
+    - { kind: brake, at: [0.9058, 1.079, -2.529], size: 0.417 }
+    - { kind: brake, at: [-0.9059, 1.079, -2.529], size: 0.417 }
+    - { kind: day, at: [0.6671, 0.9945, 2.481], size: 0.163 }
+    - { kind: day, at: [-0.6671, 0.9945, 2.481], size: 0.163 }
+    - { kind: fog_front, at: [0.8237, 0.5628, 2.454], size: 0.078 }
+    - { kind: fog_front, at: [-0.8238, 0.5628, 2.454], size: 0.078 }
+    - { kind: high, at: [0.8127, 1.107, 2.127], size: 0.023 }
+    - { kind: high, at: [-0.8128, 1.107, 2.127], size: 0.023 }
+    - { kind: left, at: [0.9265, 0.8344, -2.54], size: 0.141 }
+    - { kind: right, at: [-0.9266, 0.8344, -2.54], size: 0.141 }
+    - { kind: low, at: [0.7166, 1.012, 2.356], size: 0.116 }
+    - { kind: low, at: [-0.7166, 1.012, 2.356], size: 0.116 }
+    - { kind: reverse, at: [0.8786, 0.7585, -2.55], size: 0.109 }
+    - { kind: reverse, at: [-0.8787, 0.7585, -2.55], size: 0.109 }
+    - { kind: tail, at: [0.9058, 1.079, -2.529], size: 0.417 }
+    - { kind: tail, at: [-0.9059, 1.079, -2.529], size: 0.417 }

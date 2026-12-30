@@ -1,0 +1,42 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Generic Sport Sedan"
+author: "Daniel Zhabotinsky; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: generic_sedan_1999.glb
+vehicle:
+  length: 4.421
+  width: 1.867
+  body_width: 1.867
+  height: 1.357
+  mass: 1400
+  steering_wheel: { pivot: [0.3484, 0.741, 0.4519], axis: [0.0018, 0.1618, -0.9868] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7133, 0.3031, 1.401], radius: 0.3031, steers: true }
+    - { index: 1, pivot: [-0.713, 0.3031, 1.401], radius: 0.3031, steers: true }
+    - { index: 2, pivot: [0.7133, 0.3031, -1.188], radius: 0.3031, steers: false }
+    - { index: 3, pivot: [-0.713, 0.3031, -1.188], radius: 0.3031, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 0.9148, 0.8449], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.8401, 0.7705, 0.8716], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.8347, 0.7707, -0.195], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: boot, pivot: [0, 1.014, -1.623], axis: [1, 0, 0], open: 1.250 }
+    - { index: 4, name: front_right, pivot: [-0.8401, 0.7705, 0.8716], axis: [0, 1, 0], open: 1.100 }
+    - { index: 5, name: rear_right, pivot: [-0.8347, 0.7707, -0.195], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: plate_lamp, at: [0, 0.8005, -2.083], size: 0.050 }
+    - { kind: brake, at: [0, 1.044, -1.637], size: 0.400 }
+    - { kind: brake, at: [0.6326, 0.78, -2.002], size: 0.195 }
+    - { kind: brake, at: [-0.6326, 0.78, -2.002], size: 0.195 }
+    - { kind: high, at: [0.5004, 0.5689, 1.96], size: 0.087 }
+    - { kind: high, at: [-0.5004, 0.5689, 1.96], size: 0.087 }
+    - { kind: left, at: [0.7159, 0.6112, 1.811], size: 0.135 }
+    - { kind: left, at: [0.6506, 0.6633, -2.002], size: 0.272 }
+    - { kind: right, at: [-0.7159, 0.6112, 1.811], size: 0.135 }
+    - { kind: right, at: [-0.6506, 0.6633, -2.002], size: 0.272 }
+    - { kind: low, at: [0.6436, 0.5807, 1.849], size: 0.104 }
+    - { kind: low, at: [-0.6436, 0.5807, 1.849], size: 0.104 }
+    - { kind: reverse, at: [0.5518, 0.7341, -2.06], size: 0.090 }
+    - { kind: reverse, at: [-0.5518, 0.7341, -2.06], size: 0.090 }
+    - { kind: tail, at: [0.6326, 0.78, -2.002], size: 0.195 }
+    - { kind: tail, at: [-0.6326, 0.78, -2.002], size: 0.195 }

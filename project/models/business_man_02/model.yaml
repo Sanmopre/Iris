@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Business man"
+author: "Microsoft Rocketbox avatar library (Professions/Business_Male_04)"
+license: "MIT (see ../CREDITS.md)"
+file: business_man_02.glb
+person:
+  height: 1.800    # m, standing
+  hips: 0.895      # m, height of the hips: scales the movements
+  female: false

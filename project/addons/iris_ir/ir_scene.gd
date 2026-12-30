@@ -132,7 +132,7 @@ func release() -> void:
 	_active = maxi(_active - 1, 0)
 	if _active == 0 and is_node_ready() and is_inside_tree(): # (outside of the tree Iris is quitting)
 		_restore_sun()
-		if get_tree().node_added.is_connected(_on_node_added):
+		if is_inside_tree() and get_tree().node_added.is_connected(_on_node_added):
 			get_tree().node_added.disconnect(_on_node_added)
 		_queue.clear()
 		_retries.clear()
@@ -419,7 +419,21 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 		if _is_film(b):
 			scissor = true
 			threshold = 2.0 # nothing of it is drawn
-	m.shader = IRTwinShader.twin(cull, scissor, int(src.get_meta(&"plant", 0)) if src != null else 0)
+	var move := ""
+	if src is ShaderMaterial:
+		# A surface that its shader moves (vehicles: "ir_move" names the include) moves alike here
+		move = str(src.get_meta(&"ir_move", ""))
+		if not move.is_empty():
+			cull = "cull_disabled"
+	if src != null and src.has_meta(&"ir_ignore"):
+		scissor = true
+		threshold = 2.0 # glare: nothing of it is drawn
+	m.shader = IRTwinShader.twin(cull, scissor, move, int(src.get_meta(&"plant", 0)) if src != null else 0)
+	if not move.is_empty():
+		for uniform in m.shader.get_shader_uniform_list():
+			var value = (src as ShaderMaterial).get_shader_parameter(uniform.name)
+			if value != null:
+				m.set_shader_parameter(uniform.name, value)
 	m.set_shader_parameter(&"row", row)
 	# Rain and snow lie on the tiles, not on vehicles and aircraft
 	if (class_map != null or (src != null and src.has_meta(&"surface_material"))) and materials.has("snow") \

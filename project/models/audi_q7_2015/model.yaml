@@ -1,0 +1,48 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Audi Q7"
+author: "razor24; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: audi_q7_2015.glb
+vehicle:
+  length: 5.038
+  width: 2.243
+  body_width: 1.975
+  height: 1.750
+  mass: 2070
+  steering_wheel: { pivot: [0.4731, 1.109, 0.4905], axis: [0, 0.4296, -0.903] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.8304, 0.3956, 1.554], radius: 0.3956, steers: true }
+    - { index: 1, pivot: [-0.8304, 0.3956, 1.554], radius: 0.3956, steers: true }
+    - { index: 2, pivot: [0.8304, 0.3956, -1.438], radius: 0.3956, steers: false }
+    - { index: 3, pivot: [-0.8304, 0.3956, -1.438], radius: 0.3956, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.207, 1.085], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.959, 0.7487, 0.9903], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.9639, 0.7862, -0.1135], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: boot, pivot: [0, 1.583, -1.827], axis: [1, 0, 0], open: 1.250 }
+    - { index: 4, name: front_right, pivot: [-0.959, 0.7487, 0.9903], axis: [0, 1, 0], open: 1.100 }
+    - { index: 5, name: rear_right, pivot: [-0.9639, 0.7862, -0.1135], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: left, at: [0.8859, 1.054, 1.45], size: 0.302 }
+    - { kind: brake, at: [0, 1.597, -2.011], size: 0.414 }
+    - { kind: brake, at: [0.6187, 1.052, -2.296], size: 0.383 }
+    - { kind: brake, at: [-0.6187, 1.052, -2.296], size: 0.383 }
+    - { kind: left, at: [0.6139, 1.049, -2.333], size: 0.389 }
+    - { kind: right, at: [-0.6139, 1.049, -2.333], size: 0.389 }
+    - { kind: plate_lamp, at: [-0.17, 0.9712, -2.41], size: 0.060 }
+    - { kind: plate_lamp, at: [0.17, 0.9712, -2.41], size: 0.060 }
+    - { kind: tail, at: [0.6412, 1.046, -2.277], size: 0.470 }
+    - { kind: tail, at: [-0.6412, 1.046, -2.277], size: 0.470 }
+    - { kind: right, at: [-0.8859, 1.054, 1.45], size: 0.302 }
+    - { kind: day, at: [0.7436, 0.8819, 2.184], size: 0.399 }
+    - { kind: day, at: [-0.7436, 0.8819, 2.184], size: 0.399 }
+    - { kind: fog_front, at: [0.7942, 0.5418, 2.248], size: 0.064 }
+    - { kind: fog_rear, at: [0.6657, 0.6787, -2.432], size: 0.102 }
+    - { kind: fog_front, at: [-0.7942, 0.5418, 2.248], size: 0.064 }
+    - { kind: high, at: [0.6099, 0.923, 2.217], size: 0.159 }
+    - { kind: high, at: [-0.6099, 0.923, 2.217], size: 0.159 }
+    - { kind: low, at: [0.7986, 0.9407, 2.024], size: 0.078 }
+    - { kind: low, at: [-0.7986, 0.9407, 2.024], size: 0.078 }
+    - { kind: reverse, at: [0.5057, 0.6787, -2.469], size: 0.102 }
+    - { kind: reverse, at: [-0.5057, 0.6787, -2.469], size: 0.102 }

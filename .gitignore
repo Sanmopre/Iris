@@ -31,3 +31,4 @@ site/
 *.bat
 !/tools/speed_test/speed_test.bat
 !/tools/performance/performance_test.bat
+__pycache__/

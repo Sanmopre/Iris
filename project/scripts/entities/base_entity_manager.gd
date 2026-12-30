@@ -72,12 +72,25 @@ var model_registry: IrisModelRegistry
 @export var class_scenes: Dictionary[String, PackedScene] = {
 	"rpr.Expendables": preload("res://scripts/entities/effects/flare.tscn"),
 }
+## Models of the entities whose DIS type is not mapped, by class: one of the names (models or sets of them, see
+## IrisModelRegistry), chosen from the entity's name. The most specific class wins.
+@export var default_models: Dictionary[String, PackedStringArray] = {
+	"rpr.Lifeform": ["people"],
+	"rpr.NonHuman": [],
+}
+## What an entity does by itself, by class: a script that extends EntityBehaviour, placed with the entity every frame.
+## The most specific class wins.
+@export var class_behaviours: Dictionary[String, Script] = {
+	"rpr.Lifeform": preload("res://scripts/entities/people/person_driver.gd"),
+	"rpr.NonHuman": null,
+	"rpr.GroundVehicle": preload("res://scripts/entities/vehicles/ground_vehicle_driver.gd"),
+}
 ## Edge of the default cube, metres, by class; `default_cube_size` otherwise.
 @export var class_cube_sizes: Dictionary[String, float] = {
 	"rpr.Aircraft": 40.0,
 	"rpr.GroundVehicle": 10.0,
 	"rpr.SurfaceVessel": 30.0,
-	"rpr.Human": 2.0,
+	"rpr.Lifeform": 2.0,
 	"rpr.Expendables": 2.0,
 	"rpr.Munition": 1.0,
 }
@@ -85,7 +98,7 @@ var model_registry: IrisModelRegistry
 	"rpr.Aircraft": Color(1.0, 0.35, 0.1),
 	"rpr.GroundVehicle": Color(0.2, 0.8, 0.2),
 	"rpr.SurfaceVessel": Color(0.2, 0.5, 1.0),
-	"rpr.Human": Color(1.0, 0.9, 0.2),
+	"rpr.Lifeform": Color(1.0, 0.9, 0.2),
 	"rpr.Expendables": Color(0.85, 0.85, 0.85),
 	"rpr.Munition": Color(0.85, 0.85, 0.8),
 }
@@ -132,6 +145,22 @@ var model_registry: IrisModelRegistry
 ## Size of the explosions.
 @export_range(0.25, 4.0, 0.05) var detonation_scale := 1.0
 
+@export_group("People")
+## People stand on the ground that is drawn (each foot, near the camera) when it is within 1.6 m of where the host has them.
+@export var people_follow_ground := true
+
+@export_group("Vehicles")
+## Ground vehicles stand on the ground that is drawn (each wheel, near the camera) when it is within 2.5 m of where the host has them.
+@export var vehicles_follow_ground := true
+## How much a vehicle dives, squats and leans on its springs; 0: not at all.
+@export_range(0.0, 3.0, 0.05) var vehicle_body_movement := 1.0
+## Brake lamps are lit while a vehicle slows down, also when the host does not say so (brakeLightsOn).
+@export var vehicle_brake_lamps := true
+## So many vehicles near the camera light the street with their beams; the others only show their lamps.
+@export_range(0, 64) var vehicle_light_sources := 16
+## And so many of these throw shadows.
+@export_range(0, 16) var vehicle_light_shadows := 3
+
 @export_group("Dead reckoning")
 ## Smooth position and orientation between updates (Sen DrConfig.smoothing).
 @export var smoothing := true
@@ -171,9 +200,11 @@ var _advanced_frame := -1
 var _external := false
 var _event_sources := {} # SenObject id -> base.MunitionEventSource proxy
 var _hat_hot: HatHotService
+var _behaving := 0 # entities with a behaviour
 var _following := false # the situations come from the main computer (follow())
 var _given_ids := PackedInt64Array()
 var _given_values := PackedFloat64Array()
+var _given_motions := PackedFloat32Array()
 
 
 func _init() -> void:
@@ -182,6 +213,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(GeoViews.PLACERS)
+	var light := EntityLight.new()
+	light.name = "EntityLight"
+	add_child(light)
 	IrisDebug.watch(self, _set_labels_on)
 	if model_registry == null:
 		model_registry = IrisModelRegistry.shared()
@@ -242,8 +276,19 @@ func apply_dead_reckoning() -> void:
 		_configure((_entities[id] as SenEntity).reckoner)
 
 
-## The model of a DIS entity type ("kind:domain:country:category:subcategory:specific:extra"), "" if not mapped.
+## The model of a DIS entity type ("kind:domain:country:category:subcategory:specific:extra"), "" if not mapped. A type of a country
+## that has no mapping of its own takes the one of country 0 (other): civilian vehicles, people.
 func model_for_dis(code: String) -> String:
+	var model := _model_for_code(code)
+	if model.is_empty():
+		var parts := code.split(":")
+		if parts.size() == 7 and parts[2] != "0":
+			parts[2] = "0"
+			model = _model_for_code(":".join(parts))
+	return model
+
+
+func _model_for_code(code: String) -> String:
 	if entity_models.has(code):
 		return entity_models[code]
 	var parts := code.split(":")
@@ -393,7 +438,7 @@ func advance_entities() -> void:
 
 
 ## The situation of every entity as shown this frame, for other computers that show the same scene: {ids: Sen object ids (the
-## same in every process), values: x, y, z, psi, theta, phi of each}.
+## same in every process), values: x, y, z, psi, theta, phi of each, motions: EntityBehaviour.shared_motion() of each}.
 func get_situations() -> Dictionary:
 	var ids := PackedInt64Array()
 	var values := PackedFloat64Array()
@@ -415,7 +460,16 @@ func get_situations() -> Dictionary:
 		n += 1
 	ids.resize(n)
 	values.resize(n * 6)
-	return {"ids": ids, "values": values}
+	var out := {"ids": ids, "values": values}
+	if _behaving > 0:
+		var motions := PackedFloat32Array()
+		motions.resize(n)
+		for i in n:
+			var behaviour := (_entities[ids[i]] as SenEntity).behaviour
+			if is_instance_valid(behaviour):
+				motions[i] = behaviour.shared_motion()
+		out["motions"] = motions
+	return out
 
 
 ## Shows the entities where the main computer has them (its get_situations()) instead of dead-reckoning them here; entities it
@@ -424,6 +478,7 @@ func follow(situations: Dictionary) -> void:
 	_following = true
 	_given_ids = situations.ids
 	_given_values = situations.values
+	_given_motions = situations.get("motions", PackedFloat32Array())
 
 
 ## Back to this computer's own dead reckoning.
@@ -435,6 +490,8 @@ func stop_following() -> void:
 		var entity: SenEntity = _entities[id]
 		entity.has_spatial = entity.reckoner.has_spatial()
 		entity.visible = entity.visible and entity.has_spatial
+		if is_instance_valid(entity.behaviour):
+			entity.behaviour.follow_motion(NAN)
 
 
 ## Entities of the main computer that this one does not know: it has not found them on Sen.
@@ -457,6 +514,8 @@ func _show_given() -> void:
 		var entity: SenEntity = _entities.get(_given_ids[i])
 		if entity != null:
 			entity.show_situation(_given_values, i * 6)
+			if i < _given_motions.size() and is_instance_valid(entity.behaviour):
+				entity.behaviour.follow_motion(_given_motions[i])
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
 		if not entity.has_spatial:
@@ -494,8 +553,9 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.lineage = lineage
 	entity.display_name = _display_name(obj)
 	entity.dis_code = dis_code(obj.get_property("entityType")) if obj.has_property("entityType") else ""
-	entity.model = model_for_dis(entity.dis_code)
+	entity.model = _choose_model(entity)
 	_configure(entity.reckoner)
+	entity.reckoner.stops = entity.is_sen_class("rpr.GroundVehicle")
 	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
 	_set_visual(entity, _create_visual(lineage, entity.model))
 	if show_labels and not _lineage_matches(lineage, unlabelled_classes):
@@ -508,6 +568,7 @@ func _on_object_added(obj: SenObject) -> void:
 	_entities[obj.id] = entity
 	_by_name.clear()
 	_attach_effects(entity)
+	_attach_behaviour(entity)
 	entity.set_spatial(obj.get_property("spatial"))
 	# BaseEntity.spatial_changed: the same signal for every class of the hierarchy
 	proxy.spatial_changed.connect(entity.set_spatial)
@@ -533,6 +594,8 @@ func _on_object_removed(obj: SenObject) -> void:
 		entity.visual.release(self)
 	if is_instance_valid(entity.effects):
 		entity.effects.release()
+	if is_instance_valid(entity.behaviour):
+		entity.behaviour.release()
 	entity.queue_free()
 
 
@@ -569,6 +632,18 @@ func place_on_origin() -> void:
 			entity.label.position = basis.transposed() * (up * entity.label_height)
 		entity.visible = true
 	IrisProfiler.end()
+	if _behaving > 0:
+		IrisProfiler.begin(&"Entities: behaviour")
+		EntityBehaviour.begin_frame(get_viewport().get_camera_3d() if is_inside_tree() else null, IrisTime.steady(), ecef_to_engine)
+		GroundHeight.begin_frame(georeference)
+		for id in _entities:
+			var entity: SenEntity = _entities[id]
+			if entity.has_spatial and is_instance_valid(entity.behaviour):
+				entity.behaviour.place()
+		IrisProfiler.begin(&"Entities: ground under them")
+		GroundHeight.answer(self, _find_hat_hot())
+		IrisProfiler.end()
+		IrisProfiler.end()
 
 
 func _configure(reckoner: SenDeadReckoner) -> void:
@@ -666,6 +741,36 @@ func _attach_effects(entity: SenEntity) -> void:
 	fx.setup(entity)
 
 
+## The behaviour of the entity's class (class_behaviours), if it has one.
+func _attach_behaviour(entity: SenEntity) -> void:
+	var script: Script = _lineage_value(entity.lineage, class_behaviours, null)
+	if script == null:
+		return
+	var behaviour := script.new() as EntityBehaviour
+	if behaviour == null:
+		push_error("BaseEntityManager: %s is not an EntityBehaviour" % script.resource_path)
+		return
+	behaviour.name = "Behaviour"
+	behaviour.entity = entity
+	behaviour.manager = self
+	entity.behaviour = behaviour
+	entity.add_child(behaviour)
+	_behaving += 1
+	behaviour.tree_exiting.connect(func(): _behaving -= 1, CONNECT_ONE_SHOT)
+	behaviour.start()
+	behaviour.visual_changed()
+
+
+## The model of an entity: the one its DIS type is mapped to, else one of its class' (default_models). Of a set of models, one
+## chosen from the entity's name.
+func _choose_model(entity: SenEntity) -> String:
+	var key := entity.sen_object.get_name()
+	var model := model_for_dis(entity.dis_code)
+	if model.is_empty():
+		model = IrisModelRegistry.pick(_lineage_value(entity.lineage, default_models, PackedStringArray()), key)
+	return model_registry.resolve(model, key) if model_registry != null else model
+
+
 func _configure_effects(fx: EntityEffects) -> void:
 	fx.trail_mode = trail_mode
 	fx.contrail_altitude = contrail_altitude
@@ -705,6 +810,8 @@ func _set_visual(entity: SenEntity, visual: Node3D) -> void:
 	_update_label_height(entity)
 	if is_instance_valid(entity.effects):
 		entity.effects.rebuild()
+	if is_instance_valid(entity.behaviour):
+		entity.behaviour.visual_changed()
 
 
 ## The label floats just above the visual whatever its attitude: half its largest extent (the radius it sweeps when

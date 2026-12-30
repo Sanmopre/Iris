@@ -1,0 +1,41 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Mitsubishi Delica"
+author: "kekomag; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: mitsubishi_delica_1986.glb
+vehicle:
+  length: 4.320
+  width: 1.866
+  body_width: 1.634
+  height: 1.836
+  mass: 1440
+  paint: "classic"
+  steering_wheel: { pivot: [0.3523, 1.303, 1.336], axis: [-0.0005, 0.6783, -0.7348] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.664, 0.3455, 0.9921], radius: 0.3455, steers: true }
+    - { index: 1, pivot: [-0.6738, 0.3455, 0.9921], radius: 0.3455, steers: true }
+    - { index: 2, pivot: [0.664, 0.3455, -1.243], radius: 0.3455, steers: false }
+    - { index: 3, pivot: [-0.6738, 0.3455, -1.243], radius: 0.3455, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: front_left, pivot: [0.8698, 1.093, 1.705], axis: [0, -1, 0], open: 1.100 }
+    - { index: 1, name: boot, pivot: [0.0001, 1.836, -1.858], axis: [1, 0, 0], open: 1.250 }
+    - { index: 2, name: front_right, pivot: [-0.8698, 1.093, 1.705], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [0.7502, 0.9651, -2.033], size: 0.278 }
+    - { kind: brake, at: [-0.75, 0.9651, -2.033], size: 0.278 }
+    - { kind: high, at: [0.5868, 0.9124, 1.967], size: 0.182 }
+    - { kind: high, at: [-0.584, 0.914, 1.967], size: 0.182 }
+    - { kind: left, at: [0.8017, 0.9117, 1.885], size: 0.292 }
+    - { kind: left, at: [0.7615, 1.075, -2.051], size: 0.154 }
+    - { kind: right, at: [-0.8026, 0.9117, 1.885], size: 0.294 }
+    - { kind: right, at: [-0.7613, 1.075, -2.051], size: 0.154 }
+    - { kind: plate_lamp, at: [-0.0018, 0.6691, -2.122], size: 0.050 }
+    - { kind: low, at: [0.5868, 0.9124, 1.967], size: 0.182 }
+    - { kind: low, at: [-0.584, 0.914, 1.967], size: 0.182 }
+    - { kind: position, at: [0.7218, 0.9117, 1.993], size: 0.120 }
+    - { kind: position, at: [-0.7227, 0.9117, 1.993], size: 0.120 }
+    - { kind: reverse, at: [0.7615, 1.005, -2.051], size: 0.154 }
+    - { kind: reverse, at: [-0.7613, 1.005, -2.051], size: 0.154 }
+    - { kind: tail, at: [0.7502, 0.9651, -2.033], size: 0.278 }
+    - { kind: tail, at: [-0.75, 0.9651, -2.033], size: 0.278 }

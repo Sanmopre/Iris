@@ -54,6 +54,17 @@ func _initialize() -> void:
 	check(absf(s.x - 4847963.5 - 20.0) < 1e-6 and absf(s.y + 302859.9 - 4.0) < 1e-6 and absf(s.z - 4120620.3 - 10.0) < 1e-6,
 			"FVW: p + v t + a t^2/2 after 2 s (%.3f %.3f %.3f)" % [s.x - 4847963.5, s.y + 302859.9, s.z - 4120620.3])
 
+	# 2b. A ground vehicle that brakes from 10 m/s at 5 m/s2 stands after 2 s and 10 m
+	for algorithm in [SenDeadReckoner.Algorithm.RVW, SenDeadReckoner.Algorithm.FVB]:
+		var car := SenDeadReckoner.new()
+		car.smoothing = false
+		car.stops = true
+		car.update_spatial(spatial(algorithm, Vector3.ZERO, Vector3.ZERO, Vector3(10, 0, 0), Vector3.ZERO, Vector3(-5, 0, 0)), 100.0)
+		s = car.situation(101.0)
+		check(absf(s.x - 4847963.5 - 7.5) < 1e-5, "braking: 7.5 m after 1 s (%.3f)" % (s.x - 4847963.5))
+		s = car.situation(105.0)
+		check(absf(s.x - 4847963.5 - 10.0) < 1e-5 and s.velocity == Vector3.ZERO, "braking: stands at 10 m, does not come back (%.3f)" % (s.x - 4847963.5))
+
 	# 3. RVW: a level entity turning at 0.1 rad/s about its down axis gains 0.1 rad of yaw per second
 	dr.update_spatial(spatial(SenDeadReckoner.Algorithm.RVW, Vector3.ZERO, Vector3(0.3, 0, 0), Vector3.ZERO,
 			Vector3(0, 0, 0.1)), 200.0)

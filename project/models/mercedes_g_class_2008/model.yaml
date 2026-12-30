@@ -1,0 +1,44 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Mercedes-Benz G-Class"
+author: "Lexyc16; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: mercedes_g_class_2008.glb
+vehicle:
+  length: 4.703
+  width: 1.989
+  body_width: 1.760
+  height: 1.949
+  mass: 2455
+  steering_wheel: { pivot: [0.3982, 1.204, 0.3974], axis: [0, 0.406, -0.9139] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7392, 0.3876, 1.562], radius: 0.3876, steers: true }
+    - { index: 1, pivot: [-0.7392, 0.3876, 1.562], radius: 0.3876, steers: true }
+    - { index: 2, pivot: [0.7392, 0.3876, -1.287], radius: 0.3876, steers: false }
+    - { index: 3, pivot: [-0.7392, 0.3876, -1.287], radius: 0.3876, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.232, 0.8589], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.787, 1.137, 0.8997], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.787, 1.135, -0.1315], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: boot, pivot: [0.5255, 0.9753, -2.055], axis: [0, -1, 0], open: 1.700 }
+    - { index: 4, name: front_right, pivot: [-0.787, 1.137, 0.8997], axis: [0, 1, 0], open: 1.100 }
+    - { index: 5, name: rear_right, pivot: [-0.787, 1.135, -0.1315], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [-0.0039, 1.304, -2.348], size: 0.228 }
+    - { kind: brake, at: [0.657, 0.6821, -2.077], size: 0.181 }
+    - { kind: brake, at: [-0.657, 0.6821, -2.077], size: 0.181 }
+    - { kind: fog_front, at: [0.5539, 0.4848, 2.248], size: 0.134 }
+    - { kind: fog_rear, at: [0.5806, 0.4158, -2.068], size: 0.140 }
+    - { kind: fog_front, at: [-0.5539, 0.4848, 2.248], size: 0.134 }
+    - { kind: high, at: [0.6058, 0.8735, 2.107], size: 0.192 }
+    - { kind: high, at: [-0.6058, 0.8735, 2.107], size: 0.192 }
+    - { kind: left, at: [0.7111, 1.058, 2.097], size: 0.050 }
+    - { kind: left, at: [0.7468, 0.6821, -2.072], size: 0.119 }
+    - { kind: right, at: [-0.7111, 1.058, 2.097], size: 0.050 }
+    - { kind: right, at: [-0.7468, 0.6821, -2.072], size: 0.119 }
+    - { kind: plate_lamp, at: [0, 0.5353, -2.136], size: 0.050 }
+    - { kind: low, at: [0.6062, 0.8734, 2.107], size: 0.040 }
+    - { kind: low, at: [-0.6054, 0.873, 2.108], size: 0.040 }
+    - { kind: reverse, at: [-0.5806, 0.4158, -2.068], size: 0.140 }
+    - { kind: tail, at: [0.5888, 0.6825, -2.083], size: 0.187 }
+    - { kind: tail, at: [-0.5888, 0.6825, -2.083], size: 0.187 }

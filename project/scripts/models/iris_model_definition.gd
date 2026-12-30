@@ -3,7 +3,8 @@ extends RefCounted
 ## One external model: its descriptor (model.yaml) parsed and checked. See README.md, "External models".
 ##
 ## Implemented: the general fields, `transform` (placement in the body frame), `articulations` and `effects` (points of
-## Iris' built-in effects, used by EntityEffects). Other blocks (stations, damage, lights, thermal, lods, skins,
+## Iris' built-in effects, used by EntityEffects). `vehicle` and `person` are for the behaviour of the entity
+## (BaseEntityManager.class_behaviours), which reads them from `raw`. Other blocks (stations, damage, lights, thermal, lods, skins,
 ## animations) are kept in `raw` and ignored with a warning.
 
 ## Descriptor format versions this Iris reads.
@@ -111,12 +112,27 @@ static func from_file(path: String, default_name: String) -> IrisModelDefinition
 	if not FileAccess.file_exists(path):
 		definition.errors.append("%s: no such file" % path)
 		return definition
-	var values = SenLocalObject.read_yaml(path)
+	var values = read_yaml(path)
 	if not values is Dictionary:
 		definition.errors.append("%s: not a YAML map" % path)
 		return definition
 	definition.parse(values)
 	return definition
+
+
+## A YAML file as a Dictionary (scalars as text), also from inside an exported game (Sen reads files of the disk only).
+static func read_yaml(path: String) -> Variant:
+	if not path.begins_with("res://") or FileAccess.file_exists(ProjectSettings.globalize_path(path)):
+		return SenLocalObject.read_yaml(ProjectSettings.globalize_path(path))
+	var copy := "user://yaml_%d.tmp" % OS.get_process_id()
+	var out := FileAccess.open(copy, FileAccess.WRITE)
+	if out == null:
+		return null
+	out.store_string(FileAccess.get_file_as_string(path))
+	out.close()
+	var values = SenLocalObject.read_yaml(ProjectSettings.globalize_path(copy))
+	DirAccess.remove_absolute(copy)
+	return values
 
 
 func is_valid() -> bool:
@@ -141,9 +157,10 @@ func parse(values: Dictionary) -> void:
 		_error("no `file` (the glTF)")
 	else:
 		file = file_name if file_name.is_absolute_path() else base_dir.path_join(file_name).simplify_path()
-		if not FileAccess.file_exists(file):
+		var in_project := file.begins_with("res://")
+		if not (ResourceLoader.exists(file) if in_project else FileAccess.file_exists(file)):
 			_error("file %s does not exist" % file)
-		elif not file.get_extension().to_lower() in ["glb", "gltf"]:
+		elif not file.get_extension().to_lower() in (["glb", "gltf", "tscn"] if in_project else ["glb", "gltf"]):
 			_error("file %s is not glTF (.glb or .gltf)" % file)
 	_parse_transform(values.get("transform", {}))
 	var list = values.get("articulations", [])
