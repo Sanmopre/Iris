@@ -81,6 +81,7 @@ func run() -> void:
 	check(right_wing.is_equal_approx(Vector3(3, 0, 0)), "the right wing (+Z) is on the right (+X) (%s)" % right_wing)
 
 	print("== articulations")
+	_check_levels()
 	check(registry.request("plane") and registry.is_loaded("plane"), "plane.glb loaded (%s)" % registry.get_error("plane"))
 	var model := registry.instantiate("plane")
 	if model == null:
@@ -242,6 +243,31 @@ func _check_f18() -> void:
 	check(await until(func(): return skeleton.get_bone_global_pose(wheel).origin.y - wheel_rest.y > 0.9, 5.0),
 		"LandingGear Position 0: the main wheels rise (%.2f m)" % (skeleton.get_bone_global_pose(wheel).origin.y - wheel_rest.y))
 	model.queue_free()
+
+
+## A model read at run time gets simpler versions of its larger meshes, as imported ones have.
+func _check_levels() -> void:
+	var torus := TorusMesh.new()
+	torus.rings = 96
+	torus.ring_segments = 48
+	var dense := ArrayMesh.new()
+	dense.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, torus.get_mesh_arrays())
+	var paint := StandardMaterial3D.new()
+	dense.surface_set_material(0, paint)
+	var box := ArrayMesh.new()
+	box.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+	var scene := Node3D.new()
+	for mesh: Mesh in [dense, dense, box]:
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		scene.add_child(node)
+	IrisModelRegistry._simplify(scene)
+	var simple: ArrayMesh = scene.get_child(0).mesh
+	var levels := ImporterMesh.from_mesh(simple).get_surface_lod_count(0)
+	check(levels >= 3, "a mesh of %d triangles has %d simpler versions" % [dense.surface_get_array_index_len(0) / 3, levels])
+	check(simple.surface_get_material(0) == paint and simple.get_aabb().is_equal_approx(dense.get_aabb()), "  with its material and size")
+	check(scene.get_child(1).mesh == simple and scene.get_child(2).mesh == box, "  shared where it was shared; a box stays as it is")
+	scene.free()
 
 
 func _finish() -> void:

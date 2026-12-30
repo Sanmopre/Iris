@@ -23,7 +23,7 @@ const GLOBALS := {
 	&"ir_bands": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D,
 }
 
-## Shared by every twin shader (and mirrored in IRShaders.COMMON for the compositor).
+## Shared by every twin shader (and mirrored in shaders/common.comp for the compositor).
 const COMMON := """
 global uniform sampler2D ir_table : filter_nearest;   // [material row][orientation bin] (T_sun, T_shade); BINS: props
 global uniform sampler2D ir_classes : filter_nearest; // land-cover class -> material row

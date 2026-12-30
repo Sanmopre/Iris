@@ -12,21 +12,21 @@ func _init(debug_panel: DebugPanel) -> void:
 
 
 func build() -> void:
-	var entities := IrisNodes.find(panel.get_tree(), &"BaseEntityManager")
-	var views := IrisNodes.find(panel.get_tree(), &"IgViewManager")
+	var entities := IrisNodes.find(panel.get_tree(), &"BaseEntityManager") as BaseEntityManager
+	var views := IrisNodes.find(panel.get_tree(), &"IgViewManager") as IgViewManager
 	var box: VBoxContainer
 
 	if entities != null:
 		box = panel.begin_page("Entities")
-		ui.info(box, "Entities", func(): return str(entities.call("get_entities").size()))
+		ui.info(box, "Entities", func(): return str(entities.get_entities().size()))
 		ui.buttons(box, [["Orbit camera on / off (F)", func(): panel.press_key(KEY_F)]])
 		# The bus and query fields below re-subscribe on Enter; an empty query = every object on the bus
 		ui.section(box, "Sen query")
-		ui.info(box, "In use", func(): return entities.call("get_effective_query"))
+		ui.info(box, "In use", func(): return entities.get_effective_query())
 		ui.info(box, "Unknown types", func():
-			var names: PackedStringArray = entities.call("get_untyped_objects")
+			var names: PackedStringArray = entities.get_untyped_objects()
 			return "none" if names.is_empty() else "%d not shown (%s)" % [names.size(), ", ".join(names.slice(0, 4))])
-		ui.buttons(box, [["Re-subscribe", func(): entities.call("reopen")]])
+		ui.buttons(box, [["Re-subscribe", func(): entities.reopen()]])
 		ui.properties(box, entities)
 		_effects_page(entities)
 
@@ -34,7 +34,7 @@ func build() -> void:
 		box = panel.begin_page("Views")
 		ui.info(box, "Views", func():
 			var names := []
-			for view in views.call("get_views"):
+			for view in views.get_views():
 				names.append(view.get("view_name"))
 			return ", ".join(names) if not names.is_empty() else "none")
 		ui.buttons(box, [
@@ -43,17 +43,17 @@ func build() -> void:
 		])
 		ui.properties(box, views, [], func():
 			if views.has_method("request_layout"):
-				views.call("request_layout"))
-		var channels := IrisNodes.find(panel.get_tree(), &"IrisChannels")
+				views.request_layout())
+		var channels := IrisNodes.find(panel.get_tree(), &"IrisChannels") as IrisChannels
 		if channels != null:
 			ui.section(box, "Several computers")
-			ui.info(box, "This one and the others", func(): return channels.call("describe"))
+			ui.info(box, "This one and the others", func(): return channels.describe())
 			ui.properties(box, channels, ["frame_lock"])
 
 
 func build_requests() -> void:
-	var hat_hot := IrisNodes.find(panel.get_tree(), &"HatHotService")
-	var requests := IrisNodes.find(panel.get_tree(), &"IgRequestManager")
+	var hat_hot := IrisNodes.find(panel.get_tree(), &"HatHotService") as HatHotService
+	var requests := IrisNodes.find(panel.get_tree(), &"IgRequestManager") as IgRequestManager
 	var box: VBoxContainer
 
 	var buildings := IrisNodes.find(panel.get_tree(), &"IrisBuildings") as IrisBuildings
@@ -113,7 +113,7 @@ func _buildings_page(buildings: IrisBuildings) -> void:
 
 ## Effects: the entity effects' settings, test explosions in front of the camera, and the effects demo (a scripted
 ## battle published by Iris itself, no host needed).
-func _effects_page(entities: Node) -> void:
+func _effects_page(entities: BaseEntityManager) -> void:
 	var box := panel.begin_page("Effects")
 	var manager := entities as BaseEntityManager
 	ui.section(box, "On entities: afterburner, contrails, missile smoke, dust, smoke columns, fire")
@@ -121,6 +121,8 @@ func _effects_page(entities: Node) -> void:
 			"effects_scale"])
 	ui.section(box, "Aircraft lights: navigation, anti-collision, formation, landing")
 	ui.properties(box, entities, ["lights_enabled", "light_brightness"])
+	ui.section(box, "Rotors and propellers: whether they turn in flight without powerPlantOn, and the dust, snow and spray they raise")
+	ui.properties(box, entities, ["rotors_turn_in_flight", "rotor_wash"])
 	ui.section(box, "Detonations (MunitionDetonation events)")
 	ui.properties(box, entities, ["detonations_enabled", "detonation_scale"])
 	var ahead := func(kind: int, size: float, distance: float) -> void:

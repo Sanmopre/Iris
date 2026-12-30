@@ -13,6 +13,7 @@ Each physical entity gets an `EntityEffects` node (`project/scripts/entities/eff
 | Rocket motor flame and smoke trail | Guided munitions (DIS kind 2, category 1) while they fly | `exhaust` points |
 | Contrail | `trailingEffectsCode` (aircraft; see the contrail mode below) | `contrail` points, else `exhaust` |
 | Dust trail | `trailingEffectsCode` (ground vehicles, while moving) | `dust` points |
+| Spray of the wheels | Nothing to publish: the ground is wet ([weather](world.md)) and a ground vehicle, or an aircraft on its wheels, runs faster than 7 m/s | `wheel_spray` points, else `dust` |
 | Engine smoke | `engineSmokeOn` | `exhaust` points |
 | Smoke column | `smokePlumePresent`, damage (slight: small; moderate or destroyed: large) | `smoke_*` points |
 | Fire | `flamesPresent`, `damageState` destroyed | `fire` points |
@@ -25,6 +26,8 @@ exhaust at the tail, smoke and fire at the centre and dust at the bottom, from t
 
 **Trails outlive their entity.** Contrails, smoke and dust trails are anchored in ECEF (they stay put while the
 floating origin moves) and fade out after the entity is gone, instead of vanishing with it.
+
+Dust, snow and spray under helicopters and behind propellers: [Rotors and propellers](rotors.md#what-they-blow-up).
 
 ## Aircraft lights
 

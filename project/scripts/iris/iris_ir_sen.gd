@@ -23,14 +23,14 @@ const DEFAULT_TEMPERATURE_RANGE := Vector2(-10.0, 60.0)
 
 ## Gives the IR camera `s` the settings of the sensor object `obj`. view_has_fov: the view sets its field of view (else
 ## the sensor's optics do).
-static func apply(s: Node, obj: Object, view_has_fov: bool) -> void:
+static func apply(s: IRSensor, obj: Object, view_has_fov: bool) -> void:
 	var stages: Variant = IrisEoSen._value(obj, &"stages")
 	for stage in STAGE_FIELDS:
 		var on: bool = stage != "symbology"
 		if stages is Dictionary and stages.has(STAGE_FIELDS[stage]):
 			on = bool(stages[STAGE_FIELDS[stage]])
-		if bool(s.call(&"get_stage", stage)) != on:
-			s.call(&"set_stage", stage, on)
+		if bool(s.get_stage(stage)) != on:
+			s.set_stage(stage, on)
 	IrisEoSen._assign(s, &"use_profile_fov", not view_has_fov)
 	IrisEoSen._assign(s, &"gain_mode", clampi(int(IrisEoSen._value(obj, &"gainMode", 0)), 0, 1))
 	var gain := float(IrisEoSen._value(obj, &"manualGain", 0.0))
@@ -43,19 +43,19 @@ static func apply(s: Node, obj: Object, view_has_fov: bool) -> void:
 			float(IrisEoSen._value(obj, &"temperatureMaxC", 0.0)))
 	if range_c == Vector2.ZERO or range_c.y <= range_c.x:
 		range_c = DEFAULT_TEMPERATURE_RANGE
-	if s.get(&"temperature_view_range") != range_c:
-		s.set(&"temperature_view_range", range_c)
+	if s.temperature_view_range != range_c:
+		s.temperature_view_range = range_c
 	var visibility := float(IrisEoSen._value(obj, &"visibilityKm", 0.0))
-	var old_visibility := float(s.get(&"visibility_km"))
+	var old_visibility := float(s.visibility_km)
 	if visibility > 0.0 and not is_equal_approx(old_visibility, visibility):
-		s.set(&"visibility_km", visibility)
+		s.visibility_km = visibility
 	elif visibility <= 0.0 and not is_nan(old_visibility):
-		s.set(&"visibility_km", NAN) # the scene's
+		s.visibility_km = NAN # the scene's
 
 
 ## iris.InfraredFeedback of the IR camera `s` on `camera` (a Dictionary for ViewFeedback.infrared).
-static func feedback(s: Node, camera: Camera3D) -> Dictionary:
-	var st: Dictionary = s.call(&"get_status") if s.call(&"is_enabled") else {}
+static func feedback(s: IRSensor, camera: Camera3D) -> Dictionary:
+	var st: Dictionary = s.get_status() if s.is_enabled() else {}
 	var vfov := camera.fov if camera != null else 0.0
 	var aspect := 1.0
 	if camera != null and camera.is_inside_tree():

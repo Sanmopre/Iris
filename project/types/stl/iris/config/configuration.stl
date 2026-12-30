@@ -70,7 +70,7 @@ quantity<f64, h> Hours [min: 0.0];
 struct Configuration
 {
   include                    : iris.StringList,                  // config.yaml: the files to read, relative to the configuration folder
-  publishBus                 : string,                           // Bus Iris publishes its own objects on (control, display, status, request manager, responses, EO cameras, streams); default ig.control
+  publishBus                 : string,                           // Bus Iris publishes its own objects on (control, display, status, request manager, responses, EO cameras, streams); default iris.control
   tileset                    : string,                           // The 3D Tiles tileset.json Iris loads: absolute, relative to the configuration folder, or a URL; empty: no terrain
   tilesetCachePath           : string,                           // Folder for the tiles of a tileset from the web: absolute, or relative to the configuration folder; empty: Iris' user data folder (tile_cache)
   tilesetCacheMegabytes      : u32,                              // Largest size of that folder (megabytes; 0: no tiles are kept on disk); default 10240

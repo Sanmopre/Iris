@@ -225,7 +225,7 @@ config.yaml with the files it includes (sen\_configuration.yaml, global\_configu
 | Field     | Description |
 | :-------- | :---------- |
 | **include** | [iris.StringList](#irisstringlist) config.yaml: the files to read, relative to the configuration folder |
-| **publishBus** | [string](#string) Bus Iris publishes its own objects on (control, display, status, request manager, responses, EO cameras, streams); default ig.control |
+| **publishBus** | [string](#string) Bus Iris publishes its own objects on (control, display, status, request manager, responses, EO cameras, streams); default iris.control |
 | **tileset** | [string](#string) The 3D Tiles tileset.json Iris loads: absolute, relative to the configuration folder, or a URL; empty: no terrain |
 | **tilesetCachePath** | [string](#string) Folder for the tiles of a tileset from the web: absolute, or relative to the configuration folder; empty: Iris' user data folder (tile\_cache) |
 | **tilesetCacheMegabytes** | [u32](#u32) Largest size of that folder (megabytes; 0: no tiles are kept on disk); default 10240 |

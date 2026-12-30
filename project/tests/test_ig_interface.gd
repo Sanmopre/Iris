@@ -406,7 +406,7 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 
 	print("== gimbal view")
 	var glue := IrisGimbal.find(self)
-	if glue != null and IrisGimbal.available():
+	if glue != null:
 		start = _now()
 		var g: RefCounted = glue.get_gimbals().get("turret_f18_2")
 		while (g == null or int(g.call(&"get_status").track_state) != 2) and _now() - start < 10.0:
@@ -437,11 +437,11 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 
 	print("== sensors")
 	var iris_ir := IrisIr.find(self)
-	var thermal: bool = iris_ir != null and iris_ir.is_ir(ir.camera)
+	var thermal: bool = iris_ir != null and iris_ir.is_on(ir.camera)
 	check(thermal and ir.sensor_kind == IgView.Sensor.IR, "cockpit_f18_3 through ir_sensor: a thermal camera")
 	var iris_eo := IrisEo.find(self)
-	if iris_eo != null and IrisEo.available():
-		check(iris_eo.is_eo(turret.camera), "turret_f18_2 through eo_sensor: an EO camera")
+	if iris_eo != null:
+		check(iris_eo.is_on(turret.camera), "turret_f18_2 through eo_sensor: an EO camera")
 		var eo_sensor: Node = iris_eo.sensor_for(turret.camera, false)
 		check(eo_sensor != null and eo_sensor.get(&"stage_geometry") and absf(float(eo_sensor.get(&"focal_length_mm")) - 30.0) < 0.01,
 				"  no view fov: the sensor's focal length (30 mm) sets the field of view")
@@ -479,7 +479,7 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 	if tf != null:
 		var gf: Variant = tf.get_property("gimbal")
 		check(gf is Dictionary and str(gf.get("target", "")) == "F-18_1", "  turret_f18_2_feedback.gimbal: target F-18_1 (%s)" % str(gf).left(120))
-		if iris_eo != null and IrisEo.available():
+		if iris_eo != null:
 			var ef: Variant = tf.get_property("electroOptic")
 			check(ef is Dictionary and float(ef.get("focalLengthMaxMm", 0.0)) > 0.0, "  turret_f18_2_feedback.electroOptic: lens range %s" % str(ef).left(120))
 	var cf: SenObject = fobjs.get("chase_f18_1_feedback")

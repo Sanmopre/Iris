@@ -55,7 +55,7 @@ func prune(names: Dictionary) -> void:
 
 ## Applies the view object's configuration, function and joystick to its gimbal `g`. Called by IrisGimbal once the
 ## view placed its camera this frame, before the gimbal steps.
-func update(view_name: String, obj: Object, g: RefCounted, delta: float) -> void:
+func update(view_name: String, obj: Object, g: CameraGimbal, delta: float) -> void:
 	var glue: IrisGimbal = _glue.get_ref()
 	if glue == null:
 		return
@@ -75,20 +75,20 @@ func update(view_name: String, obj: Object, g: RefCounted, delta: float) -> void
 				push_warning("IrisGimbalSen: %s: no profile '%s'" % [view_name, profile_name])
 			p = glue.load_profile(glue.default_profile)
 		if p == null:
-			p = g.get(&"profile")
+			p = g.profile
 		if config is Dictionary:
 			for field in CONFIG_FIELDS:
 				if config.has(field):
 					var current: Variant = p.get(CONFIG_FIELDS[field])
 					p.set(CONFIG_FIELDS[field], bool(config[field]) if current is bool else float(config[field]))
-		g.call(&"set_profile", p)
+		g.set_profile(p)
 	# Joystick
 	var stick: Dictionary = IrisEoSen._value(obj, &"joystick", {})
 	var x := clampf(float(stick.get("x", 0.0)), -1.0, 1.0)
 	var y := clampf(float(stick.get("y", 0.0)), -1.0, 1.0)
 	if absf(x) > DEAD_ZONE or absf(y) > DEAD_ZONE:
-		var profile: RefCounted = g.get(&"profile")
-		g.call(&"set_rates", x * float(profile.get(&"pan_rate_max_deg_s")), y * float(profile.get(&"tilt_rate_max_deg_s")))
+		var profile: GimbalProfile = g.profile
+		g.set_rates(x * float(profile.pan_rate_max_deg_s), y * float(profile.tilt_rate_max_deg_s))
 		st.steering = true
 		st.error = ""
 		return
@@ -104,7 +104,7 @@ func update(view_name: String, obj: Object, g: RefCounted, delta: float) -> void
 
 
 ## Runs a GimbalFunction ({key, value}) on the gimbal. Returns an error ("" = done).
-static func run(g: RefCounted, function: Variant) -> String:
+static func run(g: CameraGimbal, function: Variant) -> String:
 	var key := Function.ANGLES
 	var v := {}
 	if function is Dictionary:
@@ -112,59 +112,59 @@ static func run(g: RefCounted, function: Variant) -> String:
 		v = _dict(function.get("value"))
 	match key:
 		Function.ANGLES:
-			g.call(&"set_angles", _finite(v.get("pan", 0.0)), _finite(v.get("tilt", 0.0)))
+			g.set_angles(_finite(v.get("pan", 0.0)), _finite(v.get("tilt", 0.0)))
 		Function.AZIMUTH_ELEVATION:
-			g.call(&"set_az_el", _finite(v.get("azimuth", 0.0)), clampf(_finite(v.get("elevation", 0.0)), -90.0, 90.0))
+			g.set_az_el(_finite(v.get("azimuth", 0.0)), clampf(_finite(v.get("elevation", 0.0)), -90.0, 90.0))
 		Function.LOOK_AT:
 			var p := _dict(v.get("position"))
 			var lat := _finite(p.get("lat", 0.0))
 			var lon := _finite(p.get("lon", 0.0))
 			if absf(lat) > 90.0 or absf(lon) > 360.0:
 				return "latitude must be within -90..90 and longitude within -180..180 (degrees)"
-			g.call(&"look_at", lat, lon, _finite(p.get("alt", 0.0)))
+			g.look_at(lat, lon, _finite(p.get("alt", 0.0)))
 		Function.TRACK:
 			var target := str(v.get("entity", ""))
-			if str(g.get(&"target_name")) == target and int(g.get(&"mode")) == 6: # CameraGimbal.Mode.TRACK
+			if str(g.target_name) == target and g.mode == CameraGimbal.Mode.TRACK:
 				return ""
-			return str(g.call(&"track", target))
+			return str(g.track(target))
 		Function.LOCK_POINT:
-			return str(g.call(&"lock_point"))
+			return str(g.lock_point())
 		Function.RATES:
-			g.call(&"set_rates", _finite(v.get("pan", 0.0)), _finite(v.get("tilt", 0.0)))
+			g.set_rates(_finite(v.get("pan", 0.0)), _finite(v.get("tilt", 0.0)))
 		Function.STOW:
-			g.call(&"stow")
+			g.stow()
 		Function.LOOK_AT_GROUND:
 			var lat := _finite(v.get("lat", 0.0))
 			var lon := _finite(v.get("lon", 0.0))
 			if absf(lat) > 90.0 or absf(lon) > 360.0:
 				return "latitude must be within -90..90 and longitude within -180..180 (degrees)"
-			g.call(&"look_at_ground", lat, lon)
+			g.look_at_ground(lat, lon)
 		Function.SCAN:
-			return str(g.call(&"scan", _finite(v.get("centerAzimuth", 0.0)), _finite(v.get("width", 0.0)),
+			return str(g.scan(_finite(v.get("centerAzimuth", 0.0)), _finite(v.get("width", 0.0)),
 					_finite(v.get("elevation", 0.0)), int(v.get("bars", 1)), _finite(v.get("barSpacing", 0.0)),
 					_finite(v.get("rate", 0.0))))
 		Function.RELEASE:
-			g.call(&"release")
+			g.release()
 		_:
 			return "unknown function %d" % key
 	return ""
 
 
 ## iris.GimbalFeedback of a view's gimbal (a Dictionary for ViewFeedback.gimbal).
-func feedback(view_name: String, g: RefCounted) -> Dictionary:
+func feedback(view_name: String, g: CameraGimbal) -> Dictionary:
 	var st: _State = _states.get(view_name)
-	var s: Dictionary = g.call(&"get_status")
-	var p: RefCounted = g.get(&"profile")
+	var s: Dictionary = g.get_status()
+	var p: GimbalProfile = g.profile
 	var config := {}
 	for field in CONFIG_FIELDS:
 		var value: Variant = p.get(CONFIG_FIELDS[field])
 		config[field] = bool(value) if value is bool else float(value)
 	var glue: IrisGimbal = _glue.get_ref()
 	return {
-		"profile": str(p.get(&"name")),
+		"profile": str(p.name),
 		"availableProfiles": Array(glue.available_profiles()) if glue != null else [],
 		"configuration": config,
-		"target": str(g.get(&"target_name")),
+		"target": str(g.target_name),
 		"error": st.error if st != null else "",
 		"status": {
 			"mode": int(s.mode), "trackState": int(s.track_state),

@@ -6,6 +6,7 @@
 | [External 3D models](models.md) | glTF models with a YAML descriptor, chosen by DIS type, with moving parts driven by Sen | A models folder |
 | [People](people.md) | `rpr.Lifeform` objects as moving persons: walking, running, kneeling, aiming..., feet on the ground | |
 | [Effects](effects.md) | Afterburners, motors, contrails, dust, smoke, fire, flares, explosions | |
+| [Rotors and propellers](rotors.md) | Turning blades on your own models, and the dust, snow and spray under them | A model with `rotors` in its descriptor |
 | [Host views](views.md) | Cameras the host defines over Sen, laid out on screen by the host | |
 | [Several computers](multi-channel.md) | One scene on several computers, frame by frame together: walls of screens, domes, cockpit windows | A network |
 | [World, sky and weather](world.md) | Terrain, atmosphere, sun / moon / stars, clouds, rain and snow, ocean, runway and warning lights | A tileset |

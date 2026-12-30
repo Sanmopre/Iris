@@ -5,7 +5,8 @@ extends Node
 ##
 ## The airports come from AirportDatabase, with an `airports.json` in the configuration folder on top. The heights of a
 ## runway are measured on the terrain shown (HatHotService) when it lies below all of it; else the published ones are
-## given. Once measured, a runway keeps its heights when the views look elsewhere. `currentAirports` follows the views (the free camera and the host's), once a second.
+## given. Once measured, a runway keeps its heights when the views look elsewhere. `currentAirports` follows
+## the views (the free camera and the host's), once a second; whether each of them is on terrain is asked a runway per frame.
 
 ## Metres along a runway between two measured heights, at least (a profile has at most 33 of them).
 const SPACING := 100.0
@@ -36,6 +37,10 @@ var _impl: _Impl
 var _loading := -1
 var _wait := 0.0
 var _last_current := []
+## Airports whose terrain was looked for (index -> it is there), and the runways still to look at: [index, record].
+var _on_terrain := {}
+var _to_check := []
+var _missing := {} # index: a runway without terrain, in this round
 ## The last heights measured along each runway, by its record in the database.
 var _measured := {}
 
@@ -43,7 +48,7 @@ var _measured := {}
 func _ready() -> void:
 	var config := get_node_or_null(^"/root/IrisConfig")
 	if bus.is_empty():
-		bus = config.get_publish_bus() if config != null else "ig.control"
+		bus = IrisNodes.publish_bus()
 	if extra_file.is_empty() and config != null and not config.config_dir.is_empty():
 		extra_file = config.config_dir.path_join("airports.json")
 	# Some 4 MB of JSON: not on the main thread
@@ -93,6 +98,7 @@ func _loaded(loaded: AirportDatabase, error: String) -> void:
 func _process(delta: float) -> void:
 	if _impl == null:
 		return
+	_check_next()
 	_wait -= delta
 	if _wait > 0.0:
 		return
@@ -114,13 +120,40 @@ func update_current() -> void:
 	for i in nearest:
 		list.append([nearest[i], i])
 	list.sort_custom(func(a, b): return a[0] < b[0])
+	if _to_check.is_empty():
+		_look_again(list)
 	var summaries := []
 	for found in list.slice(0, MOST_AIRPORTS):
-		var summary := _summary(found[1], snappedf(found[0], 100.0))  # moves with the camera: not at every metre
+		var summary := _summary(found[1], snappedf(found[0], 100.0), _on_terrain.get(found[1], false))  # moves with the camera: not at every metre
 		summaries.append(summary)
 	if summaries != _last_current:
 		_last_current = summaries
 		_impl.sen_local.set_property(&"currentAirports", summaries)
+
+
+## A new round over the airports of the list: their runways, the nearest airport's first.
+func _look_again(list: Array) -> void:
+	var kept := {}
+	for found in list.slice(0, MOST_AIRPORTS):
+		var i: int = found[1]
+		if _on_terrain.has(i):
+			kept[i] = _on_terrain[i]
+		for r in database.airports[i].runways:
+			_to_check.append([i, r])
+	_on_terrain = kept
+	_missing.clear()
+
+
+## Asks for the terrain of one runway: three rays. An airport is on terrain once all of its runways were found.
+func _check_next() -> void:
+	if _to_check.is_empty():
+		return
+	var next: Array = _to_check.pop_front()
+	var i: int = next[0]
+	if not _missing.has(i) and _measure(next[1], 3).is_empty():
+		_missing[i] = true
+	if _to_check.is_empty() or _to_check[0][0] != i:
+		_on_terrain[i] = not _missing.has(i)
 
 
 ## ig_interface.Airport as a dictionary, or null.
@@ -150,7 +183,7 @@ func find_airports(query: Dictionary) -> Array:
 		for r in database.airports[found[1]].runways:
 			fits = fits or (_length(r) >= query.get("minimumRunway", 0.0) and (r[12] or not query.get("pavedOnly", false)))
 		if fits:
-			out.append(_summary(found[1], found[0]))
+			out.append(_summary(found[1], found[0], _is_on_terrain(found[1])))
 			if out.size() == most:
 				break
 	return out
@@ -276,13 +309,16 @@ func _measure(r: Array, count: int) -> Array:
 	return out
 
 
-func _summary(i: int, distance: float) -> Dictionary:
+## All of its runways lie on terrain that is shown (three rays each).
+func _is_on_terrain(i: int) -> bool:
+	return database.airports[i].runways.all(func(r: Array) -> bool: return not _measure(r, 3).is_empty())
+
+
+func _summary(i: int, distance: float, on_terrain: bool) -> Dictionary:
 	var a := database.airports[i]
 	var longest := 0.0
-	var on_terrain := true
 	for r in a.runways:
 		longest = maxf(longest, _length(r))
-		on_terrain = on_terrain and not _measure(r, 3).is_empty()
 	return {"code": str(a.code), "name": str(a.get("name", "")), "size": clampi(int(a.get("size", 0)), 0, 2), "position": _position(a.at, 0),
 			"longestRunway": longest, "distance": distance, "onTerrain": on_terrain}
 

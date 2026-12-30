@@ -1,5 +1,5 @@
 class_name EOSensor
-extends Node
+extends SensorCamera
 ## An EO (electro-optical) camera simulation on any Camera3D: the rendered image made to look and behave like a
 ## real EO turret / gimbal camera (sensor, lens, glare, electronics and video), in one CompositorEffect working on
 ## the camera's linear HDR colour and depth. See README.md in this folder.
@@ -14,9 +14,6 @@ extends Node
 ##
 ## Several cameras can each have their own EOSensor.
 
-signal enabled_changed(enabled: bool)
-signal profile_changed(profile: EOProfile)
-
 ## Stage names, in the order of the effect's stage bits; `symbology` is the overlay (not a GPU stage).
 const STAGES: PackedStringArray = ["geometry", "exposure", "haze", "turbulence", "blur", "depth_of_field",
 	"distortion", "vignetting", "chromatic_aberration", "veiling_glare", "bloom", "starburst", "ghosts",
@@ -29,26 +26,6 @@ const MAX_GHOSTS := 8
 
 enum GainMode { AUTO, MANUAL }
 
-@export_group("Sensor")
-## The camera this sensor drives (default: the parent, if it is a Camera3D).
-@export var camera: Camera3D:
-	set(value):
-		if value == camera:
-			return
-		var was := enabled
-		if was:
-			disable()
-		camera = value
-		if was and camera != null:
-			enable()
-@export var enabled := false:
-	get:
-		return is_enabled() or _pending_enable
-	set(value):
-		if value:
-			enable()
-		else:
-			disable()
 ## Name of a profile from available_profiles() (see `profile_dirs`).
 @export var profile_name := "":
 	get:
@@ -57,9 +34,6 @@ enum GainMode { AUTO, MANUAL }
 		if value == _profile_name and _profile != null:
 			return
 		load_profile(value)
-## Extra folders with profiles (.json, .tres), besides the module's own `profiles`.
-@export var profile_dirs := PackedStringArray()
-
 @export_group("Optics")
 ## Focal length (mm), clamped to the profile's zoom range. The field of view follows from the sensor size.
 @export var focal_length_mm := 50.0:
@@ -146,51 +120,40 @@ enum GainMode { AUTO, MANUAL }
 @export_range(0.25, 2.0) var max_render_scale := 1.0
 ## Godot's fog off while the haze stage is on (the EO haze replaces it).
 @export var replace_scene_fog := true
-## Optional key that toggles this sensor (KEY_NONE: none).
-@export var toggle_key := KEY_NONE
-
 ## The pipeline (created once, kept).
 var effect: EOCompositorEffect
 
 var _profiles := {} # name -> path
 var _profiles_scanned := false
-var _saved := {}
 var _eo_environment: Environment
 var _env_source: Environment
 var _env_sync_wait := 0.0
-var _compositor: Compositor
 var _chain_base: Array = []
 var _world_compositor: Compositor
-var _attributes: CameraAttributesPractical
 var _symbology_layer: CanvasLayer
 var _symbology: Control
 var _first_profile := true
-var _pending_enable := false
 var _profile: EOProfile
 var _profile_name := ""
-var _missing_camera_warned := false
 var _projection_set := false # the camera's projection is the EO one (to restore)
 var _atmosphere_set := false # visibility or turbulence set by the user: profiles do not change them
 var _applying_profile := false
 
 
 func _init() -> void:
-	process_priority = 1000 # after the camera controllers: the EO field of view wins
+	super()
 	effect = EOCompositorEffect.new()
-	_compositor = Compositor.new()
-	_attributes = CameraAttributesPractical.new()
-	_attributes.auto_exposure_enabled = false
 	_attributes.dof_blur_far_enabled = false
 	_attributes.dof_blur_near_enabled = false
-	_attributes.exposure_multiplier = 1.0
+	enabled_changed.connect(func(_on: bool) -> void: _update_symbology())
 
 
-func _ready() -> void:
-	if camera == null and get_parent() is Camera3D:
-		camera = get_parent()
-	_ensure_profile()
-	if _pending_enable and not is_enabled():
-		enable()
+func get_effect() -> SensorEffect:
+	return effect
+
+
+func get_stage_names() -> PackedStringArray:
+	return STAGES
 
 
 func _ensure_profile() -> void:
@@ -204,15 +167,6 @@ func _ensure_profile() -> void:
 			set_profile(EOProfile.new())
 
 
-func _exit_tree() -> void:
-	disable()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_enabled():
-		_restore()
-
-
 # --- Profiles -------------------------------------------------------------------------------------------
 
 ## The sensor's current profile (set_profile / load_profile).
@@ -221,13 +175,6 @@ var profile: EOProfile:
 		return _profile
 	set(value):
 		set_profile(value)
-
-
-## Folders searched for profiles.
-func profile_folders() -> PackedStringArray:
-	var dirs := PackedStringArray([(get_script() as Script).resource_path.get_base_dir().path_join("profiles")])
-	dirs.append_array(profile_dirs)
-	return dirs
 
 
 ## Names of the profiles found in profile_folders().
@@ -294,119 +241,23 @@ func _validate_property(property: Dictionary) -> void:
 
 # --- Enable / disable ------------------------------------------------------------------------------------
 
-func is_enabled() -> bool:
-	return not _saved.is_empty()
-
-
-func toggle() -> void:
-	enabled = not is_enabled()
-
-
-## Saves the camera's state and applies the EO one. Safe to call when already enabled.
-func enable() -> void:
-	if is_enabled():
-		return
-	if not is_inside_tree():
-		_pending_enable = true # applied on _ready
-		return
-	_pending_enable = false
-	if camera == null and get_parent() is Camera3D:
-		camera = get_parent()
-	if camera == null or not is_instance_valid(camera):
-		if not _missing_camera_warned:
-			push_warning("EOSensor: no camera to drive")
-			_missing_camera_warned = true
-		return
-	_ensure_profile()
-	var vp := camera.get_viewport()
-	_saved = {
-		"camera": camera,
-		"fov": camera.fov,
-		"keep_aspect": camera.keep_aspect,
-		"projection": camera.projection,
-		"size": camera.size,
-		"frustum_offset": camera.frustum_offset,
-		"environment": camera.environment,
-		"attributes": camera.attributes,
-		"compositor": camera.compositor,
-		"viewport": vp,
-	}
-	if vp != null:
-		_saved["scaling_3d_mode"] = vp.scaling_3d_mode
-		_saved["scaling_3d_scale"] = vp.scaling_3d_scale
-		_saved["use_taa"] = vp.use_taa
+func _switch_on() -> void:
 	_chain_base = []
 	_env_sync_wait = 0.0
-	effect.reset_state()
 	_apply_camera_state(true)
-	effect.enabled = true
-	_update_symbology()
-	enabled_changed.emit(true)
 
 
-## Turns the effect off and restores everything enable() changed.
-func disable() -> void:
-	_pending_enable = false
-	if not is_enabled():
-		return
-	_restore()
-	_update_symbology()
-	enabled_changed.emit(false)
-
-
-func _restore() -> void:
-	effect.enabled = false
-	var cam: Camera3D = _saved.get("camera")
-	if cam != null and is_instance_valid(cam):
-		if _projection_set: # else the camera's owner kept setting its projection: left as it is now
-			cam.projection = _saved.projection
-			cam.fov = _saved.fov
-			cam.size = _saved.size
-			cam.frustum_offset = _saved.frustum_offset
-			cam.keep_aspect = _saved.keep_aspect
-		_projection_set = false
-		cam.environment = _saved.environment
-		cam.attributes = _saved.attributes
-		cam.compositor = _saved.compositor
-	var vp: Viewport = _saved.get("viewport")
-	if vp != null and is_instance_valid(vp) and _saved.has("scaling_3d_mode"):
-		vp.scaling_3d_mode = _saved.scaling_3d_mode
-		vp.scaling_3d_scale = _saved.scaling_3d_scale
-		vp.use_taa = _saved.use_taa
-	_saved = {}
+func _switch_off(cam: Camera3D) -> void:
+	if cam != null and _projection_set: # else the camera's owner kept setting its projection: left as it is now
+		cam.projection = _saved.projection
+		cam.fov = _saved.fov
+		cam.size = _saved.size
+		cam.frustum_offset = _saved.frustum_offset
+		cam.keep_aspect = _saved.keep_aspect
+	_projection_set = false
 
 
 # --- Stages ---------------------------------------------------------------------------------------------
-
-func set_stage(stage: String, on: bool) -> bool:
-	if not stage in STAGES:
-		push_warning("EOSensor: unknown stage '%s'" % stage)
-		return false
-	set("stage_" + stage, on)
-	return true
-
-
-func get_stage(stage: String) -> bool:
-	return bool(get("stage_" + stage)) if stage in STAGES else false
-
-
-## {stage name: on}
-func get_stages() -> Dictionary:
-	var out := {}
-	for s in STAGES:
-		out[s] = get_stage(s)
-	return out
-
-
-func set_stages(stages: Dictionary) -> void:
-	for s in stages:
-		set_stage(str(s), bool(stages[s]))
-
-
-func set_all_stages(on: bool) -> void:
-	for s in STAGES:
-		set("stage_" + s, on)
-
 
 ## The stage bits the GPU runs: the switches, less what the profile does not have.
 func stage_bits() -> int:
@@ -558,24 +409,18 @@ func _apply_camera_state(first: bool) -> void:
 	else:
 		_restore_projection()
 	# Render resolution: the sensor's, never a temporal upscaler (it would average the noise away)
-	var vp: Viewport = _saved.get("viewport")
-	if vp != null and is_instance_valid(vp) and _saved.has("scaling_3d_mode"):
+	var vp := _viewport()
+	if vp != null:
 		var mode: int = _saved.scaling_3d_mode
 		var scale: float = _saved.scaling_3d_scale
-		var temporal: bool = mode == Viewport.SCALING_3D_MODE_FSR2 or mode == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
 		if render_at_sensor_resolution and stage_geometry and profile != null:
 			var h := vp.get_visible_rect().size.y
 			if h > 0.0:
 				scale = clampf(float(profile.sensor_height_px) / h, 0.25, max_render_scale)
 			mode = Viewport.SCALING_3D_MODE_BILINEAR
-		elif temporal:
+		elif mode == Viewport.SCALING_3D_MODE_FSR2 or mode == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL:
 			mode = Viewport.SCALING_3D_MODE_BILINEAR
-		if vp.scaling_3d_mode != mode:
-			vp.scaling_3d_mode = mode
-		if absf(vp.scaling_3d_scale - scale) > 1e-4:
-			vp.scaling_3d_scale = scale
-		if vp.use_taa:
-			vp.use_taa = false
+		_set_render_scale(mode, scale)
 
 
 ## The compositor of the WorldEnvironment of the camera's world (World3D does not expose it): a camera's own
@@ -727,11 +572,3 @@ func _update_symbology() -> void:
 ## The overlay (an EOSymbology Control) while it exists: swap its drawing or hide it with stage_symbology.
 func get_symbology() -> Control:
 	return _symbology
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if toggle_key == KEY_NONE or not event is InputEventKey or not event.pressed or event.echo:
-		return
-	if event.keycode == toggle_key:
-		toggle()
-		get_viewport().set_input_as_handled()

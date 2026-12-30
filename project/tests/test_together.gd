@@ -6,11 +6,17 @@ extends "res://tests/test_hat_hot.gd"
 
 
 ## What IrisIr asks of the IR module's scene, written down.
-class SceneStub extends Node:
+class SceneStub extends IRScene:
 	var offsets := {}
 
 	func _init() -> void:
 		add_to_group(&"iris_ir_scene")
+
+	func _ready() -> void:
+		pass
+
+	func _process(_delta: float) -> void:
+		pass
 
 	func set_temperature_offset(node: Node, kelvin: float) -> void:
 		offsets[node] = kelvin

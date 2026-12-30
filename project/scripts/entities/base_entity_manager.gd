@@ -84,6 +84,8 @@ var model_registry: IrisModelRegistry
 	"rpr.Lifeform": preload("res://scripts/entities/people/person_driver.gd"),
 	"rpr.NonHuman": null,
 	"rpr.GroundVehicle": preload("res://scripts/entities/vehicles/ground_vehicle_driver.gd"),
+	"rpr.Platform": preload("res://scripts/entities/rotors/rotor_driver.gd"),
+	"rpr.Munition": preload("res://scripts/entities/rotors/rotor_driver.gd"),
 }
 ## Edge of the default cube, metres, by class; `default_cube_size` otherwise.
 @export var class_cube_sizes: Dictionary[String, float] = {
@@ -154,6 +156,13 @@ var model_registry: IrisModelRegistry
 @export var detonations_enabled := true
 ## Size of the explosions.
 @export_range(0.25, 4.0, 0.05) var detonation_scale := 1.0
+
+@export_group("Rotors")
+## Rotors and propellers turn in the air also when the host does not say that the engines run (powerPlantOn). Off: only when it
+## says so, or publishes how fast they turn.
+@export var rotors_turn_in_flight := true
+## Dust, snow and spray that rotors and propellers blow up: 1 as in reality, 0 none.
+@export_range(0.0, 3.0, 0.05) var rotor_wash := 1.0
 
 @export_group("People")
 ## People stand on the ground that is drawn (each foot, near the camera) when it is within 1.6 m of where the host has them.
@@ -649,6 +658,7 @@ func place_on_origin() -> void:
 		IrisProfiler.begin(&"Entities: ground under them")
 		GroundHeight.answer(self, IrisNodes.hat_hot(get_tree()))
 		IrisProfiler.end()
+		WaterWash.show(get_tree(), georeference)
 		IrisProfiler.end()
 
 

@@ -78,6 +78,7 @@ nav:
       - Entities and dead reckoning: features/entities.md
       - Cars, vans, lorries and buses: features/vehicles.md
       - External 3D models: features/models.md
+      - Rotors and propellers: features/rotors.md
       - People: features/people.md
       - Effects: features/effects.md
       - Host views: features/views.md

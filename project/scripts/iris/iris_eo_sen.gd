@@ -23,9 +23,9 @@ const DEFAULT_EXPOSURE_S := 0.002
 
 ## Gives the EO camera `s` the settings of the sensor object `obj`. view_has_fov: the view sets its field of view (the
 ## geometry stage is then off: the focal length does not change the image).
-static func apply(s: Node, obj: Object, view_has_fov: bool) -> void:
+static func apply(s: EOSensor, obj: Object, view_has_fov: bool) -> void:
 	var stages: Variant = _value(obj, &"stages")
-	var eo := IrisEo.find(s.get_tree()) if s.is_inside_tree() else null
+	var eo := s.get_parent() as IrisEo
 	var symbology_default: bool = eo.symbology_on_views if eo != null else false
 	for stage in STAGE_FIELDS:
 		var on: bool = symbology_default if stage == "symbology" else true
@@ -33,15 +33,15 @@ static func apply(s: Node, obj: Object, view_has_fov: bool) -> void:
 			on = bool(stages[STAGE_FIELDS[stage]])
 		if stage == "geometry":
 			on = on and not view_has_fov
-		if bool(s.call(&"get_stage", stage)) != on:
-			s.call(&"set_stage", stage, on)
-	var r: Vector2 = s.call(&"focal_length_range")
+		if bool(s.get_stage(stage)) != on:
+			s.set_stage(stage, on)
+	var r: Vector2 = s.focal_length_range()
 	var focal := float(_value(obj, &"focalLengthMm", 0.0))
 	var hfov := float(_value(obj, &"horizontalFovDeg", 0.0))
 	if focal > 0.0:
 		_assign(s, &"focal_length_mm", clampf(focal, r.x, r.y))
 	elif hfov > 0.0:
-		s.call(&"set_horizontal_fov_deg", hfov)
+		s.set_horizontal_fov_deg(hfov)
 	else:
 		_assign(s, &"focal_length_mm", r.x)
 	_assign(s, &"focus_distance_m", maxf(float(_value(obj, &"focusDistanceM", 0.0)), 0.0))
@@ -55,10 +55,10 @@ static func apply(s: Node, obj: Object, view_has_fov: bool) -> void:
 
 
 ## iris.ElectroOpticFeedback of the EO camera `s` (a Dictionary for ViewFeedback.electroOptic).
-static func feedback(s: Node) -> Dictionary:
-	var r: Vector2 = s.call(&"focal_length_range")
-	var fov: Vector2 = s.call(&"get_fov_deg")
-	var st: Dictionary = s.call(&"get_status") if s.call(&"is_enabled") else {}
+static func feedback(s: EOSensor) -> Dictionary:
+	var r: Vector2 = s.focal_length_range()
+	var fov: Vector2 = s.get_fov_deg()
+	var st: Dictionary = s.get_status() if s.is_enabled() else {}
 	var fov_now: Vector2 = st.get("fov_deg", fov)
 	# Within the ranges of eo.stl's quantities (Sen reports a value out of its range as an error)
 	return {
@@ -80,7 +80,7 @@ static func feedback(s: Node) -> Dictionary:
 
 ## A property of a Sen object as plain data (structs as Dictionaries), or `default` when it has none.
 static func _value(obj: Object, property: StringName, default: Variant = null) -> Variant:
-	var v: Variant = obj.call(&"get_property", property)
+	var v: Variant = obj.get_property(property)
 	if v is SenStruct:
 		v = SenStruct._as_dict(v)
 	return default if v == null else v

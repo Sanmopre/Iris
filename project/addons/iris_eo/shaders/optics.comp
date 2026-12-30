@@ -1,0 +1,112 @@
+// Atmosphere (haze, turbulence) and lens geometry (distortion, chromatic aberration); alpha = blur sigma (internal
+// px) from the PSF, defocus and turbulence.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2) uniform sampler2D color_tex;
+layout(set = 0, binding = 3) uniform sampler2D depth_tex;
+layout(set = 0, binding = 4, rgba16f) uniform restrict writeonly image2D dst;
+
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float vnoise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = mix(mix(hash12(i.xy + i.z * 37.0), hash12(i.xy + vec2(1, 0) + i.z * 37.0), f.x),
+		mix(hash12(i.xy + vec2(0, 1) + i.z * 37.0), hash12(i.xy + vec2(1, 1) + i.z * 37.0), f.x), f.y);
+	float b = mix(mix(hash12(i.xy + (i.z + 1.0) * 37.0), hash12(i.xy + vec2(1, 0) + (i.z + 1.0) * 37.0), f.x),
+		mix(hash12(i.xy + vec2(0, 1) + (i.z + 1.0) * 37.0), hash12(i.xy + vec2(1, 1) + (i.z + 1.0) * 37.0), f.x), f.y);
+	return mix(a, b, f.z) * 2.0 - 1.0;
+}
+
+vec3 apply_haze(vec3 c, vec3 dir, float dist, bool sky) {
+	float beta = P.haze.x;
+	float H = P.haze.y;
+	float mu = dot(dir, P.up_view.xyz);
+	float tau;
+	if (H <= 0.0) {
+		tau = beta * min(dist, 1.0e5);
+	} else {
+		float h0 = max(P.up_view.w, 0.0);
+		float a = beta * exp(-h0 / H);
+		float d = sky ? 1.0e6 : dist;
+		float x = d * mu / H;
+		tau = abs(x) < 1e-3 ? a * d * (1.0 - 0.5 * x) : a * H / mu * (1.0 - exp(-min(x, 80.0)));
+		if (sky && mu < 0.0) {
+			tau = beta * min(dist, 1.0e5); // below the horizon with no geometry: as far as it goes
+		}
+	}
+	float T = exp(-clamp(tau, 0.0, 50.0));
+	float g = P.haze.w;
+	float cosv = dot(dir, P.sun_view.xyz);
+	float hg = (1.0 - g * g) / (4.0 * PI * pow(max(1.0 + g * g - 2.0 * g * cosv, 1e-4), 1.5));
+	vec3 sun = P.sun_light.rgb;
+	vec3 path = P.haze.z * (sun * (0.3 * P.haze_tint.rgb + 1.0 * hg * vec3(1.0, 0.92, 0.8))
+			+ P.haze_tint.rgb * S.ambient * P.haze_tint.w);
+	return c * T + path * (1.0 - T);
+}
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	ivec2 size = ivec2(P.size.xy);
+	if (id.x >= size.x || id.y >= size.y) {
+		return;
+	}
+	vec2 uv = (vec2(id) + 0.5) * P.size.zw;
+	float aspect = P.size.x / P.size.y;
+	vec2 pc = (uv - 0.5) * vec2(aspect, 1.0);
+	vec2 src = pc;
+	if (stage(ST_DISTORTION)) {
+		float rn2 = dot(pc, pc) / (0.25 * (aspect * aspect + 1.0));
+		src = pc * (1.0 + P.lens.y * rn2 + P.lens.z * rn2 * rn2) * P.lens.w;
+	}
+	vec2 suv = src / vec2(aspect, 1.0) + 0.5;
+	float depth = textureLod(depth_tex, suv, 0.0).r;
+	float dist = view_distance(suv, depth);
+	float sigma2 = 0.0;
+	if (stage(ST_TURBULENCE) && P.turb.x > 0.0) {
+		float i = ifov();
+		float km = min(dist, 20000.0) * 0.001;
+		float amp = P.turb.x * P.turb.y * sqrt(km) / i; // px
+		vec2 q = vec2(id) * i / P.turb.z;
+		float t = P.frame.x;
+		vec2 n = vec2(vnoise(vec3(q, t * 7.0)), vnoise(vec3(q + 17.3, t * 7.0)))
+				+ 0.5 * vec2(vnoise(vec3(q * 2.3, t * 13.0 + 5.0)), vnoise(vec3(q * 2.3 + 9.1, t * 13.0 + 5.0)));
+		suv += n * amp * 0.7 * P.size.zw;
+		sigma2 += (0.35 * amp) * (0.35 * amp);
+	}
+	vec3 c;
+	if (stage(ST_CHROMATIC) && P.spectral.w < 0.5 && P.lens2.z != 0.0) {
+		float half_diag = 0.5 * length(P.size.xy);
+		float s = P.lens2.z * sensor_px() / half_diag;
+		c.r = textureLod(color_tex, 0.5 + (suv - 0.5) * (1.0 + s), 0.0).r;
+		c.g = textureLod(color_tex, suv, 0.0).g;
+		c.b = textureLod(color_tex, 0.5 + (suv - 0.5) * (1.0 - s), 0.0).b;
+	} else {
+		c = textureLod(color_tex, suv, 0.0).rgb;
+	}
+	c = max(c, vec3(0.0));
+	if (any(isnan(c)) || any(isinf(c))) {
+		c = vec3(0.0);
+	}
+	if (stage(ST_HAZE) && P.haze.x > 0.0) {
+		c = apply_haze(c, view_dir(suv), dist, depth <= 0.0);
+	}
+	if (stage(ST_DOF) && P.dof.x > 0.0) {
+		float s = P.dof.w > 0.0 ? P.dof.w : S.focus;
+		float f = P.dof.y;
+		s = max(s, f * 1.01);
+		float d = min(dist, 1.0e7);
+		float coc = P.dof.x * f * abs(d - s) / (d * (s - f)); // m on the sensor
+		float coc_px = min(coc / P.dof.z * sensor_px(), 40.0);
+		sigma2 += (0.4 * coc_px) * (0.4 * coc_px);
+	}
+	if (stage(ST_BLUR)) {
+		float ps = P.lens.x * sensor_px();
+		sigma2 += ps * ps;
+	}
+	imageStore(dst, id, vec4(c, sqrt(sigma2)));
+}
