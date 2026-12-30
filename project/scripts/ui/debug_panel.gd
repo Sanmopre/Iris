@@ -286,7 +286,7 @@ func _info(box: Control, text: String, getter: Callable) -> void:
 ## Switches a group of lights off, or on again. Through the control object, so that hosts see it.
 func _switch_lights(night: Node, group: String) -> void:
 	var level := 0.0 if float(night.call("light_level", group)) > 0.0 else 1.0
-	var control := _find("IrisSenControl")
+	var control := IrisNodes.find(get_tree(), &"IrisSenControl")
 	if control == null or control.get("control") == null or control.call("set_light_group", group, level) != "":
 		night.call("set_light_group", group, level)
 
@@ -294,22 +294,22 @@ func _switch_lights(night: Node, group: String) -> void:
 # --- Pages ------------------------------------------------------------------------------------------
 
 func _build_pages() -> void:
-	var atmosphere := _find("Atmosphere")
-	var ocean := _find("Ocean")
-	var clouds := _find("VolumetricClouds")
-	var clock := _find("CelestialClock")
-	var lights := _find("CelestialLights")
-	var camera := _find("GeoCamera")
-	var entities := _find("BaseEntityManager")
-	var views := _find("IgViewManager")
-	var hat_hot := _find("HatHotService")
-	var requests := _find("IgRequestManager")
-	var world := _find("WorldEnvironment") as WorldEnvironment
-	var tileset := _find("Cesium3DTileset")
-	var night := _find("NightLights")
-	var bounced := _find("BouncedLight")
-	var ground := _find("GroundWeather")
-	var plants := _find("PlantWind")
+	var atmosphere := IrisNodes.find(get_tree(), &"Atmosphere")
+	var ocean := IrisNodes.find(get_tree(), &"Ocean")
+	var clouds := IrisNodes.find(get_tree(), &"VolumetricClouds")
+	var clock := IrisNodes.find(get_tree(), &"CelestialClock")
+	var lights := IrisNodes.find(get_tree(), &"CelestialLights")
+	var camera := IrisNodes.find(get_tree(), &"GeoCamera")
+	var entities := IrisNodes.find(get_tree(), &"BaseEntityManager")
+	var views := IrisNodes.find(get_tree(), &"IgViewManager")
+	var hat_hot := IrisNodes.find(get_tree(), &"HatHotService")
+	var requests := IrisNodes.find(get_tree(), &"IgRequestManager")
+	var world := IrisNodes.find(get_tree(), &"WorldEnvironment") as WorldEnvironment
+	var tileset := IrisNodes.find(get_tree(), &"Cesium3DTileset")
+	var night := IrisNodes.find(get_tree(), &"NightLights")
+	var bounced := IrisNodes.find(get_tree(), &"BouncedLight")
+	var ground := IrisNodes.find(get_tree(), &"GroundWeather")
+	var plants := IrisNodes.find(get_tree(), &"PlantWind")
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -456,29 +456,29 @@ func _build_pages() -> void:
 		_properties(box, views, [], func():
 			if views.has_method("request_layout"):
 				views.call("request_layout"))
-		var channels := _find("IrisChannels")
+		var channels := IrisNodes.find(get_tree(), &"IrisChannels")
 		if channels != null:
 			_section(box, "Several computers")
 			_info(box, "This one and the others", func(): return channels.call("describe"))
 			_properties(box, channels, ["frame_lock"])
 
-	var eo := _find("IrisEo")
+	var eo := IrisNodes.find(get_tree(), &"IrisEo")
 	if eo != null and IrisEo.available():
 		_eo_page(eo)
 
-	var ir := _find("IrisIr")
+	var ir := IrisNodes.find(get_tree(), &"IrisIr")
 	if ir != null and IrisIr.available():
 		_ir_page(ir)
 
-	var gimbal := _find("IrisGimbal")
+	var gimbal := IrisNodes.find(get_tree(), &"IrisGimbal")
 	if gimbal != null and IrisGimbal.available():
 		_gimbal_page(gimbal)
 
-	var streaming := _find("IrisStreaming")
+	var streaming := IrisNodes.find(get_tree(), &"IrisStreaming")
 	if streaming != null and IrisStreaming.available():
 		_streaming_page(streaming)
 
-	var buildings := _find("IrisBuildings") as IrisBuildings
+	var buildings := IrisNodes.find(get_tree(), &"IrisBuildings") as IrisBuildings
 	if buildings != null:
 		_buildings_page(buildings)
 
@@ -711,10 +711,10 @@ func _effects_page(entities: Node) -> void:
 		var ecef := IrisFx.engine_to_ecef(manager.georeference, p)
 		if kind != DetonationEffect.Kind.AIR:
 			# On the ground under that point, when terrain is loaded there
-			var service := get_tree().root.find_children("*", "HatHotService", true, false)
+			var service := IrisNodes.hat_hot(get_tree())
 			var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
-			if not service.is_empty():
-				var r: HatHotResult = (service[0] as HatHotService).query_geodetic(lla[0], lla[1], lla[2] + 3000.0)
+			if service != null:
+				var r: HatHotResult = service.query_geodetic(lla[0], lla[1], lla[2] + 3000.0)
 				if r.valid and r.hot != null:
 					ecef = GeoViewCamera.lla_to_ecef(lla[0], lla[1], float(r.hot))
 					if r.material != null and int(r.material) == HatHotService.MaterialCode.water:
@@ -753,20 +753,6 @@ func _effects_page(entities: Node) -> void:
 		["Stop", func(): people.stop()],
 	])
 	_properties(box, entities, ["people_follow_ground"])
-
-
-## Finds a node of the scene by script class name (or engine class).
-func _find(type_name: String) -> Node:
-	var root: Node = owner if owner != null else get_parent()
-	if root == null:
-		return null
-	for child in root.find_children("*", "", true, false):
-		var script: Script = child.get_script()
-		if script != null and script.get_global_name() == type_name:
-			return child
-		if script == null and child.is_class(type_name):
-			return child
-	return null
 
 
 ## Sends a key press through the input pipeline, so the node's own key handler does the work.

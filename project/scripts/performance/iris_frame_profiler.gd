@@ -298,7 +298,7 @@ func _mark_one(node: Node) -> void:
 	var label := label_of(node)
 	var m := _mark(node, node.process_priority, StringName(label))
 	if label.ends_with("GeoViews"):
-		m.tileset = _find_tileset(get_tree().root)
+		m.tileset = IrisNodes.find(get_tree(), &"Cesium3DTileset")
 	# On the graphics card: what the nodes of the scene compute by themselves. Not each entity's effects.
 	if _rd != null and _gpu_marks < MOST_GPU_MARKS and not label.begins_with("Entities") and not label.begins_with("Interface"):
 		m.gpu = true
@@ -316,12 +316,6 @@ static func label_of(node: Node) -> String:
 		if type.is_empty():
 			type = String(node.name)
 	return "%s: %s" % [PARTS.get(type, "Other"), type]
-
-
-static func _find_tileset(root: Node) -> Node:
-	for n in root.find_children("*", "Cesium3DTileset", true, false):
-		return n
-	return null
 
 
 # ------------------------------------------------------------------------------------------------- graphics card

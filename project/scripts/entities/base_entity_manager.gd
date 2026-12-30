@@ -209,7 +209,6 @@ var _placed_frame := -1
 var _advanced_frame := -1
 var _external := false
 var _event_sources := {} # SenObject id -> base.MunitionEventSource proxy
-var _hat_hot: HatHotService
 var _behaving := 0 # entities with a behaviour
 var _following := false # the situations come from the main computer (follow())
 var _given_ids := PackedInt64Array()
@@ -231,9 +230,7 @@ func _ready() -> void:
 		model_registry = IrisModelRegistry.shared()
 	model_registry.model_loaded.connect(_on_model_loaded)
 	if georeference == null:
-		var found := get_tree().root.find_children("*", "CesiumGeoreference", true, false)
-		if not found.is_empty():
-			georeference = found[0]
+		georeference = IrisNodes.georeference(get_tree())
 	# At the end of the frame: IrisSenControl, which comes later in the scene, may take over (set_external_feed). A query that
 	# is closed right after it was opened can leave its session of Sen without a connection for good (Sen 0.7.2)
 	_open_first.call_deferred()
@@ -651,7 +648,7 @@ func place_on_origin() -> void:
 			if entity.has_spatial and is_instance_valid(entity.behaviour):
 				entity.behaviour.place()
 		IrisProfiler.begin(&"Entities: ground under them")
-		GroundHeight.answer(self, _find_hat_hot())
+		GroundHeight.answer(self, IrisNodes.hat_hot(get_tree()))
 		IrisProfiler.end()
 		IrisProfiler.end()
 
@@ -695,7 +692,7 @@ func show_detonation(location: Variant, result_code: int, munition_type: Variant
 			else (munition_type if munition_type is Dictionary else {})
 	var hat := INF
 	var water := false
-	var service := _find_hat_hot()
+	var service := IrisNodes.hat_hot(get_tree())
 	if service != null:
 		var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 		var r := service.query_geodetic(lla[0], lla[1], lla[2])
@@ -731,13 +728,6 @@ func _on_munition_detonation(_parts: Array, location, result_code, _event_id, _f
 		IrisProfiler.begin(&"Entities: detonations")
 		show_detonation(location, int(result_code), munition_type)
 		IrisProfiler.end()
-
-
-func _find_hat_hot() -> HatHotService:
-	if not is_instance_valid(_hat_hot) and is_inside_tree():
-		var found := get_tree().root.find_children("*", "HatHotService", true, false)
-		_hat_hot = found[0] if not found.is_empty() else null
-	return _hat_hot
 
 
 ## Physical entities get effects (expendables have their own visual: FlareEffect).

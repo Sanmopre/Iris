@@ -136,11 +136,11 @@ func _ready() -> void:
 	if not _find_nodes():
 		return
 	frame_lock = settings.frame_lock
-	_ground_weather = _find("GroundWeather") as GroundWeather
-	_plant_wind = _find("PlantWind") as PlantWind
-	_control = _find("IrisSenControl") as IrisSenControl
+	_ground_weather = IrisNodes.find(get_tree(), "GroundWeather") as GroundWeather
+	_plant_wind = IrisNodes.find(get_tree(), "PlantWind") as PlantWind
+	_control = IrisNodes.find(get_tree(), "IrisSenControl") as IrisSenControl
 	for node_name in SHARED:
-		var node := _find(node_name)
+		var node := IrisNodes.find(get_tree(), node_name)
 		if node != null:
 			_add_shared(node_name, node, SHARED[node_name])
 	RenderingServer.frame_pre_draw.connect(_before_drawing)
@@ -290,14 +290,6 @@ func _find_nodes() -> bool:
 			push_error("IrisChannels: the scene has no %s: this computer runs alone" % property)
 			return false
 	return true
-
-
-func _find(type_name: String) -> Node:
-	for node in get_tree().root.find_children("*", "", true, false):
-		var script := node.get_script() as Script
-		if script != null and script.get_global_name() == type_name:
-			return node
-	return null
 
 
 func _show_view(orientation: Vector3, fov: Variant) -> void:

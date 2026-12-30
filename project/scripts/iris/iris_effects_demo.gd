@@ -47,7 +47,6 @@ var _count := 0
 var _rng := RandomNumberGenerator.new()
 var _centre_height := 0.0
 var _heights := {} # Vector2i (10 m cells around the centre) -> ellipsoid height of the ground there
-var _service: HatHotService
 
 
 func is_running() -> bool:
@@ -386,7 +385,7 @@ func _ground_ahead(camera: Camera3D, distance: float) -> PackedFloat64Array:
 	if camera == null or manager == null:
 		return PackedFloat64Array()
 	var geo := manager.georeference
-	var service := _hat_hot()
+	var service := IrisNodes.hat_hot(get_tree())
 	if service != null:
 		var from := camera.global_position
 		var to := from - camera.global_basis.z * distance * 3.0
@@ -408,7 +407,7 @@ func _ground_ahead(camera: Camera3D, distance: float) -> PackedFloat64Array:
 
 ## Ellipsoid height of the terrain at a latitude / longitude, NAN where no terrain is loaded (tiles out of view).
 func _terrain_height(lat: float, lon: float) -> float:
-	var service := _hat_hot()
+	var service := IrisNodes.hat_hot(get_tree())
 	if service == null:
 		return NAN
 	var r := service.query_geodetic(lat, lon, 9000.0)
@@ -428,10 +427,3 @@ func _ground_at(local: Vector3) -> float:
 		return _centre_height
 	_heights[key] = h
 	return h
-
-
-func _hat_hot() -> HatHotService:
-	if not is_instance_valid(_service) and is_inside_tree():
-		var found := get_tree().root.find_children("*", "HatHotService", true, false)
-		_service = found[0] if not found.is_empty() else null
-	return _service

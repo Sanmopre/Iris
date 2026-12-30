@@ -97,9 +97,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	if entity_manager == null:
-		entity_manager = _find(get_tree().root, "BaseEntityManager") as BaseEntityManager
+		entity_manager = IrisNodes.find(get_tree(), &"BaseEntityManager") as BaseEntityManager
 	if geo_camera == null:
-		geo_camera = _find(get_tree().root, "GeoCamera") as GeoCamera
+		geo_camera = IrisNodes.find(get_tree(), &"GeoCamera") as GeoCamera
 	if geo_camera != null:
 		_geo_camera_controls = geo_camera.fly_controls
 	add_to_group(GeoViews.PLACERS)
@@ -478,10 +478,3 @@ func _unhandled_input(event: InputEvent) -> void:
 		_free_fly = false
 		if verbose:
 			print("[IgViewManager] main window: %s" % main_view)
-
-
-static func _find(node: Node, type_name: String) -> Node:
-	for child in node.find_children("*", "", true, false):
-		if child.get_script() != null and child.get_script().get_global_name() == type_name:
-			return child
-	return null

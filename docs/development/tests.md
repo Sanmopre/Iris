@@ -29,6 +29,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_interface_version` | `IrisInterface.VERSION` is major.minor, the interface's STL files match `FINGERPRINT` (else it prints the new one: bump the version and the changelog), the changelog has the version |
 | `test_crash_report` | A marker of a run that is gone becomes a crash zip (report with the backtrace, that run's log, its configuration, Sen minidumps of its time); running processes and this run are left alone; the ten newest reports kept |
 | `test_klv` | The KLV metadata: values of MISB ST 0601's own examples, the packet's layout and checksum, true and relative angles for attached, free and off-axis cameras, the ground points on known terrain |
+| `test_nodes` | The scene's parts found by class, and found again when they are replaced |
 | `test_together` | Features at the same time: infrared while the scene's origin moves, models that load late, infrared off and on, heights under a bridge, slow motion, entities found by name |
 | `test_ir`, `test_ir_iris` | The infrared module: sun, bands, materials, surface temperatures over a day; the infrared camera in Iris' scene, zooming and back |
 | `test_gimbal` | The camera gimbal: rates and limits, points held while the origin moves, tracking and losing a target, scanning, stabilisation on a banking aircraft, a host's `GimbalView` |

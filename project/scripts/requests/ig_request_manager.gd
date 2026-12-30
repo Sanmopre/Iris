@@ -66,10 +66,7 @@ var _los := {}
 
 func _ready() -> void:
 	if hat_hot_service == null:
-		for node in get_tree().root.find_children("*", "Node", true, false):
-			if node is HatHotService:
-				hat_hot_service = node
-				break
+		hat_hot_service = IrisNodes.hat_hot(get_tree())
 	if hat_hot_service == null:
 		push_error("IgRequestManager: no HatHotService")
 		return

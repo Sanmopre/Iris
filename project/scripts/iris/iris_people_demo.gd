@@ -78,7 +78,7 @@ func _publish_scene(camera: Camera3D) -> void:
 
 ## On the ground `distance` metres ahead, looked for from the height of the camera: under trees and arcades, not on them.
 func _ground_ahead(camera: Camera3D, distance: float) -> PackedFloat64Array:
-	var service := _hat_hot()
+	var service := IrisNodes.hat_hot(get_tree())
 	if camera == null or manager == null or service == null:
 		return super(camera, distance)
 	var geo := manager.georeference
@@ -147,7 +147,7 @@ static func _strip(length: float, speed: float, time: float) -> Array:
 
 ## Height of the ground under a person over the centre: from a little above where it stood, so that nobody climbs a tree or a roof.
 func _height(object_name: String, local: Vector3) -> float:
-	var service := _hat_hot()
+	var service := IrisNodes.hat_hot(get_tree())
 	var last: float = _heights_of[object_name]
 	if service == null:
 		return last

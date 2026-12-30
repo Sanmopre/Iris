@@ -87,14 +87,14 @@ func _ready() -> void:
 		push_error("IrisSenControl: the Sen kernel is not running: Iris publishes no objects")
 		return
 	if entity_manager == null:
-		entity_manager = _find_node("BaseEntityManager") as BaseEntityManager
+		entity_manager = IrisNodes.find(get_tree(), &"BaseEntityManager") as BaseEntityManager
 	if view_manager == null:
-		view_manager = _find_node("IgViewManager") as IgViewManager
+		view_manager = IrisNodes.find(get_tree(), &"IgViewManager") as IgViewManager
 	if request_manager == null:
-		request_manager = _find_node("IgRequestManager") as IgRequestManager
-	_night_lights = _find_node("NightLights") as NightLights
+		request_manager = IrisNodes.find(get_tree(), &"IgRequestManager") as IgRequestManager
+	_night_lights = IrisNodes.find(get_tree(), &"NightLights") as NightLights
 	if environment == null:
-		environment = _find_node("IrisEnvironment") as IrisEnvironment
+		environment = IrisNodes.find(get_tree(), &"IrisEnvironment") as IrisEnvironment
 	var config_node := get_node_or_null(^"/root/IrisConfig")
 	var config: Dictionary = config_node.config if config_node != null else {}
 	follows_main = config_node != null and config_node.channels.role == IrisChannelSettings.Role.CHANNEL
@@ -483,14 +483,6 @@ func _on_published(object_name: String, bus: String) -> void:
 	_pending -= 1
 	if _pending == 0:
 		published_all.emit()
-
-
-func _find_node(type_name: String) -> Node:
-	for node in get_tree().root.find_children("*", "", true, false):
-		var script := node.get_script() as Script
-		if script != null and script.get_global_name() == type_name:
-			return node
-	return null
 
 
 # -------------------------------------------------------------------------------------------------

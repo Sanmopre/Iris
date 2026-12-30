@@ -28,10 +28,7 @@ var _views: Array[Dictionary] = [] # {container, viewport, camera, label, entity
 
 func _ready() -> void:
 	if manager == null:
-		for node in get_tree().root.find_children("*", "Node3D", true, false):
-			if node is BaseEntityManager:
-				manager = node
-				break
+		manager = IrisNodes.entity_manager(get_tree())
 	if manager == null:
 		push_error("EntityViews: no BaseEntityManager")
 		return

@@ -200,7 +200,7 @@ static func _update_shared(tree: SceneTree) -> void:
 		return
 	_shared_frame = frame
 	_exposure = IrisFx.exposure(tree)
-	var atmosphere := IrisFx.atmosphere(tree)
+	var atmosphere := IrisNodes.atmosphere(tree)
 	var extinction := 0.0
 	if atmosphere != null:
 		extinction = (atmosphere.haze_extinction_km() + atmosphere.fog_extinction_km()) / 1000.0

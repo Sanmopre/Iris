@@ -16,6 +16,7 @@ Iris/
       requests/               HAT/HOT service and the RequestManager
       ui/                     debug panel, quit dialog, loading screen, orbit camera, entity views
       iris_config.gd          the IrisConfig autoload
+      iris_nodes.gd           finds the scene's parts by class (IrisNodes)
     addons/
       iris_eo/, iris_ir/, iris_gimbal/   the EO camera, infrared and gimbal modules (Iris' own)
       cesium_godot, godot_sen, godot_streaming   linked from the submodules
@@ -29,7 +30,7 @@ Iris/
 
 ## The scene
 
-`main.tscn` holds every part of Iris as a node. Most nodes find what they need by type, so the scene wires very
+`main.tscn` holds every part of Iris as a node. Most nodes find what they need by type (`IrisNodes`), so the scene wires very
 little by hand.
 
 | Node | Script / class | Role |
