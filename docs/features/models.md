@@ -1,6 +1,6 @@
 # External 3D models
 
-Iris comes with road vehicles ([Cars, vans, lorries and buses](vehicles.md)). For everything else you give it a folder of **glTF 2.0** models, each with a small **YAML descriptor** that tells
+Iris comes with road vehicles ([Cars, vans, lorries and buses](vehicles.md)) and people ([People](people.md)). For everything else you give it a folder of **glTF 2.0** models, each with a small **YAML descriptor** that tells
 Iris how to place it and which parts Sen moves. Models load at run time: no Godot editor, no import step, no rebuild.
 
 ```
