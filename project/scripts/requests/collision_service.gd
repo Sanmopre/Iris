@@ -4,8 +4,8 @@ extends RefCounted
 ## involved here: CollisionRequests reads the hosts' objects into a Request each and publishes what step() finds.
 ##
 ##   segments  lines fixed to an owner, against surfaces: the terrain and what stands on it (LineOfSightService.first_surface:
-##             the query layer, or the tiles shown) and the triangles of the other entities' models. The hit nearest to the
-##             segment's start counts. A model that bends (people) counts as the box around it.
+##             the query layer, or the tiles shown) and the triangles of the other entities' models (ModelRays). The hit
+##             nearest to the segment's start counts.
 ##   volumes   spheres and boxes fixed to an owner, against the volumes of other owners only
 ##
 ## The owner is an entity, whose own model and volumes are left out, or a place on the Earth. A request that is not enabled
@@ -225,7 +225,7 @@ func _place(r: Request) -> void:
 		r.found = false
 		r.error = "entity '%s' is not shown" % at.name
 		return
-	r.pose = Pose.new(at.ecef, _axes(r.entity))
+	r.pose = Pose.new(at.ecef, axes_of(r.entity))
 	_find_place(r)
 
 
@@ -247,7 +247,7 @@ func _place_entities(wanted: bool) -> Neighbours:
 		var box := service.line_of_sight._box(entity)
 		if box.size == Vector3.ZERO:
 			continue
-		var pose := Pose.new(entity.ecef.duplicate(), _axes(entity))
+		var pose := Pose.new(entity.ecef.duplicate(), axes_of(entity))
 		var before: Pose = last[entity][0] if last.has(entity) else null
 		_entities[entity] = [pose, before]
 		out.add(entity, between(_origin, pose.ecef), box.get_center().length() + box.size.length() * 0.625 + _moved(before, pose))
@@ -261,7 +261,7 @@ static func _moved(before: Pose, now: Pose) -> float:
 	return metres if metres <= MAX_SWEEP else 0.0
 
 
-static func _axes(entity: SenEntity) -> Basis:
+static func axes_of(entity: SenEntity) -> Basis:
 	var axes := entity.body_axes_ecef() # forward, right, down
 	return Basis(axes[1], -axes[2], -axes[0]).orthonormalized()
 
@@ -373,7 +373,7 @@ func _test_entity(r: Request, s: Segment, entity: SenEntity, length: float, best
 		var b := at * s.end
 		if not room.has_point(a) and not room.has_point(b) and room.intersects_segment(a, b) == null:
 			continue
-		var hit := _hit_model(entity, a, b, s.materials)
+		var hit := ModelRays.hit(entity, a, b, s.materials)
 		if hit.is_empty():
 			continue
 		var distance: float = (hit.position as Vector3).distance_to(a)
@@ -381,55 +381,6 @@ func _test_entity(r: Request, s: Segment, entity: SenEntity, length: float, best
 			best.merge({"distance": distance, "ecef": pose.point(hit.position), "normal": pose.basis * _against(hit.normal, b - a),
 				"entity": entity, "material": hit.material}, true)
 		return
-
-
-## The first triangle of an entity's model between two points of its frame: {position, normal, material} or {}.
-func _hit_model(entity: SenEntity, a: Vector3, b: Vector3, materials: Array) -> Dictionary:
-	var best := {}
-	var nearest := INF
-	var meshes := entity.visual.find_children("*", "MeshInstance3D", true, false)
-	if entity.visual is MeshInstance3D:
-		meshes.append(entity.visual)
-	for node: MeshInstance3D in meshes:
-		if node.mesh == null or not node.is_visible_in_tree() or node.has_meta(&"iris_rotor_disc"):
-			continue
-		var placed := Transform3D.IDENTITY # in the entity's frame
-		var up: Node = node
-		while up != entity:
-			if up is Node3D:
-				placed = (up as Node3D).transform * placed
-			up = up.get_parent()
-		if is_zero_approx(placed.basis.determinant()):
-			continue
-		var inverse := placed.affine_inverse()
-		var from := inverse * a
-		var to := inverse * b
-		var box := node.get_aabb()
-		if not box.has_point(from) and not box.has_point(to) and box.intersects_segment(from, to) == null:
-			continue
-		var hit := {}
-		if node.skin != null:
-			var p: Variant = from if box.has_point(from) else box.intersects_segment(from, to)
-			hit = {"position": p, "normal": LineOfSightService._box_normal(box, p), "face_index": -1}
-		else:
-			var triangles := node.mesh.generate_triangle_mesh() # (kept by the mesh)
-			if triangles != null:
-				hit = triangles.intersect_segment(from, to)
-		if hit.is_empty():
-			continue
-		var position: Vector3 = placed * (hit.position as Vector3)
-		var distance := position.distance_to(a)
-		if distance >= nearest:
-			continue
-		var surface := service._surface_of_face(node, int(hit.face_index))
-		var drawn := node.get_active_material(surface) if surface >= 0 else null
-		var said: Variant = SurfaceMaterials.code_of(SurfaceMaterials.id_of({}, drawn))
-		var material: int = said if said != null else SenBasicTypes.Material_.unknown
-		if not materials.is_empty() and not material in materials:
-			continue
-		nearest = distance
-		best = {"position": position, "normal": (inverse.basis.transposed() * (hit.normal as Vector3)).normalized(), "material": material}
-	return best
 
 
 # -------------------------------------------------------------------------------------------------

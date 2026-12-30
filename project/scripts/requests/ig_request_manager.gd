@@ -24,15 +24,20 @@ extends Node
 ##       with the request.
 ##   ig_interface.CollisionDetectionRequest objects the host publishes (same feed)
 ##       each answered by a CollisionDetectionResponse "<request>_response" on `responses_bus`: CollisionRequests, a child.
+##   the ig_interface.HostFrame object of the host (same feed): its number goes back in the answers to persistent requests
+##       (`answered`), with Iris' own frame and the time.
+##   requestSegmentLineOfSightWith, requestVectorLineOfSightWith: the one-off ones with LineOfSightOptions.
+##   requestGeoidHeight(lat, lon): from the ellipsoid up to mean sea level (Geoid).
 ##
 ## The object name is the one the Unreal IG (SenPlugin) uses, "request_manager". As there, it is published on the
 ## configurable publish bus (config/sen_configuration.yaml: publishBus, iris.control), next to iris.IrisControl.
-## Heights are ellipsoid heights (as HatHotService and the entity positions use).
+## Heights are ellipsoid heights (as HatHotService and the entity positions use) where nothing else is said.
 
 const REQUEST_CLASS := "ig_interface.PersistentHatHotRequest"
 const LOS_CLASS := "ig_interface.BaseLineOfSightRequest"
 const LOS_SEGMENT_CLASS := "ig_interface.LineOfSightSegmentRequest"
 const LOS_VECTOR_CLASS := "ig_interface.LineOfSightVectorRequest"
+const HOST_FRAME_CLASS := "ig_interface.HostFrame"
 const RESPONSE_SUFFIX := "_response"
 
 ## Answers the queries.
@@ -67,6 +72,8 @@ var _changed := {} # ids of standing requests that the host changed since the la
 ## SenObject id of a host line of sight request -> {source: SenObject, name, object: LineOfSightResponseBase,
 ##   period: int, next_frame: int, error: String}
 var _los := {}
+## The hosts' ig_interface.HostFrame objects (one is expected; of several the last one that came counts).
+var _host_frames: Array[SenObject] = []
 
 
 func _ready() -> void:
@@ -185,7 +192,7 @@ func _open() -> void:
 	var sen := get_node_or_null(^"/root/Sen") as SenClient
 	if sen == null or requests_bus.is_empty():
 		return
-	for request_class in [REQUEST_CLASS, LOS_CLASS, CollisionRequests.REQUEST_CLASS]:
+	for request_class in [REQUEST_CLASS, LOS_CLASS, CollisionRequests.REQUEST_CLASS, HOST_FRAME_CLASS]:
 		var subscription := sen.open("SELECT %s FROM %s" % [request_class, requests_bus])
 		subscription.object_added.connect(_on_object_added)
 		subscription.object_removed.connect(_on_object_removed)
@@ -211,6 +218,10 @@ func _on_object_added(obj: SenObject) -> void:
 	if obj.is_a(LOS_SEGMENT_CLASS) or obj.is_a(LOS_VECTOR_CLASS):
 		_add_los(obj)
 		return
+	if obj.is_a(HOST_FRAME_CLASS):
+		if not obj in _host_frames:
+			_host_frames.append(obj)
+		return
 	if obj.is_a(CollisionRequests.REQUEST_CLASS):
 		if collisions != null:
 			collisions.add(obj)
@@ -228,6 +239,7 @@ func _on_object_added(obj: SenObject) -> void:
 func _on_object_removed(obj: SenObject) -> void:
 	_forget(obj.get_id())
 	_forget_los(obj.get_id())
+	_host_frames.erase(obj)
 	if collisions != null:
 		collisions.remove(obj.get_id())
 
@@ -379,14 +391,20 @@ func _update_los(l: Dictionary, emit := true) -> void:
 	var coordinates := int(src.get_property(&"responseCoordinateSystem"))
 	var extended := bool(src.get_property(&"extended"))
 	var source: Dictionary = plain(src.get_property(&"source"))
+	var options := LineOfSightService.Options.new()
+	options.height_reference = int(src.get_property(&"heightReference"))
+	options.all_surfaces = bool(src.get_property(&"allSurfaces"))
+	options.minimum_opacity = float(src.get_property(&"minimumOpacity"))
 	var answer: Dictionary
 	if src.is_a(LOS_SEGMENT_CLASS):
+		options.hit_destination_entity = bool(src.get_property(&"hitDestinationEntity"))
 		answer = hat_hot_service.line_of_sight.segment(source, plain(src.get_property(&"destination")), mask,
-			coordinates, extended, l.name)
+			coordinates, extended, l.name, options)
 	else:
 		answer = hat_hot_service.line_of_sight.vector(source, float(src.get_property(&"azimuth")),
 			float(src.get_property(&"elevation")), float(src.get_property(&"minRange")),
-			float(src.get_property(&"maxRange")), mask, coordinates, extended, l.name)
+			float(src.get_property(&"maxRange")), mask, coordinates, extended, l.name, options)
+	l.object.sen_local.set_property(&"answered", _answered())
 	var error := str(answer.get("error", ""))
 	if error != l.error and not error.is_empty():
 		push_warning("IgRequestManager: line of sight %s: %s" % [l.name, error])
@@ -412,23 +430,42 @@ func request_hat_hot(request: Dictionary) -> Dictionary:
 
 ## requestSegmentLineOfSight / requestVectorLineOfSight: one answer, now. {"response": Array} or {"error": String}.
 func request_segment_line_of_sight(source: Dictionary, destination: Dictionary, mask: Dictionary,
-		coordinates: int) -> Dictionary:
+		coordinates: int, extended := false, options: LineOfSightService.Options = null) -> Dictionary:
 	IrisProfiler.begin(&"Requests: lines of sight asked")
-	var answer: Dictionary = hat_hot_service.line_of_sight.segment(plain(source), plain(destination), plain(mask), coordinates)
+	var answer: Dictionary = hat_hot_service.line_of_sight.segment(plain(source), plain(destination), plain(mask), coordinates,
+		extended, "", options)
 	IrisProfiler.end()
 	return answer
 
 
 func request_vector_line_of_sight(source: Dictionary, azimuth: float, elevation: float, min_range: float,
-		max_range: float, mask: Dictionary, coordinates: int) -> Dictionary:
+		max_range: float, mask: Dictionary, coordinates: int, extended := false,
+		options: LineOfSightService.Options = null) -> Dictionary:
 	IrisProfiler.begin(&"Requests: lines of sight asked")
 	var answer: Dictionary = hat_hot_service.line_of_sight.vector(plain(source), azimuth, elevation, min_range, max_range,
-		plain(mask), coordinates)
+		plain(mask), coordinates, extended, "", options)
 	IrisProfiler.end()
 	return answer
 
 
+## ig_interface.LineOfSightOptions as the service takes them.
+static func _options(o: Dictionary) -> LineOfSightService.Options:
+	var out := LineOfSightService.Options.new()
+	out.height_reference = int(o.heightReference)
+	out.all_surfaces = bool(o.allSurfaces)
+	out.minimum_opacity = float(o.minimumOpacity)
+	out.hit_destination_entity = bool(o.hitDestinationEntity)
+	return out
+
+
+## ig_interface.AnswerFrame of an answer made now.
+func _answered() -> Dictionary:
+	var host: Variant = _host_frames.back().get_property(&"frame") if not _host_frames.is_empty() else null
+	return {"igFrame": Engine.get_process_frames() & 0xFFFFFFFF, "hostFrame": host, "time": int(Time.get_unix_time_from_system() * 1e9)}
+
+
 func _update_persistent(p: Dictionary) -> void:
+	p.object.sen_local.set_property(&"answered", _answered())
 	# plain values (the typed setters take SenStruct objects)
 	p.object.sen_local.set_property(&"response", hat_hot_service.query_request(p.request).to_response_body())
 	if p.kind == "extended":
@@ -482,6 +519,25 @@ class _Impl extends SenRequestManager.RequestManagerBase:
 			return fail("the IG request manager is gone")
 		var answer := node.request_segment_line_of_sight(source, destination, materialMask.to_dict(), responseCoordinateSystem)
 		return fail(answer.error) if answer.has("error") else answer.response
+
+	func _requestSegmentLineOfSightWith(source: Dictionary, destination: Dictionary, options: SenLineOfSightRequests.LineOfSightOptions):
+		var node := _node()
+		if node == null:
+			return fail("the IG request manager is gone")
+		var o := options.to_dict()
+		var answer := node.request_segment_line_of_sight(source, destination, o.materialMask, o.responseCoordinateSystem, o.extended, IgRequestManager._options(o))
+		return fail(answer.error) if answer.has("error") else answer.response
+
+	func _requestVectorLineOfSightWith(source: Dictionary, azimuth: float, elevation: float, minRange: float, maxRange: float, options: SenLineOfSightRequests.LineOfSightOptions):
+		var node := _node()
+		if node == null:
+			return fail("the IG request manager is gone")
+		var o := options.to_dict()
+		var answer := node.request_vector_line_of_sight(source, azimuth, elevation, minRange, maxRange, o.materialMask, o.responseCoordinateSystem, o.extended, IgRequestManager._options(o))
+		return fail(answer.error) if answer.has("error") else answer.response
+
+	func _requestGeoidHeight(lat: float, lon: float):
+		return Geoid.height(lat, lon)
 
 	func _requestVectorLineOfSight(source: Dictionary, azimuth: float, elevation: float, minRange: float, maxRange: float, materialMask: SenLineOfSightRequests.MaterialMask, responseCoordinateSystem: SenBasicTypes.CoordinateSystemType):
 		var node := _node()

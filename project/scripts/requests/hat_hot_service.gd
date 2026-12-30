@@ -16,7 +16,8 @@ extends Node
 ##   normal   = hit normal as azimuth (deg, clockwise from north, 0..360) / elevation (deg above the horizon)
 ##   material = what the tileset says the surface is made of (SurfaceMaterials), water for surfaces drawn with its water
 ##              material, else `default_material` (or what `material_resolver` says)
-## Heights are ellipsoid heights, like the tileset geometry and SenEntity positions (not mean sea level).
+## Heights are ellipsoid heights, like the tileset geometry and SenEntity positions; HatHotResult.hot_sea_level is the one above
+## mean sea level (Geoid), and a request may give its point that way.
 ##
 ## Line of sight queries go through `line_of_sight` (LineOfSightService), on the same terrain.
 ##
@@ -175,7 +176,9 @@ func query_request(request: Dictionary) -> HatHotResult:
 	match kind:
 		"GeodeticHatHotRequest":
 			var s: Dictionary = v.get("source", {})
-			return query_geodetic(s.get("lat", 0.0), s.get("lon", 0.0), s.get("alt", 0.0), type)
+			var reference: Variant = v.get("heightReference")
+			var alt := Geoid.to_ellipsoid(s.get("lat", 0.0), s.get("lon", 0.0), s.get("alt", 0.0), int(reference) if reference != null else 0)
+			return query_geodetic(s.get("lat", 0.0), s.get("lon", 0.0), alt, type)
 		"EntityHatHotRequest":
 			var o: Dictionary = v.get("offset", {})
 			return query_entity(v.get("entityName", ""), Vector3(o.get("x", 0.0), o.get("y", 0.0), o.get("z", 0.0)), type)
@@ -235,6 +238,7 @@ func _query_terrain(lat: float, lon: float, alt: float, type: int) -> HatHotResu
 		r.hat = alt - terrain[2]
 	if type == RequestType.hot or type == RequestType.extended:
 		r.hot = terrain[2]
+		r.hot_sea_level = terrain[2] - Geoid.height(terrain[0], terrain[1])
 	if type == RequestType.extended:
 		var n := _normal_az_el(hit.normal, terrain[0], terrain[1])
 		r.normal_azimuth = n.x

@@ -1,6 +1,7 @@
 import "ig_interface/terrain_requests.stl"
 import "ig_interface/line_of_sight_requests.stl"
 import "ig_interface/basic_types.stl"
+import "ig_interface/host_frame.stl"
 
 package ig_interface;
 
@@ -19,6 +20,14 @@ class RequestManager
   // Line of sight along a direction from a point, answered once (see LineOfSightVectorRequest for the angles and
   // ranges)
   fn requestVectorLineOfSight(source: RequestPosition, azimuth: AzimuthDeg, elevation: ElevationDeg, minRange: RangeM, maxRange: RangeM, materialMask: MaterialMask, responseCoordinateSystem: CoordinateSystemType) -> LineOfSightResponseList;
+
+  // The same two with everything a persistent request can ask for
+  fn requestSegmentLineOfSightWith(source: RequestPosition, destination: RequestPosition, options: LineOfSightOptions) -> LineOfSightResponseList;
+  fn requestVectorLineOfSightWith(source: RequestPosition, azimuth: AzimuthDeg, elevation: ElevationDeg, minRange: RangeM, maxRange: RangeM, options: LineOfSightOptions) -> LineOfSightResponseList;
+
+  // How far mean sea level is above the WGS84 ellipsoid at a place (metres; negative: under it). Height above mean sea
+  // level = height above the ellipsoid - this
+  fn requestGeoidHeight(lat: LatitudeDeg, lon: LongitudeDeg) -> Metersf64;
 
   var requestsResponsesBus : string  [static];  // Bus where the IG publishes the responses to the persistent requests ("<request>_response")
 }

@@ -34,4 +34,4 @@ too for the first release. Models need a licence that allows the intended use; I
 | Sensors | Model hot parts in IR (signatures by class only), NVG halos, radar |
 | Models | Attached parts, damage states (beyond effects), lights, model thermal signatures, LODs, skins |
 | Configuration | Some quality levels not applied (`overallQuality`, `visualEffectQuality`, `foliageQuality`, `shadingQuality`); every super-resolution method maps to FSR 2 |
-| Streaming | No audio; no heights above mean sea level in the KLV metadata; zero-copy GPU encoding not done |
+| Streaming | No audio; the KLV metadata has no heights above mean sea level yet; zero-copy GPU encoding not done |

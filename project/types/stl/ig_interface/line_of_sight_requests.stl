@@ -34,26 +34,47 @@ struct MaterialMask
 // Optional for an entity's Sen object name
 optional<string> MaybeEntityName;
 
+// Optional for Opacity
+optional<Opacity> MaybeOpacity;
+
 // Optional for Color
 optional<Color> MaybeColor;
 
 // Optional for RequestPosition
 optional<RequestPosition> MaybeIntersection;
 
+// Optional for LineOfSightEntityPosition
+optional<LineOfSightEntityPosition> MaybeEntityPosition;
+
 // One point where a line of sight hits something
 struct LineOfSight
 {
-  entityCollided : MaybeEntityName,    // Entity hit (its Sen object name); not set: something else, or nothing
-  visible        : bool,               // Nothing blocks the line of sight (segment: the destination is visible from the source)
-  intersection   : MaybeIntersection,  // Point hit, in the request's responseCoordinateSystem; not set: nothing hit
-  range          : MaybeRangeM,        // Distance from the source to the point hit (metres); not set: nothing hit
-  color          : MaybeColor,         // Colour of the surface hit; set for extended requests
-  normal         : MaybeAzimAndElev,   // Normal of the surface hit; set for extended requests
-  material       : MaybeMaterial       // Material of the surface hit; set for extended requests
+  entityCollided     : MaybeEntityName,      // Entity hit (its Sen object name); not set: something else, or nothing
+  visible            : bool,                 // Nothing blocks the line of sight (segment: the destination is visible from the source)
+  intersection       : MaybeIntersection,    // Point hit, in the request's responseCoordinateSystem; not set: nothing hit
+  range              : MaybeRangeM,          // Distance from the source to the point hit (metres); not set: nothing hit
+  color              : MaybeColor,           // Colour of the surface hit; set for extended requests
+  normal             : MaybeAzimAndElev,     // Normal of the surface hit; set for extended requests
+  material           : MaybeMaterial,        // Material of the surface hit; set for extended requests
+  heightMeanSeaLevel : MaybeMetersf64,       // Height of the point hit above mean sea level (metres); not set: nothing hit
+  pointOnEntity      : MaybeEntityPosition,  // Point hit in the axes of the entity hit; not set: no entity hit
+  opacity            : MaybeOpacity          // Opacity of the surface hit; set for extended requests
 }
 
 // Points where a line of sight hits something
 sequence<LineOfSight> LineOfSightResponseList;
+
+// How a one-off line of sight is made: what a persistent request has as properties
+struct LineOfSightOptions
+{
+  materialMask             : MaterialMask,          // What the line of sight hits
+  responseCoordinateSystem : CoordinateSystemType,  // Coordinate system of the points hit in the answer
+  extended                 : bool,                  // The answer also carries the colour, opacity, normal and material of the surfaces hit
+  heightReference          : HeightReference,       // What the heights of the points given on the Earth are counted from
+  allSurfaces              : bool,                  // Answer every surface along the line, not only up to the first that blocks it
+  minimumOpacity           : Opacity,               // Surfaces less opaque than this do not count (0: all count)
+  hitDestinationEntity     : bool                   // The entity the destination belongs to can block the line too
+}
 
 // Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries).
 // The IG answers it in a LineOfSightResponse "<request>_response" on RequestManager.requestsResponsesBus, every
@@ -65,7 +86,10 @@ class BaseLineOfSightRequest
   var updatePeriod             : RequestUpdatePeriod;                // Period of the answers (frames of the IG)
   var materialMask             : MaterialMask;                       // What the line of sight hits
   var responseCoordinateSystem : CoordinateSystemType;               // Coordinate system of the points hit in the answers
-  var extended                 : bool;                               // The answers also carry the colour, normal and material of the surfaces hit
+  var extended                 : bool;                               // The answers also carry the colour, opacity, normal and material of the surfaces hit
+  var heightReference          : HeightReference;                    // What the heights of the points given on the Earth are counted from (the points hit: always the ellipsoid, with heightMeanSeaLevel beside it)
+  var allSurfaces              : bool;                               // Answer every surface along the line, nearest first, not only up to the first that blocks it (at most 100)
+  var minimumOpacity           : Opacity;                            // Surfaces less opaque than this do not count (0: all count)
 }
 
 // Line of sight along a direction from the source
@@ -80,7 +104,8 @@ class LineOfSightVectorRequest : extends BaseLineOfSightRequest
 // Line of sight between two points
 class LineOfSightSegmentRequest : extends BaseLineOfSightRequest
 {
-  var destination : RequestPosition  [confirmed];  // Where the line of sight ends
+  var destination          : RequestPosition  [confirmed];  // Where the line of sight ends
+  var hitDestinationEntity : bool;                          // The entity the destination belongs to can block the line too
 }
 
 // Answers to a persistent line of sight request, published by the IG on RequestManager.requestsResponsesBus as
@@ -89,5 +114,6 @@ class LineOfSightResponse
 {
   var   requestName    : string                   [static];     // Sen object name of the request
   var   latestResponse : LineOfSightResponseList  [confirmed];  // Latest answer: the points hit
+  var   answered       : AnswerFrame              [confirmed];  // The frame it was made in
   event newResponse(value: LineOfSightResponseList);             // A new answer: the points hit
 }

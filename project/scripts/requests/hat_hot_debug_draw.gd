@@ -15,7 +15,7 @@ var service: HatHotService
 @export var dot_size := 0.006
 @export var min_radius := 0.05
 
-## key -> {source: PackedFloat64Array (ECEF), end: PackedFloat64Array (ECEF; empty: no line), hits: Array of ECEF, t}
+## key -> {source: PackedFloat64Array (ECEF), end: PackedFloat64Array (ECEF; empty: no line), hits: Array of ECEF, t, frame}
 var _answers := {}
 var _lines: MeshInstance3D
 var _sources: MultiMeshInstance3D
@@ -53,20 +53,21 @@ func _on_queried(key: String, result: HatHotResult) -> void:
 		"source": CesiumGeoreference.lla_to_ecef(q[0], q[1], q[2]),
 		"end": hit,
 		"hits": [hit] if result.valid else [],
-		"t": Time.get_ticks_msec() * 0.001,
+		"t": Time.get_ticks_msec() * 0.001, "frame": Engine.get_process_frames(),
 	}
 
 
 func _on_line_of_sight(key: String, source: PackedFloat64Array, end: PackedFloat64Array, hits: Array) -> void:
 	if not visible:
 		return
-	_answers["los:" + key] = {"source": source, "end": end, "hits": hits, "t": Time.get_ticks_msec() * 0.001}
+	_answers["los:" + key] = {"source": source, "end": end, "hits": hits, "t": Time.get_ticks_msec() * 0.001, "frame": Engine.get_process_frames()}
 
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	for key in _answers.keys():
-		if now - _answers[key].t > hold:
+		# (a frame may take longer than that)
+		if now - _answers[key].t > hold and Engine.get_process_frames() - _answers[key].frame > 1:
 			_answers.erase(key)
 	var mesh := _lines.mesh as ImmediateMesh
 	mesh.clear_surfaces()

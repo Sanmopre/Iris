@@ -33,6 +33,20 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+## 1.8
+
+Added (a host written for 1.7 works unchanged; entities are now hit at their models' triangles and not at the box around them):
+
+- Heights above mean sea level: `HatHotResponseBody.hotMeanSeaLevel`, `LineOfSight.heightMeanSeaLevel`, `HeightReference` with
+  `GeodeticHatHotRequest.heightReference` and `BaseLineOfSightRequest.heightReference`, `RequestManager.requestGeoidHeight`.
+- `ig_interface.HostFrame` (host), and `AnswerFrame` in `answered` of `GeodeticHatHotResponse`, `EntityHatHotResponse` and
+  `LineOfSightResponse`: the host's frame, Iris' frame and the time an answer holds for.
+- `BaseLineOfSightRequest.allSurfaces` and `minimumOpacity`, `LineOfSightSegmentRequest.hitDestinationEntity`,
+  `LineOfSight.pointOnEntity` and `opacity`.
+- `LineOfSightOptions` with `RequestManager.requestSegmentLineOfSightWith` and `requestVectorLineOfSightWith`: all of it once.
+
+See [Terrain queries](../features/terrain-queries.md).
+
 ## 1.7
 
 Added (a host written for 1.6 works unchanged):

@@ -2,13 +2,13 @@
 
 = Model overview
 
-#prose("233 types in 2 packages. 28 classes in 20 independent hierarchies.")
+#prose("242 types in 2 packages. 29 classes in 21 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
-  ([#h(0pt)#"ig_interface"], [88], [13], [27], [6], [3], [13], [15], [11]),
+  ([#h(0pt)#"ig_interface"], [97], [14], [29], [7], [3], [13], [16], [15]),
   ([#h(0pt)#"iris"], [145], [15], [49], [16], [1], [10], [43], [11]),
 )
 
@@ -25,6 +25,7 @@
   ("", link(<t-ig_interface-EntityHatHotResponse>)[#"ig_interface.​Entity​Hat​Hot​Response"], <t-ig_interface-EntityHatHotResponse>),
   ("└── ", link(<t-ig_interface-EntityHatHotExtendedResponse>)[#"ig_interface.​Entity​Hat​Hot​Extended​Response"], <t-ig_interface-EntityHatHotExtendedResponse>),
   ("", link(<t-ig_interface-GeodeticHatHotResponse>)[#"ig_interface.​Geodetic​Hat​Hot​Response"], <t-ig_interface-GeodeticHatHotResponse>),
+  ("", link(<t-ig_interface-HostFrame>)[#"ig_interface.​Host​Frame"], <t-ig_interface-HostFrame>),
   ("", link(<t-ig_interface-LineOfSightResponse>)[#"ig_interface.​Line​Of​Sight​Response"], <t-ig_interface-LineOfSightResponse>),
   ("", link(<t-ig_interface-PersistentHatHotRequest>)[#"ig_interface.​Persistent​Hat​Hot​Request"], <t-ig_interface-PersistentHatHotRequest>),
   ("", link(<t-ig_interface-RequestManager>)[#"ig_interface.​Request​Manager"], <t-ig_interface-RequestManager>),
@@ -62,7 +63,7 @@
 
 = #"ig_interface"
 
-#prose[88 types.]
+#prose[97 types.]
 
 #section("Object classes", "classes")
 
@@ -75,6 +76,7 @@
   (link(<t-ig_interface-EntityHatHotExtendedResponse>)[#"Entity​Hat​Hot​Extended​Response"], "Answer to a persistent HAT / HOT request at a point of an entity with model points: also answers each of them. The points are the EntityHatHotRequest's modelPoints; when it gives none, for an extended request, the IG's own (Iris takes them from its configuration by entity class; none if the class has none)", <t-ig_interface-EntityHatHotExtendedResponse>),
   (link(<t-ig_interface-EntityHatHotResponse>)[#"Entity​Hat​Hot​Response"], "Answer to a persistent HAT / HOT request at a point of an entity, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"", <t-ig_interface-EntityHatHotResponse>),
   (link(<t-ig_interface-GeodeticHatHotResponse>)[#"Geodetic​Hat​Hot​Response"], "Answer to a persistent HAT / HOT request at a point on the Earth, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"", <t-ig_interface-GeodeticHatHotResponse>),
+  (link(<t-ig_interface-HostFrame>)[#"Host​Frame"], "Number of the host's frame, published by the host (one object) on a bus the IG queries (Iris: IrisControl.currentQueries). The host counts it up in every frame and commits it together with the entities it moves in that frame. The IG gives it back in its answers to persistent HAT / HOT and line of sight requests (AnswerFrame.hostFrame), so that the host knows for which positions an answer holds", <t-ig_interface-HostFrame>),
   (link(<t-ig_interface-LineOfSightResponse>)[#"Line​Of​Sight​Response"], "Answers to a persistent line of sight request, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"", <t-ig_interface-LineOfSightResponse>),
   (link(<t-ig_interface-LineOfSightSegmentRequest>)[#"Line​Of​Sight​Segment​Request"], "Line of sight between two points", <t-ig_interface-LineOfSightSegmentRequest>),
   (link(<t-ig_interface-LineOfSightVectorRequest>)[#"Line​Of​Sight​Vector​Request"], "Line of sight along a direction from the source", <t-ig_interface-LineOfSightVectorRequest>),
@@ -110,7 +112,10 @@
   [#mono("update​Period")], link(<t-ig_interface-RequestUpdatePeriod>)[#"Request​Update​Period"], [RO D BE], "Period of the answers (frames of the IG)",
   [#mono("material​Mask")], link(<t-ig_interface-MaterialMask>)[#"Material​Mask"], [RO D BE], "What the line of sight hits",
   [#mono("response​Coordinate​System")], link(<t-ig_interface-CoordinateSystemType>)[#"Coordinate​System​Type"], [RO D BE], "Coordinate system of the points hit in the answers",
-  [#mono("extended")], link(<t-bool>)[#"bool"], [RO D BE], "The answers also carry the colour, normal and material of the surfaces hit",
+  [#mono("extended")], link(<t-bool>)[#"bool"], [RO D BE], "The answers also carry the colour, opacity, normal and material of the surfaces hit",
+  [#mono("height​Reference")], link(<t-ig_interface-HeightReference>)[#"Height​Reference"], [RO D BE], "What the heights of the points given on the Earth are counted from (the points hit: always the ellipsoid, with heightMeanSeaLevel beside it)",
+  [#mono("all​Surfaces")], link(<t-bool>)[#"bool"], [RO D BE], "Answer every surface along the line, nearest first, not only up to the first that blocks it (at most 100)",
+  [#mono("minimum​Opacity")], link(<t-ig_interface-Opacity>)[#"Opacity"], [RO D BE], "Surfaces less opaque than this do not count (0: all count)",
 )
 
 ==== #"CelestialSphere" #chip("classes", "class") <t-ig_interface-CelestialSphere>
@@ -168,6 +173,7 @@
   [#mono("request​Name")], link(<t-string>)[#"string"], [RO S BE], "Sen object name of the PersistentHatHotRequest",
   [#mono("request")], link(<t-ig_interface-EntityHatHotRequest>)[#"Entity​Hat​Hot​Request"], [RO D C], "The request answered",
   [#mono("response")], link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], [RO D BE], "Latest answer",
+  [#mono("answered")], link(<t-ig_interface-AnswerFrame>)[#"Answer​Frame"], [RO D BE], "The frame it was made in",
 )
 
 ==== #"GeodeticHatHotResponse" #chip("classes", "class") <t-ig_interface-GeodeticHatHotResponse>
@@ -178,6 +184,15 @@
   [#mono("request​Name")], link(<t-string>)[#"string"], [RO S BE], "Sen object name of the PersistentHatHotRequest",
   [#mono("request")], link(<t-ig_interface-GeodeticHatHotRequest>)[#"Geodetic​Hat​Hot​Request"], [RO D C], "The request answered",
   [#mono("response")], link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], [RO D BE], "Latest answer",
+  [#mono("answered")], link(<t-ig_interface-AnswerFrame>)[#"Answer​Frame"], [RO D BE], "The frame it was made in",
+)
+
+==== #"HostFrame" #chip("classes", "class") <t-ig_interface-HostFrame>
+#prose("Number of the host's frame, published by the host (one object) on a bus the IG queries (Iris: IrisControl.currentQueries). The host counts it up in every frame and commits it together with the entities it moves in that frame. The IG gives it back in its answers to persistent HAT / HOT and line of sight requests (AnswerFrame.hostFrame), so that the host knows for which positions an answer holds")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
+  table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
+  [#mono("frame")], link(<t-u32>)[#"u32"], [RO D BE], "Number of the host's frame",
 )
 
 ==== #"LineOfSightResponse" #chip("classes", "class") <t-ig_interface-LineOfSightResponse>
@@ -187,6 +202,7 @@
   table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
   [#mono("request​Name")], link(<t-string>)[#"string"], [RO S BE], "Sen object name of the request",
   [#mono("latest​Response")], link(<t-ig_interface-LineOfSightResponseList>)[#"Line​Of​Sight​Response​List"], [RO D C], "Latest answer: the points hit",
+  [#mono("answered")], link(<t-ig_interface-AnswerFrame>)[#"Answer​Frame"], [RO D C], "The frame it was made in",
 )
 #sen-table(
   columns: (COL-NAME, 1fr, 1fr),
@@ -200,6 +216,7 @@
   columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
   table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
   [#mono("destination")], link(<t-ig_interface-RequestPosition>)[#"Request​Position"], [RO D C], "Where the line of sight ends",
+  [#mono("hit​Destination​Entity")], link(<t-bool>)[#"bool"], [RO D BE], "The entity the destination belongs to can block the line too",
 )
 
 ==== #"LineOfSightVectorRequest" #chip("classes", "class") <t-ig_interface-LineOfSightVectorRequest>
@@ -235,6 +252,9 @@
   [#mono("request​Hat​Hot")], [#mono[(#"request": #link(<t-ig_interface-HatHotRequest>)[#"Hat​Hot​Request"]) \u{2192} #link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"]]], "HAT / HOT at a point on the Earth or of an entity, answered once from the terrain loaded now",
   [#mono("request​Segment​Line​Of​Sight")], [#mono[(#"source": #link(<t-ig_interface-RequestPosition>)[#"Request​Position"], #"destination": #link(<t-ig_interface-RequestPosition>)[#"Request​Position"], #"material​Mask": #link(<t-ig_interface-MaterialMask>)[#"Material​Mask"], #"response​Coordinate​System": #link(<t-ig_interface-CoordinateSystemType>)[#"Coordinate​System​Type"]) \u{2192} #link(<t-ig_interface-LineOfSightResponseList>)[#"Line​Of​Sight​Response​List"]]], "Line of sight between two points, answered once",
   [#mono("request​Vector​Line​Of​Sight")], [#mono[(#"source": #link(<t-ig_interface-RequestPosition>)[#"Request​Position"], #"azimuth": #link(<t-ig_interface-AzimuthDeg>)[#"Azimuth​Deg"], #"elevation": #link(<t-ig_interface-ElevationDeg>)[#"Elevation​Deg"], #"min​Range": #link(<t-ig_interface-RangeM>)[#"Range​M"], #"max​Range": #link(<t-ig_interface-RangeM>)[#"Range​M"], #"material​Mask": #link(<t-ig_interface-MaterialMask>)[#"Material​Mask"], #"response​Coordinate​System": #link(<t-ig_interface-CoordinateSystemType>)[#"Coordinate​System​Type"]) \u{2192} #link(<t-ig_interface-LineOfSightResponseList>)[#"Line​Of​Sight​Response​List"]]], "Line of sight along a direction from a point, answered once (see LineOfSightVectorRequest for the angles and ranges)",
+  [#mono("request​Segment​Line​Of​Sight​With")], [#mono[(#"source": #link(<t-ig_interface-RequestPosition>)[#"Request​Position"], #"destination": #link(<t-ig_interface-RequestPosition>)[#"Request​Position"], #"options": #link(<t-ig_interface-LineOfSightOptions>)[#"Line​Of​Sight​Options"]) \u{2192} #link(<t-ig_interface-LineOfSightResponseList>)[#"Line​Of​Sight​Response​List"]]], "The same two with everything a persistent request can ask for",
+  [#mono("request​Vector​Line​Of​Sight​With")], [#mono[(#"source": #link(<t-ig_interface-RequestPosition>)[#"Request​Position"], #"azimuth": #link(<t-ig_interface-AzimuthDeg>)[#"Azimuth​Deg"], #"elevation": #link(<t-ig_interface-ElevationDeg>)[#"Elevation​Deg"], #"min​Range": #link(<t-ig_interface-RangeM>)[#"Range​M"], #"max​Range": #link(<t-ig_interface-RangeM>)[#"Range​M"], #"options": #link(<t-ig_interface-LineOfSightOptions>)[#"Line​Of​Sight​Options"]) \u{2192} #link(<t-ig_interface-LineOfSightResponseList>)[#"Line​Of​Sight​Response​List"]]], "",
+  [#mono("request​Geoid​Height")], [#mono[(#"lat": #link(<t-ig_interface-LatitudeDeg>)[#"Latitude​Deg"], #"lon": #link(<t-ig_interface-LongitudeDeg>)[#"Longitude​Deg"]) \u{2192} #link(<t-ig_interface-Metersf64>)[#"Metersf64"]]], "How far mean sea level is above the WGS84 ellipsoid at a place (metres; negative: under it). Height above mean sea level = height above the ellipsoid - this",
 )
 
 #section("Fixed records", "structures")
@@ -245,6 +265,7 @@
   (link(<t-ig_interface-AirportQuery>)[#"Airport​Query"], "Which airports to look for", <t-ig_interface-AirportQuery>),
   (link(<t-ig_interface-AirportStart>)[#"Airport​Start"], "Where an aircraft starts: what a host needs for its initial conditions", <t-ig_interface-AirportStart>),
   (link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"], "Airport in a list: what is needed to choose one", <t-ig_interface-AirportSummary>),
+  (link(<t-ig_interface-AnswerFrame>)[#"Answer​Frame"], "Which moment an answer belongs to", <t-ig_interface-AnswerFrame>),
   (link(<t-ig_interface-AzimAndElev>)[#"Azim​And​Elev"], "Direction of a surface normal", <t-ig_interface-AzimAndElev>),
   (link(<t-ig_interface-BodyOffset>)[#"Body​Offset"], "Point of an entity, from its reference point, in its body axes (x right, y forward, z up)", <t-ig_interface-BodyOffset>),
   (link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)", <t-ig_interface-CartesianPosition>),
@@ -261,6 +282,7 @@
   (link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], "Answer to a HAT / HOT request, from the terrain loaded in the IG along the local vertical of the point (points far from the cameras may have no terrain loaded, or only coarse tiles)", <t-ig_interface-HatHotResponseBody>),
   (link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], "One point where a line of sight hits something", <t-ig_interface-LineOfSight>),
   (link(<t-ig_interface-LineOfSightEntityPosition>)[#"Line​Of​Sight​Entity​Position"], "Point of an entity", <t-ig_interface-LineOfSightEntityPosition>),
+  (link(<t-ig_interface-LineOfSightOptions>)[#"Line​Of​Sight​Options"], "How a one-off line of sight is made: what a persistent request has as properties", <t-ig_interface-LineOfSightOptions>),
   (link(<t-ig_interface-MaterialMask>)[#"Material​Mask"], "What a line of sight hits (true) or passes through (false)", <t-ig_interface-MaterialMask>),
   (link(<t-ig_interface-Orientation>)[#"Orientation"], "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame", <t-ig_interface-Orientation>),
   (link(<t-ig_interface-Runway>)[#"Runway"], "Runway of an airport", <t-ig_interface-Runway>),
@@ -336,6 +358,17 @@
   [#mono("on​Terrain")], link(<t-bool>)[#"bool"], "The IG shows terrain below all its runways now, so that they are measured",
 )
 #facts[Named by #link(<t-ig_interface-AirportSummaryList>)[#"Airport​Summary​List"].]
+
+==== #"AnswerFrame" #chip("structures", "structure") <t-ig_interface-AnswerFrame>
+#prose("Which moment an answer belongs to")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("ig​Frame")], link(<t-u32>)[#"u32"], "Frame of the IG the answer was made in (counts up from the start, wraps around)",
+  [#mono("host​Frame")], link(<t-u32>)[#"u32"], "The host's frame (HostFrame.frame) that the IG had last received by then; not set: the host publishes no HostFrame",
+  [#mono("time")], link(<t-sen-TimeStamp>)[#"sen.​Time​Stamp"], "Clock of the IG's computer (UTC)",
+)
+#facts[Named by #link(<t-ig_interface-EntityHatHotResponse>)[#"Entity​Hat​Hot​Response"], #link(<t-ig_interface-GeodeticHatHotResponse>)[#"Geodetic​Hat​Hot​Response"], #link(<t-ig_interface-LineOfSightResponse>)[#"Line​Of​Sight​Response"].]
 
 ==== #"AzimAndElev" #chip("structures", "structure") <t-ig_interface-AzimAndElev>
 #prose("Direction of a surface normal")
@@ -447,6 +480,7 @@
   table.header([*Name*], [*Type*], [*Description*]),
   [#mono("source")], link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], "The point (WGS84); its height matters for the HAT only",
   [#mono("type")], link(<t-ig_interface-HatHotRequestType>)[#"Hat​Hot​Request​Type"], "What to answer",
+  [#mono("height​Reference")], link(<t-ig_interface-HeightReference>)[#"Height​Reference"], "What the point's height is counted from; not set: the ellipsoid",
 )
 #facts[Named by #link(<t-ig_interface-GeodeticHatHotResponse>)[#"Geodetic​Hat​Hot​Response"], #link(<t-ig_interface-HatHotRequest>)[#"Hat​Hot​Request"].]
 
@@ -493,6 +527,7 @@
   [#mono("hot")], link(<t-ig_interface-Metersf64>)[#"Metersf64"], "Height of the terrain above the WGS84 ellipsoid (metres); set for hot and extended",
   [#mono("material")], link(<t-ig_interface-Material>)[#"Material"], "Material of the terrain; set for extended",
   [#mono("normal")], link(<t-ig_interface-AzimAndElev>)[#"Azim​And​Elev"], "Normal of the terrain; set for extended",
+  [#mono("hot​Mean​Sea​Level")], link(<t-ig_interface-Metersf64>)[#"Metersf64"], "Height of the terrain above mean sea level (metres); set for hot and extended",
 )
 #facts[Named by #link(<t-ig_interface-EntityHatHotResponse>)[#"Entity​Hat​Hot​Response"], #link(<t-ig_interface-GeodeticHatHotResponse>)[#"Geodetic​Hat​Hot​Response"], #link(<t-ig_interface-HatHotResponseBodyList>)[#"Hat​Hot​Response​Body​List"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
@@ -508,6 +543,9 @@
   [#mono("color")], link(<t-ig_interface-Color>)[#"Color"], "Colour of the surface hit; set for extended requests",
   [#mono("normal")], link(<t-ig_interface-AzimAndElev>)[#"Azim​And​Elev"], "Normal of the surface hit; set for extended requests",
   [#mono("material")], link(<t-ig_interface-Material>)[#"Material"], "Material of the surface hit; set for extended requests",
+  [#mono("height​Mean​Sea​Level")], link(<t-ig_interface-Metersf64>)[#"Metersf64"], "Height of the point hit above mean sea level (metres); not set: nothing hit",
+  [#mono("point​On​Entity")], link(<t-ig_interface-LineOfSightEntityPosition>)[#"Line​Of​Sight​Entity​Position"], "Point hit in the axes of the entity hit; not set: no entity hit",
+  [#mono("opacity")], link(<t-ig_interface-Opacity>)[#"Opacity"], "Opacity of the surface hit; set for extended requests",
 )
 #facts[Named by #link(<t-ig_interface-LineOfSightResponseList>)[#"Line​Of​Sight​Response​List"].]
 
@@ -519,7 +557,22 @@
   [#mono("name")], link(<t-string>)[#"string"], "Entity (its Sen object name)",
   [#mono("offset")], link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], "The point, from the entity's reference point (metres; x forward, y right, z up)",
 )
-#facts[Named by #link(<t-ig_interface-RequestPosition>)[#"Request​Position"].]
+#facts[Named by #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], #link(<t-ig_interface-RequestPosition>)[#"Request​Position"].]
+
+==== #"LineOfSightOptions" #chip("structures", "structure") <t-ig_interface-LineOfSightOptions>
+#prose("How a one-off line of sight is made: what a persistent request has as properties")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("material​Mask")], link(<t-ig_interface-MaterialMask>)[#"Material​Mask"], "What the line of sight hits",
+  [#mono("response​Coordinate​System")], link(<t-ig_interface-CoordinateSystemType>)[#"Coordinate​System​Type"], "Coordinate system of the points hit in the answer",
+  [#mono("extended")], link(<t-bool>)[#"bool"], "The answer also carries the colour, opacity, normal and material of the surfaces hit",
+  [#mono("height​Reference")], link(<t-ig_interface-HeightReference>)[#"Height​Reference"], "What the heights of the points given on the Earth are counted from",
+  [#mono("all​Surfaces")], link(<t-bool>)[#"bool"], "Answer every surface along the line, not only up to the first that blocks it",
+  [#mono("minimum​Opacity")], link(<t-ig_interface-Opacity>)[#"Opacity"], "Surfaces less opaque than this do not count (0: all count)",
+  [#mono("hit​Destination​Entity")], link(<t-bool>)[#"bool"], "The entity the destination belongs to can block the line too",
+)
+#facts[Named by #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
 ==== #"MaterialMask" #chip("structures", "structure") <t-ig_interface-MaterialMask>
 #prose("What a line of sight hits (true) or passes through (false)")
@@ -537,7 +590,7 @@
   [#mono("streamed​Object")], link(<t-bool>)[#"bool"], "Objects streamed with the terrain",
   [#mono("soft​Ground")], link(<t-bool>)[#"bool"], "Soft ground (mud, snow...)",
 )
-#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-CollisionSegment>)[#"Collision​Segment"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
+#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-CollisionSegment>)[#"Collision​Segment"], #link(<t-ig_interface-LineOfSightOptions>)[#"Line​Of​Sight​Options"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
 ==== #"Orientation" #chip("structures", "structure") <t-ig_interface-Orientation>
 #prose("Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame")
@@ -615,6 +668,7 @@
   (link(<t-ig_interface-CollisionReporting>)[#"Collision​Reporting"], "When the IG sends a collision event", <t-ig_interface-CollisionReporting>),
   (link(<t-ig_interface-CoordinateSystemType>)[#"Coordinate​System​Type"], "Coordinate system a position is given in", <t-ig_interface-CoordinateSystemType>),
   (link(<t-ig_interface-HatHotRequestType>)[#"Hat​Hot​Request​Type"], "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set", <t-ig_interface-HatHotRequestType>),
+  (link(<t-ig_interface-HeightReference>)[#"Height​Reference"], "What the heights of a request are counted from", <t-ig_interface-HeightReference>),
   (link(<t-ig_interface-Material>)[#"Material"], "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say", <t-ig_interface-Material>),
 )
 
@@ -654,7 +708,7 @@
   ("geodetic", [0]),
   ("entity", [1]),
 )
-#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
+#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-LineOfSightOptions>)[#"Line​Of​Sight​Options"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
 ==== #"HatHotRequestType" #chip("enumerations", "enumeration") <t-ig_interface-HatHotRequestType>
 #prose("What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")
@@ -665,6 +719,15 @@
   ("extended", [2]),
 )
 #facts[Named by #link(<t-ig_interface-EntityHatHotRequest>)[#"Entity​Hat​Hot​Request"], #link(<t-ig_interface-GeodeticHatHotRequest>)[#"Geodetic​Hat​Hot​Request"].]
+
+==== #"HeightReference" #chip("enumerations", "enumeration") <t-ig_interface-HeightReference>
+#prose("What the heights of a request are counted from")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("ellipsoid", [0]),
+  ("mean​Sea​Level", [1]),
+)
+#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-GeodeticHatHotRequest>)[#"Geodetic​Hat​Hot​Request"], #link(<t-ig_interface-LineOfSightOptions>)[#"Line​Of​Sight​Options"].]
 
 ==== #"Material" #chip("enumerations", "enumeration") <t-ig_interface-Material>
 #prose("Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say")
@@ -865,6 +928,7 @@
   (link(<t-ig_interface-Metersf64>)[#"Metersf64"], "Quantities: lengths Height, coordinate or offset (metres, any sign)", <t-ig_interface-Metersf64>),
   (link(<t-ig_interface-NormalAzimuthDeg>)[#"Normal​Azimuth​Deg"], "Azimuth of a surface normal from true north (degrees, clockwise)", <t-ig_interface-NormalAzimuthDeg>),
   (link(<t-ig_interface-NormalElevationDeg>)[#"Normal​Elevation​Deg"], "Elevation of a surface normal above the local horizon (degrees; 90: flat ground)", <t-ig_interface-NormalElevationDeg>),
+  (link(<t-ig_interface-Opacity>)[#"Opacity"], "Opacity (0: transparent .. 1: opaque)", <t-ig_interface-Opacity>),
   (link(<t-ig_interface-PitchDeg>)[#"Pitch​Deg"], "Pitch angle (degrees, positive nose up)", <t-ig_interface-PitchDeg>),
   (link(<t-ig_interface-RangeM>)[#"Range​M"], "Distance along a line of sight (metres, >= 0)", <t-ig_interface-RangeM>),
   (link(<t-ig_interface-RequestUpdatePeriod>)[#"Request​Update​Period"], "Quantities: other Period of a persistent request (frames of the IG, >= 1)", <t-ig_interface-RequestUpdatePeriod>),
@@ -892,17 +956,17 @@
 ==== #"LatitudeDeg" #chip("quantities", "quantity") <t-ig_interface-LatitudeDeg>
 #prose("Latitude (degrees, positive north)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Latitude​Deg"#";"#text(fill: luma(140), "// min -90, max 90")]
-#facts[Named by #link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"].]
+#facts[Named by #link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
 ==== #"LongitudeDeg" #chip("quantities", "quantity") <t-ig_interface-LongitudeDeg>
 #prose("Longitude (degrees, positive east)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Longitude​Deg"#";"#text(fill: luma(140), "// min -180, max 180")]
-#facts[Named by #link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"].]
+#facts[Named by #link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
 ==== #"Metersf64" #chip("quantities", "quantity") <t-ig_interface-Metersf64>
 #prose("Quantities: lengths Height, coordinate or offset (metres, any sign)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"m"$)\> #"Metersf64"#";"]
-#facts[Named by #link(<t-ig_interface-BodyOffset>)[#"Body​Offset"], #link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], #link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-ig_interface-HatHotModelPoint>)[#"Hat​Hot​Model​Point"], #link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], #link(<t-ig_interface-RunwayProfile>)[#"Runway​Profile"].]
+#facts[Named by #link(<t-ig_interface-BodyOffset>)[#"Body​Offset"], #link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], #link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], #link(<t-ig_interface-HatHotModelPoint>)[#"Hat​Hot​Model​Point"], #link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"], #link(<t-ig_interface-RunwayProfile>)[#"Runway​Profile"].]
 
 ==== #"NormalAzimuthDeg" #chip("quantities", "quantity") <t-ig_interface-NormalAzimuthDeg>
 #prose("Azimuth of a surface normal from true north (degrees, clockwise)")
@@ -913,6 +977,11 @@
 #prose("Elevation of a surface normal above the local horizon (degrees; 90: flat ground)")
 #declared[#kw[quantity]\<#link(<t-f32>)[#"f32"], #lit($"°"$)\> #"Normal​Elevation​Deg"#";"#text(fill: luma(140), "// min -90, max 90")]
 #facts[Named by #link(<t-ig_interface-AzimAndElev>)[#"Azim​And​Elev"].]
+
+==== #"Opacity" #chip("quantities", "quantity") <t-ig_interface-Opacity>
+#prose("Opacity (0: transparent .. 1: opaque)")
+#declared[#kw[quantity]\<#link(<t-f32>)[#"f32"]\> #"Opacity"#";"#text(fill: luma(140), "// min 0, max 1")]
+#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], #link(<t-ig_interface-LineOfSightOptions>)[#"Line​Of​Sight​Options"].]
 
 ==== #"PitchDeg" #chip("quantities", "quantity") <t-ig_interface-PitchDeg>
 #prose("Pitch angle (degrees, positive nose up)")
@@ -957,11 +1026,15 @@
   (link(<t-ig_interface-MaybeAzimAndElev>)[#"Maybe​Azim​And​Elev"], "Optional for AzimAndElev", <t-ig_interface-MaybeAzimAndElev>),
   (link(<t-ig_interface-MaybeColor>)[#"Maybe​Color"], "Optional for Color", <t-ig_interface-MaybeColor>),
   (link(<t-ig_interface-MaybeEntityName>)[#"Maybe​Entity​Name"], "Optional for an entity's Sen object name", <t-ig_interface-MaybeEntityName>),
+  (link(<t-ig_interface-MaybeEntityPosition>)[#"Maybe​Entity​Position"], "Optional for LineOfSightEntityPosition", <t-ig_interface-MaybeEntityPosition>),
+  (link(<t-ig_interface-MaybeFrameNumber>)[#"Maybe​Frame​Number"], "Optional for a frame number", <t-ig_interface-MaybeFrameNumber>),
   (link(<t-ig_interface-MaybeGeodeticSituation>)[#"Maybe​Geodetic​Situation"], "Optional for GeodeticSituation", <t-ig_interface-MaybeGeodeticSituation>),
   (link(<t-ig_interface-MaybeHatHotModelPointList>)[#"Maybe​Hat​Hot​Model​Point​List"], "Optional for HatHotModelPointList", <t-ig_interface-MaybeHatHotModelPointList>),
+  (link(<t-ig_interface-MaybeHeightReference>)[#"Maybe​Height​Reference"], "Optional for HeightReference", <t-ig_interface-MaybeHeightReference>),
   (link(<t-ig_interface-MaybeIntersection>)[#"Maybe​Intersection"], "Optional for RequestPosition", <t-ig_interface-MaybeIntersection>),
   (link(<t-ig_interface-MaybeMaterial>)[#"Maybe​Material"], "Optional for Material", <t-ig_interface-MaybeMaterial>),
   (link(<t-ig_interface-MaybeMetersf64>)[#"Maybe​Metersf64"], "Optionals Optional for Metersf64", <t-ig_interface-MaybeMetersf64>),
+  (link(<t-ig_interface-MaybeOpacity>)[#"Maybe​Opacity"], "Optional for Opacity", <t-ig_interface-MaybeOpacity>),
   (link(<t-ig_interface-MaybeRangeM>)[#"Maybe​Range​M"], "Optional for RangeM", <t-ig_interface-MaybeRangeM>),
 )
 
@@ -985,6 +1058,14 @@
 #prose("Optional for an entity's Sen object name")
 #declared[#kw[optional]\<#link(<t-string>)[#"string"]\> #"Maybe​Entity​Name"#";"]
 
+==== #"MaybeEntityPosition" #chip("optionals", "optional") <t-ig_interface-MaybeEntityPosition>
+#prose("Optional for LineOfSightEntityPosition")
+#declared[#kw[optional]\<#link(<t-ig_interface-LineOfSightEntityPosition>)[#"Line​Of​Sight​Entity​Position"]\> #"Maybe​Entity​Position"#";"]
+
+==== #"MaybeFrameNumber" #chip("optionals", "optional") <t-ig_interface-MaybeFrameNumber>
+#prose("Optional for a frame number")
+#declared[#kw[optional]\<#link(<t-u32>)[#"u32"]\> #"Maybe​Frame​Number"#";"]
+
 ==== #"MaybeGeodeticSituation" #chip("optionals", "optional") <t-ig_interface-MaybeGeodeticSituation>
 #prose("Optional for GeodeticSituation")
 #declared[#kw[optional]\<#link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"]\> #"Maybe​Geodetic​Situation"#";"]
@@ -992,6 +1073,10 @@
 ==== #"MaybeHatHotModelPointList" #chip("optionals", "optional") <t-ig_interface-MaybeHatHotModelPointList>
 #prose("Optional for HatHotModelPointList")
 #declared[#kw[optional]\<#link(<t-ig_interface-HatHotModelPointList>)[#"Hat​Hot​Model​Point​List"]\> #"Maybe​Hat​Hot​Model​Point​List"#";"]
+
+==== #"MaybeHeightReference" #chip("optionals", "optional") <t-ig_interface-MaybeHeightReference>
+#prose("Optional for HeightReference")
+#declared[#kw[optional]\<#link(<t-ig_interface-HeightReference>)[#"Height​Reference"]\> #"Maybe​Height​Reference"#";"]
 
 ==== #"MaybeIntersection" #chip("optionals", "optional") <t-ig_interface-MaybeIntersection>
 #prose("Optional for RequestPosition")
@@ -1004,6 +1089,10 @@
 ==== #"MaybeMetersf64" #chip("optionals", "optional") <t-ig_interface-MaybeMetersf64>
 #prose("Optionals Optional for Metersf64")
 #declared[#kw[optional]\<#link(<t-ig_interface-Metersf64>)[#"Metersf64"]\> #"Maybe​Metersf64"#";"]
+
+==== #"MaybeOpacity" #chip("optionals", "optional") <t-ig_interface-MaybeOpacity>
+#prose("Optional for Opacity")
+#declared[#kw[optional]\<#link(<t-ig_interface-Opacity>)[#"Opacity"]\> #"Maybe​Opacity"#";"]
 
 ==== #"MaybeRangeM" #chip("optionals", "optional") <t-ig_interface-MaybeRangeM>
 #prose("Optional for RangeM")
@@ -2566,6 +2655,7 @@
   (link(<t-ig_interface-AirportStart>)[#"ig_interface.​Airport​Start"], <t-ig_interface-AirportStart>),
   (link(<t-ig_interface-AirportSummary>)[#"ig_interface.​Airport​Summary"], <t-ig_interface-AirportSummary>),
   (link(<t-ig_interface-AirportSummaryList>)[#"ig_interface.​Airport​Summary​List"], <t-ig_interface-AirportSummaryList>),
+  (link(<t-ig_interface-AnswerFrame>)[#"ig_interface.​Answer​Frame"], <t-ig_interface-AnswerFrame>),
   (link(<t-ig_interface-AzimAndElev>)[#"ig_interface.​Azim​And​Elev"], <t-ig_interface-AzimAndElev>),
   (link(<t-ig_interface-AzimuthDeg>)[#"ig_interface.​Azimuth​Deg"], <t-ig_interface-AzimuthDeg>),
   (link(<t-ig_interface-BaseLineOfSightRequest>)[#"ig_interface.​Base​Line​Of​Sight​Request"], <t-ig_interface-BaseLineOfSightRequest>),
@@ -2600,9 +2690,12 @@
   (link(<t-ig_interface-HatHotRequestType>)[#"ig_interface.​Hat​Hot​Request​Type"], <t-ig_interface-HatHotRequestType>),
   (link(<t-ig_interface-HatHotResponseBody>)[#"ig_interface.​Hat​Hot​Response​Body"], <t-ig_interface-HatHotResponseBody>),
   (link(<t-ig_interface-HatHotResponseBodyList>)[#"ig_interface.​Hat​Hot​Response​Body​List"], <t-ig_interface-HatHotResponseBodyList>),
+  (link(<t-ig_interface-HeightReference>)[#"ig_interface.​Height​Reference"], <t-ig_interface-HeightReference>),
+  (link(<t-ig_interface-HostFrame>)[#"ig_interface.​Host​Frame"], <t-ig_interface-HostFrame>),
   (link(<t-ig_interface-LatitudeDeg>)[#"ig_interface.​Latitude​Deg"], <t-ig_interface-LatitudeDeg>),
   (link(<t-ig_interface-LineOfSight>)[#"ig_interface.​Line​Of​Sight"], <t-ig_interface-LineOfSight>),
   (link(<t-ig_interface-LineOfSightEntityPosition>)[#"ig_interface.​Line​Of​Sight​Entity​Position"], <t-ig_interface-LineOfSightEntityPosition>),
+  (link(<t-ig_interface-LineOfSightOptions>)[#"ig_interface.​Line​Of​Sight​Options"], <t-ig_interface-LineOfSightOptions>),
   (link(<t-ig_interface-LineOfSightResponse>)[#"ig_interface.​Line​Of​Sight​Response"], <t-ig_interface-LineOfSightResponse>),
   (link(<t-ig_interface-LineOfSightResponseList>)[#"ig_interface.​Line​Of​Sight​Response​List"], <t-ig_interface-LineOfSightResponseList>),
   (link(<t-ig_interface-LineOfSightSegmentRequest>)[#"ig_interface.​Line​Of​Sight​Segment​Request"], <t-ig_interface-LineOfSightSegmentRequest>),
@@ -2616,15 +2709,20 @@
   (link(<t-ig_interface-MaybeAzimAndElev>)[#"ig_interface.​Maybe​Azim​And​Elev"], <t-ig_interface-MaybeAzimAndElev>),
   (link(<t-ig_interface-MaybeColor>)[#"ig_interface.​Maybe​Color"], <t-ig_interface-MaybeColor>),
   (link(<t-ig_interface-MaybeEntityName>)[#"ig_interface.​Maybe​Entity​Name"], <t-ig_interface-MaybeEntityName>),
+  (link(<t-ig_interface-MaybeEntityPosition>)[#"ig_interface.​Maybe​Entity​Position"], <t-ig_interface-MaybeEntityPosition>),
+  (link(<t-ig_interface-MaybeFrameNumber>)[#"ig_interface.​Maybe​Frame​Number"], <t-ig_interface-MaybeFrameNumber>),
   (link(<t-ig_interface-MaybeGeodeticSituation>)[#"ig_interface.​Maybe​Geodetic​Situation"], <t-ig_interface-MaybeGeodeticSituation>),
   (link(<t-ig_interface-MaybeHatHotModelPointList>)[#"ig_interface.​Maybe​Hat​Hot​Model​Point​List"], <t-ig_interface-MaybeHatHotModelPointList>),
+  (link(<t-ig_interface-MaybeHeightReference>)[#"ig_interface.​Maybe​Height​Reference"], <t-ig_interface-MaybeHeightReference>),
   (link(<t-ig_interface-MaybeIntersection>)[#"ig_interface.​Maybe​Intersection"], <t-ig_interface-MaybeIntersection>),
   (link(<t-ig_interface-MaybeMaterial>)[#"ig_interface.​Maybe​Material"], <t-ig_interface-MaybeMaterial>),
   (link(<t-ig_interface-MaybeMetersf64>)[#"ig_interface.​Maybe​Metersf64"], <t-ig_interface-MaybeMetersf64>),
+  (link(<t-ig_interface-MaybeOpacity>)[#"ig_interface.​Maybe​Opacity"], <t-ig_interface-MaybeOpacity>),
   (link(<t-ig_interface-MaybeRangeM>)[#"ig_interface.​Maybe​Range​M"], <t-ig_interface-MaybeRangeM>),
   (link(<t-ig_interface-Metersf64>)[#"ig_interface.​Metersf64"], <t-ig_interface-Metersf64>),
   (link(<t-ig_interface-NormalAzimuthDeg>)[#"ig_interface.​Normal​Azimuth​Deg"], <t-ig_interface-NormalAzimuthDeg>),
   (link(<t-ig_interface-NormalElevationDeg>)[#"ig_interface.​Normal​Elevation​Deg"], <t-ig_interface-NormalElevationDeg>),
+  (link(<t-ig_interface-Opacity>)[#"ig_interface.​Opacity"], <t-ig_interface-Opacity>),
   (link(<t-ig_interface-Orientation>)[#"ig_interface.​Orientation"], <t-ig_interface-Orientation>),
   (link(<t-ig_interface-PersistentHatHotRequest>)[#"ig_interface.​Persistent​Hat​Hot​Request"], <t-ig_interface-PersistentHatHotRequest>),
   (link(<t-ig_interface-PitchDeg>)[#"ig_interface.​Pitch​Deg"], <t-ig_interface-PitchDeg>),

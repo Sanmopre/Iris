@@ -2,7 +2,7 @@
 
 A host asks Iris whether its vehicles touch something, and Iris tells it, frame by frame: a wing tip that scrapes a facade, a
 rotor in a tree, a bumper against a wall, two aircraft too close to each other. It does what the collision detection of
-[CIGI](https://cigi.sourceforge.io/) does (segments and volumes, version 3.3 and 4.0), over Sen.
+[CIGI](https://cigi.sourceforge.io/) does (segments and volumes, version 3.3 and 4.0), but over Sen: Iris speaks no CIGI.
 
 ![A car between a parked one and a gate, in debug mode](../images/collisions.jpg)
 
@@ -29,9 +29,8 @@ The host may change it at any time. Positions are in the owner's axes, in metres
 A segment has an `id`, `enabled`, its two ends (`start`, `end`), a `materialMask` and `materials`.
 
 It hits the terrain and what stands on it as a [line of sight](terrain-queries.md#line-of-sight) does, with the same mask, and
-the triangles of the models of other entities (`dynamicObject`), in the pose they are shown in. Never its own owner's model. Two
-things differ from a line of sight: a crown of a tree counts from its outside on, and entities are not boxes (only models that
-bend are: people).
+the triangles of the models of other entities (`dynamicObject`), in the pose they are shown in. Never its own owner's model. One
+thing differs from a line of sight: a crown of a tree counts from its outside on.
 
 `materials` narrows it to what surfaces are made of (`ig_interface.Material`, see [Materials](terrain-queries.md#materials)):
 only `water` for a hull, only `asphalt` and `concrete` for a wheel. Other surfaces are passed. Empty: every material. Most models

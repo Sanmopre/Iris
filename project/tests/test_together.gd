@@ -114,7 +114,8 @@ func _boxes(world: Node3D) -> void:
 	_give_model(jet, Vector3(12, 5, 17))
 	check(los._box(jet).size.is_equal_approx(Vector3(12, 5, 17)), "  the model's own box after it (%s)" % los._box(jet).size)
 	jet.free()
-	check(los._cast({"ecef": CesiumGeoreference.lla_to_ecef(LAT, LON, 100.0), "entity": null}, Vector3.UP, 0.0, 10.0, 10.0, {}, 0, false, [], "")
+	check(los._cast({"ecef": CesiumGeoreference.lla_to_ecef(LAT, LON, 100.0), "entity": null}, Vector3.UP, 0.0, 10.0, 10.0, {}, 0, false, [], "",
+			LineOfSightService.Options.new())
 			.response[0].visible, "  a mask of nothing: visible")
 
 

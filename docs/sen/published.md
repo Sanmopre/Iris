@@ -54,8 +54,8 @@ HAT/HOT queries against the loaded terrain: one-off (`requestHatHot`), and persi
 `ig_interface.PersistentHatHotRequest` objects and Iris answers each in a `<request>_response` object on
 `requestsResponsesBus` (static: the publish bus), updated every *n* frames. Line of sight: one-off (`requestSegmentLineOfSight`, `requestVectorLineOfSight`) and
 persistent (`LineOfSightSegmentRequest` / `LineOfSightVectorRequest` objects, answered by `LineOfSightResponse`
-objects on the same bus). See
-[Terrain queries](../features/terrain-queries.md). Collision detection: `CollisionDetectionRequest` objects, each
+objects on the same bus). Their answers say which frame they belong to (`answered`). `requestGeoidHeight` converts heights to and
+from mean sea level. See [Terrain queries](../features/terrain-queries.md). Collision detection: `CollisionDetectionRequest` objects, each
 answered by a `CollisionDetectionResponse` on the same bus, with an event for every touch. See
 [Collisions](../features/collisions.md).
 

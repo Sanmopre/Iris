@@ -174,6 +174,7 @@
                     "ig_interface.LineOfSightVectorRequest",
                     "ig_interface.LineOfSightSegmentRequest",
                     "ig_interface.LineOfSightResponse",
+                    "ig_interface.HostFrame",
                     "ig_interface.PersistentHatHotRequest",
                     "ig_interface.GeodeticHatHotResponse",
                     "ig_interface.EntityHatHotResponse",
@@ -261,6 +262,10 @@
                 {
                   "if":   { "properties": { "class": { "const": "ig_interface.LineOfSightResponse" } } },
                   "then": { "$ref": "#/$defs/ig_interface.LineOfSightResponse" }
+                },
+                {
+                  "if":   { "properties": { "class": { "const": "ig_interface.HostFrame" } } },
+                  "then": { "$ref": "#/$defs/ig_interface.HostFrame" }
                 },
                 {
                   "if":   { "properties": { "class": { "const": "ig_interface.PersistentHatHotRequest" } } },
@@ -7201,6 +7206,27 @@
   "maxItems": 64,
   "type": "array"
 },
+"ig_interface.AnswerFrame":
+{
+  "$id": "ig_interface.AnswerFrame",
+  "description": "Which moment an answer belongs to",
+  "properties": {
+    "hostFrame": {
+      "$ref": "ig_interface.MaybeFrameNumber",
+      "description": "The host's frame (HostFrame.frame) that the IG had last received by then; not set: the host publishes no HostFrame"
+    },
+    "igFrame": {
+      "description": "Frame of the IG the answer was made in (counts up from the start, wraps around)",
+      "type": "integer"
+    },
+    "time": {
+      "description": "Clock of the IG's computer (UTC)",
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "type": "object"
+},
 "ig_interface.AzimAndElev":
 {
   "$id": "ig_interface.AzimAndElev",
@@ -7234,9 +7260,25 @@
   "$id": "ig_interface.BaseLineOfSightRequest",
   "description": "Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse \"<request>_response\" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest",
   "properties": {
-    "extended": {
-      "description": "The answers also carry the colour, normal and material of the surfaces hit",
+    "allSurfaces": {
+      "description": "Answer every surface along the line, nearest first, not only up to the first that blocks it (at most 100)",
       "type": "boolean",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "extended": {
+      "description": "The answers also carry the colour, opacity, normal and material of the surfaces hit",
+      "type": "boolean",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "heightReference": {
+      "$ref": "ig_interface.HeightReference",
+      "description": "What the heights of the points given on the Earth are counted from (the points hit: always the ellipsoid, with heightMeanSeaLevel beside it)",
       "x-category": "dynamicRO",
       "x-checked-set": false,
       "x-tags": [],
@@ -7245,6 +7287,14 @@
     "materialMask": {
       "$ref": "ig_interface.MaterialMask",
       "description": "What the line of sight hits",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "minimumOpacity": {
+      "$ref": "ig_interface.Opacity",
+      "description": "Surfaces less opaque than this do not count (0: all count)",
       "x-category": "dynamicRO",
       "x-checked-set": false,
       "x-tags": [],
@@ -7835,6 +7885,14 @@
   "$id": "ig_interface.EntityHatHotResponse",
   "description": "Answer to a persistent HAT / HOT request at a point of an entity, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"",
   "properties": {
+    "answered": {
+      "$ref": "ig_interface.AnswerFrame",
+      "description": "The frame it was made in",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
     "request": {
       "$ref": "ig_interface.EntityHatHotRequest",
       "description": "The request answered",
@@ -7885,6 +7943,10 @@
   "$id": "ig_interface.GeodeticHatHotRequest",
   "description": "HAT / HOT request at a point on the Earth",
   "properties": {
+    "heightReference": {
+      "$ref": "ig_interface.MaybeHeightReference",
+      "description": "What the point's height is counted from; not set: the ellipsoid"
+    },
     "source": {
       "$ref": "ig_interface.GeodeticPosition",
       "description": "The point (WGS84); its height matters for the HAT only"
@@ -7901,6 +7963,14 @@
   "$id": "ig_interface.GeodeticHatHotResponse",
   "description": "Answer to a persistent HAT / HOT request at a point on the Earth, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"",
   "properties": {
+    "answered": {
+      "$ref": "ig_interface.AnswerFrame",
+      "description": "The frame it was made in",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
     "request": {
       "$ref": "ig_interface.GeodeticHatHotRequest",
       "description": "The request answered",
@@ -8113,6 +8183,10 @@
       "$ref": "ig_interface.MaybeMetersf64",
       "description": "Height of the terrain above the WGS84 ellipsoid (metres); set for hot and extended"
     },
+    "hotMeanSeaLevel": {
+      "$ref": "ig_interface.MaybeMetersf64",
+      "description": "Height of the terrain above mean sea level (metres); set for hot and extended"
+    },
     "material": {
       "$ref": "ig_interface.MaybeMaterial",
       "description": "Material of the terrain; set for extended"
@@ -8137,6 +8211,43 @@
   },
   "maxItems": 10,
   "type": "array"
+},
+"ig_interface.HeightReference":
+{
+  "$id": "ig_interface.HeightReference",
+  "description": "What the heights of a request are counted from",
+  "enum": [
+    "ellipsoid",
+    "meanSeaLevel"
+  ],
+  "x-enum": {
+    "ellipsoid": 0,
+    "meanSeaLevel": 1
+  }
+},
+"ig_interface.HostFrame":
+{
+  "$id": "ig_interface.HostFrame",
+  "description": "Number of the host's frame, published by the host (one object) on a bus the IG queries (Iris: IrisControl.currentQueries). The host counts it up in every frame and commits it together with the entities it moves in that frame. The IG gives it back in its answers to persistent HAT / HOT and line of sight requests (AnswerFrame.hostFrame), so that the host knows for which positions an answer holds",
+  "properties": {
+    "frame": {
+      "description": "Number of the host's frame",
+      "type": "integer",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    }
+  },
+  "required": [],
+  "type": "object",
+  "x-constructor": {
+    "args": [],
+    "name": "constructorHostFrame"
+  },
+  "x-events": [],
+  "x-is-interface": false,
+  "x-methods": []
 },
 "ig_interface.LatitudeDeg":
 {
@@ -8163,6 +8274,10 @@
       "$ref": "ig_interface.MaybeEntityName",
       "description": "Entity hit (its Sen object name); not set: something else, or nothing"
     },
+    "heightMeanSeaLevel": {
+      "$ref": "ig_interface.MaybeMetersf64",
+      "description": "Height of the point hit above mean sea level (metres); not set: nothing hit"
+    },
     "intersection": {
       "$ref": "ig_interface.MaybeIntersection",
       "description": "Point hit, in the request's responseCoordinateSystem; not set: nothing hit"
@@ -8174,6 +8289,14 @@
     "normal": {
       "$ref": "ig_interface.MaybeAzimAndElev",
       "description": "Normal of the surface hit; set for extended requests"
+    },
+    "opacity": {
+      "$ref": "ig_interface.MaybeOpacity",
+      "description": "Opacity of the surface hit; set for extended requests"
+    },
+    "pointOnEntity": {
+      "$ref": "ig_interface.MaybeEntityPosition",
+      "description": "Point hit in the axes of the entity hit; not set: no entity hit"
     },
     "range": {
       "$ref": "ig_interface.MaybeRangeM",
@@ -8202,11 +8325,55 @@
   },
   "type": "object"
 },
+"ig_interface.LineOfSightOptions":
+{
+  "$id": "ig_interface.LineOfSightOptions",
+  "description": "How a one-off line of sight is made: what a persistent request has as properties",
+  "properties": {
+    "allSurfaces": {
+      "description": "Answer every surface along the line, not only up to the first that blocks it",
+      "type": "boolean"
+    },
+    "extended": {
+      "description": "The answer also carries the colour, opacity, normal and material of the surfaces hit",
+      "type": "boolean"
+    },
+    "heightReference": {
+      "$ref": "ig_interface.HeightReference",
+      "description": "What the heights of the points given on the Earth are counted from"
+    },
+    "hitDestinationEntity": {
+      "description": "The entity the destination belongs to can block the line too",
+      "type": "boolean"
+    },
+    "materialMask": {
+      "$ref": "ig_interface.MaterialMask",
+      "description": "What the line of sight hits"
+    },
+    "minimumOpacity": {
+      "$ref": "ig_interface.Opacity",
+      "description": "Surfaces less opaque than this do not count (0: all count)"
+    },
+    "responseCoordinateSystem": {
+      "$ref": "ig_interface.CoordinateSystemType",
+      "description": "Coordinate system of the points hit in the answer"
+    }
+  },
+  "type": "object"
+},
 "ig_interface.LineOfSightResponse":
 {
   "$id": "ig_interface.LineOfSightResponse",
   "description": "Answers to a persistent line of sight request, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"",
   "properties": {
+    "answered": {
+      "$ref": "ig_interface.AnswerFrame",
+      "description": "The frame it was made in",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
     "latestResponse": {
       "$ref": "ig_interface.LineOfSightResponseList",
       "description": "Latest answer: the points hit",
@@ -8284,6 +8451,14 @@
       "x-checked-set": false,
       "x-tags": [],
       "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "hitDestinationEntity": {
+      "description": "The entity the destination belongs to can block the line too",
+      "type": "boolean",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
     }
   },
   "required": [],
@@ -8638,6 +8813,32 @@
     }
   ]
 },
+"ig_interface.MaybeEntityPosition":
+{
+  "$id": "ig_interface.MaybeEntityPosition",
+  "description": "Optional for LineOfSightEntityPosition",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "ig_interface.LineOfSightEntityPosition"
+    }
+  ]
+},
+"ig_interface.MaybeFrameNumber":
+{
+  "$id": "ig_interface.MaybeFrameNumber",
+  "description": "Optional for a frame number",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "type": "integer"
+    }
+  ]
+},
 "ig_interface.MaybeGeodeticSituation":
 {
   "$id": "ig_interface.MaybeGeodeticSituation",
@@ -8661,6 +8862,19 @@
     },
     {
       "$ref": "ig_interface.HatHotModelPointList"
+    }
+  ]
+},
+"ig_interface.MaybeHeightReference":
+{
+  "$id": "ig_interface.MaybeHeightReference",
+  "description": "Optional for HeightReference",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "ig_interface.HeightReference"
     }
   ]
 },
@@ -8700,6 +8914,19 @@
     },
     {
       "$ref": "ig_interface.Metersf64"
+    }
+  ]
+},
+"ig_interface.MaybeOpacity":
+{
+  "$id": "ig_interface.MaybeOpacity",
+  "description": "Optional for Opacity",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "ig_interface.Opacity"
     }
   ]
 },
@@ -8749,6 +8976,17 @@
     "type": "number"
   },
   "x-unit": "deg"
+},
+"ig_interface.Opacity":
+{
+  "$id": "ig_interface.Opacity",
+  "description": "Opacity (0: transparent .. 1: opaque)",
+  "maximum": 1.0,
+  "minimum": 0.0,
+  "type": "number",
+  "x-element-type": {
+    "type": "number"
+  }
 },
 "ig_interface.Orientation":
 {
@@ -8975,6 +9213,119 @@
       },
       "returnType": {
         "$ref": "ig_interface.LineOfSightResponseList"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "source",
+          "type": {
+            "$ref": "ig_interface.RequestPosition"
+          }
+        },
+        {
+          "name": "destination",
+          "type": {
+            "$ref": "ig_interface.RequestPosition"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "$ref": "ig_interface.LineOfSightOptions"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "The same two with everything a persistent request can ask for",
+      "localOnly": false,
+      "name": "requestSegmentLineOfSightWith",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "ig_interface.LineOfSightResponseList"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "source",
+          "type": {
+            "$ref": "ig_interface.RequestPosition"
+          }
+        },
+        {
+          "name": "azimuth",
+          "type": {
+            "$ref": "ig_interface.AzimuthDeg"
+          }
+        },
+        {
+          "name": "elevation",
+          "type": {
+            "$ref": "ig_interface.ElevationDeg"
+          }
+        },
+        {
+          "name": "minRange",
+          "type": {
+            "$ref": "ig_interface.RangeM"
+          }
+        },
+        {
+          "name": "maxRange",
+          "type": {
+            "$ref": "ig_interface.RangeM"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "$ref": "ig_interface.LineOfSightOptions"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "localOnly": false,
+      "name": "requestVectorLineOfSightWith",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "ig_interface.LineOfSightResponseList"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "lat",
+          "type": {
+            "$ref": "ig_interface.LatitudeDeg"
+          }
+        },
+        {
+          "name": "lon",
+          "type": {
+            "$ref": "ig_interface.LongitudeDeg"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "How far mean sea level is above the WGS84 ellipsoid at a place (metres; negative: under it). Height above mean sea level = height above the ellipsoid - this",
+      "localOnly": false,
+      "name": "requestGeoidHeight",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "ig_interface.Metersf64"
       },
       "transportMode": "::sen::TransportMode::confirmed"
     }

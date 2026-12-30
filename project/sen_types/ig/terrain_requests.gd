@@ -46,6 +46,8 @@ class GeodeticHatHotRequest extends SenStruct:
 	var source: SenBasicTypes.GeodeticPosition = SenBasicTypes.GeodeticPosition.new()
 	## What to answer
 	var type: SenTerrainRequests.HatHotRequestType = SenTerrainRequests.HatHotRequestType.hat
+	## What the point's height is counted from; not set: the ellipsoid
+	var heightReference = null
 
 	static func from_dict(d: Dictionary) -> GeodeticHatHotRequest:
 		var s := GeodeticHatHotRequest.new()
@@ -53,10 +55,12 @@ class GeodeticHatHotRequest extends SenStruct:
 			s.source = SenBasicTypes.GeodeticPosition.from_dict(SenStruct._as_dict(d["source"]))
 		if d.has("type"):
 			s.type = d["type"]
+		if d.has("heightReference"):
+			s.heightReference = d["heightReference"]
 		return s
 
 	func to_dict() -> Dictionary:
-		return {"source": _plain(source), "type": _plain(type)}
+		return {"source": _plain(source), "type": _plain(type), "heightReference": _plain(heightReference)}
 
 ## Point of an entity's model, such as a wheel's contact point
 class HatHotModelPoint extends SenStruct:
@@ -146,6 +150,8 @@ class HatHotResponseBody extends SenStruct:
 	var material = null
 	## Normal of the terrain; set for extended
 	var normal = null
+	## Height of the terrain above mean sea level (metres); set for hot and extended
+	var hotMeanSeaLevel = null
 
 	static func from_dict(d: Dictionary) -> HatHotResponseBody:
 		var s := HatHotResponseBody.new()
@@ -159,10 +165,12 @@ class HatHotResponseBody extends SenStruct:
 			s.material = d["material"]
 		if d.has("normal"):
 			s.normal = SenStruct._opt(d["normal"], func(o0): return SenBasicTypes.AzimAndElev.from_dict(SenStruct._as_dict(o0)))
+		if d.has("hotMeanSeaLevel"):
+			s.hotMeanSeaLevel = d["hotMeanSeaLevel"]
 		return s
 
 	func to_dict() -> Dictionary:
-		return {"valid": _plain(valid), "hat": _plain(hat), "hot": _plain(hot), "material": _plain(material), "normal": _plain(normal)}
+		return {"valid": _plain(valid), "hat": _plain(hat), "hot": _plain(hot), "material": _plain(material), "normal": _plain(normal), "hotMeanSeaLevel": _plain(hotMeanSeaLevel)}
 
 # sequence HatHotResponseBodyList -> ig_interface.HatHotResponseBody, max 10
 
@@ -230,6 +238,7 @@ class GeodeticHatHotResponse extends SenObjectProxy:
 	signal requestName_changed(value: String)
 	signal request_changed(value: SenTerrainRequests.GeodeticHatHotRequest)
 	signal response_changed(value: SenTerrainRequests.HatHotResponseBody)
+	signal answered_changed(value: SenBasicTypes.AnswerFrame)
 
 	## Sen object name of the PersistentHatHotRequest
 	var requestName: String:
@@ -246,11 +255,17 @@ class GeodeticHatHotResponse extends SenObjectProxy:
 		get:
 			return SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(sen_object.get_property(&"response")))
 
+	## The frame it was made in
+	var answered: SenBasicTypes.AnswerFrame:
+		get:
+			return SenBasicTypes.AnswerFrame.from_dict(SenStruct._as_dict(sen_object.get_property(&"answered")))
+
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"requestName": requestName_changed.emit(value)
 			&"request": request_changed.emit(SenTerrainRequests.GeodeticHatHotRequest.from_dict(SenStruct._as_dict(value)))
 			&"response": response_changed.emit(SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(value)))
+			&"answered": answered_changed.emit(SenBasicTypes.AnswerFrame.from_dict(SenStruct._as_dict(value)))
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -285,6 +300,13 @@ class GeodeticHatHotResponseBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"response", value)
 
+	## The frame it was made in
+	var answered: SenBasicTypes.AnswerFrame:
+		get:
+			return SenBasicTypes.AnswerFrame.from_dict(SenStruct._as_dict(_get_prop(&"answered")))
+		set(value):
+			_set_prop(&"answered", value)
+
 	func _sen_bind() -> void:
 		super()
 
@@ -298,6 +320,7 @@ class EntityHatHotResponse extends SenObjectProxy:
 	signal requestName_changed(value: String)
 	signal request_changed(value: SenTerrainRequests.EntityHatHotRequest)
 	signal response_changed(value: SenTerrainRequests.HatHotResponseBody)
+	signal answered_changed(value: SenBasicTypes.AnswerFrame)
 
 	## Sen object name of the PersistentHatHotRequest
 	var requestName: String:
@@ -314,11 +337,17 @@ class EntityHatHotResponse extends SenObjectProxy:
 		get:
 			return SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(sen_object.get_property(&"response")))
 
+	## The frame it was made in
+	var answered: SenBasicTypes.AnswerFrame:
+		get:
+			return SenBasicTypes.AnswerFrame.from_dict(SenStruct._as_dict(sen_object.get_property(&"answered")))
+
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"requestName": requestName_changed.emit(value)
 			&"request": request_changed.emit(SenTerrainRequests.EntityHatHotRequest.from_dict(SenStruct._as_dict(value)))
 			&"response": response_changed.emit(SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(value)))
+			&"answered": answered_changed.emit(SenBasicTypes.AnswerFrame.from_dict(SenStruct._as_dict(value)))
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -352,6 +381,13 @@ class EntityHatHotResponseBase extends SenLocalObjectBase:
 			return SenTerrainRequests.HatHotResponseBody.from_dict(SenStruct._as_dict(_get_prop(&"response")))
 		set(value):
 			_set_prop(&"response", value)
+
+	## The frame it was made in
+	var answered: SenBasicTypes.AnswerFrame:
+		get:
+			return SenBasicTypes.AnswerFrame.from_dict(SenStruct._as_dict(_get_prop(&"answered")))
+		set(value):
+			_set_prop(&"answered", value)
 
 	func _sen_bind() -> void:
 		super()

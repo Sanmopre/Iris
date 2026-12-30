@@ -53,6 +53,8 @@ func run() -> void:
 		main.get_node("BouncedLight").enabled = false # takes many frames; the shade is black without it
 		main.get_node("WorldEnvironment").environment.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 		main.get_node("EyeAdaptation").speed = 20.0
+		main.get_node("CesiumGeoreference/LocalTileset").maximum_screen_space_error *= 5.0 # (memory)
+		main.get_node("HatHotService").layer_memory = 64
 		main.get_node("CelestialClock").start_utc = "2026-06-21T11:00:00Z"
 	root.add_child(main)
 	var config := root.get_node_or_null(^"IrisConfig")
@@ -193,6 +195,10 @@ func _frame() -> void:
 		_readout.text = "\n".join(lines)
 
 
+func _shots() -> Array:
+	return [["collisions_free", FAR], ["collisions_beside", 5.0], ["collisions_wall", 2.55]]
+
+
 ## Pictures with the car at the start, beside the other one and at the wall.
 func _take(main: Node, folder: String) -> void:
 	process_frame.disconnect(_on_frame)
@@ -204,17 +210,18 @@ func _take(main: Node, folder: String) -> void:
 		var st: Dictionary = tiles.get_frame_stats()
 		quiet = quiet + 1 if int(st.get("load_queue", 0)) == 0 and int(st.get("tiles_created", 0)) == 0 else 0
 	main.get_node("LoadingScreen").visible = false
-	for shot: Array in [["free", FAR], ["beside", 5.0], ["wall", 2.55]]:
-		_cars[CAR].spatial = _spatial(shot[1], 0.0)
+	for shot: Array in _shots():
+		if _cars.has(CAR):
+			_cars[CAR].spatial = _spatial(shot[1], 0.0)
 		start = Time.get_ticks_msec()
-		while Time.get_ticks_msec() - start < 3000:
+		while Time.get_ticks_msec() - start < 6000:
 			await process_frame
 			_frame()
 		RenderingServer.viewport_set_active(root.get_viewport_rid(), true)
 		for i in 4:
 			await process_frame
 			_frame()
-		root.get_texture().get_image().save_png(folder.path_join("collisions_%s.png" % shot[0]))
-		print("[demo_collisions] %s\n%s" % [shot[0], _readout.text])
+		root.get_texture().get_image().save_png(folder.path_join("%s.png" % shot[0]))
+		print("[demo] %s\n%s" % [shot[0], _readout.text])
 		RenderingServer.viewport_set_active(root.get_viewport_rid(), false)
 	quit()
