@@ -392,7 +392,7 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	m.set_shader_parameter(&"row", row)
 	# Rain and snow lie on the tiles, not on vehicles and aircraft
 	if (class_map != null or (src != null and src.has_meta(&"surface_material"))) and materials.has("snow") \
-			and not str(src.get_meta(&"surface_material", "")) in ["water", "glass", "light", "skin", "clothing"]:
+			and not str(src.get_meta(&"surface_material", "")) in ["water", "glass", "light", "skin", "clothing", "flame"]:
 		m.set_shader_parameter(&"snow_row", materials.row("snow"))
 	m.set_shader_parameter(&"scissor", threshold)
 	if class_map != null:

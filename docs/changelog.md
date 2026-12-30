@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Burning flares**: the flames at the tips of refinery flares move, light up what is around them
+  at night, and are shown hot by the infrared camera. They belong to the light group `industry/flares`, so a host can switch them.
+  [Refinery flares](features/world.md#refinery-flares)
 - **Wet and white ground**: rain makes streets, roofs and the terrain dark and shiny and fills puddles along kerbs and in hollows;
   snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
   and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.
