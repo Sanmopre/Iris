@@ -70,6 +70,12 @@ var model_registry: IrisModelRegistry
 @export var class_scenes: Dictionary[String, PackedScene] = {
 	"rpr.Expendables": preload("res://scripts/entities/effects/flare.tscn"),
 }
+## Models of the entities whose DIS type is not mapped, by class: one of the names (models or sets of them, see
+## IrisModelRegistry), chosen from the entity's name. The most specific class wins.
+@export var default_models: Dictionary[String, PackedStringArray] = {}
+## What an entity does by itself, by class: a script that extends EntityBehaviour, placed with the entity every frame.
+## The most specific class wins.
+@export var class_behaviours: Dictionary[String, Script] = {}
 ## Edge of the default cube, metres, by class; `default_cube_size` otherwise.
 @export var class_cube_sizes: Dictionary[String, float] = {
 	"rpr.Aircraft": 40.0,
@@ -168,6 +174,7 @@ var _advanced_frame := -1
 var _external := false
 var _event_sources := {} # SenObject id -> base.MunitionEventSource proxy
 var _hat_hot: HatHotService
+var _behaving := 0 # entities with a behaviour
 var _following := false # the situations come from the main computer (follow())
 var _given_ids := PackedInt64Array()
 var _given_values := PackedFloat64Array()
@@ -471,7 +478,7 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.lineage = lineage
 	entity.display_name = _display_name(obj)
 	entity.dis_code = dis_code(obj.get_property("entityType")) if obj.has_property("entityType") else ""
-	entity.model = model_for_dis(entity.dis_code)
+	entity.model = _choose_model(entity)
 	_configure(entity.reckoner)
 	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
 	_set_visual(entity, _create_visual(lineage, entity.model))
@@ -484,6 +491,7 @@ func _on_object_added(obj: SenObject) -> void:
 	add_child(entity)
 	_entities[obj.id] = entity
 	_attach_effects(entity)
+	_attach_behaviour(entity)
 	entity.set_spatial(obj.get_property("spatial"))
 	# BaseEntity.spatial_changed: the same signal for every class of the hierarchy
 	proxy.spatial_changed.connect(entity.set_spatial)
@@ -508,6 +516,8 @@ func _on_object_removed(obj: SenObject) -> void:
 		entity.visual.release(self)
 	if is_instance_valid(entity.effects):
 		entity.effects.release()
+	if is_instance_valid(entity.behaviour):
+		entity.behaviour.release()
 	entity.queue_free()
 
 
@@ -544,6 +554,15 @@ func place_on_origin() -> void:
 			entity.label.position = basis.transposed() * (up * entity.label_height)
 		entity.visible = true
 	IrisProfiler.end()
+	if _behaving > 0:
+		IrisProfiler.begin(&"Entities: behaviour")
+		EntityBehaviour.begin_frame(get_viewport().get_camera_3d() if is_inside_tree() else null, IrisTime.steady())
+		for id in _entities:
+			var entity: SenEntity = _entities[id]
+			if entity.has_spatial and is_instance_valid(entity.behaviour):
+				entity.behaviour.place()
+		GroundHeight.answer(self, _find_hat_hot())
+		IrisProfiler.end()
 
 
 func _configure(reckoner: SenDeadReckoner) -> void:
@@ -641,6 +660,36 @@ func _attach_effects(entity: SenEntity) -> void:
 	fx.setup(entity)
 
 
+## The behaviour of the entity's class (class_behaviours), if it has one.
+func _attach_behaviour(entity: SenEntity) -> void:
+	var script: Script = _lineage_value(entity.lineage, class_behaviours, null)
+	if script == null:
+		return
+	var behaviour := script.new() as EntityBehaviour
+	if behaviour == null:
+		push_error("BaseEntityManager: %s is not an EntityBehaviour" % script.resource_path)
+		return
+	behaviour.name = "Behaviour"
+	behaviour.entity = entity
+	behaviour.manager = self
+	entity.behaviour = behaviour
+	entity.add_child(behaviour)
+	_behaving += 1
+	behaviour.tree_exiting.connect(func(): _behaving -= 1, CONNECT_ONE_SHOT)
+	behaviour.start()
+	behaviour.visual_changed()
+
+
+## The model of an entity: the one its DIS type is mapped to, else one of its class' (default_models). Of a set of models, one
+## chosen from the entity's name.
+func _choose_model(entity: SenEntity) -> String:
+	var key := entity.sen_object.get_name()
+	var model := model_for_dis(entity.dis_code)
+	if model.is_empty():
+		model = IrisModelRegistry.pick(_lineage_value(entity.lineage, default_models, PackedStringArray()), key)
+	return model_registry.resolve(model, key) if model_registry != null else model
+
+
 func _configure_effects(fx: EntityEffects) -> void:
 	fx.trail_mode = trail_mode
 	fx.contrail_altitude = contrail_altitude
@@ -680,6 +729,8 @@ func _set_visual(entity: SenEntity, visual: Node3D) -> void:
 	_update_label_height(entity)
 	if is_instance_valid(entity.effects):
 		entity.effects.rebuild()
+	if is_instance_valid(entity.behaviour):
+		entity.behaviour.visual_changed()
 
 
 ## The label floats just above the visual whatever its attitude: half its largest extent (the radius it sweeps when

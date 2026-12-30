@@ -24,6 +24,8 @@ var visual: Node3D
 var articulations: ArticulationDriver
 ## Afterburner, contrails, smoke, fire... switched by the entity's attributes (null: none, e.g. effects off).
 var effects: EntityEffects
+## What the entity does by itself: wheels, steps... (null: nothing; see BaseEntityManager.class_behaviours).
+var behaviour: EntityBehaviour
 var label: Label3D
 ## Height of the label above the entity's origin, metres, along the local vertical (from the visual's bounds).
 var label_height := 0.0

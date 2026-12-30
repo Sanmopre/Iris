@@ -1,16 +1,20 @@
 class_name IrisModelRegistry
 extends RefCounted
 ## External models (README.md, "External models"): glTF files with a YAML descriptor, loaded at run time from the models
-## folder (IrisConfig.models_dir, sen_configuration.yaml: modelsPath). Iris ships no models.
+## folders: the models that come with Iris (res://models: see its CREDITS.md), then the configuration's folder
+## (IrisConfig.models_dir, sen_configuration.yaml: modelsPath), whose models win over Iris' own of the same name.
 ##
 ## A model is either
 ##   <models>/<name>/model.yaml          (one folder per model; the folder name is the model name)
 ##   <models>/<name>.model.yaml          (descriptors side by side, e.g. next to the .glb files)
 ## and `name:` in the descriptor overrides the name. entity_mappings.yaml maps DIS entity types to these names.
+## <models>/sets.yaml names groups of models (`car_sedan: [corolla, ...]`): a DIS type mapped to a set shows one of them,
+## chosen from the entity's name, so an entity keeps its model on every computer and in every run (resolve()).
 ##
 ## Descriptors are read when the folder is scanned; a glTF is loaded the first time an entity needs it (or at scan
 ## time with `preload: true`), on a worker thread: GLTFDocument -> scene -> PackedScene, cached and instantiated once
-## per entity. Problems (a descriptor that does not validate, a glTF that does not load) are reported and the
+## per entity. A model under res:// (its `file` a glTF or a .tscn) is a scene Godot has imported: compressed textures,
+## mipmaps and levels of detail. Problems (a descriptor that does not validate, a glTF that does not load) are reported and the
 ## model is left out: the entity keeps its built-in visual.
 
 ## A model finished loading (`ok`: it can be instantiated now).
@@ -18,6 +22,9 @@ signal model_loaded(model_name: String, ok: bool)
 
 const DESCRIPTOR := "model.yaml"
 const FLAT_SUFFIX := ".model.yaml"
+const SETS := "sets.yaml"
+## The models that come with Iris.
+const BUILT_IN_DIR := "res://models"
 
 static var _shared: IrisModelRegistry
 
@@ -27,20 +34,22 @@ var threaded := true
 var verbose := true
 
 var _definitions := {} # name -> IrisModelDefinition
+var _sets := {} # name -> PackedStringArray of model names (sets.yaml)
 var _scenes := {} # name -> PackedScene
 var _failed := {} # name -> error text
 var _loading := {} # name -> WorkerThreadPool task id
 var _problems_reported := {} # name -> true, so binding problems are printed once per model
 
 
-## The registry of the configuration's models folder (IrisConfig.models_dir), scanned on first use.
+## The registry of Iris' own models and the configuration's models folder (IrisConfig.models_dir), scanned on first use.
 static func shared() -> IrisModelRegistry:
 	if _shared == null:
 		_shared = IrisModelRegistry.new()
+		_shared.add_dir(BUILT_IN_DIR)
 		var tree := Engine.get_main_loop() as SceneTree
 		var config := tree.root.get_node_or_null(^"IrisConfig") if tree != null else null
 		if config != null and not str(config.get("models_dir")).is_empty():
-			_shared.scan(str(config.get("models_dir")))
+			_shared.add_dir(str(config.get("models_dir")))
 	return _shared
 
 
@@ -48,13 +57,21 @@ static func shared() -> IrisModelRegistry:
 func scan(dir: String) -> void:
 	models_dir = dir
 	_definitions.clear()
+	_sets.clear()
 	_scenes.clear()
 	_failed.clear()
+	add_dir(dir)
+
+
+## Reads every descriptor of `dir`, over those read before: a model of the same name takes the place of the older one.
+func add_dir(dir: String) -> void:
 	if dir.is_empty():
 		return
 	if not DirAccess.dir_exists_absolute(dir):
-		push_warning("IrisModelRegistry: the models folder %s does not exist: no external models" % dir)
+		if dir != BUILT_IN_DIR:
+			push_warning("IrisModelRegistry: the models folder %s does not exist: no external models" % dir)
 		return
+	models_dir = dir
 	var descriptors := {} # path -> default name
 	for sub in DirAccess.get_directories_at(dir):
 		var path := dir.path_join(sub).path_join(DESCRIPTOR)
@@ -63,6 +80,7 @@ func scan(dir: String) -> void:
 	for file_name in DirAccess.get_files_at(dir):
 		if file_name.to_lower().ends_with(FLAT_SUFFIX):
 			descriptors[dir.path_join(file_name)] = file_name.substr(0, file_name.length() - FLAT_SUFFIX.length())
+	var found := {}
 	for path in descriptors:
 		var definition := IrisModelDefinition.from_file(path, descriptors[path])
 		for warning in definition.warnings:
@@ -71,14 +89,54 @@ func scan(dir: String) -> void:
 			for error in definition.errors:
 				push_error("IrisModelRegistry: " + error)
 			continue
-		if _definitions.has(definition.name):
+		if found.has(definition.name):
 			push_warning("IrisModelRegistry: model '%s' is defined twice; %s wins" % [definition.name, path])
-		_definitions[definition.name] = definition
+		found[definition.name] = definition
+	for model_name in found:
+		_definitions[model_name] = found[model_name]
+		_scenes.erase(model_name)
+		_failed.erase(model_name)
+	_read_sets(dir.path_join(SETS))
 	if verbose:
-		print("IrisModelRegistry: %d model(s) in %s: %s" % [_definitions.size(), dir, ", ".join(_definitions.keys())])
-	for model_name in _definitions:
-		if _definitions[model_name].preload_model:
+		print("IrisModelRegistry: %d model(s) in %s: %s" % [found.size(), dir, ", ".join(found.keys())])
+	for model_name in found:
+		if found[model_name].preload_model:
 			request(model_name)
+
+
+func _read_sets(path: String) -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var values = IrisModelDefinition.read_yaml(path)
+	if not values is Dictionary:
+		push_error("IrisModelRegistry: %s: not a YAML map" % path)
+		return
+	for set_name in values:
+		var members := PackedStringArray()
+		if values[set_name] is Array:
+			for member in values[set_name]:
+				if _definitions.has(str(member)):
+					members.append(str(member))
+				else:
+					push_warning("IrisModelRegistry: %s: %s: there is no model '%s'" % [path, set_name, member])
+		if not members.is_empty():
+			_sets[str(set_name)] = members
+
+
+## The model to show for `model_name`: itself, or if it names a set, the member chosen by `key` (the entity's name).
+func resolve(model_name: String, key: String) -> String:
+	if _definitions.has(model_name) or not _sets.has(model_name):
+		return model_name
+	return pick(_sets[model_name], key)
+
+
+## One of `names`, always the same for the same `key`, on every computer.
+static func pick(names: PackedStringArray, key: String) -> String:
+	return names[IrisFx.random([key, "model"]).randi() % names.size()] if not names.is_empty() else ""
+
+
+func get_sets() -> Dictionary:
+	return _sets
 
 
 func has_model(model_name: String) -> bool:
@@ -177,6 +235,9 @@ func _finish(model_name: String, result: Variant) -> void:
 ## glTF file -> PackedScene, or the error text. Runs on a worker thread.
 static func _load_scene(file: String) -> Variant:
 	var start := Time.get_ticks_msec()
+	if file.begins_with("res://"):
+		var imported := ResourceLoader.load(file) as PackedScene
+		return imported if imported != null else "cannot load the scene %s" % file
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
 	# Textures stay in memory (no import step at run time to extract or compress them)
