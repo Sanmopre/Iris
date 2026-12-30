@@ -167,8 +167,6 @@ func load_profile(name_or_path: String) -> bool:
 func set_profile(p: IRProfile) -> void:
 	profile = p
 	_band = IRBand.new(p.band_um.x, p.band_um.y)
-	if scene != null:
-		scene.set_band(p.band_um.x, p.band_um.y)
 	effect.reset_state()
 	_since_nuc = 0.0
 	if enabled:
@@ -205,7 +203,6 @@ func enable() -> void:
 		profile = IRProfile.new()
 		_band = IRBand.new(profile.band_um.x, profile.band_um.y)
 	scene = IRScene.ensure(get_tree())
-	scene.set_band(profile.band_um.x, profile.band_um.y)
 	scene.acquire()
 	_saved = {
 		"camera": camera, "cull_mask": camera.cull_mask, "environment": camera.environment,
@@ -255,6 +252,7 @@ func disable() -> void:
 		vp.use_taa = _saved.use_taa
 	_saved = {}
 	if scene != null and is_instance_valid(scene):
+		scene.free_band(self)
 		scene.release()
 	enabled_changed.emit(false)
 
@@ -358,7 +356,7 @@ func _palette_index() -> int:
 
 
 func _apply_camera_state() -> void:
-	var mask := IRScene.TWIN_LAYER | (IRScene.MWIR_LAYER if profile.is_mwir() else 0)
+	var mask := scene.camera_layers(self, _band)
 	if camera.cull_mask != mask:
 		camera.cull_mask = mask
 	if camera.environment != _environment:

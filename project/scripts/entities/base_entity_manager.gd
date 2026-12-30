@@ -799,7 +799,7 @@ func _create_label(text: String) -> Label3D:
 	label.pixel_size = 0.0015
 	label.font_size = 24
 	label.outline_size = 8
-	label.layers = Infrared.ANNOTATION_LAYER # not drawn by thermal cameras
+	label.layers = IrisFx.ANNOTATION_LAYER # not drawn by sensor cameras
 	return label
 
 

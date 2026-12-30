@@ -23,12 +23,12 @@ work, and values that change by themselves (the clock, the camera, the lights) a
 | **Entities** | The number of entities, the orbit camera, the Sen query in use and unknown types, re-subscribe, every entity setting |
 | **Effects** | Entity effects (on / off, contrail mode and altitude, munition motors, size), detonations (on / off, scale, test explosions), and the demo: a scripted battle in front of the camera that Iris publishes itself, no host needed |
 | **Views** | The host views and the view manager's settings |
-| **Infrared** | Infrared on the free camera (F6) and every thermal setting |
 | **EO** | The [EO camera](eo-camera.md) of the free camera: on / off (F7), status, profiles, every setting and stage |
+| **IR** | The [infrared camera](sensors.md#infrared) of the free camera: on / off (F6), profiles, status, settings and stages |
 | **Streaming** | [Video streams](streaming.md): encoders, the window's and the free camera's streams (start, stop, keyframe), the views' streams |
 | **Requests** | The [HAT/HOT](terrain-queries.md) service and the request manager |
 
-Pages for optional modules (EO, Streaming) appear only when the module is installed.
+Pages for optional modules (EO, IR, Streaming) appear only when the module is installed.
 
 While the panel is open, ++w++ ++a++ ++s++ ++d++ still fly the camera: sliders, checkboxes and menus never take
 the keyboard. A number field takes it while you type and gives it back on ++enter++ or a click outside.

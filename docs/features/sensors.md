@@ -8,12 +8,15 @@ simulation (`iris.ElectroOpticSensor`).
 
 ![Infrared by day](../images/ir_day.jpg){ width="49%" } ![Infrared by night](../images/ir_night.jpg){ width="49%" }
 
-`Infrared` (`project/scripts/sensors/infrared.gd`) turns any camera into a thermal camera:
+The infrared module (`project/addons/iris_ir`, see its README) turns any camera into a thermal camera, from the temperature and the
+emissivity of every surface:
 
-- ++f6++ on the free camera;
-- a host view whose `sensorObject` is an `iris.InfraredSensor`. With the physical IR module (`addons/iris_ir`, see
-  `IR.md`) the sensor's gain, level, palette, polarity, span, visibility and stages drive its sensor chain; without it
-  this image-effect camera is the fallback (gain, level and black hot from the sensor).
+- ++f6++ on the free camera, ++shift+f6++ for the next camera profile;
+- a host view whose `sensorObject` is an `iris.InfraredSensor`: the sensor's gain, level, palette, polarity, span, visibility
+  and stages drive its sensor chain.
+
+Each camera works in the band of its profile (8–14, 8–12, 3.6–4.9 or 3.4–5.0 µm as shipped); up to eight different bands at once.
+Without the module, these views show the plain picture.
 
 **What surfaces are made of.** The IR module takes the temperature and the emissivity of every surface from its material:
 the tileset names one in each glTF material (`extras.surface_material`, an id of the tileset's `materials.json`), the
@@ -23,18 +26,8 @@ all of theirs, down to painted and bare metal, skin and clothes. The module's `I
 [Snow on the ground](world.md#wet-and-white-ground) has the temperature and emissivity of snow, and surfaces that are still wet after
 rain stay cool while they dry.
 
-How the image of the simple thermal look is made (`ThermalEffect`), in two GPU passes:
-
-1. **Temperature per pixel** (0 cold .. 1 hot):
-    - **sky**: cold, warmer towards the horizon (a longer path through warm air); clouds warmer than clear sky;
-    - **ground**: a base temperature by material, guessed from the colour (vegetation, water, bare or built),
-      different by day and by night (water is the coolest by day and the warmest at night), plus **solar loading**:
-      surfaces facing the sun and not in shadow are warmer; the image's detail is kept;
-    - **heat sources**: every entity gets **heat markers** by class, meshes only thermal cameras draw: the skin, a hot
-      engine with its exhaust plume, very hot flares;
-    - **air**: everything fades towards the air's temperature with distance.
-2. **The sensor**: slight optical blur, glare around hot spots, **white hot or black hot**, gain and level around the
-   typical ground temperature (a simple automatic gain control), noise with fixed-pattern column stripes, vignette.
+**What is hot by itself.** Engines, exhaust plumes, flares and explosions have a set temperature by class of entity
+(`IrisIr.signatures`); fast aircraft are warmed by the air.
 
 Entity labels are not drawn in thermal views. A camera is either thermal or EO, never both: switching one on
 switches the other off.

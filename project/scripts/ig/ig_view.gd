@@ -19,7 +19,7 @@ extends Control
 ##   mirror       horizontal / vertical flips of the image.
 ##   sensorObject the Sen name of a sensor object (IgViewManager.find_sensor): an iris.ElectroOpticSensor makes the
 ##                image an EO camera's (IrisEo, IrisEoSen applies its settings), an iris.InfraredSensor a thermal
-##                camera's (IrisIr and IrisIrSen; without the iris_ir module, Infrared's simple thermal look).
+##                camera's (IrisIr and IrisIrSen; the plain picture without the iris_ir module).
 ##
 ## A view without a host object (setup_channel) is this computer's part of a scene shown on several (IrisChannels): it sees
 ## from the manager's eye (IgViewManager.get_eye), turned by `angles`, through `fov`.
@@ -67,7 +67,6 @@ var _margin := 0 # pixels drawn beyond the screen on every side (channels)
 var _background: ColorRect
 var _label: Label
 var _frame: ReferenceRect
-var _thermal: ThermalEffect # Infrared's simple thermal look (no iris_ir module)
 var _eo: Node # EOSensor (IrisEo)
 var _ir: Node # IRSensor (IrisIr)
 
@@ -242,7 +241,7 @@ func _on_sensor_changed(_property: StringName, _value: Variant) -> void:
 	_apply_sensor_settings()
 
 
-## Puts the sensor's camera on this view (IrisEo, IrisIr, else Infrared) and applies its settings.
+## Puts the sensor's camera on this view (IrisEo, IrisIr; the plain picture without their module) and applies its settings.
 func _attach_sensor() -> void:
 	var tree := manager.get_tree()
 	match sensor_kind:
@@ -254,10 +253,6 @@ func _attach_sensor() -> void:
 			var ir := IrisIr.find(tree)
 			if ir != null and IrisIr.available():
 				_ir = ir.attach_view(camera, view_name)
-			else:
-				var infrared := Infrared.find(tree)
-				if infrared != null and _thermal == null:
-					_thermal = infrared.make_thermal(camera)
 	_apply_sensor_settings()
 
 
@@ -273,11 +268,6 @@ func _detach_sensor() -> void:
 		if ir != null:
 			ir.detach_view(camera)
 		_ir = null
-	if _thermal != null:
-		var infrared := Infrared.find(tree) if tree != null else null
-		if infrared != null:
-			infrared.restore(camera)
-		_thermal = null
 
 
 func _apply_sensor_settings() -> void:
@@ -287,8 +277,6 @@ func _apply_sensor_settings() -> void:
 		IrisEoSen.apply(_eo, sensor_object, fov is Dictionary)
 	elif _ir != null and is_instance_valid(_ir):
 		IrisIrSen.apply(_ir, sensor_object, fov is Dictionary)
-	elif _thermal != null:
-		IrisIrSen.apply_thermal(_thermal, sensor_object)
 
 
 ## The EO or IR camera (EOSensor / IRSensor) of this view, or null.
