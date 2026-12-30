@@ -351,7 +351,8 @@ func step(delta: float) -> void:
 	# stabilisation's, or an error the position loop corrects)
 	if _prev_valid:
 		var prev := _body(_to_engine * _prev_dir_ecef) if _prev_world else _prev_body
-		var ff := Vector2(_wrap_pan(dem.x - prev.x), dem.y - prev.y) / delta
+		# (always the short way round, also with a limited pan: straight behind is 180 or -180, whichever the rounding gives)
+		var ff := Vector2(wrapf(dem.x - prev.x, -180.0, 180.0), dem.y - prev.y) / delta
 		var k := 1.0 - exp(-delta / FF_TAU)
 		_ff = _ff.lerp(ff, k)
 		_ff.x = clampf(_ff.x, -profile.pan_rate_max_deg_s, profile.pan_rate_max_deg_s)
