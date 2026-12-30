@@ -39,6 +39,9 @@ enum Source { AUTO, TILES, LAYER }
 @export var entity_manager: BaseEntityManager
 ## The ray runs from this ellipsoid height (or 100 m above the query point, if higher) ...
 @export var ray_top := 9000.0
+## A surface up to this far above a point (m) still counts as the one below it: a wheel stands in the road by a few
+## centimetres, and an entity on a slope or on coarse tiles by more.
+@export var headroom := 2.0
 ## ... down to this one.
 @export var ray_bottom := -500.0
 @export_flags_3d_physics var collision_mask := 0xFFFFFFFF
@@ -213,16 +216,9 @@ func query_request(request: Dictionary) -> HatHotResult:
 # -------------------------------------------------------------------------------------------------
 # Entities
 
-## The entity whose Sen object (or display) name is `entity_name`, or null.
+## The entity of that name (BaseEntityManager.find_entity), or null.
 func find_entity(entity_name: String) -> SenEntity:
-	if entity_manager == null:
-		return null
-	for entity in entity_manager.get_entities():
-		if entity.display_name == entity_name:
-			return entity
-		if entity.sen_object and (entity.sen_object.get_name() == entity_name or entity.sen_object.get_local_name() == entity_name):
-			return entity
-	return null
+	return entity_manager.find_entity(entity_name) if entity_manager != null else null
 
 
 ## ECEF of a point given in the entity body frame (x right, y forward, z up, metres).
@@ -244,8 +240,15 @@ func _query(lat: float, lon: float, alt: float, type: int, key := "") -> HatHotR
 func _query_terrain(lat: float, lon: float, alt: float, type: int) -> HatHotResult:
 	if georeference == null or not georeference.is_inside_tree():
 		return HatHotResult.invalid("no georeference")
+	# The first surface below the point itself: under a bridge the road there, not the deck. A point with nothing below it is
+	# under the terrain (or has no height, only a place): then the highest surface
+	var down := _down(lat, lon)
 	var top := maxf(ray_top, alt + 100.0)
-	var hit := cast_ray(GeoViewCamera.lla_to_ecef(lat, lon, top), _down(lat, lon), 0.0, top - ray_bottom)
+	var hit := {}
+	if alt + headroom > ray_bottom:
+		hit = cast_ray(GeoViewCamera.lla_to_ecef(lat, lon, alt + headroom), down, 0.0, alt + headroom - ray_bottom)
+	if hit.is_empty():
+		hit = cast_ray(GeoViewCamera.lla_to_ecef(lat, lon, top), down, 0.0, top - ray_bottom)
 	if hit.is_empty():
 		var r := HatHotResult.invalid("no terrain under the point" if _covered(lat, lon) else "no terrain loaded under the point")
 		r.query_lla = PackedFloat64Array([lat, lon, alt])

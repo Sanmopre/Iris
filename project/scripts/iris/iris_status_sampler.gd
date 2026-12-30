@@ -4,9 +4,8 @@ extends RefCounted
 ##
 ##   gpu    brand = video adapter name, rhi = rendering driver (vulkan, d3d12, opengl3), allocatedVRAM = video memory
 ##          Godot has allocated. dedicatedVRAM: Godot does not report it (0).
-##   cpu    brand = processor name, vendor from it; logicalCores = OS.get_processor_count(). Godot reports no physical
-##          core count, model, microcode or process CPU time: physicalCores = logicalCores, modelId and
-##          microcodeRevision 0, usage = % of the frame the main thread spent in process + physics,
+##   cpu    brand = processor name, vendor from it; logicalCores = OS.get_processor_count(). physicalCores,
+##          modelId and microcodeRevision: from /proc/cpuinfo on Linux; elsewhere Godot does not know them (0). usage = % of the frame the main thread spent in process + physics,
 ##          usageRelative = usage / logicalCores.
 ##   memory physicalMemory from OS.get_memory_info() (total = physical, available = free, used = total - free,
 ##          peaked = most used seen); virtualMemory: used and peaked = this process' memory as Godot counts it (static
@@ -21,6 +20,7 @@ extends RefCounted
 
 const GB := 1024.0 * 1024.0 * 1024.0
 
+static var _cpu := {} # physicalCores, modelId, microcodeRevision
 var _peak_physical_used := 0.0
 var _measuring: RID
 var _last_frame_usec := 0
@@ -74,16 +74,39 @@ func cpu_info(usage := 0.0) -> Dictionary:
 	var vendor := "GenuineIntel" if "intel" in lower else "AuthenticAMD" if "amd" in lower \
 		else "Apple" if "apple" in lower else "ARM" if "arm" in lower else ""
 	var cores := OS.get_processor_count()
+	if _cpu.is_empty():
+		_cpu = parse_cpuinfo(FileAccess.get_file_as_string("/proc/cpuinfo") if OS.get_name() == "Linux" else "")
 	return {
 		"brand": brand,
 		"vendor": vendor,
-		"modelId": 0,
-		"microcodeRevision": 0,
-		"physicalCores": cores,
+		"modelId": _cpu.modelId,
+		"microcodeRevision": _cpu.microcodeRevision,
+		"physicalCores": _cpu.physicalCores,
 		"logicalCores": cores,
 		"usage": usage,
 		"usageRelative": usage / maxf(cores, 1),
 	}
+
+
+## What Linux says of the processor; 0 for what it does not say. Cores are told apart by socket and core number: their
+## hardware threads are listed one by one.
+static func parse_cpuinfo(text: String) -> Dictionary:
+	var out := {"physicalCores": 0, "modelId": 0, "microcodeRevision": 0}
+	var cores := {}
+	var socket := "0"
+	for line in text.split("\n"):
+		var value := line.get_slice(":", 1).strip_edges()
+		match line.get_slice(":", 0).strip_edges():
+			"physical id":
+				socket = value
+			"core id":
+				cores[socket + "/" + value] = true
+			"model":
+				out.modelId = value.to_int()
+			"microcode":
+				out.microcodeRevision = value.hex_to_int()
+	out.physicalCores = cores.size()
+	return out
 
 
 func memory_info() -> Dictionary:
