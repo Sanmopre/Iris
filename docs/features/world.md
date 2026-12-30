@@ -215,6 +215,14 @@ How far a lamp is seen follows its strength and the haze and fog. `light_emissio
 makes them all brighter. The tileset needs to be made with a tiler that writes the behaviour of the lamps (its README, "Lights");
 the lamps of older tilesets shine to all sides, as before.
 
+## Refinery flares
+
+Tiles of refineries carry flares with a still flame (surface material `flame`, layer `industry` of the
+[tileset generator](https://github.com/Sanmopre/spain_tileset_generator)). The node `GasFlares` (`scripts/entities/effects/gas_flares.gd`)
+gives each one a flame that moves and a light at the burner that flickers and, at night, lights up the units around it. The movement
+follows the scene's clock, so it is the same on every computer of a wall. The flares are the light group `industry/flares`, and the
+infrared camera shows them as burning gas.
+
 ## Switching lights
 
 A host switches or dims lights through the [`control` object](../sen/published.md):

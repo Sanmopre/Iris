@@ -34,6 +34,7 @@ const H_INDOOR := 7.7
 const H_BODY := 8.0
 const H_SKIN := 30.0 # bare skin: the blood brings the heat to it
 const BODY_K := 310.15
+const FLAME_K := 1300.0 # the flame of a flare: hot gas and soot, all through
 const SIGMA := 5.670374e-8
 const P_AIR := 101325.0
 ## Forcing fields (IREnvironment.forcing)
@@ -50,7 +51,7 @@ var _ncols := 0
 # Per material: capacities, conductances, bottom kind and the surface parameters
 var _cap := [] # Array[PackedFloat64Array] per material, LAYERS
 var _cond := [] # Array[PackedFloat64Array] per material, LAYERS - 1
-var _bottom := PackedInt32Array() # 0 Dirichlet deep ground, 1 Dirichlet water, 2 indoor, 3 air, 4 body, 5 bare skin
+var _bottom := PackedInt32Array() # 0 Dirichlet deep ground, 1 Dirichlet water, 2 indoor, 3 air, 4 body, 5 bare skin, 6 burning gas
 var _eps := PackedFloat64Array()
 var _absorb := PackedFloat64Array()
 var _evap := PackedFloat64Array()
@@ -114,7 +115,7 @@ func _build() -> void:
 		else:
 			for i in LAYERS - 1:
 				dz[i] = p.thickness / float(LAYERS - 1)
-			_bottom[m] = {"indoor": 2, "air": 3, "body": 4, "skin": 5}.get(backing, 2)
+			_bottom[m] = {"indoor": 2, "air": 3, "body": 4, "skin": 5, "fire": 6}.get(backing, 2)
 		var cap := PackedFloat64Array()
 		cap.resize(LAYERS)
 		var cond := PackedFloat64Array()
@@ -260,6 +261,9 @@ func _spin_up(env: IREnvironment, utc: float) -> void:
 			bottom = f0[F_TIN]
 		elif _bottom[m] >= 4:
 			bottom = BODY_K
+		if _bottom[m] == 6:
+			top = FLAME_K
+			bottom = FLAME_K
 		for b in BINS:
 			for s in 2:
 				var base := column(m, b, s) * LAYERS
@@ -312,6 +316,8 @@ func _step(f: PackedFloat64Array, dt: float) -> void:
 	var dp := PackedFloat64Array()
 	dp.resize(LAYERS)
 	for m in materials.count():
+		if _bottom[m] == 6:
+			continue # (from _spin_up)
 		var cap: PackedFloat64Array = _cap[m]
 		var cond: PackedFloat64Array = _cond[m]
 		var eps := _eps[m]
