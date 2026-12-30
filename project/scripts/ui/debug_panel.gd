@@ -453,6 +453,11 @@ func _build_pages() -> void:
 		_properties(box, views, [], func():
 			if views.has_method("request_layout"):
 				views.call("request_layout"))
+		var channels := _find("IrisChannels")
+		if channels != null:
+			_section(box, "Several computers")
+			_info(box, "This one and the others", func(): return channels.call("describe"))
+			_properties(box, channels, ["frame_lock"])
 
 	if infrared != null:
 		box = _begin_page("Infrared")

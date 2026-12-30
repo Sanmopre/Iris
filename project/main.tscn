@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://scripts/iris/iris_environment.gd" id="25_environment"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/bounced_light.gd" id="25_bounced"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/ground_weather.gd" id="26_ground_weather"]
+[ext_resource type="Script" path="res://scripts/iris/iris_channels.gd" id="27_channels"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -261,3 +262,18 @@ script = ExtResource("18_orbit")
 entity_manager = NodePath("../BaseEntityManager")
 geo_camera = NodePath("../GeoCamera")
 view_manager = NodePath("../IgViewManager")
+
+[node name="IrisChannels" type="Node" parent="." node_paths=PackedStringArray("entity_manager", "view_manager", "geo_camera", "georeference", "clock", "clouds", "ocean", "night_lights", "eye_adaptation", "buildings", "environment", "orbit_camera")]
+script = ExtResource("27_channels")
+entity_manager = NodePath("../BaseEntityManager")
+view_manager = NodePath("../IgViewManager")
+geo_camera = NodePath("../GeoCamera")
+georeference = NodePath("../CesiumGeoreference")
+clock = NodePath("../CelestialClock")
+clouds = NodePath("../VolumetricClouds")
+ocean = NodePath("../Ocean")
+night_lights = NodePath("../NightLights")
+eye_adaptation = NodePath("../EyeAdaptation")
+buildings = NodePath("../IrisBuildings")
+environment = NodePath("../IrisEnvironment")
+orbit_camera = NodePath("../EntityOrbitCamera")

@@ -51,6 +51,13 @@ var _times: Array[SenObject] = []
 var _conditions: Array[SenObject] = []
 var _own := {} # Iris' own values, [node, property] -> value, while a host sets the weather
 var _dirty := false
+## Off on a computer that follows another one (IrisChannels): the main one's weather and time count.
+var active := true:
+	set(value):
+		active = value
+		_dirty = true
+		if active:
+			_apply_time()
 
 
 func _ready() -> void:
@@ -81,7 +88,7 @@ func remove_object(obj: SenObject) -> bool:
 	if obj in _times:
 		_times.erase(obj)
 		obj.property_changed.disconnect(_on_time_changed.bind(obj))
-		if _times.is_empty() and clock != null:
+		if _times.is_empty() and clock != null and active:
 			clock.paused = false # the clock runs on from the host's time
 		_apply_time()
 		return true
@@ -104,7 +111,7 @@ func has_weather() -> bool:
 
 func _process(_delta: float) -> void:
 	# Once a frame, however many properties changed together
-	if _dirty:
+	if _dirty and active:
 		_dirty = false
 		_apply_weather()
 
@@ -119,7 +126,7 @@ func _on_weather_changed(_property: Variant = null, _value: Variant = null) -> v
 
 
 func _apply_time() -> void:
-	if clock == null or _times.is_empty():
+	if clock == null or _times.is_empty() or not active:
 		return
 	var time := float(int(_times[0].get_property(&"currentTime"))) * 1e-9
 	var frozen := bool(_times[0].get_property(&"frozen"))

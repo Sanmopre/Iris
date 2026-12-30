@@ -1,5 +1,6 @@
 import "iris/common.stl"
 import "iris/streaming.stl"
+import "iris/view.stl"
 
 package iris.config;
 
@@ -34,6 +35,33 @@ struct StreamSettings
 // Streams set up at start
 sequence<StreamSettings> StreamList;
 
+// One of the computers that show a scene together, and its part of it
+struct ChannelSettings
+{
+  name        : string,            // Its name: letters, digits and _
+  orientation : iris.Orientation,  // Where it looks, turned from where the main view looks (yaw right, pitch up, roll right side down); default: the same way
+  fov         : iris.MaybeFoV      // Its edges, as angles from its own view axis; not set: it shows the host's views as its own displayConfiguration places them, or the main computer's free camera
+}
+
+// Channels, by name
+sequence<ChannelSettings> ChannelSettingsList;
+
+// A network port
+quantity<u16, u16> NetworkPort [min: 1, max: 65535];
+
+// One scene on several computers, frame by frame the same (channel_configuration.yaml): the same file on all of them
+struct MultiChannelSettings
+{
+  enabled                 : bool,                      // This computer takes part; `--channel=<name>` on the command line also says so
+  channel                 : string,                    // The channel this computer shows (--channel=<name> wins); empty: the main one
+  main                    : string,                    // The channel of the main computer, which the others follow; empty: the first of the list
+  mainAddress             : string,                    // Name or address of the main computer on the network (--main-address=<address> wins)
+  port                    : iris.config.NetworkPort,   // TCP port the main computer listens on; default 47810
+  frameLock               : bool,                      // All computers draw a frame at the same moment, at the pace of the slowest; default true
+  longestWaitMilliseconds : u32,                       // How long they wait for a computer that is late before they go on without it (milliseconds); default 250
+  channels                : ChannelSettingsList        // The computers' parts of the scene; the main computer's file counts
+}
+
 // Long duration (hours, >= 0)
 quantity<f64, h> Hours [min: 0.0];
 
@@ -55,5 +83,6 @@ struct Configuration
   deadReckoningConfiguration : iris.DeadReckoningConfiguration,  // How the entities move between updates
   entityMappings             : iris.EntityMappings,              // DIS entity types to model names
   displayConfiguration       : DisplaySettings,                  // Window and viewports
+  multiChannel               : MultiChannelSettings,             // One scene on several computers
   streaming                  : StreamList                        // Live video streams set up at start
 }

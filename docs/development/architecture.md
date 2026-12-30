@@ -61,14 +61,21 @@ drawn this frame:
 
 | Priority | Who | What |
 |---|---|---|
+| -2000 | `IrisChannels` | With [several computers](../features/multi-channel.md): the frame's time; a channel waits for the main computer's state |
 | 40 | `IgViewManager` | The floating origin follows the main host view |
 | 45 | `EntityOrbitCamera` | Takes the entities' dead-reckoned situation for this frame, moves the free camera |
 | 50 | `GeoViews` (cesium_godot) | Moves the origin, then calls its placers: entities (`place_on_origin`), then the views attached to them |
+| 51 | `IrisChannels` | The main computer sends the state of this frame |
 | 60 | `BaseEntityManager` | Entity bookkeeping (placement itself happens in the GeoViews step) |
 | 61-62 | Entity effects, flares, trails, explosions | Anchored to the entities placed this frame |
 | 900 | `IrisEo` | Scene inputs for the EO cameras (sun, exposure, height) |
 | 1000 | EO sensors | Per-camera EO state |
 | 1<<30 | godot_streaming's helper | Captures due streams after everything else moved |
+
+With several computers, `IrisChannels` then waits in `RenderingServer.frame_pre_draw` until all are ready. New code keeps the
+computers alike by two rules: what moves by itself takes its time from `IrisTime.now()` (in a shader: `IrisTime.shader_time()` as a uniform instead of `TIME`)
+and its random numbers from a seed that is the same everywhere; what a host or the panel changes is an exported property of a
+node in `IrisChannels.SHARED`, or is added to its `state`.
 
 Rendering then draws every viewport (the window, the host views, the free camera's stream viewport) from the same
 world.

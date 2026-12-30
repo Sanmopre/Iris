@@ -14,7 +14,7 @@ The architecture and the phases are in [Iris_IG_Architecture_and_Roadmap.pdf](..
    afterburner, attached parts), ground clamping, the weather of a single place (done: weather from NETN-METOC,
    visibility, cloud layers, night lighting).
 5. Later: model hot parts in IR, weapon fire effects,
-   multi-channel (sync, warping, blending), hardening and delivery.
+   multi-channel warping and blending (done: [several computers in sync](../features/multi-channel.md)), hardening and delivery.
 
 Done recently (0.0.8): [debug mode](../features/debug-panel.md) with all operator UI off by default, the physical
 thermal IR camera ([Sensors](../features/sensors.md)), [host views](../features/views.md) with gimbals and sensors,

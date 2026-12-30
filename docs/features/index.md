@@ -6,6 +6,7 @@
 | [External 3D models](models.md) | glTF models with a YAML descriptor, chosen by DIS type, with moving parts driven by Sen | A models folder |
 | [Effects](effects.md) | Afterburners, motors, contrails, dust, smoke, fire, flares, explosions | |
 | [Host views](views.md) | Cameras the host defines over Sen, laid out on screen by the host | |
+| [Several computers](multi-channel.md) | One scene on several computers, frame by frame together: walls of screens, domes, cockpit windows | A network |
 | [World, sky and weather](world.md) | Terrain, atmosphere, sun / moon / stars, clouds, rain and snow, ocean, runway and warning lights | A tileset |
 | [Sensors](sensors.md) | Night vision and infrared images | |
 | [EO camera](eo-camera.md) | A physically based electro-optical camera model on any camera | |
