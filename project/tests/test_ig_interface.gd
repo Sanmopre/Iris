@@ -437,8 +437,7 @@ func _test_views(views: IgViewManager, manager: BaseEntityManager, main: Node, s
 
 	print("== sensors")
 	var iris_ir := IrisIr.find(self)
-	var infrared := Infrared.find(self)
-	var thermal: bool = (iris_ir != null and iris_ir.is_ir(ir.camera)) or (infrared != null and infrared.is_thermal(ir.camera))
+	var thermal: bool = iris_ir != null and iris_ir.is_ir(ir.camera)
 	check(thermal and ir.sensor_kind == IgView.Sensor.IR, "cockpit_f18_3 through ir_sensor: a thermal camera")
 	var iris_eo := IrisEo.find(self)
 	if iris_eo != null and IrisEo.available():

@@ -2,10 +2,10 @@ class_name IrisIr
 extends Node
 ## Thermal infrared cameras on Iris' cameras: the glue to the optional iris_ir module (res://addons/iris_ir,
 ## IRSensor; see its README and IR.md at the repository's root). Without the module this node does nothing and
-## Iris keeps its simple thermal look (Infrared: heat markers and a hue-based ground).
+## views through an infrared sensor show the plain picture.
 ##
 ## With the module:
-## - `toggle_key` (F6, taken from Infrared) switches the free-fly GeoCamera between its plain image and an IR
+## - `toggle_key` (F6) switches the free-fly GeoCamera between its plain image and an IR
 ##   camera; the mouse wheel zoom is the sensor's zoom. `profile_key` (Shift+F6) steps through the profiles.
 ## - Host views whose sensorObject is an iris.InfraredSensor get an IR camera (attach_view); IrisIrSen gives it the
 ##   sensor object's settings (gain, level, palette, display, stages) and IrisViewFeedback reports what it does. The
@@ -16,9 +16,9 @@ extends Node
 ##   nozzles, exhausts, flares) and exhaust plumes (far brighter in MWIR: the CO2 band).
 ## - Detonations (BaseEntityManager.detonation_shown): a fireball at a few thousand K that cools in a second, a
 ##   hot residue on the ground for a minute.
-## EO (IrisEo), Infrared and this module exclude each other on a camera: switching one on switches the others off.
+## EO (IrisEo) and this module exclude each other on a camera: switching one on switches the other off.
 ## The module's classes are reached through `load` and duck typing only: deleting addons/iris_ir leaves Iris
-## working (with Infrared).
+## working.
 
 const MODULE := "res://addons/iris_ir/ir_sensor.gd"
 const SCENE := "res://addons/iris_ir/ir_scene.gd"
@@ -89,10 +89,6 @@ func _ready() -> void:
 	if georeference == null:
 		var g := root.find_children("*", "CesiumGeoreference", true, false)
 		georeference = g[0] if not g.is_empty() else null
-	# F6 is the IR module's now (Infrared stays for nothing but the fallback)
-	var infrared := Infrared.find(get_tree())
-	if infrared != null and infrared.toggle_key == toggle_key:
-		infrared.toggle_key = KEY_NONE
 	if entity_manager != null:
 		entity_manager.entity_added.connect(add_signature)
 		entity_manager.entity_visual_changed.connect(_renew_signature)
@@ -171,9 +167,6 @@ func set_ir(camera: Camera3D, on: bool) -> Node:
 		var eo := IrisEo.find(get_tree())
 		if eo != null:
 			eo.set_eo(camera, false)
-		var infrared := Infrared.find(get_tree())
-		if infrared != null and infrared.is_thermal(camera):
-			infrared.restore(camera)
 		s.call(&"enable")
 		if camera == geo_camera and &"zoom" in geo_camera:
 			_geo_zoom_saved = float(geo_camera.get(&"zoom"))
@@ -249,6 +242,8 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(camera) or not is_instance_valid(_sensors[camera]):
 			_sensors.erase(camera)
 			_names.erase(camera)
+		else:
+			_sensors[camera].set(&"shared_clock", IrisTime.now())
 	var s := sensor_for(geo_camera, false)
 	if s != null and s.call(&"is_enabled") and &"zoom" in geo_camera:
 		s.set(&"zoom", float(geo_camera.get(&"zoom")))

@@ -29,7 +29,7 @@ const PARTS := {
 	"EyeAdaptation": "Sky and light", "BouncedLight": "Sky and light", "NightLights": "Sky and light",
 	"VolumetricClouds": "Sky and light", "Precipitation": "Sky and light", "GroundWeather": "Sky and light", "PlantWind": "Sky and light", "TileMaterials": "Sky and light",
 	"Ocean": "Water", "WaveGenerator": "Water", "ShoreField": "Water", "WakeField": "Water",
-	"IrisEo": "Sensors", "IrisIr": "Sensors", "Infrared": "Sensors", "EoSensor": "Sensors", "IrSensor": "Sensors",
+	"IrisEo": "Sensors", "IrisIr": "Sensors", "EoSensor": "Sensors", "IrSensor": "Sensors",
 	"IrScene": "Sensors", "EoSymbology": "Sensors", "IrisGimbal": "Sensors", "IrisStreaming": "Sensors",
 	"DebugPanel": "Interface", "LoadingScreen": "Interface", "QuitDialog": "Interface",
 	"IrisEffectsDemo": "Test", "IrisPerformanceTest": "Test", "IrisPerformanceHost": "Test", "IrisFrameProfiler": "Test",

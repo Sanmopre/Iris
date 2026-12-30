@@ -108,11 +108,11 @@ debugMode: false
 | Key | Default | Meaning |
 |---|---|---|
 | `publishBus` | `ig.control` | The bus of Iris' own objects. The shipped configuration uses `iris.control` |
-| `tileset` | `""` | The terrain. It replaces the url of every `Cesium3DTileset` in the scene; `""` hides them |
+| `tileset` | `""` | The terrain. `"auto"`, as shipped: `spain_tileset_generator/tiles/world/tileset.json` next to Iris, in a folder above it, or in a folder `Repos` of the drive or the user. It replaces the url of every `Cesium3DTileset` in the scene; `""` hides them |
 | `tilesetCachePath` | `tile_cache` in Iris' user data folder | Where tiles from the web are kept. [Terrain from a web server](../features/world.md#terrain-from-a-web-server) |
 | `tilesetCacheMegabytes` | `10240` | The largest size of that folder; the tiles not used for longest go first. `0`: nothing is kept |
 | `tilesetCacheCheckHours` | `24` | Tiles younger than this are used without asking the server. `0`: always ask |
-| `modelsPath` | `models/` if it exists | External models; a missing folder is a warning |
+| `modelsPath` | `models/` if it exists | External models; a missing folder is a warning. `"auto"`, as shipped: a folder `iris_models` in the same places or on the desktop |
 | `streaming` | none | Video streams started at load. Ignored without the `godot_streaming` module. [Video streaming](../features/streaming.md#configuration) |
 | `currentQueries` | the list above | [Objects Iris consumes](../sen/consumed.md) |
 | `enableStatus` | `true` | Whether `status` (`iris.IrisStatus`) is updated |

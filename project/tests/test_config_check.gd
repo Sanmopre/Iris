@@ -42,6 +42,12 @@ func run() -> void:
 
 	var dir := ProjectSettings.globalize_path("user://config_check_test")
 	DirAccess.make_dir_recursive_absolute(dir)
+	var near: Callable = load("res://scripts/iris_config.gd").find_near
+	DirAccess.make_dir_recursive_absolute(dir.path_join("work/iris_things"))
+	DirAccess.make_dir_recursive_absolute(dir.path_join("work/Iris/project/config"))
+	check(near.call(dir.path_join("work/Iris/project/config"), "iris_things") == dir.path_join("work/iris_things"),
+			"auto: a folder next to Iris is found from its configuration folder")
+	check(near.call(dir.path_join("work/Iris"), "no_such_folder").is_empty(), "auto: nothing found, nothing made up")
 	_write(dir, "config.yaml", "include:\n  - settings.yaml\n  - missing.yaml\npublishBus: iris.control\n")
 	_write(dir, "settings.yaml", """
 debugMode: maybe
