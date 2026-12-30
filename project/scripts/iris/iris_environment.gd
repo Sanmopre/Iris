@@ -265,7 +265,10 @@ func _fill_area(area: WeatherArea, conditions: Array[SenObject]) -> void:
 	var visibility = _visibility_of(ground)
 	area.visibility = visibility if visibility != null else 0.0
 	area.own_clouds = _tells_clouds(layers)
-	area.clouds = _clouds_of(layers).filter(func(l): return l.type != CloudLayer.Type.CIRRUS) if area.own_clouds else [] as Array[CloudLayer]
+	var own: Array[CloudLayer] = []
+	if area.own_clouds:
+		own = _clouds_of(layers).filter(func(l): return l.type != CloudLayer.Type.CIRRUS)
+	area.clouds = own
 	# It rains out of the lowest clouds there
 	area.rain_top = RAIN_TOP
 	if not area.clouds.is_empty():

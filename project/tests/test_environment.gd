@@ -187,6 +187,7 @@ func run() -> void:
 	storm_land.precipitation = {"type": Rain.rain, "intensity": 15.0}
 	storm_land.snow = {"depth": 0.12, "density": 0.0}
 	check(storm_land.publish(BUS, circle) == OK, "netn.LandSurface of a circle published")
+	check(await until(func(): return air.areas.any(func(area): return near(area.fixed_snow_depth, 0.12) and not area.own_clouds)), "a place without clouds of its own has its snow")
 	var around := circle.duplicate(true)
 	around.uniqueId = id().uniqueId
 	var tower := SenNetnMetoc.TroposphereLayerBase.new("storm_clouds")
