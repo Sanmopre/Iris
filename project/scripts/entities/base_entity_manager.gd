@@ -190,7 +190,14 @@ func _ready() -> void:
 		var found := get_tree().root.find_children("*", "CesiumGeoreference", true, false)
 		if not found.is_empty():
 			georeference = found[0]
-	reopen()
+	# At the end of the frame: IrisSenControl, which comes later in the scene, may take over (set_external_feed). A query that
+	# is closed right after it was opened can leave its session of Sen without a connection for good (Sen 0.7.2)
+	_open_first.call_deferred()
+
+
+func _open_first() -> void:
+	if is_inside_tree() and _subscription == null:
+		reopen()
 
 
 func _exit_tree() -> void:
@@ -799,7 +806,7 @@ func _create_label(text: String) -> Label3D:
 	label.pixel_size = 0.0015
 	label.font_size = 24
 	label.outline_size = 8
-	label.layers = Infrared.ANNOTATION_LAYER # not drawn by thermal cameras
+	label.layers = IrisFx.ANNOTATION_LAYER # not drawn by sensor cameras
 	return label
 
 

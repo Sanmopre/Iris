@@ -78,6 +78,7 @@ func run() -> void:
 	check(await until(func(): return near(clock.unix_time, noon + 36000.0, 2.0)), "ten hours later (%s)" % clock.get_utc_string())
 
 	print("== weather at the ground")
+	var plants: PlantWind = main.get_node("PlantWind")
 	var own := {
 		"coverage": clouds.coverage, "floor": clouds.cloud_floor, "wind": clouds.wind, "sea": ocean.sea_wind,
 		"air_wind": air.wind_speed, "visibility": air.visibility, "extra": clouds.extra_layers.size(),
@@ -89,6 +90,7 @@ func run() -> void:
 	check(weather.publish(BUS, id()) == OK, "netn.Weather published")
 	check(await until(func(): return environment.has_weather() and near(air.wind_speed, 12.0)), "wind speed (%.1f m/s)" % air.wind_speed)
 	check(near(air.wind_direction, 270.0, 0.1), "from the west (%.1f)" % air.wind_direction)
+	check(plants.breeze == 0.0 and plants.wanted_wind().is_equal_approx(Vector2(12, 0)), "the trees bend to the east (%s)" % plants.wanted_wind())
 	check(clouds.wind.is_equal_approx(Vector2(12, 0)), "the clouds drift to the east (%s)" % clouds.wind)
 	check(air.precipitation == Precipitation.Type.RAIN and near(air.precipitation_intensity, 0.5), "4 mm/h of rain is half the intensity")
 	check(near(air.visibility, 9000.0), "visibility 9 km")
@@ -216,6 +218,7 @@ func run() -> void:
 			and clouds.extra_layers.size() == own.extra, "Iris' own clouds are back")
 	check(near(air.wind_speed, own.air_wind) and near(air.visibility, own.visibility) and near(ocean.sea_wind, own.sea)
 			and air.precipitation == Precipitation.Type.NONE, "and its own wind, visibility and sea")
+	check(plants.breeze > 0.0, "and the breeze in its trees")
 	check(not clock.paused and clock.unix_time > noon + 36000.0, "the clock runs on (%s)" % clock.get_utc_string())
 	print("== %s" % ("PASS" if _failures == 0 else "%d FAILURES" % _failures))
 	quit(1 if _failures > 0 else 0)

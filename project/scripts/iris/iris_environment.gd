@@ -4,7 +4,7 @@ extends Node
 ## IrisSenControl (by default everything on ig.env):
 ##
 ##   ig_interface.CelestialSphere  the date and time (CelestialClock); between two updates Iris' clock runs on by itself
-##   netn.Weather                  wind, precipitation, haze and visibility at the ground
+##   netn.Weather                  wind (rain, sea, clouds, trees and crops), precipitation, haze and visibility at the ground
 ##   netn.LandSurface              the same, and the depth of the snow and the moisture of the ground (GroundWeather)
 ##   netn.WaterSurface             seaState: the wind that raised the sea (Ocean)
 ##   netn.TroposphereLayer         a layer with `cloud` is a cloud layer; one with a haze of the fog kind is the fog layer
@@ -24,6 +24,7 @@ signal applied
 @export var clouds: VolumetricClouds
 @export var ocean: Node
 @export var ground_weather: GroundWeather
+@export var plant_wind: PlantWind
 ## A running clock is only set when it is off by more than this (seconds): updates arrive a little late.
 @export var time_tolerance := 0.5
 @export var verbose := true
@@ -173,6 +174,8 @@ func _apply_ground(ground: Array[SenObject]) -> void:
 	if wind != null:
 		_set_value(atmosphere, &"wind_speed", minf(wind.length(), 60.0))
 		_set_value(atmosphere, &"wind_direction", _comes_from(wind))
+		if plant_wind != null:
+			_set_value(plant_wind, &"breeze", 0.0) # no wind from the host is no wind in the trees
 	var falls = _precipitation_of(ground)
 	if falls != null:
 		_set_value(atmosphere, &"precipitation", falls[0])

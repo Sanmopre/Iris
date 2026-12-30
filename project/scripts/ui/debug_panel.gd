@@ -302,7 +302,6 @@ func _build_pages() -> void:
 	var camera := _find("GeoCamera")
 	var entities := _find("BaseEntityManager")
 	var views := _find("IgViewManager")
-	var infrared := _find("Infrared")
 	var hat_hot := _find("HatHotService")
 	var requests := _find("IgRequestManager")
 	var world := _find("WorldEnvironment") as WorldEnvironment
@@ -310,6 +309,7 @@ func _build_pages() -> void:
 	var night := _find("NightLights")
 	var bounced := _find("BouncedLight")
 	var ground := _find("GroundWeather")
+	var plants := _find("PlantWind")
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -318,6 +318,9 @@ func _build_pages() -> void:
 			_section(box, "Precipitation and wind")
 			_properties(box, atmosphere, ["precipitation", "precipitation_intensity", "wind_speed",
 					"wind_direction", "precipitation_particle_scale"])
+			if plants != null:
+				_section(box, "Trees and crops in the wind")
+				_properties(box, plants, ["breeze", "strength", "enabled"])
 			if ground != null:
 				_section(box, "Wet and white ground")
 				_properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "speed", "thaw", "enabled"])
@@ -458,14 +461,6 @@ func _build_pages() -> void:
 			_section(box, "Several computers")
 			_info(box, "This one and the others", func(): return channels.call("describe"))
 			_properties(box, channels, ["frame_lock"])
-
-	if infrared != null:
-		box = _begin_page("Infrared")
-		_info(box, "Free-fly camera", func():
-			var cam: Camera3D = infrared.get("geo_camera")
-			return "thermal" if cam != null and infrared.call("is_thermal", cam) else "visible")
-		_buttons(box, [["Toggle thermal (F6)", func(): _press_key(infrared.get("toggle_key"))]])
-		_properties(box, infrared)
 
 	var eo := _find("IrisEo")
 	if eo != null and IrisEo.available():

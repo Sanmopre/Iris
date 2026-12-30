@@ -44,9 +44,10 @@ Several tests do more when they can render:
 |---|---|
 | `test_eo` | Images: EO off is bit-identical to a camera that never had it, toggles one per frame without leaking video memory, sun glare and occlusion, narrow zoom, GPU time per profile. `-- shots=<dir> iris` adds Iris' own scene |
 | `test_streaming` | Records the window and the free camera, reads them back: size, frame rate against the game's, the camera position in every frame's metadata |
+| `test_ir_bands` | Two infrared cameras with different bands at once: each keeps its own picture, hot parts are brighter than what is behind them. A software renderer is enough |
 | `test_effects` | `-- <screenshots dir> <utc>`: runs the effects demo and saves screenshots |
 
-Tests that need the local tileset (and some a replay): `test_ig_interface`, `test_infrared`, `test_camera_terrain`,
+Tests that need the local tileset (and some a replay): `test_ig_interface`, `test_camera_terrain`,
 `test_ocean`, `test_airport_lights`, `test_flares` (run `tests\replay_a400.bat` first).
 
 ## Probes and benchmarks

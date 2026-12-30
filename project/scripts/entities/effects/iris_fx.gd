@@ -7,8 +7,10 @@ extends RefCounted
 ## Render layer of the effect particles (smoke, fire, explosion puffs), and only that one: the effects' own lights
 ## (explosion, afterburner, fire) leave it out of their cull mask, so a puff is not lit from inside by the fire it
 ## belongs to (it would turn white); the sun, the moon and the other lights still light it. Cameras see it (their
-## default cull mask has every layer). Infrared.LAYER is 1 << 19, Infrared.ANNOTATION_LAYER 1 << 18.
+## default cull mask has every layer).
 const PARTICLE_LAYER := 1 << 17
+## Render layer of annotations (entity labels). IR cameras draw only their twins, so they do not show it.
+const ANNOTATION_LAYER := 1 << 18
 
 ## Exposure (display units per lux) without an Atmosphere in the scene: about noon.
 const FALLBACK_EXPOSURE := 0.85 / 100000.0

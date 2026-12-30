@@ -333,6 +333,8 @@ func _be_main() -> void:
 	check(await until(func(): return _state_of() == SenChannels.ChannelState.absent), "left is gone")
 	pid = _launch("left")
 	check(await until(_in_step), "started again, it is in step")
+	# Sen finds the aircraft anew for it, which can take longer than joining
+	check(await until(func(): return _theirs()[-1].has("jet"), 60.0), "  and has the aircraft again")
 	await _seconds(1.0)
 	shown = _theirs()[-1]
 	check(_same(shown.weather, _notes[_channels.frame].weather) and shown.buildings == {"w1": "damaged"}, "  with the scene as it is now")

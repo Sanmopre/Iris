@@ -3,8 +3,7 @@ extends RefCounted
 ## Sen side of the IR cameras (IrisIr): the host publishes an iris.InfraredSensor (project/types/stl/iris/sensors/
 ## ir.stl) and names it in a view's sensorObject. IgView puts an IR camera (IRSensor) on that view and apply() gives it
 ## the sensor object's settings: gain, level, palette, polarity, display, visibility, stages. What the camera then does
-## goes back to the host in the view's iris.ViewFeedback (feedback(), IrisViewFeedback). Without the iris_ir module the
-## view gets Infrared's simple thermal look instead, with the gain, level and polarity (apply_thermal()). The IR module
+## goes back to the host in the view's iris.ViewFeedback (feedback(), IrisViewFeedback). The IR module
 ## itself knows nothing of Sen: everything goes through IRSensor's properties and methods.
 
 ## IRSensor stage name -> IrStages field.
@@ -52,19 +51,6 @@ static func apply(s: Node, obj: Object, view_has_fov: bool) -> void:
 		s.set(&"visibility_km", visibility)
 	elif visibility <= 0.0 and not is_nan(old_visibility):
 		s.set(&"visibility_km", NAN) # the scene's
-
-
-## Infrared's thermal look (no iris_ir module): gain, level and polarity of the sensor object.
-static func apply_thermal(effect: ThermalEffect, obj: Object) -> void:
-	if int(IrisEoSen._value(obj, &"gainMode", 0)) == 1:
-		var gain := float(IrisEoSen._value(obj, &"manualGain", 0.0))
-		effect.gain = 1.6 * (gain if gain > 0.0 else DEFAULT_GAIN) / DEFAULT_GAIN
-		effect.level = clampf(float(IrisEoSen._value(obj, &"manualLevel", 0.0)), 0.0, 1.0) - 0.5
-	else:
-		effect.gain = 1.6
-		effect.level = 0.0
-	if &"black_hot" in effect:
-		effect.set(&"black_hot", bool(IrisEoSen._value(obj, &"blackHot", false)))
 
 
 ## iris.InfraredFeedback of the IR camera `s` on `camera` (a Dictionary for ViewFeedback.infrared).

@@ -6,9 +6,18 @@ matching section below.
 
 ## Unreleased
 
-- **Weather of one place**: a host can set a storm over one town, fog in a valley or snow in the mountains, with the `geoReference` of
-  the NETN-METOC objects. It is seen from outside, with its clouds and a curtain of rain, and felt by every camera inside.
-  [Weather of one place](features/world.md#weather-of-one-place)
+- **Trees and crops move in the wind**: trunks lean, boughs swing, leaves flutter and gusts run over the fields, as strong as the wind of the
+  host (`netn.Weather`) or of the debug panel, also in the infrared picture and in tilesets made earlier.
+  [Trees and crops in the wind](features/world.md#trees-and-crops-in-the-wind)
+- **Shadows of trees**: the sun's shadows are four times as sharp within 60 m of the camera. Trees used to cast none, or a faint patch.
+- **Hot things are hot in infrared**: engines, exhaust plumes, flares and explosions were drawn as cold as the air. They now show at their
+  temperature.
+- **A band for each infrared camera**: cameras with different profiles at the same time no longer change each other's picture.
+- **Clouds in infrared** drift alike on several computers that show one scene.
+- **The old infrared is gone** (`Infrared`, the look by colour from before the infrared module), and with it a set of hidden shapes on every entity.
+  Without the infrared module, views through an infrared sensor show the plain picture.
+- **Tileset and models are found by themselves**: `tileset: "auto"` and `modelsPath: "auto"`, as shipped, look near Iris, in `Repos` and on
+  the desktop. [Configuration](configuration/index.md)
 - **Infrared far from the start**: aircraft kept the right heat and fireballs stayed in place only until the scene's origin moved, every
   2 km. Both now follow the world. Models that arrive late get their hot parts at the right size, and infrared that is
   switched off costs no more time while tiles load.
@@ -24,6 +33,9 @@ matching section below.
   snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
   and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.
   [Wet and white ground](features/world.md#wet-and-white-ground)
+- **Weather of one place**: a host can set a storm over one town, fog in a valley or snow in the mountains, with the `geoReference` of
+  the NETN-METOC objects. It is seen from outside, with its clouds and a curtain of rain, and felt by every camera inside.
+  [Weather of one place](features/world.md#weather-of-one-place)
 - **Several computers, one scene**: walls of screens, domes and cockpit windows driven by several computers, each running Iris. They
   draw every frame together, with the same time, aircraft, waves, clouds, smoke, weather and exposure. A computer that is late
   or lost does not stop the others. Start each one with `Iris -- --channel=<name>`. [Several computers](features/multi-channel.md)

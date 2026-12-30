@@ -14,7 +14,6 @@
 [ext_resource type="Script" path="res://addons/cesium_godot/water/ocean/ocean.gd" id="12_ocean"]
 [ext_resource type="Script" path="res://scripts/requests/ig_request_manager.gd" id="13_igreq"]
 [ext_resource type="Script" path="res://scripts/ig/ig_view_manager.gd" id="14_igviews"]
-[ext_resource type="Script" path="res://scripts/sensors/infrared.gd" id="15_infrared"]
 [ext_resource type="Script" path="res://scripts/ui/quit_dialog.gd" id="16_quit"]
 [ext_resource type="Script" path="res://scripts/iris/iris_sen_control.gd" id="17_iris"]
 [ext_resource type="Script" path="res://scripts/ui/entity_orbit_camera.gd" id="18_orbit"]
@@ -29,6 +28,7 @@
 [ext_resource type="Script" path="res://scripts/iris/iris_environment.gd" id="25_environment"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/bounced_light.gd" id="25_bounced"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/ground_weather.gd" id="26_ground_weather"]
+[ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/plant_wind.gd" id="27_plant_wind"]
 [ext_resource type="Script" path="res://scripts/iris/iris_channels.gd" id="27_channels"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
@@ -68,9 +68,9 @@ shadow_enabled = true
 shadow_bias = 0.05
 shadow_normal_bias = 1.5
 shadow_blur = 1.2
-directional_shadow_split_1 = 0.04
-directional_shadow_split_2 = 0.12
-directional_shadow_split_3 = 0.35
+directional_shadow_split_1 = 0.01
+directional_shadow_split_2 = 0.04
+directional_shadow_split_3 = 0.2
 directional_shadow_blend_splits = true
 directional_shadow_fade_start = 0.85
 directional_shadow_max_distance = 6000.0
@@ -101,7 +101,6 @@ light_emission_scale = 0.2
 lod_fade_seconds = 0.4
 ignore_khr_materials_unlit = true
 water_material = ExtResource("7_water")
-url = "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
 
 [node name="CelestialLights" type="Node" parent="." unique_id=560078949 node_paths=PackedStringArray("clock", "georeference", "sun_light", "moon_light", "atmosphere")]
 script = ExtResource("2_mhw11")
@@ -144,6 +143,12 @@ atmosphere = NodePath("../Atmosphere")
 georeference = NodePath("../CesiumGeoreference")
 tileset = NodePath("../CesiumGeoreference/LocalTileset")
 camera = NodePath("../GeoCamera")
+
+[node name="PlantWind" type="Node" parent="." node_paths=PackedStringArray("atmosphere", "georeference", "tileset")]
+script = ExtResource("27_plant_wind")
+atmosphere = NodePath("../Atmosphere")
+georeference = NodePath("../CesiumGeoreference")
+tileset = NodePath("../CesiumGeoreference/LocalTileset")
 
 [node name="BouncedLight" type="Node" parent="." node_paths=PackedStringArray("atmosphere", "georeference", "tileset", "camera")]
 script = ExtResource("25_bounced")
@@ -193,13 +198,6 @@ script = ExtResource("14_igviews")
 entity_manager = NodePath("../BaseEntityManager")
 geo_camera = NodePath("../GeoCamera")
 
-[node name="Infrared" type="Node" parent="." node_paths=PackedStringArray("sun_light", "world_environment", "entity_manager", "geo_camera")]
-script = ExtResource("15_infrared")
-sun_light = NodePath("../Sun")
-world_environment = NodePath("../WorldEnvironment")
-entity_manager = NodePath("../BaseEntityManager")
-geo_camera = NodePath("../GeoCamera")
-
 [node name="IrisEo" type="Node" parent="." node_paths=PackedStringArray("geo_camera", "sun_light", "atmosphere")]
 script = ExtResource("19_eo")
 geo_camera = NodePath("../GeoCamera")
@@ -237,13 +235,14 @@ hat_hot_service = NodePath("../HatHotService")
 entity_manager = NodePath("../BaseEntityManager")
 geo_camera = NodePath("../GeoCamera")
 
-[node name="IrisEnvironment" type="Node" parent="." node_paths=PackedStringArray("clock", "atmosphere", "clouds", "ocean", "ground_weather")]
+[node name="IrisEnvironment" type="Node" parent="." node_paths=PackedStringArray("clock", "atmosphere", "clouds", "ocean", "ground_weather", "plant_wind")]
 script = ExtResource("25_environment")
 clock = NodePath("../CelestialClock")
 atmosphere = NodePath("../Atmosphere")
 clouds = NodePath("../VolumetricClouds")
 ocean = NodePath("../Ocean")
 ground_weather = NodePath("../GroundWeather")
+plant_wind = NodePath("../PlantWind")
 
 [node name="QuitDialog" type="CanvasLayer" parent="."]
 script = ExtResource("16_quit")
