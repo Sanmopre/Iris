@@ -45,7 +45,7 @@ var flicker_seed := randf() * 100.0
 
 
 func _init() -> void:
-	process_priority = 62
+	process_priority = IrisOrder.TRAILS
 
 
 func _ready() -> void:

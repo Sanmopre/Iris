@@ -160,7 +160,7 @@ func run() -> void:
 func _add_ground(world: Node3D, georef: CesiumGeoreference, lat: float, lon: float, height: float, east: float, north: float) -> void:
 	var to_engine := georef.get_tx_ecef_to_engine().basis
 	var corner := func(e: float, n: float) -> Vector3:
-		var c := GeoViewCamera.lla_to_ecef(lat + n / 110950.0, lon + e / 88760.0, height)
+		var c := CesiumGeoreference.lla_to_ecef(lat + n / 110950.0, lon + e / 88760.0, height)
 		return to_engine * Vector3(c[0] - georef.get_ecef_x(), c[1] - georef.get_ecef_y(), c[2] - georef.get_ecef_z())
 	var faces := PackedVector3Array()
 	const PARTS := 8  # or the Earth's curve shows

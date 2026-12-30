@@ -39,7 +39,7 @@ var _rng: RandomNumberGenerator # from the place: the same explosion on every co
 
 
 func _init() -> void:
-	process_priority = 62
+	process_priority = IrisOrder.TRAILS
 	top_level = true
 
 

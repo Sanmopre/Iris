@@ -29,7 +29,7 @@ class MemoryStatus extends SenStruct:
 	var used: float = 0.0
 	## Highest use seen since Iris started (gigabytes)
 	var peaked: float = 0.0
-	## Total (gigabytes)
+	## Total (gigabytes, 0 when unknown)
 	var total: float = 0.0
 
 	static func from_dict(d: Dictionary) -> MemoryStatus:
@@ -77,7 +77,7 @@ class GPUInfo extends SenStruct:
 	var brand: String = ""
 	## Rendering driver (e.g. Vulkan, D3D12)
 	var rhi: String = ""
-	## Video memory of the adapter (gigabytes)
+	## Video memory of the adapter (gigabytes, 0 when unknown)
 	var dedicatedVRAM: float = 0.0
 	## Video memory Iris has allocated (gigabytes)
 	var allocatedVRAM: float = 0.0
@@ -100,15 +100,15 @@ class GPUInfo extends SenStruct:
 ## Processor
 class CPUInfo extends SenStruct:
 	const SEN_TYPE := "iris.CPUInfo"
-	## Name of the processor
+	## Name of the processor (empty when unknown)
 	var brand: String = ""
-	## Vendor of the processor
+	## Vendor of the processor (empty when unknown)
 	var vendor: String = ""
-	## Model number
+	## Model number (0 when unknown)
 	var modelId: int = 0
 	## Microcode revision (0 when unknown)
 	var microcodeRevision: int = 0
-	## Physical cores
+	## Physical cores (0 when unknown)
 	var physicalCores: int = 0
 	## Logical cores (hardware threads)
 	var logicalCores: int = 0

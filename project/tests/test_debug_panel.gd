@@ -47,9 +47,9 @@ func run() -> void:
 	_key(KEY_F3)
 	await process_frame
 	check(config.debug_mode and panel.visible and panel.is_open(), "F3: debug mode on, panel open")
-	print("  pages: ", panel._pages.size(), "  editors: ", panel._bindings.size())
+	print("  pages: ", panel._pages.size(), "  editors: ", panel.editors.bindings.size())
 	check(panel._pages.size() >= 10, "pages built")
-	check(panel._bindings.size() > 100, "editors built")
+	check(panel.editors.bindings.size() > 100, "editors built")
 
 	_key(KEY_F3)
 	await process_frame
@@ -64,7 +64,7 @@ func run() -> void:
 
 	# F3 still works with a number field focused
 	var spin: SpinBox = null
-	for binding in panel._bindings:
+	for binding in panel.editors.bindings:
 		if binding.control is SpinBox and binding.page == panel._current_page:
 			spin = binding.control
 			break
@@ -78,7 +78,7 @@ func run() -> void:
 
 	# Weather page: precipitation intensity reaches the Atmosphere
 	var atmosphere: Node = main.get_node("Atmosphere")
-	for binding in panel._bindings:
+	for binding in panel.editors.bindings:
 		if binding.target == atmosphere and binding.property == "precipitation_intensity":
 			var slider: HSlider = binding.control.get_child(0)
 			slider.value = 0.25
@@ -86,8 +86,8 @@ func run() -> void:
 	atmosphere.wind_speed = 17.0
 	for i in 20:
 		await process_frame
-	panel._refresh(true)
-	for binding in panel._bindings:
+	panel.refresh(true)
+	for binding in panel.editors.bindings:
 		if binding.target == atmosphere and binding.property == "wind_speed" and binding.page == panel._current_page:
 			var slider: HSlider = binding.control.get_child(0)
 			check(is_equal_approx(slider.value, 17.0), "a change from code shows in the panel")

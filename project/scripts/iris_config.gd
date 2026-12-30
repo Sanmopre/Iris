@@ -38,7 +38,7 @@ var tileset_cache_check_hours := 24.0
 ## The folder of external models (sen_configuration.yaml: modelsPath, made absolute; "" if none).
 var models_dir := ""
 ## Tileset nodes left without a url (tileset: ""), kept out of the cameras' lists.
-var _unused_tilesets: Array[Node] = []
+var _unused_tilesets: Array = []
 ## Absolute path of the configuration folder ("" if there is none).
 var config_dir := ""
 ## Debug mode (sen_configuration.yaml: debugMode; a host changes it with IrisControl.debugMode): Iris' own UI on
@@ -121,8 +121,7 @@ func _enter_tree() -> void:
 		return
 	print("IrisConfig: tileset ", get_public_tileset_url() if not tileset_url.is_empty() else "(none)")
 	print("IrisConfig: models ", models_dir if not models_dir.is_empty() else "(none)")
-	# node_added fires when a node enters the tree, before its _ready, so the tileset never loads the scene's
-	# path first.
+	# node_added fires when a node enters the tree, before its _ready: the tileset of the scene has its url from the start.
 	get_tree().node_added.connect(_on_node_added)
 	if IrisSpeedTest.wanted():
 		add_child(IrisSpeedTest.new())
@@ -135,14 +134,14 @@ func _enter_tree() -> void:
 func _on_node_added(node: Node) -> void:
 	if node is SenClient:
 		node.ready.connect(IrisProfiler.milestone.bind("Sen started"), CONNECT_ONE_SHOT)
-	if node.is_class("Cesium3DTileset") and not node.has_meta(&"companion_of"): # those have a url of their own (TileBuildings)
-		node.set("disk_cache_path", tileset_cache_dir)
-		node.set("disk_cache_megabytes", tileset_cache_megabytes)
-		node.set("disk_cache_check_hours", tileset_cache_check_hours)
-		node.set("url", tileset_url)
+	if node is Cesium3DTileset and node.url.is_empty(): # (who makes a tileset with a url, such as TileBuildings, means that one)
+		node.disk_cache_path = tileset_cache_dir
+		node.disk_cache_megabytes = tileset_cache_megabytes
+		node.disk_cache_check_hours = tileset_cache_check_hours
+		node.url = tileset_url
 		if tileset_url.is_empty():
 			# No terrain: the cameras would ask a tileset without a url to load every frame
-			node.set("visible", false)
+			node.visible = false
 			_unused_tilesets.append(node)
 	if not _unused_tilesets.is_empty() and "tilesets" in node:
 		_drop_tilesets.call_deferred(node)
@@ -155,7 +154,8 @@ func _drop_tilesets(node: Node) -> void:
 	var list = node.get("tilesets")
 	if list is Array:
 		for tileset in _unused_tilesets:
-			list.erase(tileset)
+			if is_instance_valid(tileset):
+				list.erase(tileset)
 
 
 ## Absolute path of a file of the configuration folder.

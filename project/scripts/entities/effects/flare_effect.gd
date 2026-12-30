@@ -59,7 +59,7 @@ const FALLBACK_EXPOSURE := 0.85 / 100000.0
 ## Rise of the hot smoke (m/s), added to the Atmosphere's wind.
 @export var smoke_rise := 0.6
 
-static var _atmosphere: Atmosphere
+var _atmosphere: Atmosphere
 
 var _entity: SenEntity
 var _georeference: CesiumGeoreference
@@ -79,7 +79,7 @@ var _rng: RandomNumberGenerator # the same flare on every computer
 
 
 func _init() -> void:
-	process_priority = 61 # after BaseEntityManager has placed the entity (GeoViews, 50, or itself at 60)
+	process_priority = IrisOrder.ON_ENTITIES
 
 
 func _ready() -> void:
@@ -124,8 +124,8 @@ func _ready() -> void:
 	_entity = _find_entity()
 	_rng = IrisFx.random(_entity.sen_object.id if _entity != null and _entity.sen_object != null else randi())
 	_phase = Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU
-	_georeference = _find_georeference()
-	_find_atmosphere(get_tree())
+	_georeference = IrisFx.find_georeference(self)
+	_atmosphere = IrisNodes.atmosphere(get_tree())
 
 
 ## The entity is gone: the flare goes out, the trail stays (re-parented under `keeper`) until
@@ -247,7 +247,7 @@ func _add_puff(position_from_anchor: Vector3, birth: float) -> void:
 
 ## Wind (from the Atmosphere's weather) plus the rise of the smoke, in the engine frame.
 func _drift(to_engine: Basis) -> Vector3:
-	var lla := GeoViewCamera.ecef_to_lla(_anchor[0], _anchor[1], _anchor[2])
+	var lla := CesiumGeoreference.ecef_to_lla(_anchor[0], _anchor[1], _anchor[2])
 	var lat := deg_to_rad(lla[0])
 	var lon := deg_to_rad(lla[1])
 	var up := (to_engine * Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))).normalized()
@@ -286,23 +286,3 @@ func _find_entity() -> SenEntity:
 	while node != null and not node is SenEntity:
 		node = node.get_parent()
 	return node as SenEntity
-
-
-func _find_georeference() -> CesiumGeoreference:
-	var node := get_parent()
-	while node != null:
-		if node is BaseEntityManager and node.georeference != null:
-			return node.georeference
-		node = node.get_parent()
-	var found := get_tree().root.find_children("*", "CesiumGeoreference", true, false)
-	return found[0] if not found.is_empty() else null
-
-
-static func _find_atmosphere(tree: SceneTree) -> void:
-	if is_instance_valid(_atmosphere) or tree == null:
-		return
-	_atmosphere = null
-	for node in tree.root.find_children("*", "Node", true, false):
-		if node is Atmosphere:
-			_atmosphere = node
-			return

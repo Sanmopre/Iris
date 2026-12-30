@@ -236,7 +236,7 @@ void fragment() {
 
 ## The snow on a surface, as the visible materials work it out (GroundWeather of the tile loader's addon): the surface
 ## has the temperature and emissivity of snow, and its own picture does not show through.
-const WEATHER := "res://addons/cesium_godot/atmosphere/ground_weather_shaders.gd"
+const WEATHER := "res://addons/iris_world/atmosphere/ground_weather_shaders.gd"
 const SNOW := """
 	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float snow = snow_row >= 0 ? gw_here(p).z : 0.0;
@@ -253,7 +253,7 @@ const SNOW := """
 """
 
 ## The movement of trees and crops, the same as the visible materials' (PlantWind of the tile loader's addon).
-const WIND := "res://addons/cesium_godot/atmosphere/plant_wind_shaders.gd"
+const WIND := "res://addons/iris_world/atmosphere/plant_wind_shaders.gd"
 
 static var _cache := {}
 
@@ -273,7 +273,7 @@ static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0) -> S
 		code = code.replace("SNOW_LINES", SNOW if weather else "")
 		var wind := {"HEAD": "", "LINES": ""}
 		if plant > 0 and ResourceLoader.exists(WIND):
-			load("res://addons/cesium_godot/atmosphere/plant_wind.gd").register_globals()
+			load("res://addons/iris_world/atmosphere/plant_wind.gd").register_globals()
 			wind = (load(WIND) as GDScript).get_script_constant_map()
 		code = code.replace("#include_wind", wind.HEAD).replace("WIND_LINES", wind.LINES.replace("LEAF", "1.0" if plant == 2 else "0.0"))
 		var s := Shader.new()
@@ -286,7 +286,7 @@ static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0) -> S
 static func has_weather() -> bool:
 	if not ResourceLoader.exists(WEATHER):
 		return false
-	load("res://addons/cesium_godot/atmosphere/ground_weather.gd").register_globals()
+	load("res://addons/iris_world/atmosphere/ground_weather.gd").register_globals()
 	return true
 
 

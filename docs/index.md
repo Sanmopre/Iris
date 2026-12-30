@@ -133,7 +133,8 @@ Iris is built from three Godot addons, each in its own repository and included a
 
 | Addon | Repository | What it gives Iris |
 |---|---|---|
-| `cesium_godot` | [godot_twin](https://github.com/Sanmopre/godot_twin) | 3D Tiles, georeference and floating origin, atmosphere, clouds, weather, ocean, airport lights, multi-view cameras, terrain ray queries |
+| `cesium_godot` | [godot_twin](https://github.com/Sanmopre/godot_twin) | 3D Tiles, georeference and floating origin, airport lights, multi-view cameras, terrain ray queries |
+| `iris_world` | Iris | Atmosphere, clouds, night lights, weather, ocean ([how](development/world-rendering.md)) |
 | `godot_sen` | [sen-gdscript](https://github.com/Sanmopre/sen-gdscript) | The Sen bridge: the `Sen` autoload, subscriptions, publishing objects from GDScript, the type generator |
 | `godot_streaming` | [godot_streaming](https://github.com/Sanmopre/godot_streaming) | Live video streaming and recording with FFmpeg (optional) |
 

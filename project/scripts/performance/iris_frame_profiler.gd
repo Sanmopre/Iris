@@ -37,7 +37,14 @@ const PARTS := {
 ## Stages of a picture when the engine gives no names: what comes after the stamp of each CompositorEffect callback.
 const STAGES := ["Shadows, SSAO, SSIL, solid objects", "Sky", "After the sky", "Transparent objects", "Upscaling, glow, tone, interface"]
 
-var recording := false
+var recording := false:
+	set(on):
+		recording = on
+		if on != get_tree().node_added.is_connected(_on_node_added):
+			if on:
+				get_tree().node_added.connect(_on_node_added)
+			else:
+				get_tree().node_added.disconnect(_on_node_added)
 ## Whether the engine names the steps of its drawing (see above).
 var engine_passes := false
 
@@ -103,14 +110,16 @@ func _ready() -> void:
 	get_tree().process_frame.connect(_on_frame)
 	RenderingServer.frame_pre_draw.connect(func() -> void: lap(&"Engine: after the scripts"))
 	RenderingServer.frame_post_draw.connect(func() -> void: lap(&"Drawing: commands and waiting for the graphics card"))
-	get_tree().node_added.connect(func(n: Node) -> void:
-		if recording:
-			_new_nodes.append(n))
 	_mark(self, FIRST, &"Engine: signals before the scripts")
 	_mark(self, LAST, &"Engine: end of the scripts")
 
 
+func _on_node_added(node: Node) -> void:
+	_new_nodes.append(node)
+
+
 func _exit_tree() -> void:
+	recording = false
 	_set_effects(false)
 
 
@@ -298,7 +307,7 @@ func _mark_one(node: Node) -> void:
 	var label := label_of(node)
 	var m := _mark(node, node.process_priority, StringName(label))
 	if label.ends_with("GeoViews"):
-		m.tileset = _find_tileset(get_tree().root)
+		m.tileset = IrisNodes.find(get_tree(), &"Cesium3DTileset")
 	# On the graphics card: what the nodes of the scene compute by themselves. Not each entity's effects.
 	if _rd != null and _gpu_marks < MOST_GPU_MARKS and not label.begins_with("Entities") and not label.begins_with("Interface"):
 		m.gpu = true
@@ -316,12 +325,6 @@ static func label_of(node: Node) -> String:
 		if type.is_empty():
 			type = String(node.name)
 	return "%s: %s" % [PARTS.get(type, "Other"), type]
-
-
-static func _find_tileset(root: Node) -> Node:
-	for n in root.find_children("*", "Cesium3DTileset", true, false):
-		return n
-	return null
 
 
 # ------------------------------------------------------------------------------------------------- graphics card

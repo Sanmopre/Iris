@@ -20,8 +20,6 @@ const CLOUD_MASK_PRIORITY := Material.RENDER_PRIORITY_MAX
 
 static var _clock_start := IrisTime.steady()
 static var _mask_shaders := {} # effect Shader -> its cloud mask Shader
-static var _atmosphere: Atmosphere
-static var _atmosphere_searched := -1
 
 
 ## Seconds on the clock particle birth times are measured on (shared by every effect, so shaders can be given one
@@ -38,24 +36,9 @@ static func random(of: Variant) -> RandomNumberGenerator:
 	return rng
 
 
-## The scene's Atmosphere (exposure, wind), or null. Searched at most once a second.
-static func atmosphere(tree: SceneTree) -> Atmosphere:
-	if is_instance_valid(_atmosphere):
-		return _atmosphere
-	var frame := Engine.get_process_frames()
-	if tree == null or (_atmosphere_searched >= 0 and frame - _atmosphere_searched < 60):
-		return null
-	_atmosphere_searched = frame
-	for node in tree.root.find_children("*", "Node", true, false):
-		if node is Atmosphere:
-			_atmosphere = node
-			return node
-	return null
-
-
 ## Display units per lux: luminances times this are what the screen shows (the Atmosphere follows the sky).
 static func exposure(tree: SceneTree) -> float:
-	var atmo := atmosphere(tree)
+	var atmo := IrisNodes.atmosphere(tree)
 	return atmo.exposure if atmo != null else FALLBACK_EXPOSURE
 
 
@@ -68,8 +51,7 @@ static func find_georeference(node: Node) -> CesiumGeoreference:
 		n = n.get_parent()
 	if node == null or not node.is_inside_tree():
 		return null
-	var found := node.get_tree().root.find_children("*", "CesiumGeoreference", true, false)
-	return found[0] if not found.is_empty() else null
+	return IrisNodes.georeference(node.get_tree())
 
 
 ## Engine position of an ECEF point (doubles until the offset from the floating origin).
@@ -88,7 +70,7 @@ static func engine_to_ecef(georeference: CesiumGeoreference, p: Vector3) -> Pack
 
 ## Local vertical (geodetic up) at an ECEF point, in ECEF.
 static func up_ecef(ecef: PackedFloat64Array) -> Vector3:
-	var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+	var lla := CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 	var lat := deg_to_rad(lla[0])
 	var lon := deg_to_rad(lla[1])
 	return Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
@@ -96,10 +78,10 @@ static func up_ecef(ecef: PackedFloat64Array) -> Vector3:
 
 ## Wind (from the Atmosphere) at an ECEF point, in ECEF, m/s.
 static func wind_ecef(tree: SceneTree, ecef: PackedFloat64Array) -> Vector3:
-	var atmo := atmosphere(tree)
+	var atmo := IrisNodes.atmosphere(tree)
 	if atmo == null or atmo.wind_speed <= 0.0:
 		return Vector3.ZERO
-	var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+	var lla := CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 	var lat := deg_to_rad(lla[0])
 	var lon := deg_to_rad(lla[1])
 	var east := Vector3(-sin(lon), cos(lon), 0.0)

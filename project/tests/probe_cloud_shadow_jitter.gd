@@ -33,7 +33,7 @@ func run() -> void:
 	var points: Array[PackedFloat64Array] = []
 	for j in 9:
 		for i in 9:
-			points.append(GeoViewCamera.lla_to_ecef(37.25 + (j - 4) * 0.009, -6.95 + (i - 4) * 0.0113, 50.0))
+			points.append(CesiumGeoreference.lla_to_ecef(37.25 + (j - 4) * 0.009, -6.95 + (i - 4) * 0.0113, 50.0))
 	var last := PackedFloat32Array()
 	var total := 0.0
 	var n := 0

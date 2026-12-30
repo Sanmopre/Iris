@@ -33,6 +33,14 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+== Version 1.6
+
+Only the descriptions changed (a host written for 1.5 works unchanged):
+
+- `iris.CPUInfo.physicalCores` and `modelId`, `iris.GPUInfo.dedicatedVRAM` and `iris.MemoryStatus.total` are 0 when Iris does not know
+  them, as `microcodeRevision` already was; `iris.CPUInfo.brand` and `vendor` are then empty. Until Iris 0.0.8 `physicalCores`
+  repeated `logicalCores`.
+
 == Version 1.5
 
 Added (a host written for 1.4 works unchanged):

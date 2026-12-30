@@ -105,7 +105,7 @@ static func damage_of(size: float, distance: float, state: String) -> String:
 func _on_detonation(ecef: PackedFloat64Array, size: float, _kind: int) -> void:
 	if not detonation_damage or size < SMALLEST_BLAST or ecef.size() < 3:
 		return
-	var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+	var lla := CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 	for near in buildings.buildings_near(lla[0], lla[1], size, lla[2]):
 		var state := damage_of(size, near.distance, buildings.get_state(near.ref))
 		buildings.set_state(near.ref, state) # a building without other states stays as it is
@@ -201,8 +201,8 @@ class _Manager extends SenBuildings.BuildingManagerBase:
 		var node := _node()
 		if node == null:
 			return null
-		return IrisBuildings.info(node.on_line(GeoViewCamera.lla_to_ecef(source.lat, source.lon, source.alt),
-				GeoViewCamera.lla_to_ecef(destination.lat, destination.lon, destination.alt)))
+		return IrisBuildings.info(node.on_line(CesiumGeoreference.lla_to_ecef(source.lat, source.lon, source.alt),
+				CesiumGeoreference.lla_to_ecef(destination.lat, destination.lon, destination.alt)))
 
 	func _getBuildingsNear(position: SenCommon.GeodeticPosition, radius: float):
 		var node := _node()

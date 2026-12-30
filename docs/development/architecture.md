@@ -8,15 +8,19 @@ Iris/
     main.tscn                 the scene Iris runs
     config/                   the default configuration (YAML)
     scripts/                  Iris' GDScript
-      entities/               BaseEntityManager, SenEntity, the dead reckoner, effects/
+      entities/               BaseEntityManager, what entities look like (EntityVisuals), explosions (EntityDetonations), SenEntity,
+                              the dead reckoner, effects/
       ig/                     IgViewManager, IgView, the sensor-view shader
       iris/                   the Sen objects (IrisSenControl, status, global settings), the glue to the
                               optional modules (IrisEo, IrisIr, IrisGimbal, IrisStreaming) and their Sen adapters
       models/                 external models: registry, descriptor, articulation driver
       requests/               HAT/HOT service and the RequestManager
-      ui/                     debug panel, quit dialog, loading screen, orbit camera, entity views
+      ui/                     debug panel (DebugPanel: the window; Debug*Pages: its pages; DebugEditors: their lines), quit dialog, loading screen, orbit camera, entity views
       iris_config.gd          the IrisConfig autoload
+      iris_nodes.gd           finds the scene's parts by class (IrisNodes)
+      iris_order.gd           the order in which the parts work in a frame (IrisOrder)
     addons/
+      iris_world/             sky, clouds, night lights, weather, sea, rivers (Iris' own)
       iris_eo/, iris_ir/, iris_gimbal/   the EO camera, infrared and gimbal modules (Iris' own)
       cesium_godot, godot_sen, godot_streaming   linked from the submodules
     types/                    Sen type sources: fom/ (RPR, NETN, Link 16), stl/ig_interface, stl/iris
@@ -29,13 +33,13 @@ Iris/
 
 ## The scene
 
-`main.tscn` holds every part of Iris as a node. Most nodes find what they need by type, so the scene wires very
+`main.tscn` holds every part of Iris as a node. Most nodes find what they need by type (`IrisNodes`), so the scene wires very
 little by hand.
 
 | Node | Script / class | Role |
 |---|---|---|
 | `WorldEnvironment`, `Sun`, `Moon` | | Environment and the two celestial lights |
-| `CelestialClock`, `CelestialLights`, `Atmosphere`, `VolumetricClouds`, `Ocean` | cesium_godot | Date and time, sun and moon, sky, clouds, sea |
+| `CelestialClock`, `CelestialLights`, `Atmosphere`, `VolumetricClouds`, `Ocean` | iris_world ([how it works](world-rendering.md)) | Date and time, sun and moon, sky, clouds, sea |
 | `IrisEnvironment` | `iris/iris_environment.gd` | The weather and the time of a host, applied to the nodes above |
 | `CesiumGeoreference` / `LocalTileset` | cesium_godot | The globe and the terrain tileset |
 | `GeoCamera` | cesium_godot | The free camera; it carries the floating origin |

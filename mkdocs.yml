@@ -100,6 +100,7 @@ nav:
   - Development:
       - development/index.md
       - Architecture: development/architecture.md
+      - How the world is drawn: development/world-rendering.md
       - Tests: development/tests.md
       - CI and releases: development/ci.md
       - Performance: development/performance.md

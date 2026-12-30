@@ -26,16 +26,9 @@ var _lights: Array[OmniLight3D] = []
 
 
 func _ready() -> void:
-	get_tree().node_added.connect(_on_node_added)
-	var root: Node = tileset if tileset != null else get_tree().current_scene
-	if root != null:
-		for n in root.find_children("*", "MeshInstance3D", true, false):
-			_on_node_added(n)
-
-
-func _on_node_added(node: Node) -> void:
-	if node is MeshInstance3D and (tileset == null or tileset.is_ancestor_of(node)):
-		_dress.call_deferred(node)
+	TileNodes.follow(self, tileset, func(node: GeometryInstance3D) -> void:
+		if node is MeshInstance3D:
+			_dress.call_deferred(node))
 
 
 func _dress(node: Variant) -> void:

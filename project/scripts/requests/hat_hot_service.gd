@@ -70,14 +70,6 @@ var line_of_sight := LineOfSightService.new(self)
 var _layers := {} # tileset instance id -> [url, TerrainQueryLayer or null]
 
 
-func _enter_tree() -> void:
-	get_tree().node_added.connect(_on_node_added)
-
-
-func _exit_tree() -> void:
-	get_tree().node_added.disconnect(_on_node_added)
-
-
 func _ready() -> void:
 	var draw := HatHotDebugDraw.new()
 	draw.name = "DebugDraw"
@@ -88,30 +80,7 @@ func _ready() -> void:
 			continue
 		if not tileset.create_physics_meshes and not tileset.build_ray_data:
 			push_warning("HatHotService: tileset %s has neither build_ray_data nor create_physics_meshes: its terrain cannot be queried" % tileset.name)
-		for shape in tileset.find_children("*", "CollisionShape3D", true, false):
-			_make_rays_hit(shape)
 		query_layer(tileset) # opened now, not at the first query
-
-
-## Cesium3DTile builds its collider with an inverted winding (Cesium3DTile::create_trimesh_shape_inverse_winding),
-## so its faces point down and ray queries pass through them (PhysicsRayQueryParameters3D.hit_back_faces does
-## not help). Both sides of tile colliders are made solid as they are created.
-func _on_node_added(node: Node) -> void:
-	if node is CollisionShape3D and _in_tileset(node):
-		_make_rays_hit(node)
-
-
-func _in_tileset(node: Node) -> bool:
-	for tileset in tilesets:
-		if tileset and tileset.is_ancestor_of(node):
-			return true
-	return false
-
-
-static func _make_rays_hit(shape: CollisionShape3D) -> void:
-	var concave := shape.shape as ConcavePolygonShape3D
-	if concave and not concave.backface_collision:
-		concave.backface_collision = true
 
 
 # -------------------------------------------------------------------------------------------------
@@ -133,7 +102,7 @@ func query_layer(tileset: Cesium3DTileset) -> TerrainQueryLayer:
 		if layer.open(folder):
 			print("HatHotService: terrain queries anywhere from %s (%d files)" % [folder, layer.get_stats().tiles])
 			if georeference != null:
-				var o := GeoViewCamera.ecef_to_lla(georeference.get_ecef_x(), georeference.get_ecef_y(), georeference.get_ecef_z())
+				var o := CesiumGeoreference.ecef_to_lla(georeference.get_ecef_x(), georeference.get_ecef_y(), georeference.get_ecef_z())
 				layer.preload(o[0], o[1], layer_memory)
 		else:
 			push_warning("HatHotService: cannot use the query layer %s: only loaded terrain is queried" % folder)
@@ -180,7 +149,7 @@ func query_entity(entity_name: String, offset := Vector3.ZERO, type: int = Reque
 	if not entity.has_spatial:
 		return HatHotResult.invalid("entity '%s' has no position yet" % entity_name)
 	var e := entity_point_ecef(entity, offset)
-	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	return _query(lla[0], lla[1], lla[2], type, "%s %s" % [entity_name, offset])
 
 
@@ -246,16 +215,16 @@ func _query_terrain(lat: float, lon: float, alt: float, type: int) -> HatHotResu
 	var top := maxf(ray_top, alt + 100.0)
 	var hit := {}
 	if alt + headroom > ray_bottom:
-		hit = cast_ray(GeoViewCamera.lla_to_ecef(lat, lon, alt + headroom), down, 0.0, alt + headroom - ray_bottom)
+		hit = cast_ray(CesiumGeoreference.lla_to_ecef(lat, lon, alt + headroom), down, 0.0, alt + headroom - ray_bottom)
 	if hit.is_empty():
-		hit = cast_ray(GeoViewCamera.lla_to_ecef(lat, lon, top), down, 0.0, top - ray_bottom)
+		hit = cast_ray(CesiumGeoreference.lla_to_ecef(lat, lon, top), down, 0.0, top - ray_bottom)
 	if hit.is_empty():
 		var r := HatHotResult.invalid("no terrain under the point" if _covered(lat, lon) else "no terrain loaded under the point")
 		r.query_lla = PackedFloat64Array([lat, lon, alt])
 		return r
 
 	var e: PackedFloat64Array = hit.ecef
-	var terrain := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var terrain := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	var r := HatHotResult.new()
 	r.valid = true
 	r.query_lla = PackedFloat64Array([lat, lon, alt])

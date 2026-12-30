@@ -75,20 +75,15 @@ static func find(tree: SceneTree) -> IrisIr:
 
 func _ready() -> void:
 	add_to_group(&"iris_ir")
-	process_priority = 900 # before the sensors (1000)
+	process_priority = IrisOrder.SENSOR_SETTINGS
 	if not available():
 		return
-	var root := get_tree().root
 	if geo_camera == null:
-		geo_camera = IrisEo._find_type(root, "GeoCamera") as Camera3D
+		geo_camera = IrisNodes.find(get_tree(), &"GeoCamera") as Camera3D
 	if entity_manager == null:
-		for n in root.find_children("*", "Node3D", true, false):
-			if n is BaseEntityManager:
-				entity_manager = n
-				break
+		entity_manager = IrisNodes.entity_manager(get_tree())
 	if georeference == null:
-		var g := root.find_children("*", "CesiumGeoreference", true, false)
-		georeference = g[0] if not g.is_empty() else null
+		georeference = IrisNodes.georeference(get_tree())
 	if entity_manager != null:
 		entity_manager.entity_added.connect(add_signature)
 		entity_manager.entity_visual_changed.connect(_renew_signature)

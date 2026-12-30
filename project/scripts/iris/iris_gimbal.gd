@@ -61,15 +61,15 @@ func _ready() -> void:
 	if not available():
 		return
 	if geo_camera == null:
-		geo_camera = IrisEo._find_type(get_tree().root, "GeoCamera") as Camera3D
+		geo_camera = IrisNodes.find(get_tree(), &"GeoCamera") as Camera3D
 	if entity_manager == null:
 		entity_manager = get_tree().get_first_node_in_group(&"entity_manager")
 		if entity_manager == null:
-			entity_manager = IrisEo._find_type(get_tree().root, "BaseEntityManager")
+			entity_manager = IrisNodes.find(get_tree(), &"BaseEntityManager")
 	if view_manager == null:
 		view_manager = get_tree().get_first_node_in_group(&"ig_view_manager")
 		if view_manager == null:
-			view_manager = IrisEo._find_type(get_tree().root, "IgViewManager")
+			view_manager = IrisNodes.find(get_tree(), &"IgViewManager")
 	if view_manager != null and view_manager.has_signal(&"views_placed"):
 		view_manager.connect(&"views_placed", _step_all)
 	if view_manager != null and view_manager.has_signal(&"views_changed"):

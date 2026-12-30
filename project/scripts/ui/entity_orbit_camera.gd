@@ -66,7 +66,7 @@ var _hint_layer: CanvasLayer
 
 
 func _init() -> void:
-	process_priority = 45
+	process_priority = IrisOrder.ORBIT_CAMERA
 
 
 func _ready() -> void:
@@ -225,7 +225,7 @@ func _move_centre(delta: float) -> void:
 ## The camera on the orbit sphere around the centre, looking at it. All in ECEF doubles (GDScript floats).
 func _place_camera() -> void:
 	var e := target.ecef
-	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	var enu := _enu(lla[0], lla[1])
 	var cx: float = e[0] + enu[0] * centre_offset.x + enu[3] * centre_offset.y + enu[6] * centre_offset.z
 	var cy: float = e[1] + enu[1] * centre_offset.x + enu[4] * centre_offset.y + enu[7] * centre_offset.z
@@ -239,12 +239,12 @@ func _place_camera() -> void:
 	var px: float = cx - distance * (enu[0] * de + enu[3] * dn + enu[6] * du)
 	var py: float = cy - distance * (enu[1] * de + enu[4] * dn + enu[7] * du)
 	var pz: float = cz - distance * (enu[2] * de + enu[5] * dn + enu[8] * du)
-	var cam := GeoViewCamera.ecef_to_lla(px, py, pz)
+	var cam := CesiumGeoreference.ecef_to_lla(px, py, pz)
 	geo_camera.set_lla(cam[0], cam[1], cam[2])
 	var ground := geo_camera.terrain_height_now()
 	if not is_nan(ground) and cam[2] < ground + terrain_clearance:
 		geo_camera.set_lla(cam[0], cam[1], ground + terrain_clearance)
-		var up := GeoViewCamera.lla_to_ecef(cam[0], cam[1], ground + terrain_clearance)
+		var up := CesiumGeoreference.lla_to_ecef(cam[0], cam[1], ground + terrain_clearance)
 		px = up[0]
 		py = up[1]
 		pz = up[2]
@@ -274,7 +274,7 @@ static func _enu(lat_deg: float, lon_deg: float) -> PackedFloat64Array:
 ## The entity's heading over the ground (degrees clockwise from north), from its body forward axis.
 static func _entity_heading(entity: SenEntity) -> float:
 	var e := entity.ecef
-	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	var enu := _enu(lla[0], lla[1])
 	var forward: Vector3 = entity.body_axes_ecef()[0]
 	var east := forward.x * enu[0] + forward.y * enu[1] + forward.z * enu[2]

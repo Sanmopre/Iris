@@ -93,7 +93,7 @@ func resolve(position: Dictionary) -> Dictionary:
 	match key:
 		GEODETIC:
 			var p: Dictionary = value.get("position", {})
-			return {"ecef": GeoViewCamera.lla_to_ecef(float(p.get("lat", 0.0)), float(p.get("lon", 0.0)),
+			return {"ecef": CesiumGeoreference.lla_to_ecef(float(p.get("lat", 0.0)), float(p.get("lon", 0.0)),
 				float(p.get("alt", 0.0))), "entity": null, "name": ""}
 		ENTITY:
 			var entity_name := str(value.get("name", ""))
@@ -217,7 +217,7 @@ func _line_of_sight(h: Dictionary, e: PackedFloat64Array, from: Dictionary, coor
 		"material": null,
 	}
 	if extended:
-		var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+		var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 		var n := service._normal_az_el(h.normal, lla[0], lla[1])
 		var c: Color = h.hit.color if h.hit.has("color") else _color_of(h.hit)
 		out.color = {"red": int(c.r8), "green": int(c.g8), "blue": int(c.b8), "alpha": int(c.a8)}
@@ -239,7 +239,7 @@ func _position(e: PackedFloat64Array, from: Dictionary, coordinates: int) -> Dic
 		var d := Vector3(e[0] - entity.ecef[0], e[1] - entity.ecef[1], e[2] - entity.ecef[2])
 		return {"key": ENTITY, "value": {"name": from.name, "offset": {"x": d.dot(axes[0]), "y": d.dot(axes[1]),
 			"z": -d.dot(axes[2])}}}
-	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	return {"key": GEODETIC, "value": {"position": {"lat": lla[0], "lon": lla[1], "alt": lla[2]},
 		"orientation": {"yaw": 0.0, "pitch": 0.0, "roll": 0.0}}}
 
@@ -302,7 +302,7 @@ static func _add(e: PackedFloat64Array, d: Vector3) -> PackedFloat64Array:
 
 ## East, north, up unit vectors (ECEF) at a point.
 static func _enu(e: PackedFloat64Array) -> Array[Vector3]:
-	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	var lat := deg_to_rad(lla[0])
 	var lon := deg_to_rad(lla[1])
 	return [Vector3(-sin(lon), cos(lon), 0.0), Vector3(-sin(lat) * cos(lon), -sin(lat) * sin(lon), cos(lat)),

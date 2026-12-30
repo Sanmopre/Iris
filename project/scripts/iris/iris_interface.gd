@@ -9,8 +9,8 @@ class_name IrisInterface
 ## docs/sen/interface-changelog.md, regenerate the interface reference (tools/gen_docs.sh) and paste the new fingerprint
 ## the test prints. Iris' configuration types (types/stl/iris/config) are not part of the interface.
 
-const VERSION := "1.5"
-const FINGERPRINT := "12d34268a6219031c2fb487c44ea8a7c851f29a527763914bc99795eaf63c9ff"
+const VERSION := "1.6"
+const FINGERPRINT := "afa714243f18784c31a6945acccba1933987773f4454b0288f2ad938dfb3907f"
 ## The STL packages of the interface, under res://types/stl.
 const PACKAGES: PackedStringArray = ["ig_interface", "iris"]
 ## Folders under the packages that are not interface (the configuration's types).

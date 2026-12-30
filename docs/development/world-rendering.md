@@ -1,0 +1,198 @@
+# How the world is drawn
+
+Sky, clouds, night lights, weather and water are Iris' own addon, `project/addons/iris_world`. The tile loader
+([godot_twin](https://github.com/Sanmopre/godot_twin)) brings the terrain and says which tiles are in view; `iris_world` draws the rest.
+Until December 2026 this code was part of the loader (its history is there, up to commit 0ca55944). What a user sees and sets is in [World, sky and weather](../features/world.md);
+this page is for who changes the code.
+
+It takes three things from the loader: `TileNodes` (what is drawn now), `TileMaterials` (lines added to the shaders of the tiles) and
+`GeoViews` (the scene's origin, placed once a frame).
+
+## Sky, sun, moon and stars (atmosphere)
+
+Iris includes a physically based atmosphere in `addons/iris_world/atmosphere/`:
+- the sky (Hillaire 2020): blue by day, sunsets, twilight, and a moonlit sky at night;
+- haze over distant terrain (aerial perspective);
+- the real sun and moon positions for any date, time and place, including the moon's phase;
+- about 9000 real stars (Yale Bright Star Catalogue);
+- automatic exposure, so day, twilight and night all look right.
+
+### Requirements
+
+- **Forward+ or Mobile renderer.** The sky uses compute shaders. With the Compatibility renderer, or `--headless`, the `Atmosphere` node turns itself off and the scene keeps its normal sky.
+- **The camera stays at the engine origin, and the georeference origin follows it.** All the sky maths assumes that the camera is at `(0, 0, 0)` and that +Y is "up" at the camera. The addon's **`GeoCamera`** does this for you ([how](https://github.com/Sanmopre/godot_twin#readme));
+  - keep the `CesiumGeoreference`'s **Frame Type** on *Local Horizontal (East-Up-South)*, the default.
+
+### Tuning (Atmosphere exports)
+
+| Group | Export | Default | Meaning |
+|---|---|---|---|
+| Light levels | `sun_illuminance_lux` | 120000 | Sunlight above the atmosphere |
+| | `full_moon_illuminance_lux` | 0.3 | Full-moon light above the atmosphere (scaled by phase) |
+| | `airglow_luminance` | 0.0002 | Faint glow of the moonless sky; raise it for brighter nights |
+| Exposure | `exposure_key` | 0.85 | Brightness of a white surface at noon |
+| | `adaptation` | 0.65 | 0 = fixed exposure (black nights), 1 = nights as bright as day |
+| | `min_brightness` | 0.03 | Lowest brightness of a white surface at night; 0 = physically dark |
+| | `adaptation_speed` | 1.5 | Eye adaptation speed (1/s); 0 = instant |
+| | `ambient_scale` | 1 | Sky light on surfaces; a little over 1 stands for the light that sunlit walls and paving throw into shaded streets (leave it at 1 with **BouncedLight**) |
+| | `exposure_override` | 0 | If > 0, fixed exposure in display units per lux |
+| Display | `sun_disk_scale` | 0.02 | Brightness of the sun disk (1 = physical, blinding) |
+| | `star_brightness` | 1 | Star brightness multiplier |
+| | `moon_scale` | 1 | Moon disk brightness multiplier |
+| Aerial perspective | `aerial_perspective_strength` | 1 | Haze over terrain: 0 = off, 1 = physical |
+| | `aerial_perspective_max_steps` | 16 | Haze ray-march quality |
+| Weather | `visibility` | 0 | Meteorological visibility (m) near the ground, from haze (Koschmieder, 3.912 / extinction); 0 = clear air |
+| | `haze_top`, `haze_fade` | 1500, 300 | Height (m) up to which the haze is uniform, and how fast it thins above |
+| | `fog_visibility` | 0 | Visibility (m) inside the fog layer; 0 = no fog |
+| | `fog_base`, `fog_top` | 0, 800 | Fog layer base and top (m above the ellipsoid) |
+
+The haze is part of the air (its LUTs are rebuilt when it changes): the sky, the sunlight and the aerial perspective all see it. The fog layer is a spherical shell drawn analytically in the aerial perspective pass, lit by the sun, moon and sky through it (diffuse transmission) and by the city's light from below (`ground_glow_luminance`, set by NightLights); inside it, the light and the exposure dim as under an overcast.
+
+The air itself (Rayleigh, Mie, ozone, ground albedo, thickness) is in the `AtmosphereParameters` resource.
+
+Three more nodes work with it:
+- **EyeAdaptation** (`atmosphere`, `camera`) brightens the image of one camera by up to `max_gain` when most of it is dark, by day only: the Atmosphere exposes for ground in the sun, which leaves a narrow street in the shade almost black. It uses the camera's automatic exposure, so what is rendered, and what the sensors read, stays the same.
+- **BouncedLight** (`atmosphere`, `georeference`, `tileset`, `camera`) adds the light that sunlit surfaces throw at each other, the share of the sky that each place sees, and windows that reflect the street. It is worked out around the camera while the scene runs (nothing baked), and works with the floating origin, which Godot's SDFGI does not. See the head of `atmosphere/bounced_light.gd` for how. Set `ambient_scale` to 1 with it. It changes the shader behind the tiles' `StandardMaterial3D`s, not the materials themselves. Forward+ only.
+- **NightLights** lights street lamps, painted windows and rooms. A room is a glTF material with an emissive picture and `extras.lit_share` (0..1): it is dark by day, and lit at night while at least that share of all windows is.
+
+From scripts:
+- `Atmosphere.scene_illuminance_lux` and `Atmosphere.exposure` give the current light level;
+- `CelestialLights` gives:
+  - `sun_direction` / `moon_direction` (engine space);
+  - `sun_azimuth_elevation` / `moon_azimuth_elevation` (degrees);
+  - `moon_phase`.
+
+## Volumetric clouds
+
+`addons/iris_world/clouds/` adds a volumetric cloud layer around the globe, lit by the atmosphere (sun, moon and sky) and hazed like the terrain. The cloud shape and ray march follow SunshineClouds2 (MIT, see `LICENSE_SunshineClouds2.txt`). The noise lives in Earth-fixed space, so the clouds stay put while the floating origin moves, and drift with the wind in simulated time.
+
+Add a **VolumetricClouds** node next to the `Atmosphere` node and set its `atmosphere`, `georeference` and `clock`. It adds its compositor effect to the same WorldEnvironment, after the haze.
+
+| Group | Export | Default | Meaning |
+|---|---|---|---|
+| Layer | `cloud_type` | cumulus | The main layer's type: cumulus, stratocumulus, stratus |
+| | `cloud_floor`, `cloud_ceiling` | 1500, 6000 | Cloud base and top, metres above the ellipsoid |
+| | `coverage` | 0.82 | ~0.7 scattered, ~0.85 broken, 1 overcast |
+| | `density`, `extinction`, `sharpness` | 1, 0.04, 1 | Cloud density and edge softness |
+| | `wind` | (8, 2) | m/s towards east (x) and north (y) |
+| Lighting | `anisotropy`, `powder`, `ambient_strength` | 0.6, 0.5, 1 | Silver lining, dark edges, sky light |
+| Quality | `resolution_divider` | 2 | Cloud buffer resolution: 1 full, 2 half, 4 quarter |
+| | `max_distance` | 150000 | Clouds further than this (m) are not drawn |
+| | `accumulation` | 0.8 | Temporal smoothing; 0 = off |
+| More layers | `extra_layers` | [] | `CloudLayer` resources: type, amount (FEW, SCT, BKN, OVC, which sets the coverage), base, top, density. Up to three volumetric layers in all, and one cirrus layer, drawn as a sheet at its base |
+| | `cirrus_opacity`, `cirrus_scale` | 0.55, 40000 | Cirrus sheet opacity and streak size (m) |
+| Shadows | `shadow_strength` | 0.9 | How much the clouds' shadow darkens the sunlit ground; 0 = off |
+| | `shadow_extent`, `shadow_map_size` | 40000, 512 | Side (m) and resolution of the shadow map, a square under the camera |
+
+```gdscript
+clouds.extra_layers = [
+	CloudLayer.make(CloudLayer.Type.STRATOCUMULUS, CloudLayer.Amount.BROKEN, 1200.0, 1700.0),
+	CloudLayer.make(CloudLayer.Type.CIRRUS, CloudLayer.Amount.SCATTERED, 9000.0, 9500.0),
+]
+```
+
+The cloud shadow map holds the sunlight's transmittance through every layer, for a square on the plane of the lowest cloud base; the aerial perspective pass darkens the sunlit share of each surface with it, and the clouds' shadow at the camera dims the exposure and greys the ambient light.
+
+After a camera jump, call `reset_history()` on the node to discard the temporal history.
+
+## Night lights
+
+`addons/iris_world/atmosphere/night_lights.gd`: add a **NightLights** node and set its `atmosphere`, `tileset` and `clock`. As the sun goes below `lights_on_elevation` (2°) it lights what the tiles already carry:
+
+- **Street lamps**: instanced models (EXT_mesh_gpu_instancing) at least `min_lamp_height` tall, made of `lamp_surfaces` (the tiler's `surface_material` `light`) and not already emissive; the post may be of another material when the light is right above its foot. The lamp's head glows (`lamp_luminance`, cd/m²), each lamp gets a glow sprite that stays a few pixels wide and fades out at `sprite_fade` (m), and the `lamp_lights` lamps nearest the camera get a SpotLight3D (`lamp_intensity`, cd, inverse square) that lights the street below; each light follows its lamp's tile every frame (the floating origin moves the world under the camera). On screen the head and glow are at most `lamp_max_display` and a white street under a lamp at most `lamp_pool_max_display`, so the raised night exposure does not turn them into glare.
+- **Lit windows**: textured `window_surfaces` (plaster, stone, brick facades) get an additive pass that lights the glass of their texture (dark, bluish texels; plain facades have none). A share of windows lights up by the local solar time (`window_lit_by_hour`), chosen per window, wall and building; some are cooler (LED, TV). `window_luminance` (cd/m²), at most `window_max_display` on screen.
+- **Lanterns**: every other lamp whose glass is a transparent or emissive material of `lamp_surfaces`, also when it is merged into the mesh of a tile, as in detailed districts. Each one gets an OmniLight3D (`lantern_intensity`, cd, reach `lantern_range`) that lights the walls and the street around it, up to `lantern_distance` from the camera. Flat panels at least `min_panel_width` wide are the lamps of tall road lights and get a SpotLight3D that lights the road below.
+- **Floodlights**: the tileset's own lights whose group ends in one of `flood_groups` (`airport/<code>/apron`, the lamps on the tall masts of an airport) light the ground: one SpotLight3D for each mast, in the middle of its lamps and the way their lenses face (`flood_intensity`, cd, reach `flood_range`), with shadows near the camera (`flood_shadow_distance`).
+- **City glow**: the lamps around the camera light the fog and the clouds from below (`Atmosphere.ground_glow_luminance`); `exposure_weight` of their light counts in the exposure, so the night stays readable.
+
+**Switching.** `set_light_group(group, level)` dims or switches off (0) a group: `city/street_lamps`, `city/windows`,
+`district/<name>` for a detailed district, or any group of the tileset's own lights ([Airports](../features/airports.md)).
+`set_light_area(name, latitude, longitude, radius, level)` does so for the street lamps, lanterns, windows and rooms in a circle
+on the ground, up to 16 of them; `clear_light_area(name)` gives the light back. Lamp heads and rooms are switched mesh by mesh,
+by its middle. Runway and warning lights follow their groups only.
+
+Everything is in physical units times the Atmosphere's exposure: invisible by day, in proportion to the moonlight at night.
+
+## Ocean (sea and surf)
+
+`addons/iris_world/water/ocean/` draws the sea of a [tiler](https://github.com/Sanmopre/spain_tileset_generator) water layer (sea bodies tagged `osm_id = "coastline"` in the tile metadata) with FFT ocean waves and surf on the beaches; rivers and lakes keep the tileset's `water_material`. Needs the Forward+ or Mobile renderer.
+
+Add an **Ocean** node and set its `tileset`, `georeference` and (optionally) `atmosphere`. It:
+
+- gives each sea tile `ocean_material.tres` as it loads;
+- runs a GPU wave generator (`fft/`, from [GodotOceanWaves](https://github.com/2Retr0/GodotOceanWaves) by 2Retr0, MIT, see `fft/LICENSE`): four cascades (1500, 250, 67 and 17 m) of a JONSWAP/TMA spectrum, sampled by the tile UV (metres east/north). The sea triangles are coarse, so the waves shade the surface (normals, foam) instead of moving it. Each cascade fades out where it gets finer than a pixel and becomes surface roughness, so the sea does not sparkle from altitude;
+- sets the sea state from `sea_wind` (m/s: 5 slight, 10 moderate, 15 rough, 20+ very rough; default 12), or the Atmosphere's wind when stronger, which also gives the direction;
+- adds a **ShoreField** that finds the coastline (open edges of the sea tiles; a ray through the terrain just outside tells the coast from a cut between tiles) and which of it is **beach**: sand (`beach_classes`) in the land-cover map of the terrain just inside the edge, with nothing built on it. Jump flooding turns both into distances in an 8 km square around the camera, and rays over the water give the share of the open sea's waves that arrives at each beach (none in a harbour or behind a mole). Needs `build_ray_data` (with `create_physics_meshes` alone it finds the coast but no beaches);
+- draws **surf** on those beaches, and nowhere else. The fronts slow down and close up as the water gets shallow, each wave is a different height along its crest and breaks where that is ~0.8 of the depth, so the white water starts in patches; it leaves foam that dissolves into a torn net, and runs up and down over wet sand. Near the camera the wave mesh rises with it. Material parameters: `surf_period`, `surf_height` (calm and rough sea), `beach_slope` (a flatter beach breaks the waves farther out), `surf_width`, `swash_width`, `wet_sand_color`, `shallow_color`;
+- adds a **WakeField**: ships' wakes. `add_wake(node, length, beam)` follows a node (its −Z is the bow) and records its track fixed to the Earth; the field draws, in a 12 km square around the camera, the white churned water behind the stern (foam for a minute or two, then a smooth, lighter slick that widens and lasts ~10 minutes) and the Kelvin arms from the bow. `release_wake(id)` when the ship goes: its wake stays and fades. A jump (the node placed elsewhere at once) ends the track and starts a new one.
+
+The ocean material carries the meta `water = true`, for tools that classify surfaces (e.g. terrain height queries).
+
+## Weather (rain, hail, snow)
+
+The `Atmosphere` node's **Weather** group (precipitation type, intensity, wind speed and direction, particle scale)
+drives a `Precipitation` node: two particle boxes per eyepoint that tile space around each camera and move with the
+camera's ECEF displacement, so the floating origin does not drag them.
+
+**GroundWeather** (`atmosphere`, `georeference`, `tileset`, `camera`) is what they do to the ground, the roofs and everything else of the tiles:
+
+- three stores, `wetness`, `puddles` and `snow_depth`, that the Atmosphere's rain and snow fill and that dry or thaw (`speed` times faster than
+  in reality; `thaw`; `automatic` off keeps them as set; `fixed_wetness`, `fixed_puddles`, `fixed_snow_depth` from 0 on override them);
+- a picture from above of the tiles, 256 m wide with 25 cm pixels, taken again when the camera has moved 40 m or tiles have loaded. It says what is
+  sheltered, and where the ground is lower than around it: that is where puddles are. Cameras elsewhere, and farther than 128 m, have no shelter;
+- `extras.surface_material` decides how much a surface takes (`KINDS`): no puddles on walls and leaves, no water on glass, little snow on people. The map
+  sees vegetation with holes, so part of the rain falls through trees;
+- its lines go into the shader behind each StandardMaterial3D through **TileMaterials**, which BouncedLight uses as well. A node with the four methods
+  described there can add its own.
+
+Test: `test_ground_weather.gd` in `project/tests` (needs a window or xvfb).
+
+**PlantWind** (`atmosphere`, `georeference`, `tileset`) moves the trees and crops of the tiles in the Atmosphere's wind: trunks lean and swing, boughs
+rise and fall, leaves flutter, gusts travel through the streets and run over the fields.
+
+- `breeze` (2 m/s) is the least wind the plants feel, `strength` scales the movement, and they follow a change of the wind within `easing` seconds;
+- it also works on tilesets made before it. While a tile loads, the loader (`Utils/TilePlants`) takes the plants by the names of their materials
+  (`Bark_*`, `Foliage_*`, `crop_*`, `tree`...) and finds where each stands: an instanced model at its origin, trees merged into the mesh of the tile
+  by their trunks. The foot and the height go to `CUSTOM1`, and the material gets the meta `plant` (1 wood, 2 leaves);
+- the movement depends on the place in the plant at rest and on nothing else, so leaves stay on their boughs and shadows under their
+  trees, also where a simpler tree casts them. Set `shared_time` every frame for the same movement on several computers;
+- not moved: the pictures of trees from about 170 m on, hedges and potted plants. Rays, line of sight and collision shapes know the plants at rest.
+
+Test: `test_plant_wind.gd` (its pictures need a window or xvfb).
+
+### Places with a weather of their own
+
+`Atmosphere.areas` takes **WeatherArea** resources: a circle, an ellipse or a rectangle (`latitude`, `longitude`, `half_size`, `is_round`) with a
+soft border (`edge`), and the weather inside it.
+
+```gdscript
+var storm := WeatherArea.new()
+storm.latitude = 47.1
+storm.longitude = 11.3
+storm.half_size = Vector2(12000, 12000)
+storm.own_clouds = true
+storm.clouds = [CloudLayer.make(CloudLayer.Type.CUMULUS, CloudLayer.Amount.OVERCAST, 3600.0, 10500.0)]
+storm.precipitation = Precipitation.Type.RAIN
+storm.rain_top = 3700.0
+atmosphere.areas = [storm]
+```
+
+- What an area does not set (`own_clouds` off, `AS_THE_SCENE`, 0 or -1) is as in the rest of the scene.
+- `own_clouds` pushes the scene's volumetric layers aside. Haze, fog and the curtain of rain or snow are marched together with the clouds, so they are seen
+  from outside and are right for every camera. They cast no shadows. `VolumetricClouds.MAX_DRAWN` layers are drawn, `MAX_HOLES` areas push clouds aside, the nearest first.
+- The particles follow the weather at each camera (`Atmosphere.precipitation_at()`).
+- Each area has its own stores of film, puddles and snow (`GroundWeather.ground_at()`); the shaders show the `MOST_PLACES` nearest.
+- `pack()` and `unpack()` carry an area to another computer.
+- Cirrus, the wind that moves the clouds, and the sea are the scene's.
+
+## Rivers and lakes
+
+Surfaces whose glTF material has `extras.water = true` (the water layer) take the tileset's **`water_material`** instead of the glTF material. Iris comes with `addons/iris_world/water/realistic_water_material.tres`: smallcableboi's [realistic water shader](https://godotshaders.com/shader/realistic-water-with-traced-and-simple-reflection-and-refraction-v2/) (CC0), with screen-space reflection and refraction, adapted to the tile UVs (metres east/north) and to the river flow in `UV2`. The shore foam (`edge_effect`) is off.
+
+How much of the bed is hidden comes with the tiles: the alpha of `COLOR_0` at each vertex (0 = the bed shows, 1 = unknown depth). Where it is below 1, the bed shows through the shallows and the colour deepens with the water; `turbidity` (how murky), `shallow_colour`, `deep_colour`, `river_colour` and `river_absorption` tune it, and from `depth_far` metres away the reading of the depth picture is replaced by the alpha alone. Where it is 1, or the tiles have no `COLOR_0`, the colour comes from `water_colour` / `water_colour_mix`, as in older tilesets. A flow in `UV2` longer than 1 is falling water: the part over 1 (up to 1) is how much of it is white with foam.
+
+## Limits
+
+- **Camera above the atmosphere (more than about 100 km):** the space view (glow along the Earth's edge) is not done yet.
+- **Transparent materials** are drawn after the haze effect, so they don't get haze.
+- No terrain shadows in the haze (light shafts).

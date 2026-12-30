@@ -128,7 +128,7 @@ static func describe(s: Dictionary, terrain: HatHotService = null) -> Dictionary
 		items.platformRollFull = platform.z
 	if terrain == null or terrain.georeference == null:
 		return items
-	var e := GeoViewCamera.lla_to_ecef(lla[0], lla[1], lla[2])
+	var e := CesiumGeoreference.lla_to_ecef(lla[0], lla[1], lla[2])
 	var hit := _ground(terrain, e, los)
 	if hit.is_empty():
 		return items
@@ -195,7 +195,7 @@ static func _ground(terrain: HatHotService, e: PackedFloat64Array, direction: Ve
 	if hit.is_empty():
 		return {}
 	var p := terrain._engine_to_ecef(hit.position)
-	return {"range": from.distance_to(hit.position), "lla": GeoViewCamera.ecef_to_lla(p[0], p[1], p[2])}
+	return {"range": from.distance_to(hit.position), "lla": CesiumGeoreference.ecef_to_lla(p[0], p[1], p[2])}
 
 
 # ---------------------------------------------------------------------------------------------------- the packet

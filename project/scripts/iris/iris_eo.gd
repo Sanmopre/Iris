@@ -56,13 +56,13 @@ static func find(tree: SceneTree) -> IrisEo:
 
 func _ready() -> void:
 	add_to_group(&"iris_eo")
-	process_priority = 900 # before the sensors (1000)
+	process_priority = IrisOrder.SENSOR_SETTINGS
 	if not available():
 		return
 	if geo_camera == null:
-		geo_camera = _find_type(get_tree().root, "GeoCamera") as Camera3D
+		geo_camera = IrisNodes.find(get_tree(), &"GeoCamera") as Camera3D
 	if atmosphere == null:
-		atmosphere = _find_type(get_tree().root, "Atmosphere")
+		atmosphere = IrisNodes.find(get_tree(), &"Atmosphere")
 	if sun_light == null and atmosphere != null:
 		var lights = atmosphere.get(&"celestial_lights")
 		if lights is Node and lights.get(&"sun_light") is DirectionalLight3D:
@@ -268,11 +268,3 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	set_eo(geo_camera, not is_eo(geo_camera))
 	get_viewport().set_input_as_handled()
-
-
-static func _find_type(node: Node, type_name: String) -> Node:
-	for child in node.find_children("*", "", true, false):
-		var script := child.get_script() as Script
-		if script != null and script.get_global_name() == type_name:
-			return child
-	return null

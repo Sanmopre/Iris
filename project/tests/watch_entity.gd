@@ -70,8 +70,8 @@ func _ground_guess(_lat: float, _lon: float) -> float:
 
 
 func _look_at(cam: GeoCamera, lat: float, lon: float) -> void:
-	var target := GeoViewCamera.lla_to_ecef(lat, lon, _ground_guess(lat, lon))
-	var from := GeoViewCamera.lla_to_ecef(cam.latitude, cam.longitude, cam.height)
+	var target := CesiumGeoreference.lla_to_ecef(lat, lon, _ground_guess(lat, lon))
+	var from := CesiumGeoreference.lla_to_ecef(cam.latitude, cam.longitude, cam.height)
 	var d := Vector3(target[0] - from[0], target[1] - from[1], target[2] - from[2])
 	var la := deg_to_rad(cam.latitude)
 	var lo := deg_to_rad(cam.longitude)

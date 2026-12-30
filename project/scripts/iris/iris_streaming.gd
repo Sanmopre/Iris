@@ -62,18 +62,18 @@ static func find(tree: SceneTree) -> IrisStreaming:
 func _ready() -> void:
 	add_to_group(&"iris_streaming")
 	# After the module took this frame's pictures (its node: 1 << 30), which show the previous frame
-	process_priority = (1 << 30) + 1
+	process_priority = IrisOrder.STREAMING
 	if not available():
 		return
 	if geo_camera == null:
-		geo_camera = IrisEo._find_type(get_tree().root, "GeoCamera") as Camera3D
+		geo_camera = IrisNodes.find(get_tree(), &"GeoCamera") as Camera3D
 	var views := get_tree().get_first_node_in_group(&"ig_view_manager")
 	if views == null:
-		views = IrisEo._find_type(get_tree().root, "IgViewManager")
+		views = IrisNodes.find(get_tree(), &"IgViewManager")
 	if views != null:
 		_views = weakref(views)
 		views.connect(&"views_changed", _on_views_changed)
-	_terrain = IrisEo._find_type(get_tree().root, "HatHotService") as HatHotService
+	_terrain = IrisNodes.find(get_tree(), &"HatHotService") as HatHotService
 	var config := get_node_or_null(^"/root/IrisConfig")
 	var section = config.call(&"get_section", "streaming") if config != null else null
 	if section is Array:

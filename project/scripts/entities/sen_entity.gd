@@ -52,7 +52,7 @@ func is_sen_class(qualified_class: String) -> bool:
 
 ## Latitude, longitude (degrees) and ellipsoid height (metres), in double precision.
 func get_lla() -> PackedFloat64Array:
-	return GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+	return CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 
 
 ## Feeds a new RPR spatial variant (any Spatial*Struct alternative) to the dead reckoner.

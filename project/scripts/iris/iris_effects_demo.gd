@@ -47,7 +47,6 @@ var _count := 0
 var _rng := RandomNumberGenerator.new()
 var _centre_height := 0.0
 var _heights := {} # Vector2i (10 m cells around the centre) -> ellipsoid height of the ground there
-var _service: HatHotService
 
 
 func is_running() -> bool:
@@ -80,7 +79,7 @@ func start(entity_manager: BaseEntityManager, camera: Camera3D = null, distance 
 	if centre_lla.size() < 3:
 		push_error("IrisEffectsDemo: no camera to place the demo")
 		return ERR_UNCONFIGURED
-	_centre = GeoViewCamera.lla_to_ecef(centre_lla[0], centre_lla[1], centre_lla[2])
+	_centre = CesiumGeoreference.lla_to_ecef(centre_lla[0], centre_lla[1], centre_lla[2])
 	_centre_height = centre_lla[2]
 	_heights.clear()
 	var lat := deg_to_rad(centre_lla[0])
@@ -386,29 +385,29 @@ func _ground_ahead(camera: Camera3D, distance: float) -> PackedFloat64Array:
 	if camera == null or manager == null:
 		return PackedFloat64Array()
 	var geo := manager.georeference
-	var service := _hat_hot()
+	var service := IrisNodes.hat_hot(get_tree())
 	if service != null:
 		var from := camera.global_position
 		var to := from - camera.global_basis.z * distance * 3.0
 		var hit: Dictionary = service.raycast_terrain(from, to)
 		if not hit.is_empty():
 			var e := IrisFx.engine_to_ecef(geo, hit.position)
-			return GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+			return CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	var here := IrisFx.engine_to_ecef(geo, camera.global_position)
 	var up := IrisFx.up_ecef(here)
 	var forward_ecef := geo.get_tx_ecef_to_engine().basis.inverse() * -camera.global_basis.z
 	var flat := (forward_ecef - up * forward_ecef.dot(up))
 	flat = flat.normalized() if flat.length() > 0.01 else Vector3(up.y, -up.x, 0.0).normalized()
 	var p := PackedFloat64Array([here[0] + flat.x * distance, here[1] + flat.y * distance, here[2] + flat.z * distance])
-	var lla := GeoViewCamera.ecef_to_lla(p[0], p[1], p[2])
-	var camera_lla := GeoViewCamera.ecef_to_lla(here[0], here[1], here[2])
+	var lla := CesiumGeoreference.ecef_to_lla(p[0], p[1], p[2])
+	var camera_lla := CesiumGeoreference.ecef_to_lla(here[0], here[1], here[2])
 	var ground := _terrain_height(lla[0], lla[1])
 	return PackedFloat64Array([lla[0], lla[1], ground if not is_nan(ground) else camera_lla[2] - 300.0])
 
 
 ## Ellipsoid height of the terrain at a latitude / longitude, NAN where no terrain is loaded (tiles out of view).
 func _terrain_height(lat: float, lon: float) -> float:
-	var service := _hat_hot()
+	var service := IrisNodes.hat_hot(get_tree())
 	if service == null:
 		return NAN
 	var r := service.query_geodetic(lat, lon, 9000.0)
@@ -422,16 +421,9 @@ func _ground_at(local: Vector3) -> float:
 	if _heights.has(key):
 		return _heights[key]
 	var e := _ecef(Vector3(local.x, local.y, 0.0))
-	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	var h := _terrain_height(lla[0], lla[1])
 	if is_nan(h):
 		return _centre_height
 	_heights[key] = h
 	return h
-
-
-func _hat_hot() -> HatHotService:
-	if not is_instance_valid(_service) and is_inside_tree():
-		var found := get_tree().root.find_children("*", "HatHotService", true, false)
-		_service = found[0] if not found.is_empty() else null
-	return _service

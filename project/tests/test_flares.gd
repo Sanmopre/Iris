@@ -143,7 +143,7 @@ func _chase(cam: GeoCamera, entity: SenEntity) -> void:
 func _look_at(cam: GeoCamera, target: PackedFloat64Array) -> void:
 	if not (is_finite(target[0]) and is_finite(target[1]) and is_finite(target[2])):
 		return
-	var from := GeoViewCamera.lla_to_ecef(cam.latitude, cam.longitude, cam.height)
+	var from := CesiumGeoreference.lla_to_ecef(cam.latitude, cam.longitude, cam.height)
 	var d := Vector3(target[0] - from[0], target[1] - from[1], target[2] - from[2])
 	var enu := _enu(cam.latitude, cam.longitude)
 	var e := d.dot(enu[0])

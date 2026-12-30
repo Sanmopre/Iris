@@ -102,7 +102,7 @@ func run() -> void:
 	# --- Geodetic point
 	var p := enu(1500.0, 800.0, -250.0)
 	var e := _g._engine_to_ecef(p)
-	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	_g.look_at(lla[0], lla[1], lla[2])
 	await run_for(3.0)
 	check(angle_to(p) < 0.05, "looks at a geodetic point (%.4f deg off)" % angle_to(p))
