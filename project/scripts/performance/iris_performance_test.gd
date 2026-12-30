@@ -1,6 +1,6 @@
 class_name IrisPerformanceTest
 extends IrisSpeedTest
-## `Iris -d -- --performance-test`: measures everything Iris spends time on, writes a report and quits. About ten minutes,
+## `Iris --gpu-profile -- --performance-test`: measures everything Iris spends time on, writes a report and quits. About ten minutes,
 ## by itself.
 ##
 ##   start       how long each step of the start takes, and the loading of the terrain
@@ -19,7 +19,7 @@ extends IrisSpeedTest
 ##   --label=<text>                 a name for this run, such as "with new trees"
 ##   --baseline=<run.json>|none     the run to compare with; default: the newest one of the same computer, window and tileset
 ##   --inside                       the host runs inside Iris, not as a second process
-## The engine option -d (before `--`) lets the graphics card's time be told apart by step (see IrisFrameProfiler).
+## The engine option --gpu-profile (before `--`) lets the graphics card's time be told apart by step (see IrisFrameProfiler).
 ##
 ## Results: report.html (open it in a browser; everything is in the file), run.json (for programs and for comparing: see
 ## docs/development/performance.md), trace.json (for ui.perfetto.dev or chrome://tracing), a picture of every view.
@@ -80,7 +80,7 @@ func _run() -> void:
 	add_child(_profiler)
 	await _profiler.calibrate()
 	if not _profiler.engine_passes and DisplayServer.get_name() != "headless":
-		_problems.append("Started without the engine option -d: the steps of the drawing are told apart roughly.")
+		_problems.append("Started without the engine option --gpu-profile: the steps of the drawing are told apart roughly.")
 	var day: Dictionary = _views[0]
 	for v in _views:
 		if v.name == "street 1":

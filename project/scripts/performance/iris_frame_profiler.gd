@@ -8,8 +8,8 @@ extends Node
 ## before it is that node's, whatever the node is written in, and nothing in Iris has to know about it. Signals of the
 ## engine give the parts of the frame without nodes. All parts together are the whole frame, always.
 ##
-## Graphics card. Godot stamps the time between the steps of its drawing while its visual profiler is on, which needs the
-## engine option -d (`Iris -d -- --performance-test`; exported builds have it too). Without it there are only the stamps
+## Graphics card. Godot stamps the time between the steps of its drawing with the engine option --gpu-profile
+## (`Iris --gpu-profile -- --performance-test`), or with -d, which exported builds refuse since Godot 4.8. Without them there are only the stamps
 ## set here: before and after every CompositorEffect and at the stages of a picture. Work outside the pictures (waves,
 ## bounced light) is told apart by a stamp behind each node of the scene's first level.
 
@@ -47,6 +47,8 @@ var recording := false:
 				get_tree().node_added.disconnect(_on_node_added)
 ## Whether the engine names the steps of its drawing (see above).
 var engine_passes := false
+## Whether the visual profiler of the engine's debugger (-d) gives them: it is switched on for the measurement only.
+var _visual_profiler := false
 
 var _root := IrisProfiler.Zone.new()
 var _last := 0
@@ -106,12 +108,23 @@ class Stamp extends CompositorEffect:
 func _ready() -> void:
 	name = "IrisFrameProfiler"
 	_rd = RenderingServer.get_rendering_device()
-	engine_passes = _rd != null and EngineDebugger.has_profiler(&"visual")
+	_visual_profiler = _rd != null and EngineDebugger.has_profiler(&"visual")
+	engine_passes = _visual_profiler or _has_engine_stamps()
 	get_tree().process_frame.connect(_on_frame)
 	RenderingServer.frame_pre_draw.connect(func() -> void: lap(&"Engine: after the scripts"))
 	RenderingServer.frame_post_draw.connect(func() -> void: lap(&"Drawing: commands and waiting for the graphics card"))
 	_mark(self, FIRST, &"Engine: signals before the scripts")
 	_mark(self, LAST, &"Engine: end of the scripts")
+
+
+## Whether the engine stamps its steps all the time (--gpu-profile): those that begin a group are named "> ...".
+func _has_engine_stamps() -> bool:
+	if _rd == null:
+		return false
+	for i in _rd.get_captured_timestamps_count():
+		if _rd.get_captured_timestamp_name(i).begins_with("> "):
+			return true
+	return false
 
 
 func _on_node_added(node: Node) -> void:
@@ -132,7 +145,7 @@ func start(spans := false) -> void:
 	_mark_nodes(get_tree().root)
 	_name_viewports()
 	_set_effects(true)
-	if engine_passes:
+	if _visual_profiler:
 		EngineDebugger.profiler_enable(&"visual", true)
 	get_tree().call_group(MARKS, &"set_process", true)
 	IrisProfiler._open.clear()
@@ -152,7 +165,7 @@ func start(spans := false) -> void:
 func stop() -> void:
 	recording = false
 	IrisProfiler.on = false
-	if engine_passes:
+	if _visual_profiler:
 		EngineDebugger.profiler_enable(&"visual", false)
 	_set_effects(false)
 	get_tree().call_group(MARKS, &"set_process", false)
