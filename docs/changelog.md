@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Burning flares**: the flames at the tips of refinery flares move, light up what is around them
+  at night, and are shown hot by the infrared camera. They belong to the light group `industry/flares`, so a host can switch them.
+  [Refinery flares](features/world.md#refinery-flares)
 - **Weather of one place**: a host can set a storm over one town, fog in a valley or snow in the mountains, with the `geoReference` of
   the NETN-METOC objects. It is seen from outside, with its clouds and a curtain of rain, and felt by every camera inside.
   [Weather of one place](features/world.md#weather-of-one-place)
