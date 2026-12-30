@@ -9269,7 +9269,7 @@
   "description": "Processor",
   "properties": {
     "brand": {
-      "description": "Name of the processor",
+      "description": "Name of the processor (empty when unknown)",
       "type": "string"
     },
     "logicalCores": {
@@ -9281,11 +9281,11 @@
       "type": "integer"
     },
     "modelId": {
-      "description": "Model number",
+      "description": "Model number (0 when unknown)",
       "type": "integer"
     },
     "physicalCores": {
-      "description": "Physical cores",
+      "description": "Physical cores (0 when unknown)",
       "type": "integer"
     },
     "usage": {
@@ -9297,7 +9297,7 @@
       "description": "usage divided by logicalCores (percent)"
     },
     "vendor": {
-      "description": "Vendor of the processor",
+      "description": "Vendor of the processor (empty when unknown)",
       "type": "string"
     }
   },
@@ -10237,7 +10237,7 @@
     },
     "dedicatedVRAM": {
       "$ref": "iris.GigaBytes",
-      "description": "Video memory of the adapter (gigabytes)"
+      "description": "Video memory of the adapter (gigabytes, 0 when unknown)"
     },
     "rhi": {
       "description": "Rendering driver (e.g. Vulkan, D3D12)",
@@ -12042,7 +12042,7 @@
     },
     "total": {
       "$ref": "iris.GigaBytes",
-      "description": "Total (gigabytes)"
+      "description": "Total (gigabytes, 0 when unknown)"
     },
     "used": {
       "$ref": "iris.GigaBytes",
