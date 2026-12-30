@@ -64,6 +64,5 @@ void main() {
 	old.y *= exp(-1.5 * touch * dt);
 	float change = depth - before;
 	work[i] = vec4(old.xy, change * step.z, 0.0);
-	work[n * n + i] = vec4(old.zw, 0.0, 0.0);
 	hulls[half_at(1 - read) + i] = vec2(depth, touch);
 }

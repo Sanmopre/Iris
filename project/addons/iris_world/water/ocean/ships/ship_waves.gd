@@ -20,6 +20,9 @@ const PATCHES := 4
 const DRY_HULLS := 8
 const MOST_SHIPS := 64
 const STEP := 1.0 / 30.0
+## At most so many in a frame. Each has parameters of its own: the graphics card may see all of a frame's buffer updates before its
+## first step.
+const MOST_STEPS := 3
 const COLUMNS := ShipHull.COLUMNS
 const FRAME_VECTORS := 9 # SeaFrame
 ## Bindings of patch.glslinc that each shader has.
@@ -61,8 +64,8 @@ class _Patch:
 	var half := 0 # of the buffers that is read next
 	var first := true
 	var buffers: Array[RID] = []
-	var params: RID
-	var sets := {} # shader name -> uniform set
+	var params: Array[RID] = [] # of each step in a frame
+	var sets: Array[Dictionary] = [] # of each step: shader name -> uniform set
 	var fft_set: RID
 
 var _ships := {} # id -> _Ship
@@ -202,13 +205,13 @@ func update(time: float, clock: float, camera: PackedFloat64Array) -> void:
 	_choose(camera)
 	if is_nan(_stepped) or time < _stepped or time - _stepped > 0.5:
 		_stepped = time - STEP
-	var steps := mini(floori((time - _stepped) / STEP + 0.01), 3)
+	var steps := mini(floori((time - _stepped) / STEP + 0.01), MOST_STEPS)
 	if steps > 0:
 		_stepped = time
 		for patch in _patches:
 			if patch.ship != null:
 				for i in steps:
-					_step(patch, float(i + 1) / steps)
+					_step(patch, i, float(i + 1) / steps)
 				patch.ship.before = patch.ship.ecef.duplicate()
 	_probe()
 	_show()
@@ -296,7 +299,8 @@ func _behind(ship: _Ship) -> PackedFloat64Array:
 	return PackedFloat64Array([ship.ecef[0] + back.x, ship.ecef[1] + back.y, ship.ecef[2] + back.z])
 
 
-func _step(patch: _Patch, share: float) -> void:
+## The `number`th step of this frame, with the ship `share` of the way from where it was to where it is.
+func _step(patch: _Patch, number: int, share: float) -> void:
 	var ship := patch.ship
 	var cell := patch.extent / resolution
 	var at := ship.ecef.duplicate()
@@ -338,22 +342,22 @@ func _step(patch: _Patch, share: float) -> void:
 			patch.index, ship.layer, patch.half, 0.0])
 	patch.first = false
 	var bytes := data.to_byte_array()
-	_rd.buffer_update(patch.params, 0, bytes.size(), bytes)
+	_rd.buffer_update(patch.params[number], 0, bytes.size(), bytes)
 	var groups := resolution / 8
-	_dispatch(patch, "load", groups)
+	_dispatch(patch, number, "load", groups)
 	_transform(patch, 0, 1, 1, -1.0)
-	_dispatch(patch, "spectrum", groups)
+	_dispatch(patch, number, "spectrum", groups)
 	_transform(patch, 2, 0, 2, 1.0)
-	_dispatch(patch, "resolve", groups)
+	_dispatch(patch, number, "resolve", groups)
 	patch.half = 1 - patch.half
 
 
 ## Each shader is a compute list of its own: what follows waits for it. (compute_list_add_barrier sets the last push constants again,
 ## also for a shader that has none.)
-func _dispatch(patch: _Patch, shader: String, groups: int) -> void:
+func _dispatch(patch: _Patch, number: int, shader: String, groups: int) -> void:
 	var list := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(list, _pipelines[shader])
-	_rd.compute_list_bind_uniform_set(list, patch.sets[shader], 0)
+	_rd.compute_list_bind_uniform_set(list, patch.sets[number][shader], 0)
 	if shader == "load":
 		_rd.compute_list_bind_uniform_set(list, _sea_sets[shader], 1)
 	_rd.compute_list_dispatch(list, groups, groups, 1)
@@ -561,21 +565,25 @@ func _make() -> void:
 		var patch := _Patch.new()
 		patch.index = i
 		var cells := resolution * resolution
-		patch.params = _keep(_rd.uniform_buffer_create((FRAME_VECTORS + 7) * 16))
 		for bytes in [cells * 16 * 2, cells * 8 * 2, cells * 16 * 4]:
 			patch.buffers.append(_keep(_rd.storage_buffer_create(bytes)))
-		var all := [_uniform(0, RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER, patch.params),
-				_uniform(1, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, patch.buffers[0]),
-				_uniform(2, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, patch.buffers[1]),
-				_uniform(3, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, patch.buffers[2]),
-				_sampled(4, _clamp, _hull_maps),
-				_uniform(5, RenderingDevice.UNIFORM_TYPE_IMAGE, _displacement),
-				_uniform(6, RenderingDevice.UNIFORM_TYPE_IMAGE, _slope)]
-		for shader_name in USES: # each shader's own
-			var used: Array[RDUniform] = []
-			for binding in USES[shader_name]:
-				used.append(all[binding])
-			patch.sets[shader_name] = _keep(_rd.uniform_set_create(used, _shaders[shader_name], 0))
+		for number in MOST_STEPS:
+			var params := _keep(_rd.uniform_buffer_create((FRAME_VECTORS + 7) * 16))
+			var all := [_uniform(0, RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER, params),
+					_uniform(1, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, patch.buffers[0]),
+					_uniform(2, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, patch.buffers[1]),
+					_uniform(3, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, patch.buffers[2]),
+					_sampled(4, _clamp, _hull_maps),
+					_uniform(5, RenderingDevice.UNIFORM_TYPE_IMAGE, _displacement),
+					_uniform(6, RenderingDevice.UNIFORM_TYPE_IMAGE, _slope)]
+			var sets := {}
+			for shader_name in USES: # each shader's own
+				var used: Array[RDUniform] = []
+				for binding in USES[shader_name]:
+					used.append(all[binding])
+				sets[shader_name] = _keep(_rd.uniform_set_create(used, _shaders[shader_name], 0))
+			patch.params.append(params)
+			patch.sets.append(sets)
 		patch.fft_set = _keep(_rd.uniform_set_create([_uniform(0, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, patch.buffers[2])],
 				_shaders["fft"], 0))
 		_patches.append(patch)

@@ -23,6 +23,19 @@ vec2 ship_place(vec3 world, vec3 at) {
 	return vec2(dot(d, pattern_east), dot(d, pattern_north));
 }
 
+/** 1 inside a ship's own patch of waves, 0 outside: there the waves of its wake go on. */
+float ship_cover(vec3 world) {
+	float cover = 0.0;
+	for (int i = 0; i < 4 && ship_count > 0; i++) {
+		float extent = ship_patches[i].w;
+		if (extent > 0.0) {
+			vec2 en = abs(ship_place(world, ship_patches[i].xyz)) / extent * 2.0;
+			cover = max(cover, 1.0 - smoothstep(0.78, 0.97, max(en.x, en.y)));
+		}
+	}
+	return cover;
+}
+
 vec3 ship_moves(vec3 world, float spacing) {
 	vec3 sum = vec3(0.0);
 	for (int i = 0; i < 4 && ship_count > 0; i++) {
