@@ -87,6 +87,7 @@ var _feet: Array[GroundHeight] = [GroundHeight.new(), GroundHeight.new()]
 var _lift := 0.0 # of the whole person, smoothed
 var _foot_lift := [0.0, 0.0]
 var _grounded := false
+var _firm_at := 0.0
 var _stance := 0
 var _primary := 0
 var _secondary := 0
@@ -350,6 +351,11 @@ func _stand(up: Vector3) -> void:
 		if _ground.found and absf(offset) < GROUND_REACH and (act != Act.JUMP or offset > 0.0):
 			target = offset
 			_grounded = true
+			# A sudden hole may be no more than a gap between two pieces of the ground
+			if target > _lift - 0.45 or _posed_at < 0.0:
+				_firm_at = now
+			elif now - _firm_at < 0.4:
+				target = _lift
 	_lift = target if absf(target - _lift) > 1.0 or _posed_at < 0.0 else lerpf(_lift, target, 1.0 - exp(-delta / 0.08))
 	# The body lies along the slope, and stands upright on it
 	var vertical := up

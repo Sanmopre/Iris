@@ -155,5 +155,7 @@ func _height(object_name: String, local: Vector3) -> float:
 	if hit.is_empty():
 		return last
 	var ground := IrisFx.engine_to_ecef(manager.georeference, hit.position)
-	_heights_of[object_name] = Vector3(ground[0] - _centre[0], ground[1] - _centre[1], ground[2] - _centre[2]).dot(_up)
+	var height := Vector3(ground[0] - _centre[0], ground[1] - _centre[1], ground[2] - _centre[2]).dot(_up)
+	if height > last - 0.6: # deeper: through a gap in the ground
+		_heights_of[object_name] = height
 	return _heights_of[object_name]

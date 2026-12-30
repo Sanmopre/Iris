@@ -210,6 +210,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(GeoViews.PLACERS)
+	var light := EntityLight.new()
+	light.name = "EntityLight"
+	add_child(light)
 	IrisDebug.watch(self, _set_labels_on)
 	if model_registry == null:
 		model_registry = IrisModelRegistry.shared()
