@@ -258,7 +258,7 @@ func _add_shared(node_name: String, node: Node, which: Dictionary) -> void:
 
 static func _can_be_sent(p: Dictionary) -> bool:
 	return p.type in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_VECTOR2, TYPE_VECTOR3, TYPE_COLOR] \
-			or p.type >= TYPE_PACKED_BYTE_ARRAY or p.name == "extra_layers"
+			or p.type >= TYPE_PACKED_BYTE_ARRAY or p.name in ["extra_layers", "areas"]
 
 
 ## Everything shared, as it is here now.
@@ -266,8 +266,8 @@ func _read_scene() -> Dictionary:
 	var out := {}
 	for key in _shared:
 		var value = _shared[key][0].get(_shared[key][1])
-		if value is Array: # cloud layers
-			value = value.map(func(l: CloudLayer): return [l.type, l.coverage, l.base, l.top, l.density])
+		if value is Array: # cloud layers, weather areas
+			value = value.map(func(l): return l.pack() if l is WeatherArea else [l.type, l.coverage, l.base, l.top, l.density])
 		out[key] = value
 	out["cloud_start"] = clouds.get_pattern_start()
 	out["light_areas"] = night_lights.light_areas()
@@ -636,7 +636,9 @@ func _apply_scene(changed: Dictionary) -> void:
 	for key in changed:
 		var value = changed[key]
 		if _shared.has(key):
-			if value is Array:
+			if key == "Atmosphere.areas":
+				value = Array((value as Array).map(WeatherArea.unpack), TYPE_OBJECT, &"Resource", WeatherArea)
+			elif value is Array:
 				var layers: Array[CloudLayer] = []
 				for l in value:
 					var layer := CloudLayer.new()

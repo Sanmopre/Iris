@@ -242,5 +242,29 @@ A host sets the weather with the objects of [NETN-METOC](https://github.com/AMSP
 Several objects are put together as NETN says: the average wind, snow before hail before rain with the average intensity, the
 shortest visibility. What no object says keeps Iris' own value, which also comes back when the objects are gone.
 
-Not used yet: the weather of a single place (an object with a `geoReference`), temperature, humidity, pressure, ice on
+### Weather of one place
+
+An object with a `geoReference` counts only there: a storm over one town, fog in a valley, snow in the mountains.
+
+![A storm of 12 km over the mountains, inside of it, and a place with snow on the ground](../images/weather_places.jpg)
+
+| `geoReference` | The place |
+|---|---|
+| `GeodeticCircle` | Its circle |
+| `GeodeticQuadrangle` | Its rectangle |
+| `GeodeticPolygon` | An ellipse or a rectangle around it, whichever is closer to its shape |
+| `GeodeticLocation` | 5 km around it |
+| An entity or a feature | Not used |
+
+- Objects with the same `geoReference` are one weather, put together as above. What they do not say is as everywhere else.
+- Clouds, rain, haze and fog of a place are seen from outside too. The rain hangs below the clouds like a curtain, and the clouds
+  cast their shadow. Every camera has the rain or snow of the place where it is, and the infrared camera sees it too.
+- The ground gets wet or white there, and only there.
+- The weather begins softly: the border is a fifth of the radius wide, from 300 m to 4 km, and uneven.
+- NETN says that conditions that overlap are averaged. Here a place takes the place of the weather of everywhere, as a clear
+  sky around a storm would halve it otherwise. Where two places overlap, the later one counts.
+- Up to 4 places wet or whiten the ground, and up to 10 layers of clouds, rain, haze and fog are drawn. The nearest ones go first.
+- The sea, sheets of cirrus and the drift of the clouds are the same everywhere.
+
+Not used yet: temperature, humidity, pressure, ice on
 the ground, tides, currents and waves. Heights above mean sea level are taken as heights above the ellipsoid.

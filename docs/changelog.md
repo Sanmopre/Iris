@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Weather of one place**: a host can set a storm over one town, fog in a valley or snow in the mountains, with the `geoReference` of
+  the NETN-METOC objects. It is seen from outside, with its clouds and a curtain of rain, and felt by every camera inside.
+  [Weather of one place](features/world.md#weather-of-one-place)
 - **Wet and white ground**: rain makes streets, roofs and the terrain dark and shiny and fills puddles along kerbs and in hollows;
   snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
   and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.

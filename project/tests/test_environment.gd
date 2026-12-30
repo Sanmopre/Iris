@@ -176,6 +176,36 @@ func run() -> void:
 		await process_frame
 	check(near(air.visibility, 9000.0), "it does not count everywhere (visibility %.0f m)" % air.visibility)
 
+	check(air.areas.size() == 1 and near(air.areas[0].visibility, 50.0) and near(air.areas[0].latitude, 40.0), "but around that point it does")
+	check(air.precipitation_at(40.0, -3.0, 500.0).type == air.precipitation, "what it does not say is as everywhere")
+
+	print("== a storm with snow on the ground")
+	var circle := id()
+	circle["geoReference"] = SenNetnMetoc.GeoReferenceVariant.make(1, {"centerPoint": {"latitude": 42.0, "longitude": 1.0}, "radius": 20000.0})
+	var storm_land := SenNetnMetoc.LandSurfaceBase.new("storm_land")
+	storm_land.wind = {"direction": 90.0, "horizontalSpeed": 20.0, "verticalSpeed": 0.0}
+	storm_land.precipitation = {"type": Rain.rain, "intensity": 15.0}
+	storm_land.snow = {"depth": 0.12, "density": 0.0}
+	check(storm_land.publish(BUS, circle) == OK, "netn.LandSurface of a circle published")
+	var around := circle.duplicate(true)
+	around.uniqueId = id().uniqueId
+	var tower := SenNetnMetoc.TroposphereLayerBase.new("storm_clouds")
+	tower.layer = {"base": 1000.0, "thickness": 8000.0}
+	tower.cloud = {"type": Cloud.cumulus, "coverage": 95.0, "density": 0.0}
+	check(tower.publish(BUS, around) == OK, "and netn.TroposphereLayer of the same")
+	check(await until(func(): return air.areas.size() == 2 and air.areas.any(func(a): return a.own_clouds and a.precipitation == Precipitation.Type.RAIN)), "both make one area")
+	var storm: WeatherArea = air.areas.filter(func(a): return near(a.latitude, 42.0))[0]
+	check(storm.is_round and near(storm.half_size.x, 20000.0) and near(storm.edge, 4000.0), "20 km around, with a soft border")
+	check(storm.clouds.size() == 1 and near(storm.clouds[0].base, 1000.0) and near(storm.clouds[0].top, 9000.0), "its cloud from 1000 to 9000 m")
+	check(near(storm.fixed_snow_depth, 0.12), "12 cm of snow (%.2f)" % storm.fixed_snow_depth)
+	var inside: Dictionary = air.precipitation_at(42.0, 1.0, 500.0)
+	check(inside.type == Precipitation.Type.RAIN and near(inside.wind_speed, 20.0), "it rains inside, with the wind of the storm")
+	check(air.precipitation_at(42.0, 2.0, 500.0).type == air.precipitation, "and not beside it")
+	check(near(storm.share_at(42.0, 1.0), 1.0) and storm.share_at(42.0 + 19000.0 / 111320.0, 1.0) < 0.3, "it begins softly")
+	tower.unpublish()
+	storm_land.unpublish()
+	check(await until(func(): return air.areas.size() == 1), "and is gone with its objects")
+
 	print("== the host leaves")
 	for object in layers + [weather, fog, sea, local, sphere]:
 		object.unpublish()

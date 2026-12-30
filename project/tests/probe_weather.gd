@@ -5,7 +5,8 @@ extends SceneTree
 ##       <heading> <pitch> <utc> [Node.property=value ...]
 ## Node is a child of main.tscn (Atmosphere, VolumetricClouds, NightLights...); value is parsed with str_to_var
 ## (numbers, Vector2(...), true...). layer=<type>,<amount>,<base>,<top> adds a CloudLayer to VolumetricClouds
-## (type and amount by index: CloudLayer.Type, CloudLayer.Amount). Waits for the tiles, lets the clouds settle, saves
+## (type and amount by index: CloudLayer.Type, CloudLayer.Amount). area={<property>: value ...} adds a WeatherArea to the
+## Atmosphere ("clouds": [[type, amount, base, top], ...]). Waits for the tiles, lets the clouds settle, saves
 ## the window.
 ## approach=<m>[,<dy>[,<pitch>]] puts the camera <m> metres south of the street lamp nearest to it, <dy> metres above
 ## the lamp's light (default -2), looking north with <pitch> (default 0); move=<x>,<y>,<z>,<frames> then moves it by that step (m: right, up, forward) every frame and saves
@@ -38,6 +39,19 @@ func run() -> void:
 			var clouds = main.get_node("VolumetricClouds")
 			clouds.extra_layers.append(CloudLayer.make(int(f[0]), int(f[1]), float(f[2]), float(f[3])))
 			print("layer ", f)
+			continue
+		if a.begins_with("area="):
+			var given: Dictionary = str_to_var(a.substr(5))
+			var area := WeatherArea.new()
+			for key in given:
+				if key == "clouds":
+					area.own_clouds = true
+					for f in given.clouds:
+						area.clouds.append(CloudLayer.make(int(f[0]), int(f[1]), float(f[2]), float(f[3])))
+				else:
+					area.set(key, given[key])
+			main.get_node("Atmosphere").areas.append(area)
+			print("area ", given)
 			continue
 		var eq := a.find("=")
 		var dot := a.find(".")
