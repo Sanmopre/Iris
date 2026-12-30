@@ -23,8 +23,8 @@
 // ~0.8 of the depth (high parts first, so the white water starts in patches), and leaves foam that thins out into lace.
 // At the water's edge it runs up the beach and back, over wet sand.
 //
-// Ships' wakes: `wake_mask` (WakeField; red: foam, green: slick) in a square of `wake_extent` metres around
-// `wake_center`; foam broken up by noise, the slick lighter (bubbles) and smoother than the sea around it.
+// Ships: ship_waves.gdshaderinc (their waves, and water kept out of their hulls) and wakes.gdshaderinc (what they leave behind). All
+// foam but the surf's is an amount, which foam_look() tears into a net.
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled; // tile winding is inverted: orientation comes from the view
 
@@ -39,6 +39,8 @@ float clock() {
 	return shared_time < 0.0 ? TIME : shared_time;
 }
 uniform vec3 water_color : source_color = vec3(0.10, 0.15, 0.18);
+/// Foam's net and bubbles (tools/ocean/make_foam.py).
+uniform sampler2D foam_texture : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
 uniform vec3 foam_color : source_color = vec3(0.86, 0.88, 0.88);
 uniform float roughness : hint_range(0.0, 1.0) = 0.2;
 uniform float normal_strength : hint_range(0.0, 4.0) = 1.0;
@@ -76,13 +78,11 @@ instance uniform bool wave_mesh = false;
 
 #include "res://addons/iris_world/water/water_wash.gdshaderinc"
 
-group_uniforms wakes; // set by Ocean's WakeField: ships' wakes in a square around the camera
-uniform bool wake_enabled = false;
-uniform sampler2D wake_mask : filter_linear, repeat_disable; // r foam, g smooth slick
-uniform vec3 wake_center = vec3(0.0);
-uniform vec3 wake_east = vec3(1.0, 0.0, 0.0);
-uniform vec3 wake_north = vec3(0.0, 0.0, -1.0);
-uniform float wake_extent = 12000.0;
+group_uniforms ships; // set by Ocean's ShipWaves
+#include "res://addons/iris_world/water/ocean/ships/ship_waves.gdshaderinc"
+
+group_uniforms wakes; // set by Ocean's WakeField: the trails ships leave
+#include "res://addons/iris_world/water/ocean/wakes.gdshaderinc"
 
 group_uniforms shore;
 uniform bool shore_enabled = false;
@@ -116,6 +116,8 @@ varying float foam_factor;
 varying float fresnel;
 varying float wave_height;
 varying float sea_roughness;
+varying vec2 v_place; // where the water of this point ended up (m east, north of v_flat), and how high
+varying float v_height;
 
 struct Surf {
 	float height; // of the surface over the still water (m)
@@ -175,6 +177,25 @@ vec4 texture_bicubic(sampler2DArray s, vec3 uvw) {
 	vec2 w = g.xz / (g.xz + g.yw);
 	return mix(mix(texture(s, vec3(h.yw, uvw.z)), texture(s, vec3(h.xw, uvw.z)), w.x),
 			mix(texture(s, vec3(h.yz, uvw.z)), texture(s, vec3(h.xz, uvw.z)), w.x), w.y);
+}
+
+/** Foam as it looks: `amount` (0..1) of the water is under it, solid where there is much, a torn net where little is left.
+ * x: how much covers this point, y: its own light and dark. q: pattern coordinates, gx, gy: their change from pixel to pixel. */
+vec2 foam_look(vec2 q, vec2 gx, vec2 gy, float amount) {
+	if (amount <= 0.004) {
+		return vec2(0.0, 1.0);
+	}
+	vec3 a = textureGrad(foam_texture, q / 12.8, gx / 12.8, gy / 12.8).rgb;
+	vec3 b = textureGrad(foam_texture, vec2(q.y, -q.x) / 51.2, gx.yx / 51.2, gy.yx / 51.2).rgb;
+	float footprint = max(length(gx), length(gy));
+	float net = mix(a.r, b.r, 0.38);
+	amount = clamp(amount * (0.72 + 0.56 * b.b), 0.0, 1.0);
+	float level = 1.0 - amount;
+	float torn = smoothstep(level - 0.03, level + 0.17, net * 0.9 + 0.1 * a.g + 0.12 * amount) * smoothstep(0.0, 0.08, amount);
+	torn *= mix(0.55 + 0.45 * a.g, 1.0, amount * amount);
+	float far = smoothstep(0.5, 4.0, footprint);
+	float thick = clamp((net - level) * 1.6, 0.0, 1.0); // its middle is thicker than its edges
+	return vec2(mix(torn, amount * 0.85, far), mix(0.5 + 0.28 * a.g + 0.22 * thick, 0.72, far)); // from afar only how much there is
 }
 
 vec2 pattern_coords(vec3 world) {
@@ -316,11 +337,20 @@ void vertex() {
 		if (beach.y > 0.01 && beach.x < surf_width && fine > 0.0) {
 			disp.y += surf_at(beach.x + beach_lap, beach.y, v_p + noise_offset).height * fine * displacement_strength;
 		}
+		float at_sea = smoothstep(1.0, 8.0, shore.x) * displacement_strength;
+		disp += ship_moves(v_flat, spacing) * at_sea;
+		if (spacing < 12.0) {
+			disp.y += wake_height(v_flat) * (1.0 - ship_cover(v_flat)) * at_sea;
+		}
+		v_place = disp.xz;
+		v_height = disp.y;
 		VERTEX = base + pattern_east * disp.x + pattern_north * disp.z + mesh_up * disp.y; // the mesh's transform is identity
 		NORMAL = mesh_up;
 	} else {
 		v_flat = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		v_p = pattern_coords(v_flat);
+		v_place = vec2(0.0);
+		v_height = 0.0;
 	}
 }
 
@@ -333,12 +363,22 @@ void fragment() {
 		discard; // the tiles leave the mesh's region to it, the mesh draws nothing outside it (they overlap by 5.5 m: seen flat,
 		// a few cm between their heights shift the seam by metres)
 	}
+	if (ship_hull_count > 0 && in_a_hull(v_flat + pattern_east * v_place.x + pattern_north * v_place.y, v_height)) {
+		discard;
+	}
 	float map_size = float(textureSize(normals, 0).x);
 	vec2 fw = abs(du1) + abs(du2);
 	float footprint = max(fw.x, fw.y); // metres per pixel
 
 	// --- open sea: FFT cascades (slope and foam). Each cascade fades out where a pixel covers more than ~1.5 of its
 	// texels, gradually up to ~3 (beyond it would alias: sparkle, moire, flickering foam); what fades out turns into roughness.
+	// ships' wakes: churned water, and the lane they leave, where the small waves are gone
+	WakeWater wake = WakeWater(0.0, 0.0, 0.0, vec2(0.0));
+	if (wake_enabled) { // no lane has a ruler's edge
+		vec2 q = p + noise_offset;
+		vec2 wander = textureLod(foam_texture, q / 51.2, 5.0).rb * 1.6 + textureLod(foam_texture, q.yx / 512.0, 4.0).br * 5.0 - 3.3;
+		wake = wake_water(v_flat, v_flat + pattern_east * wander.x + pattern_north * wander.y, footprint);
+	}
 	vec3 gradient = vec3(0.0);
 	float height = 0.0;
 	float unresolved = 0.0;
@@ -348,6 +388,8 @@ void fragment() {
 		float texels = footprint * map_size * max(scales.x, scales.y); // texels per pixel
 		float keep = 1.0 - smoothstep(0.5, 3.0, texels);
 		unresolved += (1.0 - keep) * scales.w;
+		float wave_length = 1.0 / scales.x;
+		keep *= 1.0 - wake.slick * (wave_length < 30.0 ? 0.85 : wave_length < 100.0 ? 0.65 : wave_length < 400.0 ? 0.2 : 0.0);
 		if (keep > 0.0) {
 			vec4 n = texels < 0.35 ? texture_bicubic(normals, coords) : texture(normals, coords);
 			gradient += n.xyw * vec3(scales.ww * keep, keep);
@@ -355,7 +397,7 @@ void fragment() {
 		}
 	}
 	wave_height = height;
-	float foam = smoothstep(0.0, 1.0, gradient.z * 0.75);
+	float whitecaps = smoothstep(0.0, 1.0, gradient.z * 0.75);
 	vec2 slope = gradient.xy * normal_strength;
 	float total_scale = 0.0;
 	for (int i = 0; i < num_cascades; ++i) {
@@ -363,6 +405,8 @@ void fragment() {
 	}
 	sea_roughness = mix(roughness, far_roughness, clamp(unresolved / max(total_scale, 1e-3), 0.0, 1.0) * mix(0.6, 1.0, sea_state));
 
+	float foam = 0.0; // white already
+	float loose = 0.0; // how much of it is still to be torn into a net
 	// --- surf on the beaches
 	vec2 beach = surf_sample(v_flat);
 	float sand = 0.0; // 1 = bare wet sand
@@ -378,7 +422,7 @@ void fragment() {
 		Surf surf = surf_at(from_top, beach.y, q);
 		float near_beach = smoothstep(90.0, 10.0, beach.x) * beach.y;
 		slope *= 1.0 - 0.5 * near_beach; // the wind's waves die out in the shallows
-		foam *= 1.0 - near_beach;
+		whitecaps *= 1.0 - near_beach;
 		wave_height += surf.height;
 		// where a pixel covers a good part of a wave only its foam is left
 		float resolve = 1.0 - smoothstep(3.0, 10.0, footprint);
@@ -409,28 +453,23 @@ void fragment() {
 		slope *= 1.0 - 0.9 * sand;
 		sea_roughness = mix(sea_roughness, 0.28, sand);
 	}
-	// --- ships' wakes: churned water (foam broken into patches and streaks fixed to the sea, lighter water under it)
-	// and the smooth slick the turbulent wake leaves (its small waves damped)
-	float aerated = 0.0;
-	if (wake_enabled) {
-		vec3 w = v_flat - wake_center;
-		vec2 wuv = vec2(dot(w, wake_east), -dot(w, wake_north)) / wake_extent + 0.5; // texture v grows southward
-		if (all(greaterThan(wuv, vec2(0.001))) && all(lessThan(wuv, vec2(0.999)))) {
-			// fading out towards the field's edge (no cut where it ends)
-			float wedge = smoothstep(0.0, 0.08, min(min(wuv.x, wuv.y), min(1.0 - wuv.x, 1.0 - wuv.y)));
-			vec2 wk = texture(wake_mask, wuv).rg * wedge;
-			if (wk.x + wk.y > 0.002) {
-				vec2 q = p + noise_offset;
-				float breakup = value_noise(q * 0.07) * 0.6 + value_noise(q * 0.29 + vec2(17.0, 3.0)) * 0.4;
-				float churn = wk.x * (0.45 + 1.1 * breakup);
-				foam = max(foam, smoothstep(0.3, 0.8, churn));
-				// the slick shows from afar too: lighter (bubbles) and glossier water, for minutes
-				aerated = clamp(max(wk.x * 1.5, wk.y * 1.2), 0.0, 1.0);
-				slope *= 1.0 - 0.75 * clamp(wk.y, 0.0, 1.0);
-				sea_roughness *= 1.0 - 0.55 * clamp(wk.y, 0.0, 1.0);
-			}
-		}
+	// --- the waves that ships make, near them (ShipWaves) and behind (WakeField)
+	float aerated = clamp(wake.foam * 1.25 + 0.05 * wake.slick, 0.0, 1.0);
+	loose = max(whitecaps, wake.foam);
+	sea_roughness *= 1.0 - 0.35 * wake.slick;
+	float near_ship = ship_cover(v_flat);
+	slope += wake.slope * (1.0 - near_ship);
+	wave_height += wake.height * (1.0 - near_ship);
+	if (near_ship > 0.0) {
+		ShipWater made = ship_water(v_flat, footprint);
+		slope += made.slope;
+		wave_height += made.move.y;
+		aerated = max(aerated, clamp(made.old, 0.0, 1.0));
+		loose = max(loose, max(made.fresh, 0.45 * made.old));
 	}
+	vec2 net = foam_look(p + noise_offset, du1, du2, clamp(loose, 0.0, 1.0));
+	float foam_light = net.x > foam ? net.y : 0.85;
+	foam = max(foam, net.x);
 	// --- under a rotor (RotorWash)
 	if (wash_count > 0) {
 		vec4 blown = rotor_wash(v_flat, footprint);
@@ -463,13 +502,15 @@ void fragment() {
 	}
 	vec3 wn = normalize(n - slope.x * grad_u - slope.y * grad_v);
 	// keep the reflection above the horizon: steep slopes would mirror the ground of the radiance map (dark patches)
-	for (int i = 0; i < 4 && dot(reflect(-VIEW, wn), n) < 0.03; ++i) {
-		wn = normalize(mix(wn, n, 0.5));
+	vec3 mirrored = reflect(-VIEW, wn);
+	float low = 0.06 - dot(mirrored, n);
+	if (low > 0.0) {
+		wn = normalize(normalize(mirrored + n * (low + 0.03 * low / (low + 0.03) * 0.5)) + VIEW);
 	}
 	NORMAL = wn;
 
-	vec3 body = mix(mix(water_color, shallow_color, shallow * 0.8), vec3(0.03, 0.11, 0.12), aerated * 0.7);
-	ALBEDO = mix(mix(body, wet_sand_color, sand), foam_color, foam_factor);
+	vec3 body = mix(mix(water_color, shallow_color, shallow * 0.8), vec3(0.03, 0.10, 0.11), aerated * 0.75);
+	ALBEDO = mix(mix(body, wet_sand_color, sand), foam_color * foam_light, foam_factor);
 	fresnel = mix(pow(1.0 - dot(VIEW, NORMAL), 5.0 * exp(-2.69 * sea_roughness)) / (1.0 + 22.7 * pow(sea_roughness, 1.5)), 1.0, REFLECTANCE);
 	ROUGHNESS = (1.0 - fresnel) * foam_factor + sea_roughness * mix(0.25, 1.0, foam_factor);
 	// a lobe reaching under the horizon would blur in the sky's lit ground (khaki sea); from a wave it would only
@@ -508,6 +549,6 @@ void light() {
 	float sss_height = max(0.0, wave_height + 2.5) * pow(max(dot(LIGHT, -VIEW), 0.0), 4.0) * pow(0.5 - 0.5 * dot(LIGHT, NORMAL), 3.0);
 	float sss_near = 0.5 * pow(dot_nv, 2.0);
 	float lambertian = 0.5 * dot_nl;
-	DIFFUSE_LIGHT += mix((sss_height + sss_near) * sss_modifier / (1.0 + light_mask) + lambertian, foam_color * min(0.25 + 1.0 * dot_nl, 1.1), foam_factor)
+	DIFFUSE_LIGHT += mix((sss_height + sss_near) * sss_modifier / (1.0 + light_mask) + lambertian, vec3(0.18 + 0.62 * dot_nl), foam_factor)
 			* (1.0 - fresnel) * ATTENUATION * LIGHT_COLOR;
 }

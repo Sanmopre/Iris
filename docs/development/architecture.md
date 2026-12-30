@@ -10,7 +10,7 @@ Iris/
     scripts/                  Iris' GDScript
       entities/               BaseEntityManager, what entities look like (EntityVisuals), explosions (EntityDetonations), SenEntity,
                               the dead reckoner, effects/, vehicles/, people/, rotors/ (RotorDriver turns the blades, RotorBlades finds and
-                              blurs them, RotorWash raises dust, WaterWash marks the water)
+                              blurs them, RotorWash raises dust, WaterWash marks the water), ships/ (ShipDriver decides height and rotation, ShipMotion floats the hull, ShipSpray at the bow)
       ig/                     IgViewManager, IgView, the sensor-view shader
       iris/                   the Sen objects (IrisSenControl, status, global settings), the glue to the
                               sensors' cameras (IrisSensorHost: IrisEo, IrisIr), gimbals, streaming and their Sen adapters

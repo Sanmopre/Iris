@@ -1,0 +1,8 @@
+# Written by tools/ships/make_ships.py
+irisModel: 1
+description: "Sailing yacht under engine, 12 m"
+author: "Iris (spain_tileset_generator)"
+file: yacht.glb
+hull:
+  waterline: 0
+  metacentric_height: 1.1

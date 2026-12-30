@@ -233,6 +233,17 @@ func sea_height_near(ecef: PackedFloat64Array) -> float:
 	return h
 
 
+## The field's texture (distance to the coast, sea height) on the graphics card, for other compute shaders; and where an ECEF point
+## lies in it (uv, v grows southward).
+func get_distance_rid() -> RID:
+	return _distance
+
+
+func uv_at(ecef: PackedFloat64Array) -> Vector2:
+	var d := Vector3(ecef[0] - _field_center[0], ecef[1] - _field_center[1], ecef[2] - _field_center[2])
+	return Vector2(d.dot(_field_east), -d.dot(_field_north)) / extent + Vector2(0.5, 0.5)
+
+
 ## Signed distance to the coast (m, positive on the sea) at an ECEF point, read back from the GPU (slow: for tests and
 ## tools). NAN outside the field.
 func distance_at_ecef(ecef: PackedFloat64Array) -> float:

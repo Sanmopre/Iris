@@ -1,0 +1,8 @@
+# Written by tools/ships/make_ships.py
+irisModel: 1
+description: "Coaster, 98 m"
+author: "Iris (spain_tileset_generator)"
+file: cargo_ship.glb
+hull:
+  waterline: 0
+  metacentric_height: 1.0

@@ -1,0 +1,76 @@
+// The sea around a point, as ShipWaves gives it to its compute shaders: where the point lies in the sea's waves (the FFT cascades),
+// in the field of the coast and in the patches of waves that ships make.
+
+#define MAX_PATCHES 4
+
+struct SeaFrame {
+	vec4 cascade_a; // the point in cascades 0 and 1 (pattern metres, modulo their lengths)
+	vec4 cascade_b; // in 2 and 3
+	vec4 inverse; // 1 / length of each cascade
+	vec4 weight; // how much of each counts, 0: nothing
+	vec4 scale; // pattern metres per metre east and north; coast: 1 / extent of its field (0: none); unused
+	vec4 shore; // the point in the coast's field (uv); metres from the coast where the waves begin and are full
+	vec4 patch_a; // the point in the patches 0 and 1 (uv)
+	vec4 patch_b;
+	vec4 patch_inverse; // 1 / extent of each patch, 0: leave it out
+};
+
+#ifdef USES_SEA
+layout(set = 1, binding = 0) uniform sampler2DArray sea_displacements;
+layout(set = 1, binding = 1) uniform sampler2D sea_coast; // r: distance to the coast (m, positive on the sea)
+layout(set = 1, binding = 2) uniform sampler2DArray sea_patches; // east, up, north displacement
+
+float coast_distance(SeaFrame f, vec2 en) {
+	if (f.scale.z <= 0.0) {
+		return 1e4;
+	}
+	vec2 uv = f.shore.xy + vec2(en.x, -en.y) * f.scale.z;
+	if (any(lessThan(uv, vec2(0.002))) || any(greaterThan(uv, vec2(0.998)))) {
+		return 1e4;
+	}
+	return textureLod(sea_coast, uv, 0.0).r;
+}
+
+vec3 cascade(SeaFrame f, vec2 at, int i) {
+	float w = f.weight[i];
+	if (w <= 0.001) {
+		return vec3(0.0);
+	}
+	vec2 offset = i == 0 ? f.cascade_a.xy : i == 1 ? f.cascade_a.zw : i == 2 ? f.cascade_b.xy : f.cascade_b.zw;
+	return textureLod(sea_displacements, vec3((offset + at) * f.inverse[i], float(i)), 0.0).xyz * w;
+}
+
+vec3 displacement(SeaFrame f, vec2 en, float wind_waves) {
+	vec3 sum = vec3(0.0);
+	if (wind_waves > 0.0) {
+		vec2 at = en * f.scale.xy;
+		for (int i = 0; i < 4; i++) {
+			sum += cascade(f, at, i);
+		}
+		sum *= wind_waves;
+	}
+	for (int i = 0; i < MAX_PATCHES; i++) {
+		if (f.patch_inverse[i] <= 0.0) {
+			continue;
+		}
+		vec2 base = i == 0 ? f.patch_a.xy : i == 1 ? f.patch_a.zw : i == 2 ? f.patch_b.xy : f.patch_b.zw;
+		vec2 uv = base + en * f.patch_inverse[i];
+		vec2 margin = min(uv, 1.0 - uv);
+		float inside = smoothstep(0.0, 0.08, min(margin.x, margin.y));
+		if (inside > 0.0) {
+			sum += textureLod(sea_patches, vec3(uv, float(i)), 0.0).xyz * inside;
+		}
+	}
+	return sum;
+}
+
+// Height (m) of the water over a point `en` metres east and north of the frame's. The waves also move the water sideways: look for
+// the water that ended up here.
+float sea_height(SeaFrame f, vec2 en) {
+	float wind_waves = smoothstep(f.shore.z, f.shore.w, coast_distance(f, en));
+	vec3 d = displacement(f, en, wind_waves);
+	d = displacement(f, en - d.xz, wind_waves);
+	d = displacement(f, en - d.xz, wind_waves);
+	return d.y;
+}
+#endif

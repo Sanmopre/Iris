@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://d4l1ok4euxrgu"
+path="res://.godot/imported/ship_spectrum.glsl-2198ab4a5e56c0364189fd7c2eb9065d.res"
+
+[deps]
+
+source_file="res://addons/iris_world/water/ocean/ships/ship_spectrum.glsl"
+dest_files=["res://.godot/imported/ship_spectrum.glsl-2198ab4a5e56c0364189fd7c2eb9065d.res"]
+
+[params]
+

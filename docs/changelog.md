@@ -6,6 +6,14 @@ matching section below.
 
 ## Unreleased
 
+- **Ships ride the waves**: height, roll and pitch of `rpr.SurfaceVessel` come from the sea that Iris shows, from the host, or from both, by two
+  settings; the position is always the host's. Waves break on the hulls and bounce back, bows throw foam and spray, and every ship makes its own V of
+  waves. **They float by default now**: set `ship_height` and `ship_rotation` to `HOST` if your host moves its ships on waves of its own.
+  [Ships on the water](features/ships.md)
+- **Trails that stay**: white water that tears into a net of foam, a smooth lane that lasts for half an hour, and waves that go on for kilometres.
+- **Twelve ships** come with Iris, from an open boat to a container ship, chosen by DIS type.
+- **A better sea**: foam is a torn net and no longer soft blobs, the sun glitters on the waves, and bright outlines on steep waves are gone. On some
+  graphics drivers the sea was flat; it moves there too.
 - **Vapour and shock waves of fast aircraft**: clouds over the wings in hard turns and pull-ups, white threads behind their tips, the cone of
   cloud near the speed of sound and, above it, faint shock waves. Nothing new has to be published: they follow from the speed, the turn,
   the height and the humidity. [Vapour and shock waves](features/vapour.md)

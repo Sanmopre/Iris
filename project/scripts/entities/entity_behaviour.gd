@@ -2,7 +2,7 @@ class_name EntityBehaviour
 extends Node3D
 ## What an entity does by itself with its class and attributes: the wheels and lamps of a ground vehicle, the steps of a
 ## person. A child of the SenEntity, made by BaseEntityManager from class_behaviours; subclasses override start(),
-## visual_changed(), place() and release().
+## visual_changed(), situate(), place() and release().
 ##
 ## place() runs once per frame for every entity, in the manager's placement step: after the entity got this frame's
 ## transform and before the cameras are placed. It must be cheap: there can be hundreds. Speeds come from what is shown
@@ -54,6 +54,13 @@ func start() -> void:
 
 ## The entity's visual was replaced (the model finished loading): find its parts.
 func visual_changed() -> void:
+	pass
+
+
+## A new frame, before anything is placed: `entity` took the host's situation for `time` (IrisTime.steady()). What changes it, as a ship
+## does on the water, changes entity.ecef and entity.orientation here. Not called on a channel of several computers, which gets what the
+## main computer shows.
+func situate(_time: float) -> void:
 	pass
 
 

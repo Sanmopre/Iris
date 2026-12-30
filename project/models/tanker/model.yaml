@@ -1,0 +1,8 @@
+# Written by tools/ships/make_ships.py
+irisModel: 1
+description: "Product tanker, 183 m"
+author: "Iris (spain_tileset_generator)"
+file: tanker.glb
+hull:
+  waterline: 0
+  metacentric_height: 3.5

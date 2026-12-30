@@ -1,0 +1,7 @@
+# Written by tools/ships/make_ships.py
+irisModel: 1
+description: "Fast catamaran ferry, 86 m"
+author: "Iris (spain_tileset_generator)"
+file: fast_ferry.glb
+hull:
+  waterline: 0

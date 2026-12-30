@@ -66,6 +66,8 @@ var _is_aircraft := false
 var _is_ground := false
 var _is_munition := false
 var _is_ship := false
+## Of the trail on the sea: 1 as in reality, 0 none.
+var wake_strength := 1.0
 var _wake_id := -1 # the entity's wake in the Ocean, -1: none
 var _guided := false
 var _flying := false # an aircraft that moves fast
@@ -474,9 +476,9 @@ func _update_wake() -> void:
 	var length := maxf(bounds.size.z, 1.0)
 	var beam: float = p.size if p.size > 0.0 else length / 6.0
 	if _wake_id < 0:
-		_wake_id = ocean.add_wake(p.anchor, length, beam)
+		_wake_id = ocean.add_wake(p.anchor, length, beam, wake_strength)
 	else:
-		ocean.set_wake_source(_wake_id, p.anchor, length, beam)
+		ocean.set_wake_source(_wake_id, p.anchor, length, beam, wake_strength)
 
 
 func _ocean() -> Node:
