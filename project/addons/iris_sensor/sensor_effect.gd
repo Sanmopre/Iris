@@ -104,7 +104,7 @@ func get_sources() -> Dictionary:
 
 static func _read_glsl(dir: String, file: String) -> String:
 	var path := dir.path_join(file + ".comp")
-	var text := FileAccess.get_file_as_string(path)
+	var text := FileAccess.get_file_as_string(path).replace("\r\n", "\n") # git on Windows writes CRLF
 	if text.is_empty():
 		push_error("SensorEffect: cannot read %s" % path)
 	return text
