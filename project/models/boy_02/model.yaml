@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Boy"
+author: "Microsoft Rocketbox avatar library (Children/Male_Child_02)"
+license: "MIT (see ../CREDITS.md)"
+file: boy_02.glb
+person:
+  height: 1.425    # m, standing
+  hips: 0.707      # m, height of the hips: scales the movements
+  female: false

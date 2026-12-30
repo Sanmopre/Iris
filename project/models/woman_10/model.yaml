@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Woman"
+author: "Microsoft Rocketbox avatar library (Adults/Female_Adult_13)"
+license: "MIT (see ../CREDITS.md)"
+file: woman_10.glb
+person:
+  height: 1.751    # m, standing
+  hips: 0.923      # m, height of the hips: scales the movements
+  female: true

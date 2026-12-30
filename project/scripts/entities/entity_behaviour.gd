@@ -17,6 +17,8 @@ static var now := 0.0
 static var delta := 0.0
 static var camera_position := Vector3.ZERO
 static var camera_forward := Vector3.FORWARD
+## Every camera that draws: the free one, the host's views, chase cameras.
+static var viewers := PackedVector3Array()
 
 
 static func begin_frame(camera: Camera3D, time: float) -> void:
@@ -25,6 +27,21 @@ static func begin_frame(camera: Camera3D, time: float) -> void:
 	if camera != null and camera.is_inside_tree():
 		camera_position = camera.global_position
 		camera_forward = -camera.global_basis.z
+	viewers.clear()
+	if camera == null or not camera.is_inside_tree():
+		return
+	viewers.append(camera_position)
+	for other in camera.get_tree().get_nodes_in_group(&"geo_cameras"):
+		if other != camera and other is Camera3D and other.current:
+			viewers.append(other.global_position)
+
+
+## Metres from the nearest camera that draws.
+static func nearest_viewer(position: Vector3) -> float:
+	var nearest := INF
+	for viewer in viewers:
+		nearest = minf(nearest, viewer.distance_squared_to(position))
+	return sqrt(nearest) if nearest < INF else 0.0
 
 
 ## Called once, after the entity is in the tree (its first visual may still be a stand-in).
@@ -39,6 +56,16 @@ func visual_changed() -> void:
 
 ## A new frame: `entity` is placed; move its parts.
 func place() -> void:
+	pass
+
+
+## One number that says how far its movement is, where that depends on the past (the turn of a wheel, the step of a person): the
+## main computer of several (IrisChannels) sends it with the situation, and the others get it in follow_motion().
+func shared_motion() -> float:
+	return 0.0
+
+
+func follow_motion(_value: float) -> void:
 	pass
 
 

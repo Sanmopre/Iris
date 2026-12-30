@@ -72,16 +72,22 @@ var model_registry: IrisModelRegistry
 }
 ## Models of the entities whose DIS type is not mapped, by class: one of the names (models or sets of them, see
 ## IrisModelRegistry), chosen from the entity's name. The most specific class wins.
-@export var default_models: Dictionary[String, PackedStringArray] = {}
+@export var default_models: Dictionary[String, PackedStringArray] = {
+	"rpr.Lifeform": ["people"],
+	"rpr.NonHuman": [],
+}
 ## What an entity does by itself, by class: a script that extends EntityBehaviour, placed with the entity every frame.
 ## The most specific class wins.
-@export var class_behaviours: Dictionary[String, Script] = {}
+@export var class_behaviours: Dictionary[String, Script] = {
+	"rpr.Lifeform": preload("res://scripts/entities/people/person_driver.gd"),
+	"rpr.NonHuman": null,
+}
 ## Edge of the default cube, metres, by class; `default_cube_size` otherwise.
 @export var class_cube_sizes: Dictionary[String, float] = {
 	"rpr.Aircraft": 40.0,
 	"rpr.GroundVehicle": 10.0,
 	"rpr.SurfaceVessel": 30.0,
-	"rpr.Human": 2.0,
+	"rpr.Lifeform": 2.0,
 	"rpr.Expendables": 2.0,
 	"rpr.Munition": 1.0,
 }
@@ -89,7 +95,7 @@ var model_registry: IrisModelRegistry
 	"rpr.Aircraft": Color(1.0, 0.35, 0.1),
 	"rpr.GroundVehicle": Color(0.2, 0.8, 0.2),
 	"rpr.SurfaceVessel": Color(0.2, 0.5, 1.0),
-	"rpr.Human": Color(1.0, 0.9, 0.2),
+	"rpr.Lifeform": Color(1.0, 0.9, 0.2),
 	"rpr.Expendables": Color(0.85, 0.85, 0.85),
 	"rpr.Munition": Color(0.85, 0.85, 0.8),
 }
@@ -136,6 +142,10 @@ var model_registry: IrisModelRegistry
 ## Size of the explosions.
 @export_range(0.25, 4.0, 0.05) var detonation_scale := 1.0
 
+@export_group("People")
+## People stand on the ground that is drawn (each foot, near the camera) when it is within 1.6 m of where the host has them.
+@export var people_follow_ground := true
+
 @export_group("Dead reckoning")
 ## Smooth position and orientation between updates (Sen DrConfig.smoothing).
 @export var smoothing := true
@@ -178,6 +188,7 @@ var _behaving := 0 # entities with a behaviour
 var _following := false # the situations come from the main computer (follow())
 var _given_ids := PackedInt64Array()
 var _given_values := PackedFloat64Array()
+var _given_motions := PackedFloat32Array()
 
 
 func _init() -> void:
@@ -239,7 +250,8 @@ func apply_dead_reckoning() -> void:
 		_configure((_entities[id] as SenEntity).reckoner)
 
 
-## The model of a DIS entity type ("kind:domain:country:category:subcategory:specific:extra"), "" if not mapped.
+## The model of a DIS entity type ("kind:domain:country:category:subcategory:specific:extra"), "" if not mapped. A mapping with zeros
+## at the end stands for all that follow, one of country 0 for every country.
 func model_for_dis(code: String) -> String:
 	if entity_models.has(code):
 		return entity_models[code]
@@ -251,6 +263,11 @@ func model_for_dis(code: String) -> String:
 		var generic := ":".join(parts)
 		if entity_models.has(generic):
 			return entity_models[generic]
+	# Country 0 of the mappings: any country without a mapping of its own
+	if parts.size() > 2 and parts[2] != "0":
+		parts = code.split(":")
+		parts[2] = "0"
+		return model_for_dis(":".join(parts))
 	return ""
 
 
@@ -377,7 +394,7 @@ func advance_entities() -> void:
 
 
 ## The situation of every entity as shown this frame, for other computers that show the same scene: {ids: Sen object ids (the
-## same in every process), values: x, y, z, psi, theta, phi of each}.
+## same in every process), values: x, y, z, psi, theta, phi of each, motions: EntityBehaviour.shared_motion() of each}.
 func get_situations() -> Dictionary:
 	var ids := PackedInt64Array()
 	var values := PackedFloat64Array()
@@ -399,7 +416,16 @@ func get_situations() -> Dictionary:
 		n += 1
 	ids.resize(n)
 	values.resize(n * 6)
-	return {"ids": ids, "values": values}
+	var out := {"ids": ids, "values": values}
+	if _behaving > 0:
+		var motions := PackedFloat32Array()
+		motions.resize(n)
+		for i in n:
+			var behaviour := (_entities[ids[i]] as SenEntity).behaviour
+			if is_instance_valid(behaviour):
+				motions[i] = behaviour.shared_motion()
+		out["motions"] = motions
+	return out
 
 
 ## Shows the entities where the main computer has them (its get_situations()) instead of dead-reckoning them here; entities it
@@ -408,6 +434,7 @@ func follow(situations: Dictionary) -> void:
 	_following = true
 	_given_ids = situations.ids
 	_given_values = situations.values
+	_given_motions = situations.get("motions", PackedFloat32Array())
 
 
 ## Back to this computer's own dead reckoning.
@@ -419,6 +446,8 @@ func stop_following() -> void:
 		var entity: SenEntity = _entities[id]
 		entity.has_spatial = entity.reckoner.has_spatial()
 		entity.visible = entity.visible and entity.has_spatial
+		if is_instance_valid(entity.behaviour):
+			entity.behaviour.follow_motion(NAN)
 
 
 ## Entities of the main computer that this one does not know: it has not found them on Sen.
@@ -441,6 +470,8 @@ func _show_given() -> void:
 		var entity: SenEntity = _entities.get(_given_ids[i])
 		if entity != null:
 			entity.show_situation(_given_values, i * 6)
+			if i < _given_motions.size() and is_instance_valid(entity.behaviour):
+				entity.behaviour.follow_motion(_given_motions[i])
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
 		if not entity.has_spatial:

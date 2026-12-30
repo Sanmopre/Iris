@@ -43,7 +43,7 @@ signal sensors_changed
 			"hot": [[Vector3(0.0, 0.25, 0.3), 0.18, 360.0], [Vector3(0.35, -0.2, 0.48), 0.05, 430.0]]},
 	"rpr.SurfaceVessel": {"material": "vehicle_paint", "warm": 3.0, "recovery": 0.0,
 			"hot": [[Vector3(0.0, 0.45, 0.1), 0.06, 420.0]]},
-	"rpr.Human": {"material": "body", "warm": 0.0, "recovery": 0.0},
+	"rpr.Lifeform": {"material": "body", "warm": 0.0, "recovery": 0.0},
 	"rpr.Munition": {"material": "vehicle_paint", "warm": 0.0, "recovery": 0.9,
 			"hot": [[Vector3(0.0, 0.0, 0.5), 0.1, 900.0]], "plume": [1400.0, 2.0, 0.9]},
 	"rpr.Expendables": {"material": "generic", "flare": 2000.0, "flare_radius": 1.2},

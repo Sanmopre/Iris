@@ -1,0 +1,24 @@
+# Sets of models: a DIS type (config/entity_mappings.yaml) or class mapped to one of these names shows one of its models,
+# always the same one for the same entity name.
+
+# People (CREDITS.md)
+# anyone in the street: rpr.Lifeform of a type that is not mapped, civilians (3:1:*:130)
+people: [woman_01, woman_02, woman_03, woman_04, woman_05, woman_06, woman_07, woman_08, woman_09, woman_10, woman_11,
+  woman_12, woman_13, man_01, man_02, man_03, man_04, man_05, man_06, man_07, man_08, man_09, man_10, man_11, man_12,
+  man_13, man_14, man_15, business_woman_01, business_woman_02, business_man_01, business_man_02, business_man_03,
+  courier_01, runner_01, runner_02, girl_01, boy_02]
+people_woman: [woman_01, woman_02, woman_03, woman_04, woman_05, woman_06, woman_07, woman_08, woman_09, woman_10, woman_11,
+  woman_12, woman_13, business_woman_01, business_woman_02, runner_02]
+people_man: [man_01, man_02, man_03, man_04, man_05, man_06, man_07, man_08, man_09, man_10, man_11, man_12, man_13, man_14,
+  man_15, business_man_01, business_man_02, business_man_03, courier_01, runner_01]
+people_girl: [girl_01, girl_02]
+people_boy: [boy_01, boy_02]
+people_business: [business_woman_01, business_woman_02, business_man_01, business_man_02, business_man_03]
+people_soldier: [soldier_01, soldier_02, soldier_03, soldier_05, soldier_04]
+people_pilot: [pilot_01, pilot_02]
+people_police: [police_01, police_02, police_03]
+people_firefighter: [firefighter_01, firefighter_02]
+people_paramedic: [paramedic_01, paramedic_02, doctor_01]
+people_builder: [builder_01, builder_02, builder_03]
+# people at work
+people_worker: [builder_01, builder_02, builder_03, cook_01, courier_01, gardener_01, guard_01]

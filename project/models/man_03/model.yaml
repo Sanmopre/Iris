@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Man"
+author: "Microsoft Rocketbox avatar library (Adults/Male_Adult_03)"
+license: "MIT (see ../CREDITS.md)"
+file: man_03.glb
+person:
+  height: 1.806    # m, standing
+  hips: 0.895      # m, height of the hips: scales the movements
+  female: false

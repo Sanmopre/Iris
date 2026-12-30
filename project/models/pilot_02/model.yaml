@@ -1,0 +1,9 @@
+irisModel: 1
+description: "Pilot"
+author: "Microsoft Rocketbox avatar library (Professions/Pilot_Female_01)"
+license: "MIT (see ../CREDITS.md)"
+file: pilot_02.glb
+person:
+  height: 1.775    # m, standing
+  hips: 0.923      # m, height of the hips: scales the movements
+  female: true

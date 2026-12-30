@@ -71,7 +71,7 @@ void fragment() {
 			"plume": 0.78, "plume_length": 1.2},
 	"rpr.GroundVehicle": {"skin": 0.5, "engine": 0.85, "engine_at": Vector3(0.0, 0.1, 0.35), "engine_size": 0.35},
 	"rpr.SurfaceVessel": {"skin": 0.42, "engine": 0.8, "engine_at": Vector3(0.0, 0.45, 0.1), "engine_size": 0.18},
-	"rpr.Human": {"skin": 0.75},
+	"rpr.Lifeform": {"skin": 0.75},
 	"rpr.Munition": {"skin": 0.85},
 	"rpr.Expendables": {"skin": 1.0, "radius": 2.0},
 }

@@ -367,7 +367,8 @@ func _refresh() -> void:
 	var smoke_plume := bool(_prop(&"smokePlumePresent", false))
 	var flames := bool(_prop(&"flamesPresent", false))
 	var engine_smoke := bool(_prop(&"engineSmokeOn", false))
-	var damage := int(_prop(&"damageState", 0))
+	# A person who is hurt or dead does not burn
+	var damage := int(_prop(&"damageState", 0)) if not _entity.is_sen_class("rpr.Lifeform") else 0
 	var motor := _is_munition and (munition_motor and _guided or trailing > 0 or afterburner)
 	var contrail := false
 	if _is_aircraft:
