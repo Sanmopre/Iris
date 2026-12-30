@@ -3,12 +3,12 @@
 importer="glsl"
 type="RDShaderFile"
 uid="uid://b3ty70pty1t0i"
-path="res://.godot/imported/spectrum_modulate.glsl-7c4fd17c47c144936b30836a8722c5f9.res"
+path="res://.godot/imported/spectrum_modulate.glsl-1f8c360c7936f4a3a4f01de5238d27dd.res"
 
 [deps]
 
 source_file="res://addons/iris_world/water/ocean/fft/shaders/spectrum_modulate.glsl"
-dest_files=["res://.godot/imported/spectrum_modulate.glsl-7c4fd17c47c144936b30836a8722c5f9.res"]
+dest_files=["res://.godot/imported/spectrum_modulate.glsl-1f8c360c7936f4a3a4f01de5238d27dd.res"]
 
 [params]
 
