@@ -15,6 +15,7 @@ extends Node3D
 ## | fire | flamesPresent, damageState destroyed | `fire` points |
 ## | lamps (AircraftLights) | navigationLightsOn, antiCollisionLightsOn, formationLightsOn, landingLightsOn | the descriptor's
 ##   `lights`, else on the shape of an aircraft |
+## | vapour and shock waves (AircraftVapour) | the aircraft's speed, turns and the humidity | the wings of the model; `vortex` points |
 ## | wake on the sea (Ocean's WakeField: bow waves, Kelvin arms, stern wake) | surface vessels, always (it grows with
 ##   the speed) | the `wake` point (its size: the waterline beam) |
 ##
@@ -45,6 +46,9 @@ var scale_factor := 1.0
 ## Draws the lamps that the entity says are on, so many times brighter than real ones.
 var lights_enabled := true
 var light_brightness := 1.0
+## The vapour of AircraftVapour (1: as in reality, 0: none), and its shock waves.
+var vapour := 1.0
+var shock_waves := 1.0
 ## Where released trails go (outlive the entity); null: the entity's parent.
 var keeper: Node
 
@@ -64,10 +68,12 @@ var _is_munition := false
 var _is_ship := false
 var _wake_id := -1 # the entity's wake in the Ocean, -1: none
 var _guided := false
+var _flying := false # an aircraft that moves fast
 var _spray_wait := 0.0
 var _spray_last := PackedFloat64Array()
 var _spray_at := 0.0
 var _bottom := 0.0 # of the visual (m, body frame)
+var _vapour: AircraftVapour # null: no wings
 var _lights: AircraftLights # null: no lamps on this visual
 
 
@@ -112,6 +118,9 @@ func rebuild() -> void:
 	if _lights != null:
 		_lights.queue_free()
 		_lights = null
+	if _vapour != null:
+		_vapour.queue_free()
+		_vapour = null
 	for kind in _points:
 		for p in _points[kind]:
 			(p.anchor as Node).queue_free()
@@ -122,6 +131,7 @@ func rebuild() -> void:
 	_build_points()
 	_build_effects()
 	_build_lights()
+	_build_vapour()
 	_update_wake()
 	_refresh()
 	_switch_lights()
@@ -135,6 +145,8 @@ func release_trails() -> void:
 			if is_instance_valid(trail):
 				trail.release(to)
 	_trails.clear()
+	if _vapour != null:
+		_vapour.release(to)
 
 
 ## The entity is gone: trails fade under `keeper`, flames go out with the entity, the wake stays on the sea.
@@ -161,6 +173,10 @@ func get_trails(role: String) -> Array:
 
 func get_lights() -> AircraftLights:
 	return _lights
+
+
+func get_vapour() -> AircraftVapour:
+	return _vapour
 
 
 func _on_attribute_changed() -> void:
@@ -308,25 +324,29 @@ func _build_effects() -> void:
 		_exhausts.append(fx)
 	var contrail_points: Array = _points.get("contrail", _points.get("exhaust", []))
 	for p in contrail_points:
-		# Puffs born wider than their spacing, so the trail is continuous from the start
+		# The water of the exhaust freezes a moment behind the engine
 		_trail("contrail", p.anchor, {
-			"spacing": 2.5, "rate": 0.0, "max_puffs": 4096, "lifetime": 45.0, "start_size": 3.0 * s,
-			"end_size": 26.0 * s, "opacity": 0.32, "color": Color(0.96, 0.97, 1.0), "rise": 0.0})
+			"piece": 14.0, "max_puffs": 2048, "lifetime": 45.0, "start_size": 1.6 * s, "end_size": 26.0 * s, "appears": 0.16,
+			"opacity": 0.72, "color": Color(0.97, 0.98, 1.0), "rise": 0.0}, true)
 	for p in _points.get("exhaust", []):
 		if _is_munition:
 			_trail("motor", p.anchor, {
-				"spacing": 2.0, "rate": 40.0, "max_puffs": 6144, "lifetime": 20.0, "start_size": 2.2 * s,
-				"end_size": 16.0 * s, "opacity": 0.55, "color": Color(0.92, 0.92, 0.92), "heat_time": 0.12,
-				"fire_luminance": 1.5e6, "fire_brightness_range": Vector2(2.0, 6.0), "rise": 0.3})
+				"piece": 9.0, "max_puffs": 3072, "lifetime": 20.0, "start_size": 1.1 * s, "end_size": 15.0 * s, "opacity": 0.93,
+				"color": Color(0.92, 0.92, 0.92), "heat_time": 0.04, "fire_luminance": 1.5e6,
+				"fire_brightness_range": Vector2(2.0, 6.0), "rise": 0.3}, true)
 		_trail("engine_smoke", p.anchor, {
-			"spacing": 5.0, "rate": 10.0, "max_puffs": 2048, "lifetime": 16.0, "start_size": 1.0 * s,
-			"end_size": 12.0 * s, "opacity": 0.5, "color": Color(0.28, 0.27, 0.26), "rise": 0.5})
+			"spacing": 5.0, "rate": 10.0, "piece": 6.0, "max_puffs": 2048, "lifetime": 16.0, "start_size": 1.0 * s,
+			"end_size": 12.0 * s, "opacity": 0.6, "color": Color(0.28, 0.27, 0.26), "rise": 0.5}, _is_aircraft or _is_munition)
 	for p in _points.get("smoke_small", []):
 		var w: float = p.size if p.size > 0.0 else 1.0
 		_trail("smoke_small", p.anchor, {
 			"spacing": 6.0, "rate": 1.2, "max_puffs": 256, "lifetime": 35.0, "start_size": 3.0 * w * s,
 			"end_size": 35.0 * w * s, "opacity": 0.35, "color": Color(0.33, 0.32, 0.3), "rise": 3.0,
 			"scatter": 1.0 * w * s})
+		if _is_aircraft: # also while it flies
+			_trail("smoke_small_flying", p.anchor, {
+				"piece": 8.0, "max_puffs": 1024, "lifetime": 20.0, "start_size": 1.5 * w * s, "end_size": 16.0 * w * s,
+				"opacity": 0.55, "color": Color(0.33, 0.32, 0.3), "rise": 1.0}, true)
 	for p in _points.get("smoke_large", []):
 		var w: float = p.size if p.size > 0.0 else 1.0
 		# A column that widens as it rises: few big puffs, each translucent (they pile up)
@@ -334,6 +354,10 @@ func _build_effects() -> void:
 			"spacing": 8.0, "rate": 1.6, "max_puffs": 512, "lifetime": 60.0, "start_size": 6.0 * w * s,
 			"end_size": 90.0 * w * s, "opacity": 0.42, "color": Color(0.16, 0.15, 0.14), "rise": 5.0,
 			"scatter": 2.5 * w * s})
+		if _is_aircraft:
+			_trail("smoke_large_flying", p.anchor, {
+				"piece": 10.0, "max_puffs": 1024, "lifetime": 30.0, "start_size": 3.0 * w * s, "end_size": 32.0 * w * s,
+				"opacity": 0.93, "color": Color(0.13, 0.12, 0.115), "rise": 1.5}, true)
 	for p in _points.get("fire", []):
 		var w: float = p.size if p.size > 0.0 else 2.0
 		_trail("fire", p.anchor, {
@@ -341,6 +365,11 @@ func _build_effects() -> void:
 			"end_size": 0.9 * w * s, "opacity": 0.9, "color": Color(0.12, 0.1, 0.09), "heat_time": 0.8,
 			"fire_luminance": 1.0e6, "fire_brightness_range": Vector2(1.5, 4.0), "fire_color": Color(1.0, 0.42, 0.08),
 			"rise": 4.0, "scatter": 0.6 * w * s})
+		if _is_aircraft:
+			_trail("fire_flying", p.anchor, {
+				"piece": 3.0, "max_puffs": 256, "lifetime": 0.9, "start_size": 0.9 * w * s, "end_size": 1.5 * w * s, "opacity": 0.9,
+				"color": Color(0.12, 0.1, 0.09), "heat_time": 0.3, "fire_luminance": 1.0e6, "fire_brightness_range": Vector2(1.5, 4.0),
+				"fire_color": Color(1.0, 0.42, 0.08), "rise": 2.0}, true)
 		var light := OmniLight3D.new()
 		light.name = "FireLight"
 		light.light_color = Color(1.0, 0.55, 0.25)
@@ -402,6 +431,28 @@ func _build_lights() -> void:
 	add_child(lights)
 
 
+## The vapour of an aircraft with wings, at the `vortex` points of its descriptor or at the wing tips.
+func _build_vapour() -> void:
+	var visual := _entity.visual
+	if not _is_aircraft or visual == null or not AircraftVapour.has_wings(_entity.dis_code) or vapour <= 0.0 and shock_waves <= 0.0:
+		return
+	var shape: Dictionary = visual.get_meta(WingShape.META, {})
+	if shape.is_empty():
+		if visual.has_meta(&"iris_model"):
+			return # a model without wings
+		shape = WingShape.shape_of_bounds(EntityVisuals.bounds(visual, Transform3D.IDENTITY))
+	_vapour = AircraftVapour.new()
+	_vapour.setup(_entity, shape)
+	_vapour.strength = vapour
+	_vapour.shocks = shock_waves
+	add_child(_vapour)
+	if not _points.has("vortex"):
+		for tip in [shape.left, shape.right]:
+			_add_point("vortex", {}, tip, _default_dir("contrail"), 0.0, 0.0)
+	for p in _points["vortex"]:
+		_vapour.add_thread(p.anchor, p.size, scale_factor)
+
+
 func _switch_lights() -> void:
 	if _lights == null:
 		return
@@ -435,8 +486,9 @@ func _ocean() -> Node:
 	return ocean if ocean != null and ocean.has_method(&"add_wake") else null
 
 
-func _trail(role: String, anchor: Node3D, look: Dictionary) -> SmokeTrail:
-	var trail := SmokeTrail.new()
+## `tube`: one piece of smoke without gaps, for what flies fast; else puffs.
+func _trail(role: String, anchor: Node3D, look: Dictionary, tube := false) -> SmokeTrail:
+	var trail: SmokeTrail = SmokeTube.new() if tube else SmokeTrail.new()
 	trail.name = "Trail_" + role
 	trail.rng = IrisFx.random([_entity.sen_object.id, role, _trails.get(role, []).size()])
 	for key in look:
@@ -486,7 +538,7 @@ func _refresh() -> void:
 	var trail_size: float = [1.0, 1.0, 1.5, 2.2][clampi(trailing, 0, 3)]
 	for role in _trails:
 		for trail in _trails[role]:
-			trail.emitting = _state.get(role, false)
+			trail.emitting = _is_on(role)
 			if role == "contrail" or role == "dust":
 				var base: float = trail.get_meta(&"base_end", trail.end_size)
 				trail.set_meta(&"base_end", base)
@@ -496,13 +548,31 @@ func _refresh() -> void:
 		l.visible = _state.fire
 
 
+## Whether a trail smokes now. A damaged aircraft leaves a trail while it flies (`_flying`), and a column where it stands or lies.
+func _is_on(role: String) -> bool:
+	if _is_aircraft and (role.ends_with("_flying") or _trails.has(role + "_flying")):
+		return _state.get(role.trim_suffix("_flying"), false) and role.ends_with("_flying") == _flying
+	return _state.get(role, false)
+
+
+func _look_whether_flying() -> void:
+	var flying := _entity.reckoner.get_update().velocity.length() > (20.0 if _flying else 30.0)
+	if flying != _flying:
+		_flying = flying
+		_refresh()
+
+
 func _process(delta: float) -> void:
 	if _entity == null:
 		return
+	if _is_aircraft:
+		_look_whether_flying()
 	for p in _moving_points:
 		_place(p)
 	if _lights != null:
 		_lights.update(delta)
+	if _vapour != null:
+		_vapour.update(delta)
 	if _state.get("fire", false) and not _fire_lights.is_empty():
 		var exposure := IrisFx.exposure(get_tree())
 		var t := fmod(IrisTime.now(), IrisTime.ROLLOVER)

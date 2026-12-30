@@ -19,6 +19,7 @@ const FALLBACK_EXPOSURE := 0.85 / 100000.0
 const CLOUD_MASK_PRIORITY := Material.RENDER_PRIORITY_MAX
 
 static var _clock_start := IrisTime.steady()
+static var _grain: ImageTexture3D
 static var _mask_shaders := {} # effect Shader -> its cloud mask Shader
 
 
@@ -34,6 +35,22 @@ static func random(of: Variant) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(of)
 	return rng
+
+
+## Random numbers in a cube of 32, for the noise of smoke_volume.gdshaderinc: the same on every computer.
+static func grain() -> ImageTexture3D:
+	if _grain == null:
+		var rng := random("grain")
+		var slices: Array[Image] = []
+		for z in 32:
+			var data := PackedByteArray()
+			data.resize(1024)
+			for i in 1024:
+				data[i] = rng.randi() & 0xff
+			slices.append(Image.create_from_data(32, 32, false, Image.FORMAT_R8, data))
+		_grain = ImageTexture3D.new()
+		_grain.create(Image.FORMAT_R8, 32, 32, 32, false, slices)
+	return _grain
 
 
 ## Display units per lux: luminances times this are what the screen shows (the Atmosphere follows the sky).
