@@ -43,12 +43,14 @@ const BASES := {
 
 ## qualified Sen struct/enum/variant name -> [script path, inner name]
 const TYPES := {
+	"ig_interface.AnswerFrame": ["res://sen_types/ig/basic_types.gd", "AnswerFrame"],
 	"ig_interface.AzimAndElev": ["res://sen_types/ig/basic_types.gd", "AzimAndElev"],
 	"ig_interface.CartesianPosition": ["res://sen_types/ig/basic_types.gd", "CartesianPosition"],
 	"ig_interface.Color": ["res://sen_types/ig/basic_types.gd", "Color_"],
 	"ig_interface.CoordinateSystemType": ["res://sen_types/ig/basic_types.gd", "CoordinateSystemType"],
 	"ig_interface.GeodeticPosition": ["res://sen_types/ig/basic_types.gd", "GeodeticPosition"],
 	"ig_interface.GeodeticSituation": ["res://sen_types/ig/basic_types.gd", "GeodeticSituation"],
+	"ig_interface.HeightReference": ["res://sen_types/ig/basic_types.gd", "HeightReference"],
 	"ig_interface.Material": ["res://sen_types/ig/basic_types.gd", "Material_"],
 	"ig_interface.Orientation": ["res://sen_types/ig/basic_types.gd", "Orientation_"],
 	"iris.BuildingInfo": ["res://sen_types/iris/buildings.gd", "BuildingInfo"],

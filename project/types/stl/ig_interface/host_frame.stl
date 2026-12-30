@@ -1,0 +1,10 @@
+package ig_interface;
+
+// Number of the host's frame, published by the host (one object) on a bus the IG queries (Iris: IrisControl.currentQueries).
+// The host counts it up in every frame and commits it together with the entities it moves in that frame. The IG gives it
+// back in its answers to persistent HAT / HOT and line of sight requests (AnswerFrame.hostFrame), so that the host knows
+// for which positions an answer holds
+class HostFrame
+{
+  var frame : u32;  // Number of the host's frame
+}

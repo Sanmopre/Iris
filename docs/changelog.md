@@ -25,6 +25,12 @@ matching section below.
   place (`IrisOrder`), and the debug panel and the entities' manager are split by task. The licences of the clouds and of the wave generator
   are now in the `licenses/` folder of a release.
 - **A tileset with an address of its own** keeps it: Iris gives the configured one only to a tileset without one.
+- **Collision detection** (interface 1.7): a host fixes segments and volumes to its entities, or to places on the map, and Iris reports what
+  they touch: the ground, buildings, trees, the models of other entities, other volumes. All that CIGI's collision packets offer, over
+  Sen. [Collision detection](features/collisions.md)
+- **More in the answers to HAT/HOT and line of sight** (interface 1.8): heights above mean sea level, asked and answered; entities hit at
+  their real shape with their colour and material, people in their pose, and no longer at the box around them; the number of the host's
+  frame and the time in every answer; a minimum opacity; every surface along a line. [Terrain queries](features/terrain-queries.md)
 - **Interface 1.6**: the status says which values are 0 when Iris does not know them.
 - **Burning flares**: the flames at the tips of refinery flares move, light up what is around them
   at night, and are shown hot by the infrared camera. They belong to the light group `industry/flares`, so a host can switch them.

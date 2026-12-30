@@ -5,7 +5,7 @@ extends RefCounted
 
 const SEN_PACKAGE := "ig_interface"
 
-## Answers the host's terrain queries. Published by the IG as "request_manager" on its publish bus (Iris: the publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response objects the IG publishes on requestsResponsesBus
+## Answers the host's terrain queries. Published by the IG as "request_manager" on its publish bus (Iris: the publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest, CollisionDetectionRequest), answered by response objects the IG publishes on requestsResponsesBus
 ## Proxy for Sen class `ig_interface.RequestManager`.
 ## Usage: var p := RequestManager.new(sen_object)
 class RequestManager extends SenObjectProxy:
@@ -33,6 +33,20 @@ class RequestManager extends SenObjectProxy:
 	## Returns a SenCall whose result is Array.
 	func requestVectorLineOfSight(source: Dictionary, azimuth: float, elevation: float, minRange: float, maxRange: float, materialMask: SenLineOfSightRequests.MaterialMask, responseCoordinateSystem: SenBasicTypes.CoordinateSystemType) -> SenCall:
 		return _invoke(&"requestVectorLineOfSight", [source, azimuth, elevation, minRange, maxRange, materialMask, responseCoordinateSystem], func(r): return SenStruct._as_array(r).map(func(e0): return SenLineOfSightRequests.LineOfSight.from_dict(SenStruct._as_dict(e0))))
+
+	## The same two with everything a persistent request can ask for
+	## Returns a SenCall whose result is Array.
+	func requestSegmentLineOfSightWith(source: Dictionary, destination: Dictionary, options: SenLineOfSightRequests.LineOfSightOptions) -> SenCall:
+		return _invoke(&"requestSegmentLineOfSightWith", [source, destination, options], func(r): return SenStruct._as_array(r).map(func(e0): return SenLineOfSightRequests.LineOfSight.from_dict(SenStruct._as_dict(e0))))
+
+	## Returns a SenCall whose result is Array.
+	func requestVectorLineOfSightWith(source: Dictionary, azimuth: float, elevation: float, minRange: float, maxRange: float, options: SenLineOfSightRequests.LineOfSightOptions) -> SenCall:
+		return _invoke(&"requestVectorLineOfSightWith", [source, azimuth, elevation, minRange, maxRange, options], func(r): return SenStruct._as_array(r).map(func(e0): return SenLineOfSightRequests.LineOfSight.from_dict(SenStruct._as_dict(e0))))
+
+	## How far mean sea level is above the WGS84 ellipsoid at a place (metres; negative: under it). Height above mean sea level = height above the ellipsoid - this
+	## Returns a SenCall whose result is float.
+	func requestGeoidHeight(lat: float, lon: float) -> SenCall:
+		return _invoke(&"requestGeoidHeight", [lat, lon])
 
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
@@ -81,9 +95,35 @@ class RequestManagerBase extends SenLocalObjectBase:
 	func _sen_call_requestVectorLineOfSight(req: SenMethodRequest) -> void:
 		_sen_answer(req, await _requestVectorLineOfSight(req.args[0], req.args[1], req.args[2], req.args[3], req.args[4], SenLineOfSightRequests.MaterialMask.from_dict(SenStruct._as_dict(req.args[5])), req.args[6]))
 
+	## The same two with everything a persistent request can ask for
+	## Override to implement `requestSegmentLineOfSightWith` (return Array).
+	func _requestSegmentLineOfSightWith(source: Dictionary, destination: Dictionary, options: SenLineOfSightRequests.LineOfSightOptions):
+		return NOT_IMPLEMENTED
+
+	func _sen_call_requestSegmentLineOfSightWith(req: SenMethodRequest) -> void:
+		_sen_answer(req, await _requestSegmentLineOfSightWith(req.args[0], req.args[1], SenLineOfSightRequests.LineOfSightOptions.from_dict(SenStruct._as_dict(req.args[2]))))
+
+	## Override to implement `requestVectorLineOfSightWith` (return Array).
+	func _requestVectorLineOfSightWith(source: Dictionary, azimuth: float, elevation: float, minRange: float, maxRange: float, options: SenLineOfSightRequests.LineOfSightOptions):
+		return NOT_IMPLEMENTED
+
+	func _sen_call_requestVectorLineOfSightWith(req: SenMethodRequest) -> void:
+		_sen_answer(req, await _requestVectorLineOfSightWith(req.args[0], req.args[1], req.args[2], req.args[3], req.args[4], SenLineOfSightRequests.LineOfSightOptions.from_dict(SenStruct._as_dict(req.args[5]))))
+
+	## How far mean sea level is above the WGS84 ellipsoid at a place (metres; negative: under it). Height above mean sea level = height above the ellipsoid - this
+	## Override to implement `requestGeoidHeight` (return float).
+	func _requestGeoidHeight(lat: float, lon: float):
+		return NOT_IMPLEMENTED
+
+	func _sen_call_requestGeoidHeight(req: SenMethodRequest) -> void:
+		_sen_answer(req, await _requestGeoidHeight(req.args[0], req.args[1]))
+
 	func _sen_bind() -> void:
 		super()
 		sen_local.implement(&"requestHatHot", _sen_call_requestHatHot)
 		sen_local.implement(&"requestSegmentLineOfSight", _sen_call_requestSegmentLineOfSight)
 		sen_local.implement(&"requestVectorLineOfSight", _sen_call_requestVectorLineOfSight)
+		sen_local.implement(&"requestSegmentLineOfSightWith", _sen_call_requestSegmentLineOfSightWith)
+		sen_local.implement(&"requestVectorLineOfSightWith", _sen_call_requestVectorLineOfSightWith)
+		sen_local.implement(&"requestGeoidHeight", _sen_call_requestGeoidHeight)
 

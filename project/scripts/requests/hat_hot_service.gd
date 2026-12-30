@@ -16,7 +16,8 @@ extends Node
 ##   normal   = hit normal as azimuth (deg, clockwise from north, 0..360) / elevation (deg above the horizon)
 ##   material = what the tileset says the surface is made of (SurfaceMaterials), water for surfaces drawn with its water
 ##              material, else `default_material` (or what `material_resolver` says)
-## Heights are ellipsoid heights, like the tileset geometry and SenEntity positions (not mean sea level).
+## Heights are ellipsoid heights, like the tileset geometry and SenEntity positions; HatHotResult.hot_sea_level is the one above
+## mean sea level (Geoid), and a request may give its point that way.
 ##
 ## Line of sight queries go through `line_of_sight` (LineOfSightService), on the same terrain.
 ##
@@ -175,7 +176,9 @@ func query_request(request: Dictionary) -> HatHotResult:
 	match kind:
 		"GeodeticHatHotRequest":
 			var s: Dictionary = v.get("source", {})
-			return query_geodetic(s.get("lat", 0.0), s.get("lon", 0.0), s.get("alt", 0.0), type)
+			var reference: Variant = v.get("heightReference")
+			var alt := Geoid.to_ellipsoid(s.get("lat", 0.0), s.get("lon", 0.0), s.get("alt", 0.0), int(reference) if reference != null else 0)
+			return query_geodetic(s.get("lat", 0.0), s.get("lon", 0.0), alt, type)
 		"EntityHatHotRequest":
 			var o: Dictionary = v.get("offset", {})
 			return query_entity(v.get("entityName", ""), Vector3(o.get("x", 0.0), o.get("y", 0.0), o.get("z", 0.0)), type)
@@ -235,6 +238,7 @@ func _query_terrain(lat: float, lon: float, alt: float, type: int) -> HatHotResu
 		r.hat = alt - terrain[2]
 	if type == RequestType.hot or type == RequestType.extended:
 		r.hot = terrain[2]
+		r.hot_sea_level = terrain[2] - Geoid.height(terrain[0], terrain[1])
 	if type == RequestType.extended:
 		var n := _normal_az_el(hit.normal, terrain[0], terrain[1])
 		r.normal_azimuth = n.x
@@ -263,8 +267,9 @@ func _raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:
 ##   surface_material, uv, feature: as in Cesium3DTileset.raycast (from a query layer no uv, and of the feature only a building's ref)
 ##   class (a TerrainQueryLayer.Mask bit), color, name (the building's reference or ""), landcover: from a query layer only
 ## `mask` (TerrainQueryLayer.Mask bits) chooses what stops the ray in query layers; tiles stop it whatever they are.
+## `foliage`: metres of leaves that stop it (0: the outside of a crown); below 0: `foliage_depth`.
 func cast_ray(origin: PackedFloat64Array, direction: PackedFloat64Array, start: float, end: float,
-		mask: int = TerrainQueryLayer.MASK_SURFACES) -> Dictionary:
+		mask: int = TerrainQueryLayer.MASK_SURFACES, foliage := -1.0) -> Dictionary:
 	var length := sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2])
 	if length <= 0.0 or end <= start:
 		return {}
@@ -278,7 +283,7 @@ func cast_ray(origin: PackedFloat64Array, direction: PackedFloat64Array, start: 
 			if source != Source.LAYER:
 				in_tiles.append(tileset)
 			continue
-		var h := layer.raycast(origin, direction, start, end, mask, foliage_depth)
+		var h := layer.raycast(origin, direction, start, end, mask, foliage if foliage >= 0.0 else foliage_depth)
 		if not h.is_empty():
 			end = h.range # anything else must be nearer
 			best = {"range": h.range, "ecef": h.position, "position": _ecef_to_engine(h.position),
@@ -441,15 +446,15 @@ static func _surface_triangles(mesh: Mesh, surface: int) -> int:
 
 
 ## Azimuth (0..360, clockwise from north) and elevation (degrees above the local horizontal) of an engine-space
-## normal at a geodetic point. Points the normal up first (tile trimeshes have an inverted winding).
-func _normal_az_el(engine_normal: Vector3, lat: float, lon: float) -> Vector2:
+## normal at a geodetic point. `upright`: points the normal up first (tile trimeshes have an inverted winding).
+func _normal_az_el(engine_normal: Vector3, lat: float, lon: float, upright := true) -> Vector2:
 	var n := (_engine_to_ecef_basis() * engine_normal).normalized()
 	var la := deg_to_rad(lat)
 	var lo := deg_to_rad(lon)
 	var east := Vector3(-sin(lo), cos(lo), 0.0)
 	var north := Vector3(-sin(la) * cos(lo), -sin(la) * sin(lo), cos(la))
 	var up := Vector3(cos(la) * cos(lo), cos(la) * sin(lo), sin(la))
-	if n.dot(up) < 0.0:
+	if upright and n.dot(up) < 0.0:
 		n = -n
 	var elevation := rad_to_deg(asin(clampf(n.dot(up), -1.0, 1.0)))
 	var horizontal := Vector2(n.dot(east), n.dot(north))

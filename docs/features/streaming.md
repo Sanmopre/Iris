@@ -224,8 +224,8 @@ players for drone video can read it. There is nothing to switch on, and it works
 | 82 to 89 | The four corners of the picture on the ground, from the upper left one clockwise |
 | 65, 1 | Version of the standard (19) and checksum |
 
-- **Heights are above the WGS84 ellipsoid**, as everywhere in Iris. The tags for heights above mean sea level (15 and 25) are left out,
-  because Iris has no geoid model. A tool that reads only those shows no height.
+- **Heights are above the WGS84 ellipsoid**, as everywhere in Iris. The tags for heights above mean sea level (15 and 25) are not
+  sent. A tool that reads only those shows no height.
 - **The ground** (tags 21 to 24, 78 and 82 to 89) comes from the loaded terrain. Without terrain in the middle of the picture
   these tags are missing, and the corners are too when one of them looks past the ground.
 - **A camera on no entity**, such as the free camera, has a level platform that faces north, so tags 18 to 20 are its true angles.

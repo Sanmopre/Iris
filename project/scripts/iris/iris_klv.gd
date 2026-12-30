@@ -10,7 +10,7 @@ extends RefCounted
 ## and encode() / decode() turn items into a packet and back.
 ##
 ## Heights are above the WGS84 ellipsoid (tags 75 and 78), as everywhere in Iris. The tags for heights above mean sea level
-## (15, 25) stay out: Iris has no geoid model.
+## (15, 25) are not sent.
 
 ## The Universal Label of the UAS Datalink Local Set.
 const KEY := [0x06, 0x0E, 0x2B, 0x34, 0x02, 0x0B, 0x01, 0x01, 0x0E, 0x01, 0x03, 0x01, 0x01, 0x00, 0x00, 0x00]

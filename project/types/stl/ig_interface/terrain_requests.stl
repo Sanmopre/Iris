@@ -21,8 +21,9 @@ enum HatHotRequestType : u8
 // HAT / HOT request at a point on the Earth
 struct GeodeticHatHotRequest
 {
-  source : GeodeticPosition,  // The point (WGS84); its height matters for the HAT only
-  type   : HatHotRequestType  // What to answer
+  source          : GeodeticPosition,     // The point (WGS84); its height matters for the HAT only
+  type            : HatHotRequestType,    // What to answer
+  heightReference : MaybeHeightReference  // What the point's height is counted from; not set: the ellipsoid
 }
 
 // Point of an entity's model, such as a wheel's contact point
@@ -43,10 +44,10 @@ optional<HatHotModelPointList> MaybeHatHotModelPointList;
 // HAT / HOT request at a point of an entity
 struct EntityHatHotRequest
 {
-  entityName  : string,                     // Entity (its Sen object name, or its marking)
-  offset      : BodyOffset,                 // The point, from the entity's reference point (metres; x right, y forward, z up)
-  type        : HatHotRequestType,          // What to answer
-  modelPoints : MaybeHatHotModelPointList   // Points of the entity also answered, each with this type (persistent requests only; requestHatHot ignores them); not set: the IG's own for an extended request, else none
+  entityName  : string,                    // Entity (its Sen object name, or its marking)
+  offset      : BodyOffset,                // The point, from the entity's reference point (metres; x right, y forward, z up)
+  type        : HatHotRequestType,         // What to answer
+  modelPoints : MaybeHatHotModelPointList  // Points of the entity also answered, each with this type (persistent requests only; requestHatHot ignores them); not set: the IG's own for an extended request, else none
 }
 
 // HAT / HOT request at a point on the Earth or of an entity
@@ -60,11 +61,12 @@ variant HatHotRequest
 // from the cameras may have no terrain loaded, or only coarse tiles)
 struct HatHotResponseBody
 {
-  valid    : bool,             // Terrain was found under the point (and the entity exists); else nothing else is set
-  hat      : MaybeMetersf64,   // Height of the point above the terrain (metres; negative: under it); set for hat and extended
-  hot      : MaybeMetersf64,   // Height of the terrain above the WGS84 ellipsoid (metres); set for hot and extended
-  material : MaybeMaterial,    // Material of the terrain; set for extended
-  normal   : MaybeAzimAndElev  // Normal of the terrain; set for extended
+  valid           : bool,              // Terrain was found under the point (and the entity exists); else nothing else is set
+  hat             : MaybeMetersf64,    // Height of the point above the terrain (metres; negative: under it); set for hat and extended
+  hot             : MaybeMetersf64,    // Height of the terrain above the WGS84 ellipsoid (metres); set for hot and extended
+  material        : MaybeMaterial,     // Material of the terrain; set for extended
+  normal          : MaybeAzimAndElev,  // Normal of the terrain; set for extended
+  hotMeanSeaLevel : MaybeMetersf64     // Height of the terrain above mean sea level (metres); set for hot and extended
 }
 
 // Answers for each model point (at most 10: IG models rarely define more contact points)
@@ -89,6 +91,7 @@ class GeodeticHatHotResponse
   var requestName : string                 [static];     // Sen object name of the PersistentHatHotRequest
   var request     : GeodeticHatHotRequest  [confirmed];  // The request answered
   var response    : HatHotResponseBody;                  // Latest answer
+  var answered    : AnswerFrame;                         // The frame it was made in
 }
 
 // Answer to a persistent HAT / HOT request at a point of an entity, published by the IG on
@@ -98,6 +101,7 @@ class EntityHatHotResponse
   var requestName : string               [static];     // Sen object name of the PersistentHatHotRequest
   var request     : EntityHatHotRequest  [confirmed];  // The request answered
   var response    : HatHotResponseBody;                // Latest answer
+  var answered    : AnswerFrame;                       // The frame it was made in
 }
 
 // Answer to a persistent HAT / HOT request at a point of an entity with model points: also answers each of them. The

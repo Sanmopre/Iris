@@ -49,6 +49,7 @@ little by hand.
 | `EntityBehaviour`, `GroundVehicleDriver` | `entities/entity_behaviour.gd`, `entities/vehicles/` | What an entity does by itself: wheels, springs, lamps |
 | `IgViewManager` | `ig/ig_view_manager.gd` | Host views and their layout |
 | `HatHotService`, `IgRequestManager` | `requests/` | Terrain queries and the `request_manager` Sen object |
+| `CollisionRequests`, `CollisionService` | `requests/` (made by `IgRequestManager`) | Collision detection for the host's requests |
 | `IrisIr` | `iris/iris_ir.gd` | Infrared cameras (an `IrisSensorHost`) |
 | `IrisEo` | `iris/iris_eo.gd` | EO cameras (an `IrisSensorHost`) |
 | `IrisStreaming` | `iris/iris_streaming.gd` | Video streams (optional module) |
@@ -73,7 +74,7 @@ drawn this frame:
 | 50 | `GeoViews` (cesium_godot) | Moves the origin, then calls its placers: entities (`place_on_origin`), then the views attached to them |
 | 51 | `IrisChannels` | The main computer sends the state of this frame |
 | 60 | `BaseEntityManager` | Entity bookkeeping (placement itself happens in the GeoViews step) |
-| 61-62 | Entity effects, flares, trails, explosions | Anchored to the entities placed this frame |
+| 61-62 | Entity effects, flares, trails, explosions; `CollisionRequests` | Anchored to the entities placed this frame |
 | 900 | `IrisEo`, `IrisIr` | Scene inputs for the EO and infrared cameras (sun, exposure, height, heat) |
 | 1000 | EO and infrared sensors | Per-camera state |
 | 1<<30 | godot_streaming's helper | Captures due streams after everything else moved |

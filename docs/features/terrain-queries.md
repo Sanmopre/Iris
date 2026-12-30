@@ -12,6 +12,8 @@ publishes as `request_manager` on the publish bus.
 | `requestHatHot(request)` | A `HatHotResponseBody`, at once |
 | `requestSegmentLineOfSight(source, destination, materialMask, responseCoordinateSystem)` | A `LineOfSightResponseList`, at once (see [Line of sight](#line-of-sight)); fails for an unknown entity |
 | `requestVectorLineOfSight(source, azimuth, elevation, minRange, maxRange, materialMask, responseCoordinateSystem)` | The same, along a direction |
+| `requestSegmentLineOfSightWith(source, destination, options)`, `requestVectorLineOfSightWith(source, azimuth, elevation, minRange, maxRange, options)` | The same two with everything a persistent request can ask for (`LineOfSightOptions`) |
+| `requestGeoidHeight(lat, lon)` | How far mean sea level is above the ellipsoid there (metres), see [Heights](#heights) |
 
 ## Persistent requests
 
@@ -33,8 +35,16 @@ its class changes, e.g. from a geodetic to an entity request). Unpublishing the 
 Persistent line-of-sight requests (`LineOfSightSegmentRequest`, `LineOfSightVectorRequest`) follow the same pattern:
 Iris answers each in a `LineOfSightResponse` `<request>_response` on `requestsResponsesBus`, setting its
 `latestResponse` and emitting `newResponse` every `updatePeriod` frames, from the request as it is then (a change
-is answered at once); unpublishing the request removes the response. `extended` adds the colour, normal and
+is answered at once); unpublishing the request removes the response. `extended` adds the colour, opacity, normal and
 material of each surface hit.
+
+### Which frame an answer belongs to
+
+Every response object says in `answered` which moment it holds for: `igFrame` (Iris' own frame), `time` (UTC of Iris' computer) and
+`hostFrame`. For the last one the host publishes one `ig_interface.HostFrame` object on a bus Iris queries (`ig.env` with the default
+`currentQueries`; `ig.result` only gives entities), counts its `frame` up in every frame of its own, and commits it together with the
+entities it moves. Iris gives back the number it had last
+received, so the host knows for which of its positions the answer holds. Without such an object `hostFrame` is not set.
 
 ## Request types
 
@@ -46,14 +56,23 @@ looked up by Sen object name; extended entity requests also report contact point
 | Request type | Filled |
 |---|---|
 | `hat` | `hat`: height of the query point above the terrain (metres; negative = under the terrain) |
-| `hot` | `hot`: ellipsoid height of the terrain (metres) |
-| `extended` | `hat`, `hot`, `material` and `normal` (azimuth clockwise from north, elevation above the horizontal; 90° = flat) |
+| `hot` | `hot`: height of the terrain above the ellipsoid (metres); `hotMeanSeaLevel`: above mean sea level |
+| `extended` | `hat`, `hot`, `hotMeanSeaLevel`, `material` and `normal` (azimuth clockwise from north, elevation above the horizontal; 90° = flat) |
 
 `material` is what the surface is made of, see [Materials](#materials).
 
-!!! warning "Heights are ellipsoid heights"
-    HAT/HOT heights are WGS84 ellipsoid heights, like the tileset's geometry and entity positions, not heights above
-    mean sea level.
+## Heights
+
+Heights are above the **WGS84 ellipsoid**, like the tileset's geometry and entity positions, unless the name says `MeanSeaLevel`. In
+Madrid mean sea level is 51 m above the ellipsoid, south of India 107 m below it.
+
+- Answers give both: `hot` and `hotMeanSeaLevel`; the height in `intersection` and `heightMeanSeaLevel` for a line of sight.
+- A host that has heights above mean sea level sets `heightReference` to `meanSeaLevel` in its request (HAT/HOT at a point on the
+  Earth, line of sight). It then holds for the points the host gives, never for the answers.
+- `requestGeoidHeight` gives the difference at a place, to convert anything else.
+
+Mean sea level is the geoid EGM2008, and in Spain EGM08-REDNAP, the one Spanish maps and the tilesets are made with
+(© Instituto Geográfico Nacional de España, CC BY 4.0).
 
 ## Materials
 
@@ -119,10 +138,10 @@ entity points (`name`, and `offset`: `x` forward, `y` right, `z` up, metres). It
 | Other built things: walls and fences, railways, pylons, bridge parts | `object` or `streamedObject` |
 | Trees | `biomeTree` |
 | Bushes | `biomeBush` |
-| Entities: the box around the model | `dynamicObject` |
+| Entities: their models as they are shown | `dynamicObject` |
 
-Entities in front of the terrain hit are all reported, nearest first; the source's and the destination's own
-entities are skipped, and a segment ends 25 cm short of its destination so that the ground a destination stands on
+Entities in front of the terrain hit are all reported, nearest first, each at the first triangle of its model that the line meets,
+with parts that move and people in the pose they are shown in. The source's and the destination's own entities are skipped, and a segment ends 25 cm short of its destination so that the ground a destination stands on
 does not hide it. Leaves are not solid: a line of sight goes through 1.5 m of them (`foliage_depth`) before it stops, so
 it passes the thin edge of a crown; trunks stop it at once. Crowns are simple shapes of the right place and size, not
 single leaves. Particles are not hit.
@@ -134,7 +153,20 @@ single leaves. Particles are not hit.
 
 The answer is one `LineOfSight` per hit (`visible` false, `entityCollided` for an entity, `intersection` and
 `range`), or a single one with `visible` true when nothing was hit. Points are given in the
-`responseCoordinateSystem`: geodetic, or the source entity's axes (a geodetic source always answers in geodetic).
+`responseCoordinateSystem`: geodetic, or the source entity's axes (a geodetic source always answers in geodetic). A hit on an entity
+also has `pointOnEntity`, the point in the axes of the entity hit.
+
+![Lines of sight over and through a car to a person, and through a building, in debug mode](../images/line_of_sight.jpg)
+
+A persistent request, or the `options` of a one-off one, may also ask for:
+
+| | |
+|---|---|
+| `extended` | The `color`, `opacity`, `normal` and `material` of each surface hit |
+| `allSurfaces` | Every surface along the line to its end, nearest first: the near and the far side of a building or an entity, the ground behind it. A tree's crown counts once. At most 100 |
+| `minimumOpacity` | Surfaces less opaque than this do not count: 0.5 looks through the window of a car. From 0 (all count) to 1. The opacity is that of the surface's material; holes in its picture are not looked at. In a query layer everything is opaque |
+| `hitDestinationEntity` | The entity the destination belongs to can hide it too (segments only) |
+| `heightReference` | See [Heights](#heights) |
 
 ## Seeing the queries
 

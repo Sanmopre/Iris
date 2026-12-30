@@ -38,3 +38,23 @@ static func id_of(hit: Dictionary, material: Material = null) -> String:
 ## The ig_interface.Material code of an id; null when it has none.
 static func code_of(id: String) -> Variant:
 	return CODES.get(id)
+
+
+## The colour a surface is drawn with (its material's, without the picture on it); grey when not known.
+static func color_of(material: Material) -> Color:
+	if material is BaseMaterial3D:
+		return (material as BaseMaterial3D).albedo_color
+	if material is ShaderMaterial: # (the tiles')
+		var said: Variant = (material as ShaderMaterial).get_shader_parameter(&"albedo")
+		if said is Color:
+			return said
+	return Color(0.5, 0.5, 0.5)
+
+
+## How opaque a surface is drawn, 0 to 1: its material's alpha. A picture's own holes are not looked at.
+static func opacity_of(material: Material) -> float:
+	if material is BaseMaterial3D and (material as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return 1.0
+	if material is ShaderMaterial and ((material as ShaderMaterial).shader == null or not (material as ShaderMaterial).shader.code.contains("ALPHA")):
+		return 1.0
+	return clampf(color_of(material).a, 0.0, 1.0) if material != null else 1.0

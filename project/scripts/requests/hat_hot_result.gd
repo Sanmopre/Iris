@@ -7,12 +7,13 @@ extends RefCounted
 ## material: an ig_interface.Material code (SenBasicTypes.Material_).
 ## normal: terrain normal as azimuth (degrees clockwise from north) and elevation (degrees above the local
 ##         horizontal plane; 90 = flat ground).
-## What is filled depends on the request type (ig_interface.HatHotRequestType): hat -> hat, hot -> hot,
-## extended -> hat, hot, material and normal. The other fields stay null.
+## What is filled depends on the request type (ig_interface.HatHotRequestType): hat -> hat, hot -> hot and hot_sea_level,
+## extended -> all of them. The other fields stay null.
 
 var valid := false
 var hat = null          # float or null
 var hot = null          # float or null
+var hot_sea_level = null # float: the same above mean sea level (Geoid), or null
 var material = null     # int (SenBasicTypes.Material_) or null
 var normal_azimuth = null    # float (degrees) or null
 var normal_elevation = null  # float (degrees) or null
@@ -45,6 +46,7 @@ func to_response_body() -> Dictionary:
 		"hot": hot,
 		"material": material,
 		"normal": null if normal_azimuth == null else {"azimuth": normal_azimuth, "elevation": normal_elevation},
+		"hotMeanSeaLevel": hot_sea_level,
 	}
 
 

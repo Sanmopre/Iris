@@ -29,6 +29,33 @@ const SEN_PACKAGE := "ig_interface"
 
 # quantity RequestUpdatePeriod -> u16
 
+# quantity Opacity -> f32
+
+# optional MaybeFrameNumber -> u32
+
+## Which moment an answer belongs to
+class AnswerFrame extends SenStruct:
+	const SEN_TYPE := "ig_interface.AnswerFrame"
+	## Frame of the IG the answer was made in (counts up from the start, wraps around)
+	var igFrame: int = 0
+	## The host's frame (HostFrame.frame) that the IG had last received by then; not set: the host publishes no HostFrame
+	var hostFrame = null
+	## Clock of the IG's computer (UTC)
+	var time: int = 0
+
+	static func from_dict(d: Dictionary) -> AnswerFrame:
+		var s := AnswerFrame.new()
+		if d.has("igFrame"):
+			s.igFrame = d["igFrame"]
+		if d.has("hostFrame"):
+			s.hostFrame = d["hostFrame"]
+		if d.has("time"):
+			s.time = d["time"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"igFrame": _plain(igFrame), "hostFrame": _plain(hostFrame), "time": _plain(time)}
+
 # sequence StringList -> string
 
 ## Colour of a pixel
@@ -85,6 +112,17 @@ enum CoordinateSystemType {
 	## Relative to an entity, in its coordinate system
 	entity = 1,
 }
+
+## What the heights of a request are counted from
+## Sen enum `ig_interface.HeightReference`
+enum HeightReference {
+	## The WGS84 ellipsoid, as everywhere else in the interface
+	ellipsoid = 0,
+	## Mean sea level (the geoid: EGM2008; in Spain EGM08-REDNAP)
+	meanSeaLevel = 1,
+}
+
+# optional MaybeHeightReference -> ig_interface.HeightReference
 
 ## Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)
 class CartesianPosition extends SenStruct:

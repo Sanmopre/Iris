@@ -94,9 +94,13 @@ class MaterialMask extends SenStruct:
 
 # optional MaybeEntityName -> string
 
+# optional MaybeOpacity -> ig_interface.Opacity
+
 # optional MaybeColor -> ig_interface.Color
 
 # optional MaybeIntersection -> ig_interface.RequestPosition
+
+# optional MaybeEntityPosition -> ig_interface.LineOfSightEntityPosition
 
 ## One point where a line of sight hits something
 class LineOfSight extends SenStruct:
@@ -115,6 +119,12 @@ class LineOfSight extends SenStruct:
 	var normal = null
 	## Material of the surface hit; set for extended requests
 	var material = null
+	## Height of the point hit above mean sea level (metres); not set: nothing hit
+	var heightMeanSeaLevel = null
+	## Point hit in the axes of the entity hit; not set: no entity hit
+	var pointOnEntity = null
+	## Opacity of the surface hit; set for extended requests
+	var opacity = null
 
 	static func from_dict(d: Dictionary) -> LineOfSight:
 		var s := LineOfSight.new()
@@ -132,12 +142,57 @@ class LineOfSight extends SenStruct:
 			s.normal = SenStruct._opt(d["normal"], func(o0): return SenBasicTypes.AzimAndElev.from_dict(SenStruct._as_dict(o0)))
 		if d.has("material"):
 			s.material = d["material"]
+		if d.has("heightMeanSeaLevel"):
+			s.heightMeanSeaLevel = d["heightMeanSeaLevel"]
+		if d.has("pointOnEntity"):
+			s.pointOnEntity = SenStruct._opt(d["pointOnEntity"], func(o0): return SenLineOfSightRequests.LineOfSightEntityPosition.from_dict(SenStruct._as_dict(o0)))
+		if d.has("opacity"):
+			s.opacity = d["opacity"]
 		return s
 
 	func to_dict() -> Dictionary:
-		return {"entityCollided": _plain(entityCollided), "visible": _plain(visible), "intersection": _plain(intersection), "range": _plain(range), "color": _plain(color), "normal": _plain(normal), "material": _plain(material)}
+		return {"entityCollided": _plain(entityCollided), "visible": _plain(visible), "intersection": _plain(intersection), "range": _plain(range), "color": _plain(color), "normal": _plain(normal), "material": _plain(material), "heightMeanSeaLevel": _plain(heightMeanSeaLevel), "pointOnEntity": _plain(pointOnEntity), "opacity": _plain(opacity)}
 
 # sequence LineOfSightResponseList -> ig_interface.LineOfSight
+
+## How a one-off line of sight is made: what a persistent request has as properties
+class LineOfSightOptions extends SenStruct:
+	const SEN_TYPE := "ig_interface.LineOfSightOptions"
+	## What the line of sight hits
+	var materialMask: SenLineOfSightRequests.MaterialMask = SenLineOfSightRequests.MaterialMask.new()
+	## Coordinate system of the points hit in the answer
+	var responseCoordinateSystem: SenBasicTypes.CoordinateSystemType = SenBasicTypes.CoordinateSystemType.geodetic
+	## The answer also carries the colour, opacity, normal and material of the surfaces hit
+	var extended: bool = false
+	## What the heights of the points given on the Earth are counted from
+	var heightReference: SenBasicTypes.HeightReference = SenBasicTypes.HeightReference.ellipsoid
+	## Answer every surface along the line, not only up to the first that blocks it
+	var allSurfaces: bool = false
+	## Surfaces less opaque than this do not count (0: all count)
+	var minimumOpacity: float = 0.0
+	## The entity the destination belongs to can block the line too
+	var hitDestinationEntity: bool = false
+
+	static func from_dict(d: Dictionary) -> LineOfSightOptions:
+		var s := LineOfSightOptions.new()
+		if d.has("materialMask"):
+			s.materialMask = SenLineOfSightRequests.MaterialMask.from_dict(SenStruct._as_dict(d["materialMask"]))
+		if d.has("responseCoordinateSystem"):
+			s.responseCoordinateSystem = d["responseCoordinateSystem"]
+		if d.has("extended"):
+			s.extended = d["extended"]
+		if d.has("heightReference"):
+			s.heightReference = d["heightReference"]
+		if d.has("allSurfaces"):
+			s.allSurfaces = d["allSurfaces"]
+		if d.has("minimumOpacity"):
+			s.minimumOpacity = d["minimumOpacity"]
+		if d.has("hitDestinationEntity"):
+			s.hitDestinationEntity = d["hitDestinationEntity"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"materialMask": _plain(materialMask), "responseCoordinateSystem": _plain(responseCoordinateSystem), "extended": _plain(extended), "heightReference": _plain(heightReference), "allSurfaces": _plain(allSurfaces), "minimumOpacity": _plain(minimumOpacity), "hitDestinationEntity": _plain(hitDestinationEntity)}
 
 ## Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse "<request>_response" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest
 ## Proxy for Sen class `ig_interface.BaseLineOfSightRequest`.
@@ -151,6 +206,9 @@ class BaseLineOfSightRequest extends SenObjectProxy:
 	signal materialMask_changed(value: SenLineOfSightRequests.MaterialMask)
 	signal responseCoordinateSystem_changed(value: SenBasicTypes.CoordinateSystemType)
 	signal extended_changed(value: bool)
+	signal heightReference_changed(value: SenBasicTypes.HeightReference)
+	signal allSurfaces_changed(value: bool)
+	signal minimumOpacity_changed(value: float)
 
 	## Where the line of sight starts
 	var source: Dictionary:
@@ -172,10 +230,25 @@ class BaseLineOfSightRequest extends SenObjectProxy:
 		get:
 			return sen_object.get_property(&"responseCoordinateSystem")
 
-	## The answers also carry the colour, normal and material of the surfaces hit
+	## The answers also carry the colour, opacity, normal and material of the surfaces hit
 	var extended: bool:
 		get:
 			return sen_object.get_property(&"extended")
+
+	## What the heights of the points given on the Earth are counted from (the points hit: always the ellipsoid, with heightMeanSeaLevel beside it)
+	var heightReference: SenBasicTypes.HeightReference:
+		get:
+			return sen_object.get_property(&"heightReference")
+
+	## Answer every surface along the line, nearest first, not only up to the first that blocks it (at most 100)
+	var allSurfaces: bool:
+		get:
+			return sen_object.get_property(&"allSurfaces")
+
+	## Surfaces less opaque than this do not count (0: all count)
+	var minimumOpacity: float:
+		get:
+			return sen_object.get_property(&"minimumOpacity")
 
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
@@ -184,6 +257,9 @@ class BaseLineOfSightRequest extends SenObjectProxy:
 			&"materialMask": materialMask_changed.emit(SenLineOfSightRequests.MaterialMask.from_dict(SenStruct._as_dict(value)))
 			&"responseCoordinateSystem": responseCoordinateSystem_changed.emit(value)
 			&"extended": extended_changed.emit(value)
+			&"heightReference": heightReference_changed.emit(value)
+			&"allSurfaces": allSurfaces_changed.emit(value)
+			&"minimumOpacity": minimumOpacity_changed.emit(value)
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -225,12 +301,33 @@ class BaseLineOfSightRequestBase extends SenLocalObjectBase:
 		set(value):
 			_set_prop(&"responseCoordinateSystem", value)
 
-	## The answers also carry the colour, normal and material of the surfaces hit
+	## The answers also carry the colour, opacity, normal and material of the surfaces hit
 	var extended: bool:
 		get:
 			return _get_prop(&"extended")
 		set(value):
 			_set_prop(&"extended", value)
+
+	## What the heights of the points given on the Earth are counted from (the points hit: always the ellipsoid, with heightMeanSeaLevel beside it)
+	var heightReference: SenBasicTypes.HeightReference:
+		get:
+			return _get_prop(&"heightReference")
+		set(value):
+			_set_prop(&"heightReference", value)
+
+	## Answer every surface along the line, nearest first, not only up to the first that blocks it (at most 100)
+	var allSurfaces: bool:
+		get:
+			return _get_prop(&"allSurfaces")
+		set(value):
+			_set_prop(&"allSurfaces", value)
+
+	## Surfaces less opaque than this do not count (0: all count)
+	var minimumOpacity: float:
+		get:
+			return _get_prop(&"minimumOpacity")
+		set(value):
+			_set_prop(&"minimumOpacity", value)
 
 	func _sen_bind() -> void:
 		super()
@@ -325,15 +422,22 @@ class LineOfSightSegmentRequest extends SenLineOfSightRequests.BaseLineOfSightRe
 		return "ig_interface.LineOfSightSegmentRequest"
 
 	signal destination_changed(value: Dictionary)
+	signal hitDestinationEntity_changed(value: bool)
 
 	## Where the line of sight ends
 	var destination: Dictionary:
 		get:
 			return sen_object.get_property(&"destination")
 
+	## The entity the destination belongs to can block the line too
+	var hitDestinationEntity: bool:
+		get:
+			return sen_object.get_property(&"hitDestinationEntity")
+
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"destination": destination_changed.emit(value)
+			&"hitDestinationEntity": hitDestinationEntity_changed.emit(value)
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -354,6 +458,13 @@ class LineOfSightSegmentRequestBase extends SenLineOfSightRequests.BaseLineOfSig
 		set(value):
 			_set_prop(&"destination", value)
 
+	## The entity the destination belongs to can block the line too
+	var hitDestinationEntity: bool:
+		get:
+			return _get_prop(&"hitDestinationEntity")
+		set(value):
+			_set_prop(&"hitDestinationEntity", value)
+
 	func _sen_bind() -> void:
 		super()
 
@@ -366,6 +477,7 @@ class LineOfSightResponse extends SenObjectProxy:
 
 	signal requestName_changed(value: String)
 	signal latestResponse_changed(value: Array)
+	signal answered_changed(value: SenBasicTypes.AnswerFrame)
 	## A new answer: the points hit
 	signal newResponse(value: Array)
 
@@ -379,10 +491,16 @@ class LineOfSightResponse extends SenObjectProxy:
 		get:
 			return SenStruct._as_array(sen_object.get_property(&"latestResponse")).map(func(e0): return SenLineOfSightRequests.LineOfSight.from_dict(SenStruct._as_dict(e0)))
 
+	## The frame it was made in
+	var answered: SenBasicTypes.AnswerFrame:
+		get:
+			return SenBasicTypes.AnswerFrame.from_dict(SenStruct._as_dict(sen_object.get_property(&"answered")))
+
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"requestName": requestName_changed.emit(value)
 			&"latestResponse": latestResponse_changed.emit(SenStruct._as_array(value).map(func(e0): return SenLineOfSightRequests.LineOfSight.from_dict(SenStruct._as_dict(e0))))
+			&"answered": answered_changed.emit(SenBasicTypes.AnswerFrame.from_dict(SenStruct._as_dict(value)))
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -410,6 +528,13 @@ class LineOfSightResponseBase extends SenLocalObjectBase:
 			return SenStruct._as_array(_get_prop(&"latestResponse")).map(func(e0): return SenLineOfSightRequests.LineOfSight.from_dict(SenStruct._as_dict(e0)))
 		set(value):
 			_set_prop(&"latestResponse", value)
+
+	## The frame it was made in
+	var answered: SenBasicTypes.AnswerFrame:
+		get:
+			return SenBasicTypes.AnswerFrame.from_dict(SenStruct._as_dict(_get_prop(&"answered")))
+		set(value):
+			_set_prop(&"answered", value)
 
 	## A new answer: the points hit
 	## Emits `newResponse`: with the next commit (to everyone), or `now` (local listeners only).

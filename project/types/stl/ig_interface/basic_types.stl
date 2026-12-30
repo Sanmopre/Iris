@@ -18,6 +18,19 @@ quantity<f32, deg>  NormalElevationDeg  [min: -90.0,  max: 90.0];     // Elevati
 // Quantities: other
 quantity<u16, u16>  RequestUpdatePeriod [min: 1,      max: 65535];    // Period of a persistent request (frames of the IG, >= 1)
 
+quantity<f32, f32>  Opacity             [min: 0.0,    max: 1.0];      // Opacity (0: transparent .. 1: opaque)
+
+// Optional for a frame number
+optional<u32> MaybeFrameNumber;
+
+// Which moment an answer belongs to
+struct AnswerFrame
+{
+  igFrame   : u32,               // Frame of the IG the answer was made in (counts up from the start, wraps around)
+  hostFrame : MaybeFrameNumber,  // The host's frame (HostFrame.frame) that the IG had last received by then; not set: the host publishes no HostFrame
+  time      : TimeStamp          // Clock of the IG's computer (UTC)
+}
+
 // List of strings
 sequence<string> StringList;
 
@@ -43,6 +56,16 @@ enum CoordinateSystemType : u8
   geodetic,  // On the Earth (WGS84 latitude, longitude, height)
   entity     // Relative to an entity, in its coordinate system
 }
+
+// What the heights of a request are counted from
+enum HeightReference : u8
+{
+  ellipsoid,    // The WGS84 ellipsoid, as everywhere else in the interface
+  meanSeaLevel  // Mean sea level (the geoid: EGM2008; in Spain EGM08-REDNAP)
+}
+
+// Optional for HeightReference
+optional<HeightReference> MaybeHeightReference;
 
 // Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)
 struct CartesianPosition

@@ -1,0 +1,5 @@
+geoid.bin (tools/make_geoid.py) holds:
+- EGM08-REDNAP, the geoid of Spain. Derived from work by the Instituto Geográfico Nacional de España, CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/), through PROJ-data (https://cdn.proj.org). Rounded to centimetres.
+- EGM2008. Derived from work by the National Geospatial-Intelligence Agency (NGA), public domain, through PROJ-data. Taken every
+  5 arc minutes and rounded to centimetres.
