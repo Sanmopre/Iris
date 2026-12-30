@@ -73,7 +73,7 @@ The names of makers and models only say which vehicle a model shows. The makers 
 (<https://github.com/microsoft/Microsoft-Rocketbox>), converted by `tools/people/make_people.py`.
 
 `people/clips.glb`, their movements: from the same library, and from the **Universal Animation Library** 1 and 2 (Standard) by
-**Quaternius** (<https://quaternius.com>, CC0 1.0), converted by `tools/people/make_clips.py`, which adds some of its own.
+**Quaternius** (<https://quaternius.com>, CC0 1.0: [1](licenses/Quaternius-Universal-Animation-Library.txt), [2](licenses/Quaternius-Universal-Animation-Library-2.txt)), converted by `tools/people/make_clips.py`, which adds some of its own.
 
 `people/rifle.glb`, `pistol.glb`, `torch.glb`, `parachute.glb`: made for Iris by `tools/people/make_gear.py`.
 
