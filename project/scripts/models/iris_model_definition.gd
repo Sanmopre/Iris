@@ -3,8 +3,9 @@ extends RefCounted
 ## One external model: its descriptor (model.yaml) parsed and checked. See README.md, "External models".
 ##
 ## Implemented: the general fields, `transform` (placement in the body frame), `articulations`, `effects` (points of Iris'
-## built-in effects) and `lights` (its lamps), both used by EntityEffects. `vehicle` and `person` are for the behaviour of the
-## entity (BaseEntityManager.class_behaviours), which reads them from `raw`. Other blocks (stations, damage, thermal, lods, skins,
+## built-in effects) and `lights` (its lamps), both used by EntityEffects, and `rotors` (what turns by
+## itself: RotorDriver). `vehicle` and `person` are for the behaviour of the entity (BaseEntityManager.class_behaviours), which
+## reads them from `raw`. Other blocks (stations, damage, thermal, lods, skins,
 ## animations) are kept in `raw` and ignored with a warning.
 
 ## Descriptor format versions this Iris reads.
@@ -14,7 +15,17 @@ const AXES := {"+X": Vector3(1, 0, 0), "-X": Vector3(-1, 0, 0), "+Y": Vector3(0,
 const MOTIONS := ["rotate", "translate", "scale", "animation"]
 const FRAMES := ["parent", "local", "model"]
 ## Effect kinds of `effects` (models_extensions.md, section 9.2).
-const EFFECT_KINDS := ["exhaust", "contrail", "smoke_small", "smoke_large", "fire", "dust", "wake"]
+const EFFECT_KINDS := ["exhaust", "contrail", "smoke_small", "smoke_large", "fire", "dust", "wheel_spray", "wake"]
+## What each kind of rotor is unless its entry says otherwise: speed of the blade tips (m/s, which gives the rpm), seconds to
+## full speed, weight that a square metre of the disc carries (kg; the wind it makes) and its RPR part.
+const ROTOR_KINDS := {
+	"main_rotor": {"tip_speed": 215.0, "spin_up": 20.0, "disc_load": 35.0, "part": 1184},
+	"tail_rotor": {"tip_speed": 205.0, "spin_up": 20.0, "disc_load": 0.0, "part": 1216},
+	"propeller": {"tip_speed": 230.0, "spin_up": 4.0, "disc_load": 90.0, "part": FIRST_PROPELLER},
+	"other": {"tip_speed": 30.0, "spin_up": 4.0, "disc_load": 0.0, "part": 0},
+}
+const FIRST_PROPELLER := 1280 # propellerNumber1; 2 to 4 follow in steps of 32
+
 
 ## One entry of `articulations`: a (part, metric) pair of the Sen data bound to one motion.
 class Articulation:
@@ -81,6 +92,35 @@ class LightPoint extends EffectPoint:
 	var intensity := 0.0
 
 
+## One entry of `rotors`: a rotor, a propeller or anything else that turns by itself.
+class Rotor:
+	## main_rotor | tail_rotor | propeller | other
+	var kind := "main_rotor"
+	## Nodes or bones that turn (looked up anywhere in the glTF scene).
+	var targets := PackedStringArray()
+	## Axis in the model's axes; it turns counterclockwise for someone whom the axis points at.
+	var axis := Vector3.UP
+	## A point on the axis, in the model's axes and units; without it (has_pivot false) the origin of the first node or bone.
+	var pivot := Vector3.ZERO
+	var has_pivot := false
+	## The pivot is the middle of what turns.
+	var centred := false
+	## Full speed, negative: the other way round; 0: from the radius.
+	var rpm := 0.0
+	## Seconds from standing to full speed (slowing down takes half as long again).
+	var spin_up := 20.0
+	## RPR part whose rate says how fast it turns (ArticulatedPartsTypeEnum32), 0: none.
+	var part := 0
+	## Share of the radius that is hub: it stays sharp, what is outside blurs into a disc.
+	var hub := 0.13
+	var blur := true
+	## Weight that a square metre of the disc carries at full thrust, kg; 0: it blows nothing up.
+	var disc_load := 0.0
+
+	func describe() -> String:
+		return "rotor %s" % ",".join(targets)
+
+
 var name := ""
 ## The folder the descriptor's relative paths start from.
 var base_dir := ""
@@ -106,6 +146,7 @@ var rotation_deg := Vector3.ZERO
 var articulations: Array[Articulation] = []
 var effects: Array[EffectPoint] = []
 var lights: Array[LightPoint] = []
+var rotors: Array[Rotor] = []
 ## The descriptor as read (blocks that are not implemented yet stay here).
 var raw := {}
 ## Problems found while parsing; the model is usable while `errors` is empty.
@@ -200,6 +241,15 @@ func parse(values: Dictionary) -> void:
 				_error("lights[%d] is not a map" % i)
 	elif lamps != null:
 		_error("lights is not a list")
+	var turning = values.get("rotors", [])
+	if turning is Array:
+		for i in turning.size():
+			if turning[i] is Dictionary:
+				_parse_rotor(turning[i], i)
+			else:
+				_error("rotors[%d] is not a map" % i)
+	elif turning != null:
+		_error("rotors is not a list")
 	for block in ["stations", "damage", "thermal", "lods", "skins", "animations"]:
 		if values.has(block):
 			warnings.append("%s: `%s` is not implemented yet: ignored" % [name, block])
@@ -314,6 +364,64 @@ func _parse_light(values: Dictionary, index: int) -> void:
 	lights.append(l)
 
 
+func _parse_rotor(values: Dictionary, index: int) -> void:
+	var where := "rotors[%d]" % index
+	var r := Rotor.new()
+	r.kind = str(values.get("kind", "main_rotor")).strip_edges().to_lower()
+	if not ROTOR_KINDS.has(r.kind):
+		_error("%s: unknown rotor kind '%s' (one of %s)" % [where, r.kind, ", ".join(ROTOR_KINDS.keys())])
+		return
+	r.targets = _targets_of(values)
+	if r.targets.is_empty():
+		_error("%s: no node (node, nodes, bone or bones)" % where)
+		return
+	var usual: Dictionary = ROTOR_KINDS[r.kind]
+	match r.kind:
+		"tail_rotor": r.axis = forward.cross(up)
+		"propeller": r.axis = forward
+		_: r.axis = up
+	if values.has("axis"):
+		r.axis = _vec3(values["axis"], r.axis, where + ".axis")
+		if r.axis.is_zero_approx():
+			_error("%s: axis is zero" % where)
+			return
+		r.axis = r.axis.normalized()
+	if str(values.get("pivot", "")).strip_edges().to_lower() == "center":
+		r.centred = true
+	elif values.has("pivot"):
+		r.has_pivot = true
+		r.pivot = _vec3(values["pivot"], Vector3.ZERO, where + ".pivot")
+	r.rpm = _num(values.get("rpm", 0.0), 0.0)
+	r.spin_up = maxf(_num(values.get("spin_up", usual.spin_up), usual.spin_up), 0.0)
+	r.disc_load = maxf(_num(values.get("disc_load", usual.disc_load), usual.disc_load), 0.0)
+	r.hub = clampf(_num(values.get("hub", r.hub), r.hub), 0.0, 1.0)
+	r.blur = _bool(values.get("blur", true))
+	if values.has("part"):
+		r.part = enum_value(SenRprEnumerationsV20.ArticulatedPartsTypeEnum32, values["part"])
+		if r.part < 0:
+			_error("%s: unknown part '%s' (an ArticulatedPartsTypeEnum32 name or number)" % [where, values["part"]])
+			return
+	else:
+		r.part = usual.part
+		if r.kind == "propeller": # in the order of the list
+			var before := rotors.filter(func(other: Rotor) -> bool: return other.kind == "propeller").size()
+			r.part = FIRST_PROPELLER + 32 * before if before < 4 else 0
+	rotors.append(r)
+
+
+## `node`, `bone`, `nodes` and `bones` of an entry.
+static func _targets_of(values: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for key in ["node", "bone"]:
+		if values.has(key):
+			out.append(str(values[key]).strip_edges())
+	for key in ["nodes", "bones"]:
+		if values.get(key) is Array:
+			for target in values[key]:
+				out.append(str(target).strip_edges())
+	return out
+
+
 ## The place and direction of an entry of `effects` or `lights`.
 func _parse_point(e: EffectPoint, values: Dictionary, where: String) -> void:
 	for key in ["node", "bone"]:
@@ -338,13 +446,7 @@ func _parse_articulation(values: Dictionary, index: int) -> void:
 		_error("%s: unknown metric '%s' (an ArticulatedTypeMetricEnum32 name or number)" % [where, values.get("metric", "")])
 		return
 	a.metric = metric if metric % 2 == 1 else metric - 1
-	for key in ["node", "bone"]:
-		if values.has(key):
-			a.targets.append(str(values[key]).strip_edges())
-	for key in ["nodes", "bones"]:
-		if values.get(key) is Array:
-			for target in values[key]:
-				a.targets.append(str(target).strip_edges())
+	a.targets = _targets_of(values)
 	a.animation = str(values.get("animation", "")).strip_edges()
 	var linear := a.metric in [1, 3, 5, 7, 9]
 	var motion := str(values.get("motion", "")).strip_edges().to_lower()

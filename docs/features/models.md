@@ -74,6 +74,8 @@ articulations:               # RPR ArticulatedParametersArray -> parts of the mo
   - { part: LeftAileron, metric: Elevation, bone: lf_aileron_outer_jnt, frame: model, axis: [0, 0, 1], scale: -1.0 }
   - { part: LandingGear, metric: Position, animation: FWheel, scale: -1.0, offset: 1.0, default: 1.0, smoothing: 1.0 }
   - { part: OtherExtendableParts, metric: Position, motion: rotate, bone: lantern_jnt, frame: model, axis: [0, 0, 1], scale: 1.0472 }
+rotors:                      # what turns by itself (see Rotors and propellers)
+  - { kind: propeller, node: prop, rpm: 2400 }
 effects:                     # where Iris' built-in effects go (see Effects)
   - { kind: exhaust, bone: turbine_jnt, offset: 0.65, size: 0.48 }
 lights:                      # where its lamps are (see Lights)
@@ -98,6 +100,11 @@ Each articulation binds one (part, metric) pair of the entity's `articulatedPara
 The `ArticulationDriver` (child `Articulations` of the model) listens to the entity's `articulatedParametersArray`
 and rebuilds the pose only when a value changes.
 
+### Rotors
+
+`rotors` says which nodes or bones are rotors and propellers. They turn with the engine, blur when they are fast, and raise dust, snow and
+spray: [Rotors and propellers](rotors.md).
+
 ### Effect points
 
 `effects` places the [built-in effects](effects.md) on the model:
@@ -109,11 +116,12 @@ and rebuilds the pose only when a value changes.
 | `smoke_small`, `smoke_large` | Smoke columns |
 | `fire` | Flames |
 | `dust` | Dust trail of ground vehicles |
+| `wheel_spray` | Spray behind the wheels of ground vehicles and aircraft on wet ground (`size`: width, metres) |
 | `wake` | Foam and wake a ship leaves on the sea (`size`: the waterline beam, metres) |
 
 Where: `node`, `bone`, or `position` (`[x, y, z]` in the model frame after `transform`); `direction` (default: the
 node's −Z), `offset` (metres along the direction), `size`. Without `effects`, Iris puts an exhaust at the tail of
-aircraft and munitions, smoke and fire at the centre, dust at the rear bottom and, on surface vessels, a wake at the centre (beam: a sixth
+aircraft and munitions, smoke and fire at the centre, dust and spray at the rear bottom of vehicles (spray below the middle of aircraft) and, on surface vessels, a wake at the centre (beam: a sixth
 of the length).
 
 ### Lights

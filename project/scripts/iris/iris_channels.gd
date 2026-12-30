@@ -45,7 +45,8 @@ const SHARED := {
 	"GasFlares": {"not": []},
 	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card
 	"BaseEntityManager": {"only": ["detonations_enabled", "detonation_scale", "effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale",
-		"vehicles_follow_ground", "vehicle_body_movement", "vehicle_brake_lamps", "people_follow_ground", "lights_enabled", "light_brightness"]},
+		"vehicles_follow_ground", "vehicle_body_movement", "vehicle_brake_lamps", "people_follow_ground",
+		"rotors_turn_in_flight", "rotor_wash", "lights_enabled", "light_brightness"]},
 }
 
 @export var entity_manager: BaseEntityManager

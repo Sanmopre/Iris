@@ -6,6 +6,10 @@ matching section below.
 
 ## Unreleased
 
+- **Rotors and propellers turn**: a model's `model.yaml` says which parts are rotors. They start and stop with `powerPlantOn` or turn as fast as the
+  host's articulated parts say, and fast blades blur. Under them dust, powder snow and spray fly, by what the ground is made of and how wet it
+  is, so that a helicopter that hovers low over sand hides in its own cloud. Wheels raise spray on a wet runway or road.
+  [Rotors and propellers](features/rotors.md)
 - **Less work per frame**: the terrain under airports is asked for one runway at a time, the list of entities goes to the hosts at most ten
   times a second, smoke trails out of sight are not drawn, models read at run time have simpler versions for the distance, and small views
   (insets) draw simpler meshes.

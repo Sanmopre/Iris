@@ -19,7 +19,8 @@ once.
 | `spatial` | Position, orientation, velocities and the dead-reckoning algorithm |
 | `entityType` | DIS type → model ([External models](../features/models.md)) |
 | `marking` | The label |
-| `articulatedParametersArray` | Moving parts of external models; indicators and doors of [road vehicles](../features/vehicles.md) |
+| `articulatedParametersArray` | Moving parts of external models; indicators and doors of [road vehicles](../features/vehicles.md); speed or angle of [rotors and propellers](../features/rotors.md#how-fast-they-turn) |
+| `powerPlantOn` | [Rotors and propellers](../features/rotors.md#how-fast-they-turn) turn |
 | `headLightsOn`, `spotLightsOn`, `tailLightsOn`, `brakeLightsOn`, `runningLightsOn`, `interiorLightsOn`, `formationLightsOn`, `antiCollisionLightsOn`, `hatchState`, `rampDeployed` | Lamps and doors of [road vehicles](../features/vehicles.md) |
 | `afterburnerOn`, `engineSmokeOn`, `trailingEffectsCode`, `smokePlumePresent`, `flamesPresent`, `damageState` | [Effects](../features/effects.md) |
 | `navigationLightsOn`, `antiCollisionLightsOn`, `formationLightsOn`, `landingLightsOn` | [Aircraft lights](../features/effects.md#aircraft-lights) |

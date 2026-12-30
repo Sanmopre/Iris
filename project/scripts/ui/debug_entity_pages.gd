@@ -121,6 +121,8 @@ func _effects_page(entities: BaseEntityManager) -> void:
 			"effects_scale"])
 	ui.section(box, "Aircraft lights: navigation, anti-collision, formation, landing")
 	ui.properties(box, entities, ["lights_enabled", "light_brightness"])
+	ui.section(box, "Rotors and propellers: whether they turn in flight without powerPlantOn, and the dust, snow and spray they raise")
+	ui.properties(box, entities, ["rotors_turn_in_flight", "rotor_wash"])
 	ui.section(box, "Detonations (MunitionDetonation events)")
 	ui.properties(box, entities, ["detonations_enabled", "detonation_scale"])
 	var ahead := func(kind: int, size: float, distance: float) -> void:
