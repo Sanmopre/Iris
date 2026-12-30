@@ -6,6 +6,10 @@ matching section below.
 
 ## Unreleased
 
+- **Rotors and propellers turn**: a model's `model.yaml` says which parts are rotors. They start and stop with `powerPlantOn` or turn as fast as the
+  host's articulated parts say, and fast blades blur. Under them dust, powder snow and spray fly, by what the ground is made of and how wet it
+  is, so that a helicopter that hovers low over sand hides in its own cloud. Wheels raise spray on a wet runway or road.
+  [Rotors and propellers](features/rotors.md)
 - **Inside Iris**: the sky, clouds, night lights, weather and water moved from the tile loader into Iris (`project/addons/iris_world`), so a
   change there is one pull request and not two. The scene's parts are found in one place (`IrisNodes`), their order in a frame is set in one
   place (`IrisOrder`), and the debug panel and the entities' manager are split by task. The licences of the clouds and of the wave generator

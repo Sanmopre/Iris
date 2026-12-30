@@ -359,7 +359,7 @@ static func default_lamps(places: Dictionary, placed: Dictionary, strobes: bool)
 
 static func _collect(node: Node, to_body: Transform3D, points: PackedVector3Array) -> void:
 	var here := to_body * (node as Node3D).transform if node is Node3D else to_body
-	if node is MeshInstance3D and node.mesh != null:
+	if node is MeshInstance3D and node.mesh != null and not node.has_meta(RotorBlades.BLADES):
 		for surface in node.mesh.get_surface_count():
 			var vertices = node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
 			if vertices is PackedVector3Array:

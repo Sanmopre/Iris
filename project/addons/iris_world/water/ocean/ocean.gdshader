@@ -74,6 +74,8 @@ uniform float displacement_strength : hint_range(0.0, 2.0) = 1.0;
 uniform float earth_radius = 6371000.0;
 instance uniform bool wave_mesh = false;
 
+#include "res://addons/iris_world/water/water_wash.gdshaderinc"
+
 group_uniforms wakes; // set by Ocean's WakeField: ships' wakes in a square around the camera
 uniform bool wake_enabled = false;
 uniform sampler2D wake_mask : filter_linear, repeat_disable; // r foam, g smooth slick
@@ -428,6 +430,12 @@ void fragment() {
 				sea_roughness *= 1.0 - 0.55 * clamp(wk.y, 0.0, 1.0);
 			}
 		}
+	}
+	// --- under a rotor (RotorWash)
+	if (wash_count > 0) {
+		vec4 blown = rotor_wash(v_flat, footprint);
+		slope += vec2(dot(blown.xyz, pattern_east), dot(blown.xyz, pattern_north));
+		foam = max(foam, blown.w);
 	}
 	foam_factor = clamp(foam, 0.0, 1.0);
 
