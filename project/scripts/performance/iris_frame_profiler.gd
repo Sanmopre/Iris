@@ -32,7 +32,7 @@ const PARTS := {
 	"IrisEo": "Sensors", "IrisIr": "Sensors", "Infrared": "Sensors", "EoSensor": "Sensors", "IrSensor": "Sensors",
 	"IrScene": "Sensors", "EoSymbology": "Sensors", "IrisGimbal": "Sensors", "IrisStreaming": "Sensors",
 	"DebugPanel": "Interface", "LoadingScreen": "Interface", "QuitDialog": "Interface",
-	"IrisEffectsDemo": "Test", "IrisPerformanceTest": "Test", "IrisPerformanceHost": "Test", "IrisFrameProfiler": "Test",
+	"PersonDriver": "Entities", "PersonGear": "Entities", "IrisEffectsDemo": "Test", "IrisPeopleDemo": "Test", "IrisPerformanceTest": "Test", "IrisPerformanceHost": "Test", "IrisFrameProfiler": "Test",
 }
 ## Stages of a picture when the engine gives no names: what comes after the stamp of each CompositorEffect callback.
 const STAGES := ["Shadows, SSAO, SSIL, solid objects", "Sky", "After the sky", "Transparent objects", "Upscaling, glow, tone, interface"]

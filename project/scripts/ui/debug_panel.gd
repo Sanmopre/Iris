@@ -742,6 +742,20 @@ func _effects_page(entities: Node) -> void:
 				demo.start(manager, get_viewport().get_camera_3d())],
 		["Stop", func(): demo.stop()],
 	])
+	_section(box, "People: what each attribute of rpr.Human does, 14 m in front of the camera")
+	var people := get_node_or_null(^"PeopleDemo") as IrisPeopleDemo
+	if people == null:
+		people = IrisPeopleDemo.new()
+		people.name = "PeopleDemo"
+		add_child(people)
+	_info(box, "Status", func(): return people.describe())
+	_buttons(box, [
+		["Start", func():
+			if manager != null:
+				people.start(manager, get_viewport().get_camera_3d(), 14.0)],
+		["Stop", func(): people.stop()],
+	])
+	_properties(box, entities, ["people_follow_ground"])
 
 
 ## Finds a node of the scene by script class name (or engine class).

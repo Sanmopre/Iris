@@ -393,6 +393,9 @@ func _pose(up: Vector3, distance: float, passed: float) -> void:
 			animator.turn_bone(bone, Quaternion(Vector3.UP, -_aside / 3.0))
 	if _arms_share > 0.0 and _arms.ends_with("aim"):
 		_level_arms(arms_time, smoothstep(0.0, 1.0, _arms_share))
+	elif _arms_share > 0.0 and _arms == "pistol_low":
+		for bone in ["L UpperArm", "R UpperArm"]:
+			animator.turn_bone(bone, Quaternion(Vector3.RIGHT, 0.75 * smoothstep(0.0, 1.0, _arms_share)))
 	if distance < FEET_DISTANCE and _grounded and (_steps() or _act == Act.LAND) and manager.people_follow_ground:
 		_place_feet(up, passed)
 	else:

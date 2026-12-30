@@ -5,6 +5,8 @@ aircraft, ground vehicles, ships, people, munitions, expendables. `BaseEntityMan
 (`project/scripts/entities/base_entity_manager.gd`) creates one `SenEntity` node per object and keeps it on the
 globe.
 
+People move by themselves as the host's attributes say: [People](people.md).
+
 ## Placement
 
 - Positions are kept as **ECEF doubles** (`BaseEntity.spatial`) and turned into engine coordinates every frame,

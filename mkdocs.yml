@@ -77,6 +77,7 @@ nav:
       - features/index.md
       - Entities and dead reckoning: features/entities.md
       - External 3D models: features/models.md
+      - People: features/people.md
       - Effects: features/effects.md
       - Host views: features/views.md
       - Several computers: features/multi-channel.md

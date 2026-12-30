@@ -11,7 +11,7 @@ const Damage := SenRprEnumerationsV20.DamageStatusEnum32
 
 ## Who is there: [name, DIS category, extra, x, y, speed, length, {attributes}]. x to the right of the camera's view, y ahead of it (m,
 ## from the centre). Those with a speed walk up and down a strip `length` long across the view (negative: along it).
-const CAST := [
+const CAST: Array = [
 	["WALK-1", 130, 0, -9.0, -2.0, 1.35, 20.0, {}],
 	["WALK-2", 130, 0, 9.0, -0.5, 1.15, -22.0, {}],
 	["WALK-3", 130, 0, 4.0, 2.0, 1.5, 24.0, {}],
@@ -46,6 +46,9 @@ const DROP_HEIGHT := 45.0
 const DROP_SPEED := 5.0
 const DROP_REST := 6.0
 
+## The people to show (CAST: one or two of everything they do).
+var cast := CAST
+
 var _heights_of := {} # name -> height over the centre where the person was last (m)
 
 
@@ -62,7 +65,7 @@ func _publish_scene(camera: Camera3D) -> void:
 		if ahead.length() > 0.05:
 			_north = ahead.normalized()
 			_east = _north.cross(_up)
-	for person in CAST:
+	for person in cast:
 		var object_name: String = "DEMO-" + person[0]
 		var obj := SenRprPhysicalV20.HumanBase.new(object_name)
 		var values := _static_values({"entityKind": 3, "domain": 1, "countryCode": 198, "category": person[1], "subcategory": 0,
@@ -78,7 +81,7 @@ func describe() -> String:
 
 
 func _update(_dt: float) -> void:
-	for person in CAST:
+	for person in cast:
 		var object_name: String = "DEMO-" + person[0]
 		var at := Vector3(person[3], person[4], 0.0)
 		var velocity := Vector3.ZERO

@@ -4,6 +4,7 @@
 |---|---|---|
 | [Entities and dead reckoning](entities.md) | Every RPR entity on the bus, placed on the globe, dead-reckoned and smoothed, labelled | |
 | [External 3D models](models.md) | glTF models with a YAML descriptor, chosen by DIS type, with moving parts driven by Sen | A models folder |
+| [People](people.md) | `rpr.Lifeform` objects as moving persons: walking, running, kneeling, aiming..., feet on the ground | |
 | [Effects](effects.md) | Afterburners, motors, contrails, dust, smoke, fire, flares, explosions | |
 | [Host views](views.md) | Cameras the host defines over Sen, laid out on screen by the host | |
 | [Several computers](multi-channel.md) | One scene on several computers, frame by frame together: walls of screens, domes, cockpit windows | A network |

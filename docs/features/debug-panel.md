@@ -21,7 +21,7 @@ work, and values that change by themselves (the clock, the camera, the lights) a
 | **Camera** | The free camera's position and settings, and its lens (field of view, near, far) |
 | **Rendering** | The viewport (3D scale, anti-aliasing...), the engine (frame cap...) and the tileset (screen-space error, loading) |
 | **Entities** | The number of entities, the orbit camera, the Sen query in use and unknown types, re-subscribe, every entity setting |
-| **Effects** | Entity effects (on / off, contrail mode and altitude, munition motors, size), detonations (on / off, scale, test explosions), and the demo: a scripted battle in front of the camera that Iris publishes itself, no host needed |
+| **Effects** | Entity effects (on / off, contrail mode and altitude, munition motors, size), detonations (on / off, scale, test explosions), and the demo: a scripted battle in front of the camera that Iris publishes itself, no host needed; [people](people.md) who show every posture |
 | **Views** | The host views and the view manager's settings |
 | **Infrared** | Infrared on the free camera (F6) and every thermal setting |
 | **EO** | The [EO camera](eo-camera.md) of the free camera: on / off (F7), status, profiles, every setting and stage |

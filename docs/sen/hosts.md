@@ -14,7 +14,7 @@ must be the one the host was written for ([Interface versions](interface-changel
 ## 2. Publish entities
 
 Publish RPR FOM objects (any class derived from `rpr.BaseEntity`: `rpr.Aircraft`, `rpr.GroundVehicle`,
-`rpr.SurfaceVessel`, `rpr.Human`, `rpr.Munition`, `rpr.Expendables`...) on **`ig.result`**. Iris needs:
+`rpr.SurfaceVessel`, `rpr.Human` ([People](../features/people.md)), `rpr.Munition`, `rpr.Expendables`...) on **`ig.result`**. Iris needs:
 
 | Attribute | Why |
 |---|---|
