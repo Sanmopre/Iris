@@ -15,8 +15,8 @@ for %%n in (2 3 1) do "%SystemRoot%\System32\tar.exe" -xf "madrid_la_latina_%%n.
 :found
 set "TILES=--tileset=%~dp0speed-test\madrid_la_latina\tileset.json"
 :run
-rem With the engine's own debugger the graphics card's time can be told apart by step
-set "DEBUG=-d --ignore-error-breaks"
+rem With this option of the engine the graphics card's time can be told apart by step
+set "STEPS=--gpu-profile"
 echo Iris is measuring: leave its window in front, it closes by itself.
-if exist Iris.console.exe (Iris.console.exe %DEBUG% -- --performance-test "%TILES%" %*) else (Iris.exe %DEBUG% -- --performance-test "%TILES%" %*)
+if exist Iris.console.exe (Iris.console.exe %STEPS% -- --performance-test "%TILES%" %*) else (Iris.exe %STEPS% -- --performance-test "%TILES%" %*)
 if not "%errorlevel%"=="0" (echo The test did not finish, error %errorlevel%& pause)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the Godot editor and this OS's x86_64 export templates for GODOT_VERSION into <dest>,
 # and writes GODOT (the editor binary) to $GITHUB_ENV.
-# Usage: install_godot.sh <version> <dest>      e.g. install_godot.sh 4.7.2 "$RUNNER_TEMP/godot"
+# Usage: install_godot.sh <version> <dest>      e.g. install_godot.sh 4.8 "$RUNNER_TEMP/godot"
 set -euo pipefail
 VERSION="$1" DEST="$2"
 TAG="$VERSION-stable"
@@ -19,7 +19,7 @@ case "$(uname -s)" in
 esac
 if [ ! -f "$EDITOR" ]; then
   gh release download "$TAG" -R godotengine/godot-builds -p "$EDITOR_ZIP" --clobber
-  unzip -qo "$EDITOR_ZIP"
+  python -m zipfile -e "$EDITOR_ZIP" . # (Git's shell on Windows runners has no unzip)
   rm -f "$EDITOR_ZIP"
   chmod +x "$EDITOR" || true
 fi

@@ -5,7 +5,7 @@ hide:
 
 # Iris
 
-**Iris is an image generator (IG) for simulators**, built on [Godot 4.7](https://godotengine.org) and driven over
+**Iris is an image generator (IG) for simulators**, built on [Godot 4.8](https://godotengine.org) and driven over
 [Sen](https://github.com/airbus/sen), Airbus' publish/subscribe middleware. A simulation (the *host*) publishes
 entities, views and requests on Sen buses. Iris draws them over real-world 3D terrain, with a physically based sky,
 clouds, ocean, weather and effects, and answers the host's terrain queries. The images go to the screen, to
@@ -115,7 +115,7 @@ flowchart LR
         env["ig.env<br/>views, sensor views"]
         control["iris.control<br/>control, display, status,<br/>request_manager, eo_*, stream_*"]
     end
-    subgraph iris["Iris (Godot 4.7)"]
+    subgraph iris["Iris (Godot 4.8)"]
         ents["Entities, models, effects"]
         views["Views and sensors"]
         world["Terrain, sky, clouds, sea"]

@@ -4,7 +4,7 @@
 
 ```
 Iris/
-  project/                    the Godot 4.7.2 project
+  project/                    the Godot 4.8 project
     main.tscn                 the scene Iris runs
     config/                   the default configuration (YAML)
     scripts/                  Iris' GDScript

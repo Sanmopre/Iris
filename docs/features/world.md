@@ -127,6 +127,19 @@ They are on the debug panel's **Lights** page. The quality levels `globalIllumin
 `reflectionQuality: low` switch them off ([Global settings](../configuration/global-settings.md#scalability-levels)). It
 takes about 350 MB of video memory. Models of entities get it too.
 
+## Shadows and shade
+
+The sun's shadow map covers up to 6 km, so it cannot hold what is only a few centimetres high. Two features of Godot 4.8 add
+that at close range:
+
+- **Contact shadows**: small shadows where things touch, such as kerbs, ledges, wheels, feet and leaves. They are found on the
+  screen, from the picture's own depths: only what is in the picture casts one. `shadowQuality` in the
+  [global settings](../configuration/global-settings.md) sets their length, and `medium` and `low` switch them off. A light
+  can do without them (`shadow_contact_shadows_allow` of the light).
+- **Shade with the colour of its surroundings** (multi-bounce occlusion): in a corner, light goes to and fro between the
+  walls, so a light wall stays light there and a dark one gets dark. The project setting is
+  `rendering/lights_and_shadows/multi_bounce_occlusion/enabled`; it is read once, at start.
+
 ## Shade by day
 
 The Atmosphere exposes for ground in the full sun. In a narrow street most of the image is in the shade, up to five

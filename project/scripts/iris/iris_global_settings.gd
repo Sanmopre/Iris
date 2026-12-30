@@ -11,7 +11,7 @@ extends RefCounted
 ##   superResolution           3D scaling: every method (tsr, dlss, fsr, xess) maps to FSR 2, Godot's temporal
 ##                             upscaler; screenPercentage = 3D scale; optimalScreenPercentage keeps the project's scale
 ##   scalability (low, medium, high, epic, cinematic; epic = the project's own settings):
-##     shadowQuality             directional shadow atlas size, soft shadow filter quality
+##     shadowQuality             directional shadow atlas size, soft shadow filter quality; contact shadows from high
 ##     antiAliasingQuality       FSR 2 already gives temporal AA; cinematic adds MSAA 2x
 ##     postProcessingQuality     SSAO quality
 ##     globalIlluminationQuality SSIL quality; bounced light (BouncedLight) from medium
@@ -23,6 +23,9 @@ extends RefCounted
 ## --position, -f, -w) or there is no window (--headless).
 
 enum { LOW, MEDIUM, HIGH, EPIC, CINEMATIC }
+
+## Small shadows of the sun where things touch, worked out on the screen (Godot 4.8).
+const CONTACT_SHADOWS := "rendering/lights_and_shadows/contact_shadow/"
 
 
 ## Applies `cfg` (a GlobalConfiguration as a dictionary, enums as keys or names) to the scene of `node`.
@@ -75,6 +78,9 @@ static func apply(cfg: Dictionary, node: Node) -> void:
 		RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][shadow]
 	RenderingServer.directional_soft_shadow_filter_set_quality(soft)
 	RenderingServer.positional_soft_shadow_filter_set_quality(soft)
+	# (the renderer reads both each frame)
+	ProjectSettings.set_setting(CONTACT_SHADOWS + "enabled", shadow >= HIGH)
+	ProjectSettings.set_setting(CONTACT_SHADOWS + "shadow_length", [0, 0, 0, 1, 2][shadow])
 
 	var ssao := _level(scalability, "postProcessingQuality")
 	RenderingServer.environment_set_ssao_quality(mini(ssao, 3), ssao < HIGH, 0.5, 2, 50.0, 300.0)

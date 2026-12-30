@@ -15,8 +15,8 @@ frame rate ([Video streaming](../features/streaming.md#performance)).
 It measures everything Iris spends time on, by itself, in about ten minutes, and writes a page to read and a file to compare:
 
 ```bash
-Iris -d --ignore-error-breaks -- --performance-test                               # the tileset of the configuration
-Iris -d --ignore-error-breaks -- --performance-test --tileset=<tileset.json> --label="new trees"
+Iris --gpu-profile -- --performance-test                               # the tileset of the configuration
+Iris --gpu-profile -- --performance-test --tileset=<tileset.json> --label="new trees"
 ```
 
 On Windows, `performance_test.bat` next to `Iris.exe` does it with a double click; it takes the zips of La Latina as
@@ -35,7 +35,7 @@ Every scenario is measured twice. First as it is: these are the frame times repo
 - **Main thread**: the time of every node's `_process`, by class, the engine's own work and the drawing commands. All of the frame is
   accounted for. Inside the larger nodes, zones tell more.
 - **Graphics card**: the time of every step (shadows, SSAO, opaque objects, water, haze, upscaling...). The names come from the
-  engine and need its option `-d` before `--`; without it the steps are told apart roughly. (`--ignore-error-breaks` keeps `-d` from stopping at an error of a script.)
+  engine and need its option `--gpu-profile` before `--`; without it the steps are told apart roughly. The engine then prints them every second, too.
 
 Looking inside costs time itself, most where there are thousands of nodes (many aircraft). The parts of a frame are therefore given in
 proportion to the undisturbed frame; the tables and timelines of a scenario show what was measured.

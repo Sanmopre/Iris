@@ -6,6 +6,13 @@ matching section below.
 
 ## Unreleased
 
+- **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
+- **Contact shadows**: the sun draws small shadows where things touch: under kerbs, ledges, wheels, feet, bollards and leaves, finer than
+  the shadow map can. `shadowQuality` sets their length; `medium` and `low` leave them out.
+  [Shadows and shade](features/world.md#shadows-and-shade)
+- **Shade keeps the colour of what is around it**: in corners and under eaves, light walls stay light, as the light that bounces between
+  them does in reality. They came out too grey and too dark.
+- **Hair and leaves in the distance**: cut-out pictures of people and of a host's own models keep their share of holes at every distance (a small difference).
 - **Ships ride the waves**: height, roll and pitch of `rpr.SurfaceVessel` come from the sea that Iris shows, from the host, or from both, by two
   settings; the position is always the host's. Waves break on the hulls and bounce back, bows throw foam and spray, and every ship makes its own V of
   waves. **They float by default now**: set `ship_height` and `ship_rotation` to `HOST` if your host moves its ships on waves of its own.
@@ -97,7 +104,7 @@ matching section below.
 - **Several computers, one scene**: walls of screens, domes and cockpit windows driven by several computers, each running Iris. They
   draw every frame together, with the same time, aircraft, waves, clouds, smoke, weather and exposure. A computer that is late
   or lost does not stop the others. Start each one with `Iris -- --channel=<name>`. [Several computers](features/multi-channel.md)
-- **Performance test**: `Iris -d -- --performance-test` (or `performance_test.bat` on Windows) finds out where every millisecond
+- **Performance test**: `Iris --gpu-profile -- --performance-test` (or `performance_test.bat` on Windows) finds out where every millisecond
   goes: scripts, tiles, drawing, each step of the graphics card, Sen with up to 1000 aircraft, requests and the start. It writes a
   report page in the TALOS style and compares itself with the run before.
   [Performance test](development/performance.md#performance-test)

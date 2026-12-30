@@ -341,6 +341,7 @@ static func _prepare(node: Node, root: Node) -> void:
 			var material := mesh.surface_get_material(surface) as BaseMaterial3D
 			if material == null:
 				continue
+			var holes := material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			for texture_param in [BaseMaterial3D.TEXTURE_ALBEDO, BaseMaterial3D.TEXTURE_NORMAL,
 					BaseMaterial3D.TEXTURE_ORM, BaseMaterial3D.TEXTURE_ROUGHNESS, BaseMaterial3D.TEXTURE_METALLIC,
 					BaseMaterial3D.TEXTURE_EMISSION, BaseMaterial3D.TEXTURE_AMBIENT_OCCLUSION]:
@@ -349,7 +350,8 @@ static func _prepare(node: Node, root: Node) -> void:
 					continue
 				var image := texture.get_image()
 				if image != null and not image.has_mipmaps() and not image.is_compressed():
-					image.generate_mipmaps()
+					# holes (leaves, hair, fences) keep their share of the picture in the distance
+					image.generate_mipmaps(false, holes and texture_param == BaseMaterial3D.TEXTURE_ALBEDO, material.alpha_scissor_threshold)
 					texture.set_image(image)
 				texture.set_meta(&"iris_mipmaps", true)
 	if node is AnimationPlayer:

@@ -164,7 +164,7 @@ def architecture_diagram():
     # Iris process
     d.add(Rect(196, 8, W - 196, 330, rx=6, ry=6, fillColor=colors.HexColor("#080d12"),
                strokeColor=RULE, strokeWidth=1.1))
-    d.add(String(204, 326, "Iris process (Godot 4.7, Forward+)", fontName="Talos-Bold", fontSize=9,
+    d.add(String(204, 326, "Iris process (Godot 4.8, Forward+)", fontName="Talos-Bold", fontSize=9,
                  fillColor=INK))
 
     bx = 206
@@ -327,7 +327,7 @@ def build():
     story += [p("1. Summary", "h1"),
               p("Iris is an <b>Image Generator (IG)</b>: the program that draws the out-the-window and sensor "
                 "views of a simulator. A host (flight or vehicle model, computer-generated forces, instructor "
-                "station) owns the simulation; the IG owns the picture. Iris is built on Godot 4.7 and uses "
+                "station) owns the simulation; the IG owns the picture. Iris is built on Godot 4.8 and uses "
                 "<b>Sen</b> as its only communication layer. There is no CIGI: everything a CIGI host would "
                 "send (entity control, view definition, environment, IG mode) and everything a CIGI IG would "
                 "answer (height-above-terrain, line-of-sight, start-of-frame) is carried as Sen objects, "
@@ -783,7 +783,7 @@ def build():
                    "Distribute channels across machines; per-channel quality presets"],
                   ["Query accuracy vs. view LOD", "The view only loads the LOD it needs to draw",
                    "Dedicated query path at the highest LOD or from the DEM (Phase 2 decision)"],
-                  ["Toolchain coupling", "Sen 0.7.2 needs a matching MSVC toolset; Godot pinned to 4.7.2; "
+                  ["Toolchain coupling", "Sen 0.7.2 needs a matching MSVC toolset; Godot pinned to 4.8; "
                    "cesium-native fork", "Pin versions in the README, build binaries in CI, upgrade deliberately"],
                   ["Platform", "Windows x64 and Linux x86_64 built in CI", "Linux only smoke-tested headless "
                    "so far: try it on a desktop with Vulkan"],
