@@ -38,6 +38,8 @@ const MWIR_LAYER := 1 << 25
 @export var model_interval_s := 2.0
 @export var verbose := true
 
+const TWINS := &"iris_ir_twins"
+
 var env := IREnvironment.new()
 var materials := IRMaterials.new()
 var model: IRThermalModel
@@ -113,14 +115,28 @@ func acquire() -> void:
 func _activate() -> void:
 	if not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
+		_show_twins(true)
 		_scan(get_tree().root)
+	_model_wait = 0.0
 	_apply_sun_layer()
 
 
+## An IR camera stops. After the last one nothing of the scene is followed any more; the twins made stay, hidden, for the
+## next time, and go with their meshes.
 func release() -> void:
 	_active = maxi(_active - 1, 0)
 	if _active == 0 and is_node_ready():
 		_restore_sun()
+		if get_tree().node_added.is_connected(_on_node_added):
+			get_tree().node_added.disconnect(_on_node_added)
+		_queue.clear()
+		_retries.clear()
+		_show_twins(false)
+
+
+func _show_twins(on: bool) -> void:
+	for twin in get_tree().get_nodes_in_group(TWINS):
+		(twin as GeometryInstance3D).visible = on
 
 
 func get_status() -> Dictionary:
@@ -210,6 +226,12 @@ func _on_node_added(node: Node) -> void:
 
 ## Twins of `root` and everything under it made again (an entity's signature changed, a model was replaced).
 func refresh(root: Node) -> void:
+	if not is_active(): # (made anew too: what is there now may be of another material)
+		for n in [root] + root.find_children("*", "GeometryInstance3D", true, false):
+			for c in n.get_children(true):
+				if c.has_meta(&"ir_twin"):
+					c.free()
+		return
 	for n in [root] + root.find_children("*", "GeometryInstance3D", true, false):
 		if n is GeometryInstance3D:
 			for c in n.get_children(true):
@@ -219,7 +241,9 @@ func refresh(root: Node) -> void:
 
 
 func _process(delta: float) -> void:
-	if _active > 0 and not _queue.is_empty():
+	if _active == 0:
+		return
+	if not _queue.is_empty():
 		_drain_queue()
 	_model_wait -= delta
 	if _model_wait <= 0.0:
@@ -313,6 +337,7 @@ func _make_twin(src: GeometryInstance3D) -> int:
 			t.multimesh = copy
 		twin = t
 	twin.name = &"IRTwin"
+	twin.add_to_group(TWINS)
 	twin.set_meta(&"ir_twin", true)
 	twin.layers = TWIN_LAYER
 	twin.cast_shadow = src.cast_shadow

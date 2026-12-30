@@ -24,6 +24,8 @@ extends Node3D
 
 signal entity_added(entity: SenEntity)
 signal entity_removed(entity: SenEntity)
+## The entity looks different: its model has loaded and replaces the cube, say.
+signal entity_visual_changed(entity: SenEntity)
 ## A detonation was shown: ECEF of the explosion, fireball radius (m), DetonationEffect.Kind.
 signal detonation_shown(ecef: PackedFloat64Array, size: float, kind: int)
 
@@ -190,6 +192,7 @@ var _subscription: SenSubscription
 var _open_query := ""
 var _untyped := {} # SenObject id -> name, objects whose class this process does not know
 var _entities := {} # SenObject id -> SenEntity
+var _by_name := {} # name asked for -> SenEntity or null (find_entity)
 var _labels_on := true # IrisConfig's debug mode
 var _materials := {} # Color -> StandardMaterial3D
 var _placed_frame := -1
@@ -361,25 +364,38 @@ func get_entities(qualified_class := "") -> Array[SenEntity]:
 	return result
 
 
-## The entity whose Sen object name (or marking) is `entity_name`, or null.
+## The entity whose Sen object is called `entity_name`, else the one with that marking, or null.
 func find_entity(entity_name: String) -> SenEntity:
 	if entity_name.is_empty():
 		return null
+	if not _by_name.has(entity_name):
+		if _by_name.size() > 4096: # names that a host made up
+			_by_name.clear()
+		_by_name[entity_name] = _look_for(entity_name)
+	return _by_name[entity_name]
+
+
+func _look_for(entity_name: String) -> SenEntity:
 	var by_marking: SenEntity = null
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
-		if entity.is_queued_for_deletion():
-			continue
-		if entity.sen_object.get_name() == entity_name or entity.sen_object.get_local_name() == entity_name:
+		if entity.sen_object != null \
+				and (entity.sen_object.get_name() == entity_name or entity.sen_object.get_local_name() == entity_name):
 			return entity
 		if by_marking == null and entity.display_name == entity_name:
 			by_marking = entity
 	return by_marking
 
 
-## Size of the entity's default visual (cube edge, metres): a scale for cameras around it.
+## Size of the entity (metres): the longest edge of what it shows, or of its class' cube while that has no meshes.
 func get_entity_size(entity: SenEntity) -> float:
-	return _cube_size(entity.lineage)
+	var size := get_entity_bounds(entity).get_longest_axis_size()
+	return size if size > 0.1 else _cube_size(entity.lineage)
+
+
+## The box around the entity's visual, in the entity's frame (empty without meshes).
+func get_entity_bounds(entity: SenEntity) -> AABB:
+	return _visual_bounds(entity.visual, Transform3D.IDENTITY) if is_instance_valid(entity.visual) else AABB()
 
 
 ## Places the entities now unless that was done this frame: for nodes placed relative to entities
@@ -550,6 +566,7 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.visible = false
 	add_child(entity)
 	_entities[obj.id] = entity
+	_by_name.clear()
 	_attach_effects(entity)
 	_attach_behaviour(entity)
 	entity.set_spatial(obj.get_property("spatial"))
@@ -569,6 +586,7 @@ func _on_object_removed(obj: SenObject) -> void:
 	if entity == null:
 		return
 	_entities.erase(obj.id)
+	_by_name.clear()
 	if verbose:
 		print("[BaseEntityManager] - %s (%s, id %d)" % [entity.display_name, entity.get_sen_class(), obj.id])
 	entity_removed.emit(entity)
@@ -831,6 +849,7 @@ func _on_model_loaded(model_name: String, ok: bool) -> void:
 		var entity: SenEntity = _entities[id]
 		if entity.model == model_name and not _is_external_visual(entity.visual, model_name):
 			_set_visual(entity, model_registry.instantiate(model_name))
+			entity_visual_changed.emit(entity)
 			if verbose:
 				print("[BaseEntityManager] %s shown as model %s" % [entity.display_name, model_name])
 

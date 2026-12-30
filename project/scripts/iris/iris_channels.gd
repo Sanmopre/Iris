@@ -71,6 +71,7 @@ var frame := 0
 var following := false
 
 var _ground_weather: GroundWeather # where the scene has one
+var _control: IrisSenControl
 var _shared := {} # "Atmosphere.visibility" -> [node, property]
 var _drawn := true # this frame's barrier was passed
 var _sender: Node
@@ -134,6 +135,7 @@ func _ready() -> void:
 		return
 	frame_lock = settings.frame_lock
 	_ground_weather = _find("GroundWeather") as GroundWeather
+	_control = _find("IrisSenControl") as IrisSenControl
 	for node_name in SHARED:
 		var node := _find(node_name)
 		if node != null:
@@ -272,8 +274,7 @@ func _read_scene() -> Dictionary:
 		out[key] = value
 	out["cloud_start"] = clouds.get_pattern_start()
 	out["light_areas"] = night_lights.light_areas()
-	var control := _find("IrisSenControl") as IrisSenControl
-	out["light_groups"] = control.get_light_levels() if control != null else {}
+	out["light_groups"] = _control.get_light_levels() if is_instance_valid(_control) else {}
 	out["buildings"] = buildings.buildings.get_changed()
 	out["camera_fov"] = [geo_camera.base_fov, geo_camera.zoom]
 	return out
