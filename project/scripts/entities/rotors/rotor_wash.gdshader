@@ -19,6 +19,7 @@ instance uniform vec3 wind = vec3(0.0);
 varying flat vec4 v_puff; // age (share), seed, size, kind
 varying flat vec4 v_look;
 varying vec2 v_turn;
+varying float v_height; // over the ground (m)
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -81,6 +82,8 @@ void vertex() {
 	v_puff = vec4(clamp(t, 0.0, 1.0), seed, size, kind);
 	v_look = COLOR;
 	VERTEX = centre + vec3(corner, 0.0);
+	vec3 ground_up = normalize(MODEL_MATRIX[1].xyz);
+	v_height = dot(at - MODEL_MATRIX[3].xyz, ground_up) + dot((VIEW_MATRIX * vec4(ground_up, 0.0)).xy, corner);
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 1.0, 0.0);
@@ -110,6 +113,8 @@ void fragment() {
 		vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, behind, 1.0);
 		float gap = VERTEX.z - there.z / there.w;
 		float soft = clamp(gap / (0.7 * v_puff.z + 0.05), 0.0, 1.0) * smoothstep(0.3, 0.3 + 0.5 * v_puff.z, -VERTEX.z);
+		// The depth texture has no rivers and lakes: they are seen through
+		soft *= smoothstep(0.0, 0.35 * v_puff.z, v_height);
 		ALPHA = clamp(density * v_look.a * fade * soft, 0.0, 1.0);
 		ALBEDO = v_look.rgb * mix(0.8, 1.15, n);
 		BACKLIGHT = vec3(0.6); // it glows against the sun
