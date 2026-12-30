@@ -88,8 +88,8 @@ func _ready() -> void:
 		push_error("IgRequestManager: cannot publish %s on %s: %s" % [object_name, bus, e])
 		publish_failed.emit(e))
 	_impl.publish(bus, {"requestsResponsesBus": responses_bus})
-	if not _external:
-		_open()
+	# At the end of the frame, see BaseEntityManager._ready
+	_open_first.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -166,6 +166,11 @@ func add_object(obj: SenObject) -> void:
 
 func remove_object(obj: SenObject) -> void:
 	_on_object_removed(obj)
+
+
+func _open_first() -> void:
+	if is_inside_tree() and not _external and _subscriptions.is_empty():
+		_open()
 
 
 func _open() -> void:

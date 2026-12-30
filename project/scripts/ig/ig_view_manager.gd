@@ -107,11 +107,16 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(request_layout)
 	if entity_manager != null:
 		entity_manager.entity_added.connect(func(_e): request_layout())
-	if not _external:
-		_open()
+	# At the end of the frame, see BaseEntityManager._ready
+	_open_first.call_deferred()
 	var sen := get_node_or_null(^"/root/Sen")
 	if sen != null and sen.has_method(&"is_running") and sen.is_running():
 		_feedback = IrisViewFeedback.new(self)
+
+
+func _open_first() -> void:
+	if is_inside_tree() and not _external and _subscription == null:
+		_open()
 
 
 func _open() -> void:
