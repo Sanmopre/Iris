@@ -11,19 +11,18 @@ Iris/
       entities/               BaseEntityManager, SenEntity, the dead reckoner, effects/
       ig/                     IgViewManager, IgView, the sensor-view shader
       iris/                   the Sen objects (IrisSenControl, status, global settings), the glue to the
-                              optional modules (IrisEo, IrisStreaming) and their Sen adapters
+                              optional modules (IrisEo, IrisIr, IrisGimbal, IrisStreaming) and their Sen adapters
       models/                 external models: registry, descriptor, articulation driver
       requests/               HAT/HOT service and the RequestManager
-      sensors/                infrared (Infrared, ThermalEffect)
       ui/                     debug panel, quit dialog, loading screen, orbit camera, entity views
       iris_config.gd          the IrisConfig autoload
     addons/
-      iris_eo/                the EO camera module (Iris' own)
+      iris_eo/, iris_ir/, iris_gimbal/   the EO camera, infrared and gimbal modules (Iris' own)
       cesium_godot, godot_sen, godot_streaming   linked from the submodules
     types/                    Sen type sources: fom/ (RPR, NETN, Link 16), stl/ig_interface, stl/iris
     sen_types/                GDScript generated from types/ (tools/gen_types.sh)
     tests/                    Godot tests, probes and benchmarks
-  submodules/                 godot_twin, sen_gdscript, godot_streaming
+  submodules/                 godot_twin, sen_gdscript, godot_streaming, talos-style
   tools/                      link_addons.py, gen_types.sh, ci/ (CI scripts)
   docs/                       this site
 ```
@@ -44,7 +43,7 @@ little by hand.
 | `EntityBehaviour`, `GroundVehicleDriver` | `entities/entity_behaviour.gd`, `entities/vehicles/` | What an entity does by itself: wheels, springs, lamps |
 | `IgViewManager` | `ig/ig_view_manager.gd` | Host views and their layout |
 | `HatHotService`, `IgRequestManager` | `requests/` | Terrain queries and the `request_manager` Sen object |
-| `Infrared` | `sensors/infrared.gd` | Thermal cameras |
+| `IrisIr` | `iris/iris_ir.gd` | Infrared cameras (optional module) |
 | `IrisEo` | `iris/iris_eo.gd` | EO cameras (optional module) |
 | `IrisStreaming` | `iris/iris_streaming.gd` | Video streams (optional module) |
 | `IrisSenControl` | `iris/iris_sen_control.gd` | `control`, `display`, `status`, entity extensions |
@@ -69,8 +68,8 @@ drawn this frame:
 | 51 | `IrisChannels` | The main computer sends the state of this frame |
 | 60 | `BaseEntityManager` | Entity bookkeeping (placement itself happens in the GeoViews step) |
 | 61-62 | Entity effects, flares, trails, explosions | Anchored to the entities placed this frame |
-| 900 | `IrisEo` | Scene inputs for the EO cameras (sun, exposure, height) |
-| 1000 | EO sensors | Per-camera EO state |
+| 900 | `IrisEo`, `IrisIr` | Scene inputs for the EO and infrared cameras (sun, exposure, height, heat) |
+| 1000 | EO and infrared sensors | Per-camera state |
 | 1<<30 | godot_streaming's helper | Captures due streams after everything else moved |
 
 With several computers, `IrisChannels` then waits in `RenderingServer.frame_pre_draw` until all are ready. New code keeps the
@@ -83,9 +82,9 @@ world.
 
 ## Optional modules
 
-The EO and streaming modules are reached only through `load()`, `ClassDB` and engine singletons, never by
+The EO, infrared, gimbal and streaming modules are reached only through `load()`, `ClassDB` and engine singletons, never by
 class name in scripts that always run. Removing their addon folder (or not building them) leaves Iris working: the
-glue nodes (`IrisEo`, `IrisStreaming`) check `available()` and do nothing.
+glue nodes (`IrisEo`, `IrisIr`, `IrisGimbal`, `IrisStreaming`) check `available()` and do nothing.
 
 ## Sen in GDScript
 

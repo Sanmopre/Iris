@@ -19,16 +19,18 @@
 # a host can change them at run time with IrisControl.addNewQuery / removeQuery.
 publishBus: "iris.control"
 # tileset: the 3D Tiles tileset.json Iris loads: absolute, relative to this folder, or an address on the web
-# (https://tiles.example.org/world/tileset.json). "" loads no terrain.
+# (https://tiles.example.org/world/tileset.json). "" loads no terrain. "auto" looks for the folder spain_tileset_generator with
+# tiles/world/tileset.json in it: next to Iris, in any folder above it, and in the folder Repos of the drive or of the user.
 # tilesetCache...: tiles from the web are kept on disk. Path: "" is Iris' user data folder; Megabytes: its largest size,
 # 0 keeps nothing; CheckHours: after so many hours Iris asks the server whether a tile changed.
 #tilesetCachePath: "D:/tile_cache"
 #tilesetCacheMegabytes: 10240
 #tilesetCacheCheckHours: 24
-tileset: "C:/Repos/spain_tileset_generator/tiles/world/tileset.json"
+tileset: "auto"
 # modelsPath: the folder of external models (glTF + YAML descriptors, see "External models" in README.md), absolute or relative
-# to this folder. Absent: "models" in this folder, if there is one. Iris itself only has road vehicles.
-modelsPath: "C:/Users/molin/OneDrive/Desktop/iris_models"
+# to this folder. Absent: "models" in this folder, if there is one. Iris itself has road vehicles and people.
+# "auto" looks for the folder iris_models: in this folder, next to Iris, in any folder above it, and on the desktop.
+modelsPath: "auto"
 currentQueries:
   - "SELECT rpr.BaseEntity FROM ig.result"
   - "SELECT base.MunitionEventSource FROM ig.result"
