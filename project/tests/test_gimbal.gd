@@ -82,7 +82,7 @@ func run() -> void:
 	_cam.fly_controls = false # the test moves it
 
 	var glue := IrisGimbal.find(self)
-	check(glue != null and IrisGimbal.available(), "IrisGimbal in the scene, module installed")
+	check(glue != null, "IrisGimbal in the scene")
 	check(glue.available_profiles().size() >= 4, "profiles: %s" % ", ".join(glue.available_profiles()))
 	_g = glue.gimbal_for(IrisGimbal.FREE_CAMERA)
 	check(_g != null and _g.profile.name == "Airborne turret (15 in)", "free-fly gimbal, default profile")
@@ -253,7 +253,7 @@ func _test_view_camera(glue: IrisGimbal) -> void:
 	vcam.anchor_offset = Vector3(0, -1.5, 2.0)
 	vcam.select_tiles = false
 	vp.add_child(vcam)
-	var g: CameraGimbal = (load(IrisGimbal.MODULE) as GDScript).new(vcam, glue.load_profile("Airborne turret (15 in)"))
+	var g: CameraGimbal = CameraGimbal.new(vcam, glue.load_profile("Airborne turret (15 in)"))
 	var ground := enu(800.0, 2500.0, -300.0)
 	var e := g._engine_to_ecef(ground) if g._frame() else PackedFloat64Array()
 	check(e.size() == 3, "view camera: gimbal frame")

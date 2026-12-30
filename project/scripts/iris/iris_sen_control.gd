@@ -38,6 +38,8 @@ signal published_all
 ## The host changed a writable property (after it was applied).
 signal configuration_changed(property: StringName)
 
+## Seconds between two lists of entities, at least.
+const ENTITIES_PERIOD := 0.1
 const CONTROL_PROPERTIES := ["currentQueries", "globalConfiguration", "deadReckoningConfiguration",
 	"entityMappings", "publishBus", "enableStatus", "debugMode"]
 const DISPLAY_PROPERTIES := ["viewports", "windowSize", "windowPosition"]
@@ -78,6 +80,7 @@ var _remote_extensions := {} # entity name -> SenObject (iris.EntityExtension)
 var _local_extensions := {} # entity name -> {object: EntityExtensionBase, bus: String}
 var _entities: Array[Dictionary] = [] # iris.EntityListElement
 var _entities_changed := false # since availableEntities was set
+var _entities_wait := 0.0
 var _pending := 0
 
 
@@ -98,7 +101,7 @@ func _ready() -> void:
 	var config_node := get_node_or_null(^"/root/IrisConfig")
 	var config: Dictionary = config_node.config if config_node != null else {}
 	follows_main = config_node != null and config_node.channels.role == IrisChannelSettings.Role.CHANNEL
-	publish_bus = config_node.get_publish_bus() if config_node != null else "ig.control"
+	publish_bus = IrisNodes.publish_bus()
 
 	control = _Control.new(control_name)
 	control.owner_node = weakref(self)
@@ -171,9 +174,11 @@ func _process(delta: float) -> void:
 	_sampler.frame()
 	if control == null:
 		return
-	if _entities_changed:
-		# Once a frame at most: entities come and go by the hundred, and the property is the whole list
+	_entities_wait -= delta
+	if _entities_changed and _entities_wait <= 0.0:
+		# Entities come and go by the hundred, and the property is the whole list, for every host
 		_entities_changed = false
+		_entities_wait = ENTITIES_PERIOD
 		IrisProfiler.begin(&"Sen: list of entities")
 		control.availableEntities = _entities.duplicate(true)
 		IrisProfiler.end()

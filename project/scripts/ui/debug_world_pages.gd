@@ -39,18 +39,18 @@ func _init(debug_panel: DebugPanel) -> void:
 
 
 func build() -> void:
-	var atmosphere := IrisNodes.find(panel.get_tree(), &"Atmosphere")
-	var ocean := IrisNodes.find(panel.get_tree(), &"Ocean")
-	var clouds := IrisNodes.find(panel.get_tree(), &"VolumetricClouds")
-	var clock := IrisNodes.find(panel.get_tree(), &"CelestialClock")
-	var lights := IrisNodes.find(panel.get_tree(), &"CelestialLights")
-	var camera := IrisNodes.find(panel.get_tree(), &"GeoCamera")
+	var atmosphere := IrisNodes.find(panel.get_tree(), &"Atmosphere") as Atmosphere
+	var ocean := IrisNodes.find(panel.get_tree(), &"Ocean") as Ocean
+	var clouds := IrisNodes.find(panel.get_tree(), &"VolumetricClouds") as VolumetricClouds
+	var clock := IrisNodes.find(panel.get_tree(), &"CelestialClock") as CelestialClock
+	var lights := IrisNodes.find(panel.get_tree(), &"CelestialLights") as CelestialLights
+	var camera := IrisNodes.find(panel.get_tree(), &"GeoCamera") as GeoCamera
 	var world := IrisNodes.find(panel.get_tree(), &"WorldEnvironment") as WorldEnvironment
-	var tileset := IrisNodes.find(panel.get_tree(), &"Cesium3DTileset")
-	var night := IrisNodes.find(panel.get_tree(), &"NightLights")
-	var bounced := IrisNodes.find(panel.get_tree(), &"BouncedLight")
-	var ground := IrisNodes.find(panel.get_tree(), &"GroundWeather")
-	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind")
+	var tileset := IrisNodes.find(panel.get_tree(), &"Cesium3DTileset") as Cesium3DTileset
+	var night := IrisNodes.find(panel.get_tree(), &"NightLights") as NightLights
+	var bounced := IrisNodes.find(panel.get_tree(), &"BouncedLight") as BouncedLight
+	var ground := IrisNodes.find(panel.get_tree(), &"GroundWeather") as GroundWeather
+	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -78,13 +78,13 @@ func build() -> void:
 	if clock != null:
 		box = panel.begin_page("Time")
 		ui.section(box, "Clock")
-		ui.info(box, "UTC", func(): return clock.call("get_utc_string"))
+		ui.info(box, "UTC", func(): return clock.get_utc_string())
 		ui.buttons(box, [
-			["-6 h", func(): clock.call("add_hours", -6.0)],
-			["-1 h", func(): clock.call("add_hours", -1.0)],
-			["+1 h", func(): clock.call("add_hours", 1.0)],
-			["+6 h", func(): clock.call("add_hours", 6.0)],
-			["+12 h", func(): clock.call("add_hours", 12.0)],
+			["-6 h", func(): clock.add_hours(-6.0)],
+			["-1 h", func(): clock.add_hours(-1.0)],
+			["+1 h", func(): clock.add_hours(1.0)],
+			["+6 h", func(): clock.add_hours(6.0)],
+			["+12 h", func(): clock.add_hours(12.0)],
 			["Time-lapse", func(): clock.set("time_scale", 1800.0 if clock.get("time_scale") < 2.0 else 1.0)],
 		])
 		ui.properties(box, clock)
@@ -93,7 +93,7 @@ func build() -> void:
 		box = panel.begin_page("Lights")
 		if lights != null:
 			ui.section(box, "Celestial lights")
-			ui.properties(box, lights, [], func(): lights.call("update_now"))
+			ui.properties(box, lights, [], func(): lights.update_now())
 		for light in [lights.get("sun_light") if lights != null else null,
 				lights.get("moon_light") if lights != null else null]:
 			if light is DirectionalLight3D:
@@ -110,7 +110,7 @@ func build() -> void:
 					night.get("lamp_count"), night.get("lights_placed"), roundi(night.get("lit_fraction") * 100.0)])
 			ui.properties(box, night)
 			ui.section(box, "Light groups")
-			ui.info(box, "In the loaded tiles", func(): return ", ".join(night.call("light_groups")))
+			ui.info(box, "In the loaded tiles", func(): return ", ".join(night.light_groups()))
 			ui.buttons(box, [["Airports", "airport"], ["Warning lights", "obstruction"], ["Street lamps", "city/street_lamps"],
 					["Windows", "city/windows"], ["Districts", "district"]].map(func(entry):
 				return [entry[0], func(): _switch_lights(night, entry[1])]))
@@ -128,7 +128,7 @@ func build() -> void:
 		box = panel.begin_page("Clouds")
 		ui.properties(box, clouds, [], func():
 			if clouds.has_method("reset_history"):
-				clouds.call("reset_history"))
+				clouds.reset_history())
 		if "extra_layers" in clouds:
 			_cloud_layers(box, clouds)
 
@@ -152,7 +152,7 @@ func build() -> void:
 		box = panel.begin_page("Camera")
 		ui.info(box, "Position", func():
 			return "%.5f, %.5f  %.0f m" % [camera.get("latitude"), camera.get("longitude"), camera.get("height")])
-		ui.properties(box, camera, [], func(): camera.call("apply_now"))
+		ui.properties(box, camera, [], func(): camera.apply_now())
 		ui.section(box, "Lens")
 		ui.properties(box, camera, ["fov", "near", "far"])
 
@@ -171,15 +171,15 @@ func build() -> void:
 
 
 ## Switches a group of lights off, or on again. Through the control object, so that hosts see it.
-func _switch_lights(night: Node, group: String) -> void:
-	var level := 0.0 if float(night.call("light_level", group)) > 0.0 else 1.0
-	var control := IrisNodes.find(panel.get_tree(), &"IrisSenControl")
-	if control == null or control.get("control") == null or control.call("set_light_group", group, level) != "":
-		night.call("set_light_group", group, level)
+func _switch_lights(night: NightLights, group: String) -> void:
+	var level := 0.0 if float(night.light_level(group)) > 0.0 else 1.0
+	var control := IrisNodes.find(panel.get_tree(), &"IrisSenControl") as IrisSenControl
+	if control == null or control.get("control") == null or control.set_light_group(group, level) != "":
+		night.set_light_group(group, level)
 
 
 ## VolumetricClouds.extra_layers: an editor per layer, buttons to add and remove layers.
-func _cloud_layers(box: VBoxContainer, clouds: Node) -> void:
+func _cloud_layers(box: VBoxContainer, clouds: VolumetricClouds) -> void:
 	ui.section(box, "More layers")
 	var page := ui.page
 	var layers_box := VBoxContainer.new()

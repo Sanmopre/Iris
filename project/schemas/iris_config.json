@@ -170,7 +170,7 @@
           "$ref": "iris.StringList"
         },
         "publishBus": {
-          "description": "Bus Iris publishes its own objects on (control, display, status, request manager, responses, EO cameras, streams); default ig.control",
+          "description": "Bus Iris publishes its own objects on (control, display, status, request manager, responses, EO cameras, streams); default iris.control",
           "type": "string"
         },
         "tileset": {

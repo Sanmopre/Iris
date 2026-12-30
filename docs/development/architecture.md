@@ -13,7 +13,7 @@ Iris/
                               blurs them, RotorWash raises dust, WaterWash marks the water)
       ig/                     IgViewManager, IgView, the sensor-view shader
       iris/                   the Sen objects (IrisSenControl, status, global settings), the glue to the
-                              optional modules (IrisEo, IrisIr, IrisGimbal, IrisStreaming) and their Sen adapters
+                              sensors' cameras (IrisSensorHost: IrisEo, IrisIr), gimbals, streaming and their Sen adapters
       models/                 external models: registry, descriptor, articulation driver
       requests/               HAT/HOT service and the RequestManager
       ui/                     debug panel (DebugPanel: the window; Debug*Pages: its pages; DebugEditors: their lines), quit dialog, loading screen, orbit camera, entity views
@@ -22,6 +22,7 @@ Iris/
       iris_order.gd           the order in which the parts work in a frame (IrisOrder)
     addons/
       iris_world/             sky, clouds, night lights, weather, sea, rivers (Iris' own)
+      iris_sensor/            what the EO and infrared cameras share: SensorCamera, SensorEffect
       iris_eo/, iris_ir/, iris_gimbal/   the EO camera, infrared and gimbal modules (Iris' own)
       cesium_godot, godot_sen, godot_streaming   linked from the submodules
     types/                    Sen type sources: fom/ (RPR, NETN, Link 16), stl/ig_interface, stl/iris
@@ -48,8 +49,8 @@ little by hand.
 | `EntityBehaviour`, `GroundVehicleDriver` | `entities/entity_behaviour.gd`, `entities/vehicles/` | What an entity does by itself: wheels, springs, lamps |
 | `IgViewManager` | `ig/ig_view_manager.gd` | Host views and their layout |
 | `HatHotService`, `IgRequestManager` | `requests/` | Terrain queries and the `request_manager` Sen object |
-| `IrisIr` | `iris/iris_ir.gd` | Infrared cameras (optional module) |
-| `IrisEo` | `iris/iris_eo.gd` | EO cameras (optional module) |
+| `IrisIr` | `iris/iris_ir.gd` | Infrared cameras (an `IrisSensorHost`) |
+| `IrisEo` | `iris/iris_eo.gd` | EO cameras (an `IrisSensorHost`) |
 | `IrisStreaming` | `iris/iris_streaming.gd` | Video streams (optional module) |
 | `IrisSenControl` | `iris/iris_sen_control.gd` | `control`, `display`, `status`, entity extensions |
 | `EntityOrbitCamera` | `ui/entity_orbit_camera.gd` | The orbit camera (F) |
@@ -80,7 +81,7 @@ drawn this frame:
 With several computers, `IrisChannels` then waits in `RenderingServer.frame_pre_draw` until all are ready. New code keeps the
 computers alike by two rules: what moves by itself takes its time from `IrisTime.now()` (in a shader: `IrisTime.shader_time()` as a uniform instead of `TIME`)
 and its random numbers from a seed that is the same everywhere; what a host or the panel changes is an exported property of a
-node in `IrisChannels.SHARED`, or is added to its `state`.
+node in `IrisChannels.SHARED`, or is added to its `state` (`tests/test_shared_settings.gd` fails when a new setting is in neither).
 
 Rendering then draws every viewport (the window, the host views, the free camera's stream viewport) from the same
 world.

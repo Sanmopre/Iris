@@ -11,6 +11,8 @@ class_name IrisInterface
 
 const VERSION := "1.6"
 const FINGERPRINT := "afa714243f18784c31a6945acccba1933987773f4454b0288f2ad938dfb3907f"
+## The bus of Iris' own objects when the configuration (publishBus) names none.
+const DEFAULT_BUS := "iris.control"
 ## The STL packages of the interface, under res://types/stl.
 const PACKAGES: PackedStringArray = ["ig_interface", "iris"]
 ## Folders under the packages that are not interface (the configuration's types).

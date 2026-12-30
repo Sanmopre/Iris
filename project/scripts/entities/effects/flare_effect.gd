@@ -68,6 +68,7 @@ var _light: OmniLight3D
 var _trail: MultiMeshInstance3D
 var _multimesh: MultiMesh
 var _next_puff := 0
+var _bounds := PuffBounds.new()
 var _anchor := PackedFloat64Array() # ECEF the puff positions are relative to
 var _last := PackedFloat64Array() # ECEF of the last puff
 var _last_time := 0.0
@@ -117,7 +118,6 @@ func _ready() -> void:
 	_trail.multimesh = _multimesh
 	_trail.top_level = true
 	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_trail.custom_aabb = AABB(Vector3.ONE * -20000.0, Vector3.ONE * 40000.0)
 	_trail.visible = false
 	add_child(_trail)
 
@@ -179,7 +179,9 @@ func _process(_delta: float) -> void:
 	_trail.global_transform = Transform3D(to_engine, to_engine * offset)
 	_trail.visible = true
 	_trail.set_instance_shader_parameter(&"now", t)
-	_trail.set_instance_shader_parameter(&"drift", _drift(to_engine))
+	var drift := _drift(to_engine)
+	_trail.set_instance_shader_parameter(&"drift", drift)
+	_bounds.apply(_trail, t, drift * to_engine, smoke_lifetime, smoke_end_size)
 	_trail.set_instance_shader_parameter(&"fire_brightness",
 			clampf(fire_luminance * exposure, fire_brightness_range.x, fire_brightness_range.y))
 
@@ -222,6 +224,7 @@ func _spawn_puffs(ecef: PackedFloat64Array, t: float) -> void:
 		_anchor = ecef.duplicate()
 		_last = ecef.duplicate()
 		_last_time = t
+		_bounds.clear()
 		for i in max_puffs:
 			_multimesh.set_instance_custom_data(i, Color(-1.0e6, 0.0, 0.0, 0.0))
 		return
@@ -243,6 +246,7 @@ func _add_puff(position_from_anchor: Vector3, birth: float) -> void:
 	_multimesh.set_instance_transform(_next_puff, Transform3D(Basis.IDENTITY, position_from_anchor))
 	_multimesh.set_instance_custom_data(_next_puff, Color(birth, _rng.randf(), 0.0, 0.0))
 	_next_puff = (_next_puff + 1) % max_puffs
+	_bounds.add(position_from_anchor)
 
 
 ## Wind (from the Atmosphere's weather) plus the rise of the smoke, in the engine frame.

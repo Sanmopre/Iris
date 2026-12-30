@@ -1,0 +1,40 @@
+// Sun visibility (occlusion test of the sun's disk on the depth buffer) and autofocus distance.
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+layout(set = 0, binding = 2) uniform sampler2D depth_tex;
+
+shared float sky_sum[64];
+shared float sky_count[64];
+shared float inv_dist[64];
+
+void main() {
+	uint i = gl_LocalInvocationIndex;
+	vec2 o = (vec2(float(i % 8u), float(i / 8u)) + 0.5) / 8.0 * 2.0 - 1.0;
+	float inside = dot(o, o) <= 1.0 ? 1.0 : 0.0;
+	float R = max(sun_radius_px() * 1.15, 2.5);
+	vec2 px = sun_px() + o * R;
+	float on = (P.sun_screen.z > 0.5 && px.x >= 0.0 && px.y >= 0.0 && px.x < P.size.x && px.y < P.size.y) ? inside : 0.0;
+	float sky = 0.0;
+	if (on > 0.0) {
+		sky = textureLod(depth_tex, px * P.size.zw, 0.0).r <= 0.0 ? 1.0 : 0.0;
+	}
+	sky_sum[i] = sky * on;
+	sky_count[i] = on;
+	vec2 fu = 0.5 + o * vec2(0.03 * P.size.y * P.size.z, 0.03);
+	float dz = textureLod(depth_tex, fu, 0.0).r;
+	inv_dist[i] = 1.0 / min(view_distance(fu, dz), 1.0e5);
+	barrier();
+	if (i == 0u) {
+		float s = 0.0, n = 0.0, inv = 0.0;
+		for (uint k = 0u; k < 64u; k++) {
+			s += sky_sum[k];
+			n += sky_count[k];
+			inv += inv_dist[k];
+		}
+		float target = n > 0.0 ? s / n : 1.0; // off screen: cannot be tested, taken as clear
+		float dt = P.frame.y;
+		bool first = S.frames < 1.0;
+		S.sun_vis = first ? target : mix(S.sun_vis, target, 1.0 - exp(-dt / 0.08));
+		float focus = 64.0 / max(inv, 1e-9);
+		S.focus = first ? focus : exp(mix(log(max(S.focus, 0.1)), log(focus), 1.0 - exp(-dt / 0.25)));
+	}
+}

@@ -16,8 +16,7 @@ var _status_wait := 0.0
 
 func _init(streaming: IrisStreaming) -> void:
 	_streaming = weakref(streaming)
-	var config := streaming.get_node_or_null(^"/root/IrisConfig")
-	bus = config.get_publish_bus() if config != null else "ig.control"
+	bus = IrisNodes.publish_bus()
 	streaming.streams_changed.connect(_sync_sources)
 	_sync_sources()
 

@@ -1,0 +1,53 @@
+// Radiance to counts. history: the lagged radiance (R) of the detector
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba32f) uniform restrict readonly image2D src;
+layout(set = 0, binding = 3, rgba32f) uniform restrict image2D history;
+layout(set = 0, binding = 4, rgba32f) uniform restrict writeonly image2D dst;
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (id.x >= int(P.size.x) || id.y >= int(P.size.y)) {
+		return;
+	}
+	vec4 c = imageLoad(src, id);
+	float l = c.r;
+	if (stage(ST_LAG)) {
+		float prev = imageLoad(history, id).r;
+		l = prev > 0.0 ? mix(prev, l, P.optics.y) : l;
+	}
+	imageStore(history, id, vec4(l, 0.0, 0.0, 0.0));
+	uint seed = uint(P.timing.w);
+	uint frame = uint(P.timing.z);
+	uvec2 u = uvec2(id);
+	float s = l;
+	if (stage(ST_FIXED_PATTERN)) {
+		s = s * (1.0 + P.detector.x * gauss(uvec3(u, seed ^ 0x51u))) + P.optics.w * gauss(uvec3(u, seed ^ 0xa3u));
+	}
+	if (stage(ST_DRIFT)) {
+		// Offsets drifting since the last correction: smooth over the array, different per pixel
+		float smooth_part = gauss(uvec3(u / 32u, seed ^ 0x77u ^ (uint(P.reticle.z) * 2246822519u))) * 0.6;
+		s += P.detector.y * (gauss(uvec3(u, seed ^ 0x1234u ^ (uint(P.reticle.z) * 2654435761u))) * 0.8 + smooth_part);
+	}
+	if (stage(ST_NOISE)) {
+		s += P.optics.z * gauss(uvec3(u, frame * 7919u + seed));
+	}
+	if (stage(ST_COLUMN_NOISE)) {
+		s += P.detector.z * gauss(uvec3(u.x, frame, seed ^ 0xc01u));
+	}
+	// ADC
+	float full = exp2(P.adc.z) - 1.0;
+	float counts = (s - P.adc.x) / max(P.adc.y - P.adc.x, 1e-6) * full;
+	if (stage(ST_QUANTIZATION)) {
+		counts = floor(counts + 0.5);
+	}
+	counts = clamp(counts, 0.0, full);
+	if (stage(ST_DEFECTS)) {
+		float d = rand01(uvec3(u, seed ^ 0xdeadu));
+		if (d < P.detector.w * 0.6) {
+			counts = 0.0;                // dead
+		} else if (d < P.detector.w) {
+			counts = full;               // hot
+		}
+	}
+	imageStore(dst, id, vec4(counts, c.g, c.b, c.a));
+}

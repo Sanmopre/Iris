@@ -107,7 +107,7 @@ debugMode: false
 
 | Key | Default | Meaning |
 |---|---|---|
-| `publishBus` | `ig.control` | The bus of Iris' own objects. The shipped configuration uses `iris.control` |
+| `publishBus` | `iris.control` | The bus of Iris' own objects |
 | `tileset` | `""` | The terrain. `"auto"`, as shipped: `spain_tileset_generator/tiles/world/tileset.json` next to Iris, in a folder above it, or in a folder `Repos` of the drive or the user. It replaces the url of every `Cesium3DTileset` in the scene; `""` hides them |
 | `tilesetCachePath` | `tile_cache` in Iris' user data folder | Where tiles from the web are kept. [Terrain from a web server](../features/world.md#terrain-from-a-web-server) |
 | `tilesetCacheMegabytes` | `10240` | The largest size of that folder; the tiles not used for longest go first. `0`: nothing is kept |

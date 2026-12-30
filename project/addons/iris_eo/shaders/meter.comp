@@ -1,0 +1,68 @@
+// One workgroup: meters the image (with the sun's glare) and runs the AGC: exposure time first, then gain.
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+layout(set = 0, binding = 2) uniform sampler2D meter_tex; // 1/16 resolution
+
+shared float level_sum[256];
+shared float weight_sum[256];
+shared float radiance_sum[256];
+
+void main() {
+	uint i = gl_LocalInvocationIndex;
+	ivec2 size = textureSize(meter_tex, 0);
+	vec2 scale = P.size.xy / vec2(size);
+	float en = expo_norm();
+	float ls = 0.0, ws = 0.0, rs = 0.0;
+	int n = size.x * size.y;
+	for (int k = int(i); k < n; k += 256) {
+		ivec2 p = ivec2(k % size.x, k / size.x);
+		vec2 uv = (vec2(p) + 0.5) / vec2(size);
+		vec2 px = uv * P.size.xy;
+		vec3 c = texelFetch(meter_tex, p, 0).rgb;
+		rs += luma(c);
+		c += sun_glare(px) + sun_core(px, 0.5 * scale.x) * S.sun_vis;
+		vec2 q = (uv - 0.5) * vec2(P.size.x / P.size.y, 1.0);
+		float w = 1.0 + 1.5 * exp(-dot(q, q) / 0.06); // centre-weighted
+		ls += min(luma(c) * en, 1.0) * w;
+		ws += w;
+	}
+	level_sum[i] = ls;
+	weight_sum[i] = ws;
+	radiance_sum[i] = rs;
+	barrier();
+	if (i != 0u) {
+		return;
+	}
+	float L = 0.0, W = 0.0, R = 0.0;
+	for (uint k = 0u; k < 256u; k++) {
+		L += level_sum[k];
+		W += weight_sum[k];
+		R += radiance_sum[k];
+	}
+	float mean = L / max(W, 1e-6);
+	float dt = P.frame.y;
+	bool first = S.frames < 1.0;
+	S.mean_level = mean;
+	S.ambient = first ? R / float(max(n, 1)) : mix(S.ambient, R / float(max(n, 1)), 1.0 - exp(-dt / 0.5));
+	float t_min = P.expo2.x, t_max = P.expo2.y, g_max = P.expo2.z;
+	float iris_min = clamp(P.video3.z, 1e-4, 1.0);
+	if (P.expo.x > 0.5) {
+		S.shutter = clamp(P.expo.y, t_min, max(t_max, P.expo.y));
+		S.gain = clamp(P.expo.z, 1.0, g_max);
+		S.iris = 1.0;
+		S.log_exposure = log2(S.shutter * S.gain);
+	} else {
+		if (stage(ST_AGC) && stage(ST_EXPOSURE)) {
+			float target = P.expo.w * exp2(P.video3.w);
+			float err = clamp(log2(clamp(target, 0.01, 0.95) / max(mean, 1e-5)), -6.0, 6.0);
+			float k = S.frames < 12.0 ? 0.85 : 1.0 - exp(-dt / max(P.expo2.w, 0.01));
+			S.log_exposure += err * k;
+		}
+		// Exposure = shutter x gain x iris: the shutter first, then the gain above it, the auto iris below it
+		S.log_exposure = clamp(S.log_exposure, log2(t_min * iris_min), log2(t_max * g_max));
+		float X = exp2(S.log_exposure);
+		S.shutter = clamp(X, t_min, t_max);
+		S.gain = clamp(X / S.shutter, 1.0, g_max);
+		S.iris = clamp(X / t_min, iris_min, 1.0);
+	}
+	S.frames += 1.0;
+}

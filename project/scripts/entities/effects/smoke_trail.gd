@@ -61,6 +61,7 @@ var _stopped_at := -1.0
 var _up := Vector3.UP # engine frame, at the anchor
 var _drift_ecef := Vector3.ZERO
 var _drift_age := 1e9
+var _bounds := PuffBounds.new()
 
 
 func _init() -> void:
@@ -68,7 +69,6 @@ func _init() -> void:
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	layers = IrisFx.PARTICLE_LAYER
-	custom_aabb = AABB(Vector3.ONE * -30000.0, Vector3.ONE * 60000.0)
 	visible = false
 
 
@@ -167,6 +167,7 @@ func _process(_delta: float) -> void:
 		_up = to_engine * up
 	set_instance_shader_parameter(&"now", t)
 	set_instance_shader_parameter(&"drift", to_engine * _drift_ecef)
+	_bounds.apply(self, t, _drift_ecef, lifetime, end_size)
 	if heat_time > 0.0:
 		var exposure := IrisFx.exposure(get_tree())
 		set_instance_shader_parameter(&"fire_brightness",
@@ -229,8 +230,10 @@ func _add(position_from_anchor: Vector3, birth: float) -> void:
 	_multimesh.set_instance_transform(_next, Transform3D(Basis.IDENTITY, position_from_anchor))
 	_multimesh.set_instance_custom_data(_next, Color(birth, rng.randf(), 0.0, 0.0))
 	_next = (_next + 1) % max_puffs
+	_bounds.add(position_from_anchor)
 
 
 func _kill_all() -> void:
+	_bounds.clear()
 	for i in _multimesh.instance_count:
 		_multimesh.set_instance_custom_data(i, Color(-1.0e6, 0.0, 0.0, 0.0))

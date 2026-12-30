@@ -39,8 +39,8 @@ func run() -> void:
 	if ls:
 		ls.visible = false
 	var ir := IrisIr.find(self)
-	check(ir != null and IrisIr.available(), "IrisIr in the scene, module installed")
-	var sensor: Node = ir.set_ir(cam, true)
+	check(ir != null, "IrisIr in the scene")
+	var sensor: Node = ir.set_on(cam, true)
 	check(sensor != null and sensor.call(&"is_enabled"), "free-fly camera in IR")
 	for i in 30:
 		await process_frame
@@ -65,7 +65,7 @@ func run() -> void:
 		await process_frame
 	var st: Dictionary = scene.call(&"get_status")
 	check(int(st.queued) == 0, "twin queue drained (%d twins made)" % int(st.twins_made))
-	ir.set_ir(cam, false)
+	ir.set_on(cam, false)
 	for i in 5:
 		await process_frame
 	check(not sensor.call(&"is_enabled") and cam.compositor == null, "plain camera again")

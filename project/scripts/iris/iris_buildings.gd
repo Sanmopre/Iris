@@ -129,8 +129,7 @@ func _publish() -> void:
 	var sen := get_node_or_null(^"/root/Sen")
 	if sen == null or not sen.is_running():
 		return # IrisSenControl says so
-	var config := get_node_or_null(^"/root/IrisConfig")
-	var bus: String = config.get_publish_bus() if config != null else "ig.control"
+	var bus := IrisNodes.publish_bus()
 	_object = _Manager.new(object_name)
 	_object.owner_node = weakref(self)
 	_object.detonationDamage = detonation_damage

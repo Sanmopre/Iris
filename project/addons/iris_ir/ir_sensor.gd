@@ -1,5 +1,5 @@
 class_name IRSensor
-extends Node
+extends SensorCamera
 ## A thermal infrared camera: turns `camera` into an IR sensor (LWIR or MWIR, by its profile) while enabled.
 ##
 ## The image is physical: the thermal twins of the scene (IRScene: what every surface is made of, its temperature
@@ -10,31 +10,15 @@ extends Node
 ## viewport's scaling) and disable() puts it back; nothing else of the scene changes but the sun light's
 ## `layers` (IRScene.TWIN_LAYER added while an IR camera is on).
 
-signal enabled_changed(enabled: bool)
-signal profile_changed(profile: IRProfile)
-
 enum GainMode { AUTO, MANUAL }
 enum View { SENSOR, TEMPERATURE, EMISSIVITY }
 
-## GPU stages (IRShaders order), then the ones done here (nuc: shutter events; frame_rate: held frames).
-const STAGES := ["atmosphere", "clouds", "optics", "lag", "noise", "fixed_pattern", "drift", "column_noise",
+## GPU stages (shaders/common.comp order), then the ones done here (nuc: shutter events; frame_rate: held frames).
+const STAGES: PackedStringArray = ["atmosphere", "clouds", "optics", "lag", "noise", "fixed_pattern", "drift", "column_noise",
 		"defects", "quantization", "agc", "dde", "symbology", "nuc", "frame_rate"]
 const GPU_STAGES := 13
-const PROFILES_DIR := "res://addons/iris_ir/profiles"
 
-@export var camera: Camera3D
-@export var enabled := false:
-	set(v):
-		if v:
-			enable()
-		else:
-			disable()
-	get:
-		return _on
 @export var profile_name := "lwir_uncooled_640"
-## More folders of profile JSON files.
-@export var profile_dirs := PackedStringArray()
-@export var toggle_key := KEY_NONE
 
 @export_group("Image")
 @export var gain_mode := GainMode.AUTO
@@ -80,11 +64,7 @@ var profile: IRProfile
 var effect := IRCompositorEffect.new()
 var scene: IRScene
 
-var _on := false
-var _saved := {}
 var _environment: Environment
-var _attributes := CameraAttributesPractical.new()
-var _compositor := Compositor.new()
 var _band := IRBand.new()
 var _seed := 1
 var _since_nuc := 0.0
@@ -98,10 +78,8 @@ var shared_clock := NAN
 
 
 func _init() -> void:
-	process_priority = 1000 # after whoever drives it (zoom, inputs) this frame
+	super()
 	_compositor.compositor_effects = [effect]
-	_attributes.auto_exposure_enabled = false
-	_attributes.exposure_multiplier = 1.0
 	_environment = Environment.new()
 	_environment.background_mode = Environment.BG_COLOR
 	_environment.background_color = Color(0, 0, 0)
@@ -112,29 +90,19 @@ func _init() -> void:
 	_seed = absi(hash(str(name))) % 100000 + 1 # each camera has its own faults, and the same ones every time
 
 
-func _ready() -> void:
-	if profile == null:
-		load_profile(profile_name)
+func get_effect() -> SensorEffect:
+	return effect
 
 
-func _exit_tree() -> void:
-	if enabled:
-		disable()
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if toggle_key != KEY_NONE and event is InputEventKey and event.pressed and not event.echo \
-			and event.keycode == toggle_key:
-		toggle()
-		get_viewport().set_input_as_handled()
+func get_stage_names() -> PackedStringArray:
+	return STAGES
 
 
 # --- Profiles ---------------------------------------------------------------------------------------------
 
-func profile_folders() -> PackedStringArray:
-	var out := PackedStringArray([PROFILES_DIR])
-	out.append_array(profile_dirs)
-	return out
+func _ensure_profile() -> void:
+	if profile == null and not load_profile(profile_name):
+		set_profile(IRProfile.new())
 
 
 func available_profiles() -> PackedStringArray:
@@ -172,92 +140,33 @@ func set_profile(p: IRProfile) -> void:
 	_band = IRBand.new(p.band_um.x, p.band_um.y)
 	effect.reset_state()
 	_since_nuc = 0.0
-	if enabled:
+	if is_enabled():
 		_apply_camera_state()
 	profile_changed.emit(p)
 
 
 # --- Enable / disable -------------------------------------------------------------------------------------
 
-func is_enabled() -> bool:
-	return enabled
+func _find_camera() -> Camera3D:
+	var parent := super()
+	return parent if parent != null else get_viewport().get_camera_3d()
 
 
-func toggle() -> void:
-	if enabled:
-		disable()
-	else:
-		enable()
-
-
-func enable() -> void:
-	if _on:
-		return
-	if not is_inside_tree():
-		_on_ready_enable.call_deferred()
-		return
-	if camera == null or not is_instance_valid(camera):
-		var vp := get_viewport()
-		camera = vp.get_camera_3d() if vp else null
-		if camera == null:
-			push_warning("IRSensor: no camera")
-			return
-	if profile == null and not load_profile(profile_name):
-		profile = IRProfile.new()
-		_band = IRBand.new(profile.band_um.x, profile.band_um.y)
+func _switch_on() -> void:
 	scene = IRScene.ensure(get_tree())
 	scene.acquire()
-	_saved = {
-		"camera": camera, "cull_mask": camera.cull_mask, "environment": camera.environment,
-		"attributes": camera.attributes, "compositor": camera.compositor, "fov": camera.fov,
-		"keep_aspect": camera.keep_aspect,
-	}
-	var vp := camera.get_viewport()
-	if vp != null:
-		_saved.viewport = vp
-		_saved.scaling_3d_mode = vp.scaling_3d_mode
-		_saved.scaling_3d_scale = vp.scaling_3d_scale
-		_saved.use_taa = vp.use_taa
-	_on = true
-	effect.reset_state()
-	effect.enabled = true
 	_since_nuc = 0.0
 	_nuc_left = 0.0
 	_apply_camera_state()
-	enabled_changed.emit(true)
 
 
-func _on_ready_enable() -> void:
-	if is_inside_tree():
-		enable()
-
-
-func disable() -> void:
-	if not _on:
-		return
-	_on = false
-	effect.enabled = false
-	var cam_ref: Variant = _saved.get("camera") # may be freed: not read into a typed variable before the check
-	if is_instance_valid(cam_ref):
-		var cam: Camera3D = cam_ref
-		cam.cull_mask = _saved.cull_mask
-		cam.environment = _saved.environment
-		cam.attributes = _saved.attributes
-		cam.compositor = _saved.compositor
-		if use_profile_fov:
-			cam.fov = _saved.fov
-			cam.keep_aspect = _saved.keep_aspect
-	var vp_ref: Variant = _saved.get("viewport")
-	if is_instance_valid(vp_ref):
-		var vp: Viewport = vp_ref
-		vp.scaling_3d_mode = _saved.scaling_3d_mode
-		vp.scaling_3d_scale = _saved.scaling_3d_scale
-		vp.use_taa = _saved.use_taa
-	_saved = {}
-	if scene != null and is_instance_valid(scene):
+func _switch_off(cam: Camera3D) -> void:
+	if cam != null and use_profile_fov:
+		cam.fov = _saved.fov
+		cam.keep_aspect = _saved.keep_aspect
+	if is_instance_valid(scene):
 		scene.free_band(self)
 		scene.release()
-	enabled_changed.emit(false)
 
 
 ## A non-uniformity correction now (the shutter closes for the profile's duration).
@@ -266,35 +175,11 @@ func trigger_nuc() -> void:
 		_nuc_left = maxf(profile.nuc_duration_s, 0.2)
 
 
-# --- Stages -----------------------------------------------------------------------------------------------
-
-func set_stage(stage: String, on: bool) -> bool:
-	if not stage in STAGES:
-		push_warning("IRSensor: unknown stage '%s'" % stage)
-		return false
-	set("stage_" + stage, on)
-	return true
-
-
-func get_stage(stage: String) -> bool:
-	return bool(get("stage_" + stage)) if stage in STAGES else false
-
-
-func get_stages() -> Dictionary:
-	var out := {}
-	for s in STAGES:
-		out[s] = get_stage(s)
-	return out
-
-
-func set_stages(stages: Dictionary) -> void:
-	for s in stages:
-		set_stage(str(s), bool(stages[s]))
-
+# --- Status -----------------------------------------------------------------------------------------------
 
 func get_status() -> Dictionary:
 	var s := effect.get_status()
-	s.enabled = enabled
+	s.enabled = is_enabled()
 	s.profile = profile.name if profile else ""
 	s.band_um = profile.band_um if profile else Vector2.ZERO
 	s.nuc = _nuc_left > 0.0
@@ -315,7 +200,7 @@ func get_status() -> Dictionary:
 # --- Per frame --------------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if not enabled or camera == null or not is_instance_valid(camera) or profile == null:
+	if not is_enabled() or camera == null or not is_instance_valid(camera) or profile == null:
 		return
 	_clock = shared_clock if not is_nan(shared_clock) else _clock + delta
 	_apply_camera_state()
@@ -374,24 +259,17 @@ func _apply_camera_state() -> void:
 		if absf(camera.fov - fov) > 1e-4:
 			camera.fov = fov
 			camera.keep_aspect = Camera3D.KEEP_HEIGHT
-	var vp_ref: Variant = _saved.get("viewport")
-	if is_instance_valid(vp_ref):
-		var vp: Viewport = vp_ref
-		var mode := Viewport.SCALING_3D_MODE_BILINEAR # temporal upscalers would smear the noise
+	var vp := _viewport()
+	if vp != null:
 		var scale: float = _saved.scaling_3d_scale
 		if render_at_sensor_resolution:
 			var h := vp.get_visible_rect().size.y
 			if h > 0.0:
 				scale = clampf(float(profile.resolution.y) / h, 0.1, 1.0)
-		if vp.scaling_3d_mode != mode:
-			vp.scaling_3d_mode = mode
-		if absf(vp.scaling_3d_scale - scale) > 1e-4:
-			vp.scaling_3d_scale = scale
-		if vp.use_taa:
-			vp.use_taa = false
+		_set_render_scale(Viewport.SCALING_3D_MODE_BILINEAR, scale)
 
 
-## Params from `band` on (IRShaders.COMMON).
+## Params from `band` on (shaders/common.comp).
 func _values(delta: float) -> PackedFloat32Array:
 	var env := scene.env if scene != null and is_instance_valid(scene) else IREnvironment.new()
 	var utc := env.utc_unix

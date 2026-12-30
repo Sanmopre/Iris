@@ -2,13 +2,13 @@
 
 Makes a Godot `Camera3D`'s image look and behave like a real electro-optical (TV) turret or gimbal camera: sensor,
 lens, sun glare, electronics and video, from the rendered linear HDR colour and depth. Everything is in this folder;
-nothing in it knows Iris or Sen, and deleting the folder leaves the host working (Iris then has no EO camera).
+nothing in it knows Iris or Sen. It needs `iris_sensor` (`SensorCamera`, `SensorEffect`: what it shares with the infrared camera).
 
 | File | What |
 |---|---|
 | `eo_sensor.gd` | `EOSensor` (Node): the entry point. Drives one camera; saves and restores its settings |
 | `eo_effect.gd` | `EOCompositorEffect`: the GPU pipeline (compute shaders, after the transparent pass, before tonemapping) |
-| `eo_shaders.gd` | `EOShaders`: the GLSL of every pass |
+| `shaders/*.comp` | the GLSL of every pass; `common.comp` goes before each |
 | `eo_profile.gd` | `EOProfile` (Resource): a camera model, loaded from JSON (or `.tres`) |
 | `eo_symbology.gd` | `EOSymbology` (Control): the overlay (reticle, FOV, exposure, focus, sun), drawn on top, not in the image |
 | `profiles/*.json` | Profiles: `Generic HD daylight EO (colour)`, `Generic long-range EO (mono, narrow FOV)`, `Legacy CCD tracker (mono, PAL interlaced)` |

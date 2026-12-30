@@ -41,6 +41,7 @@ func run() -> void:
 	_check_descriptor()
 	_check_classify()
 	_check_places()
+	await _check_trail_box()
 	await _check_sen()
 	if args.size() >= 1 and DisplayServer.get_name() != "headless":
 		await _demo(args[0], args[1] if args.size() >= 2 else "")
@@ -399,3 +400,39 @@ func _enu(lat_deg: float, lon_deg: float) -> Array[Vector3]:
 		Vector3(-sin(lat) * cos(lon), -sin(lat) * sin(lon), cos(lat)),
 		Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat)),
 	]
+
+
+## The box of a trail holds every puff in the air and is not much larger (out of sight, a trail is not drawn), also once the
+## first puffs have faded and the source has gone 3 km further.
+func _check_trail_box() -> void:
+	var earth := CesiumGeoreference.new()
+	root.add_child(earth)
+	earth.set_origin_lla(40.41, -3.71, 0.0)
+	var source := Node3D.new()
+	root.add_child(source)
+	var trail := SmokeTrail.new()
+	trail.lifetime = 0.6
+	trail.end_size = 8.0
+	source.add_child(trail)
+	var start := Time.get_ticks_msec()
+	var places := [] # [time, where the source was, in the trail's axes]
+	var checked := 0
+	var outside := 0
+	var longest := 0.0
+	while Time.get_ticks_msec() - start < 3000:
+		source.position = Vector3(Time.get_ticks_msec() - start, 200.0, 0.0) # 1000 m/s
+		var ecef := IrisFx.engine_to_ecef(earth, source.global_position)
+		var born := IrisFx.now()
+		await process_frame
+		if trail._anchor.is_empty():
+			continue
+		places.append([born, trail._rel(ecef)])
+		for place in places:
+			if IrisFx.now() - place[0] < trail.lifetime:
+				checked += 1
+				outside += int(not trail.custom_aabb.has_point(place[1]))
+		longest = maxf(longest, trail.custom_aabb.get_longest_axis_size())
+	check(checked > 100 and outside == 0, "the box of a trail holds what is in the air (%d of %d places outside)" % [outside, checked])
+	check(longest < 2600.0, "  and is no longer than it: %d m at most" % longest)
+	source.free()
+	earth.free()

@@ -1,0 +1,237 @@
+#version 450
+// GLSL compute shaders of the EO pipeline (EOCompositorEffect). Every pass declares the same Params (binding 0)
+// and State (binding 1) buffers; the stages are bits of Params.flags.x (EOSensor.STAGES order).
+
+#define ST_GEOMETRY 0
+#define ST_EXPOSURE 1
+#define ST_HAZE 2
+#define ST_TURBULENCE 3
+#define ST_BLUR 4
+#define ST_DOF 5
+#define ST_DISTORTION 6
+#define ST_VIGNETTING 7
+#define ST_CHROMATIC 8
+#define ST_VEIL 9
+#define ST_BLOOM 10
+#define ST_STARBURST 11
+#define ST_GHOSTS 12
+#define ST_BLOOMING 13
+#define ST_SMEAR 14
+#define ST_SPECTRAL 15
+#define ST_BAYER 16
+#define ST_NOISE 17
+#define ST_FIXED_PATTERN 18
+#define ST_DEFECTS 19
+#define ST_AGC 20
+#define ST_RESPONSE 21
+#define ST_QUANTIZATION 22
+#define ST_SHARPENING 23
+#define ST_COMPRESSION 24
+#define ST_INTERLACING 25
+
+#define PI 3.14159265
+
+layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
+	mat4 inv_projection;
+	vec4 size;       // W, H, 1/W, 1/H (internal render size)
+	vec4 frame;      // time (s), dt (s), internal px per sensor px, tan(half vertical fov)
+	uvec4 flags;     // stage bits, seed, frame index, ghost count
+	vec4 sun_view;   // xyz direction to the sun (view space), w sun angular radius (rad)
+	vec4 sun_screen; // xy sun position (uv, y down), z 1 in front of the camera, w angle to the axis (rad)
+	vec4 sun_light;  // rgb sun irradiance (buffer units: a white surface facing the sun), w unused
+	vec4 up_view;    // xyz local vertical (view space), w camera height above the ground (m)
+	vec4 haze;       // extinction (1/m), scale height (m, 0 uniform), brightness, forward scattering g
+	vec4 haze_tint;  // rgb, w ambient weight
+	vec4 turb;       // strength, tilt (rad per sqrt(km)), coherence angle (rad), unused
+	vec4 lens;       // psf sigma (sensor px), k1, k2, fill scale
+	vec4 lens2;      // vignetting, unused, chromatic aberration (sensor px at the corner), blades
+	vec4 dof;        // aperture diameter (m), focal length (m), pixel pitch (m), focus distance (m, <= 0 auto)
+	vec4 glare;      // veil, veil angle (rad), hood angle (rad), veil gradient
+	vec4 glare2;     // bloom fraction, halo, halo radius (sensor px), starburst
+	vec4 glare3;     // starburst length (sensor px), width (sensor px), blade rotation (rad), other sources
+	vec4 glare4;     // bright threshold, blooming, blooming vertical, sun disk
+	vec4 sensor;     // electrons per second per buffer unit, full well, read noise, dark current
+	vec4 sensor2;    // prnu, dsnu, column fpn, hot pixel dark current
+	vec4 sensor3;    // dead fraction, hot fraction, adc max code, smear ratio (at 1/50 s)
+	vec4 spectral;   // rgb weights, w 1 = mono
+	vec4 expo;       // mode (0 auto, 1 manual), manual shutter (s), manual gain (linear), target level
+	vec4 expo2;      // shutter min, shutter max, gain max (linear), response time (s)
+	vec4 video;      // gamma, knee point, knee slope, black level
+	vec4 video2;     // sharpening, sharpening radius (sensor px), compression, output max code
+	vec4 video3;     // interlace field, saturation, smallest auto-iris transmission (1 = none), exposure compensation (EV)
+	vec4 video4;     // contrast (S-curve strength, 0 = none), unused, unused, unused
+	vec4 ghosts[8];  // position, size (fraction of H), intensity, unused
+	vec4 ghost_tints[8];
+} P;
+
+layout(set = 0, binding = 1, std430) restrict buffer State {
+	float log_exposure; // log2(shutter * gain)
+	float sun_vis;      // smoothed sun visibility 0..1
+	float mean_level;   // metered mean video level
+	float focus;        // autofocus distance (m)
+	float shutter;      // s
+	float gain;         // linear
+	float frames;       // frames since the last reset
+	float ambient;      // mean scene radiance (buffer units)
+	float iris;         // auto-iris transmission (1 = the profile's f-number)
+	float spare[7];
+} S;
+
+bool stage(int i) {
+	return (P.flags.x & (1u << uint(i))) != 0u;
+}
+
+uint pcg(uint v) {
+	uint state = v * 747796405u + 2891336453u;
+	uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+	return (word >> 22u) ^ word;
+}
+
+float rnd(uvec3 p) {
+	return float(pcg(p.x ^ pcg(p.y ^ pcg(p.z)))) * (1.0 / 4294967296.0);
+}
+
+// Two standard normal numbers (Box-Muller)
+vec2 gauss2(uvec3 p) {
+	float u1 = max(rnd(p), 1e-7);
+	float u2 = rnd(p + uvec3(0u, 0u, 0x9e3779b9u));
+	return sqrt(-2.0 * log(u1)) * vec2(cos(2.0 * PI * u2), sin(2.0 * PI * u2));
+}
+
+float luma(vec3 c) {
+	return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// Radians per internal pixel at the centre of the image
+float ifov() {
+	return 2.0 * P.frame.w / P.size.y;
+}
+
+float sensor_px() {
+	return P.frame.z; // internal px per sensor px
+}
+
+vec2 sun_px() {
+	return P.sun_screen.xy * P.size.xy;
+}
+
+float sun_radius_px() {
+	return P.sun_view.w / ifov();
+}
+
+// Normalised video level per buffer unit at the current exposure (1 = full scale)
+float expo_norm() {
+	if (!stage(ST_EXPOSURE)) {
+		return 0.5;
+	}
+	return P.sensor.x * S.shutter * S.gain * S.iris / P.sensor.y;
+}
+
+// Distance (m) from the depth buffer (reverse Z: 0 is the sky)
+float view_distance(vec2 uv, float depth) {
+	if (depth <= 0.0) {
+		return 1.0e7;
+	}
+	vec4 v = P.inv_projection * vec4(uv * 2.0 - 1.0, depth, 1.0);
+	return length(v.xyz / v.w);
+}
+
+// View-space direction of the ray through uv (y down)
+vec3 view_dir(vec2 uv) {
+	float t = P.frame.w;
+	float aspect = P.size.x / P.size.y;
+	return normalize(vec3((uv.x * 2.0 - 1.0) * t * aspect, (1.0 - 2.0 * uv.y) * t, -1.0));
+}
+
+// The sun's disk at full-resolution pixel px, averaged over a footprint of radius `foot` px (buffer units)
+vec3 sun_core(vec2 px, float foot) {
+	if (P.sun_screen.z < 0.5 || P.glare4.w <= 0.0) {
+		return vec3(0.0);
+	}
+	float i = ifov();
+	float r_sun = sun_radius_px();
+	float R = max(r_sun, max(foot, 0.75));
+	float r = length(px - sun_px());
+	float disk = 1.0 - smoothstep(R - 0.75, R + 0.75, r);
+	// The disk's radiance: E * pi / solid angle = E / (pixel angle * R)^2 in pixel units
+	return P.sun_light.rgb * P.glare4.w * disk / (i * i * R * R);
+}
+
+// Regular polygon (aperture with n blades): 1 at the flats, > 1 towards the corners
+float polygon(vec2 q, float n, float rot) {
+	if (n < 3.0) {
+		return 1.0;
+	}
+	float a = atan(q.y, q.x) - rot;
+	float seg = 2.0 * PI / n;
+	float m = mod(a, seg) - 0.5 * seg;
+	return cos(0.5 * seg) / cos(m);
+}
+
+// The sun's glare at full-resolution pixel px (buffer units): veiling glare, halo, diffraction spikes, ghosts
+vec3 sun_glare(vec2 px) {
+	vec3 E = P.sun_light.rgb;
+	if (dot(E, E) <= 0.0) {
+		return vec3(0.0);
+	}
+	float vis = S.sun_vis;
+	float i = ifov();
+	vec3 power = E * PI / (i * i); // the sun's light in "white pixels"
+	vec2 c = P.size.xy * 0.5;
+	vec2 sp = sun_px();
+	float theta = P.sun_screen.w;
+	float hood = 1.0 - smoothstep(P.glare.z * 0.75, P.glare.z, theta);
+	float sp_scale = sensor_px();
+	vec3 sum = vec3(0.0);
+	if (stage(ST_VEIL) && P.glare.x > 0.0 && theta < 1.5) {
+		float f = hood / (1.0 + (theta / P.glare.y) * (theta / P.glare.y));
+		vec2 sd = P.sun_screen.z > 0.5 ? sp - c : vec2(P.sun_view.x, -P.sun_view.y);
+		sd = length(sd) > 1e-6 ? normalize(sd) : vec2(0.0);
+		float g = 1.0 + P.glare.w * 2.0 * dot((px - c) / P.size.y, sd);
+		sum += E * P.glare.x * f * max(g, 0.0) * vis;
+	}
+	if (P.sun_screen.z < 0.5 || hood <= 0.0) {
+		return sum;
+	}
+	vec2 d = px - sp;
+	float r_c = length(d);
+	float r = max(r_c - sun_radius_px(), 0.0); // from the disk's edge
+	if (stage(ST_BLOOM) && P.glare2.y > 0.0) {
+		float a = max(P.glare2.z * sp_scale, 1.0);
+		sum += power * P.glare2.y * vis * hood * pow(1.0 + r * r / (a * a), -1.5) / (2.0 * PI * a * a);
+	}
+	if (stage(ST_STARBURST) && P.glare2.w > 0.0 && P.lens2.w >= 3.0) {
+		float n = P.lens2.w;
+		float axes = mod(n, 2.0) < 0.5 ? n * 0.5 : n;
+		float seg = PI / axes;
+		float a = mod(atan(d.y, d.x) - P.glare3.z, seg);
+		a = min(a, seg - a);
+		float perp = r_c * sin(a);
+		float w = max(P.glare3.y * sp_scale, 0.5) * (1.0 + r / (60.0 * sp_scale));
+		vec3 L = max(P.glare3.x * sp_scale, 1.0) * vec3(1.15, 1.0, 0.82); // longer in red: diffraction
+		vec3 along = exp(-r / L) / (1.0 + r / (4.0 * w));
+		float across = exp(-0.5 * perp * perp / (w * w));
+		sum += power * P.glare2.w * vis * hood * along * across;
+	}
+	if (stage(ST_GHOSTS)) {
+		for (uint k = 0u; k < P.flags.w; k++) {
+			vec4 g = P.ghosts[k];
+			float Rg = max(g.y * P.size.y, 2.0);
+			vec2 gc = c + (sp - c) * g.x;
+			vec2 q = px - gc;
+			float rr = length(q) / Rg;
+			if (rr > 1.5) {
+				continue;
+			}
+			float edge = polygon(q, P.lens2.w, P.glare3.z + 0.3);
+			vec3 rch = rr / (edge * vec3(1.03, 1.0, 0.97)); // a little chromatic
+			vec3 shape = (1.0 - smoothstep(vec3(0.55), vec3(1.05), rch)) * (0.8 + 0.2 * smoothstep(vec3(0.3), vec3(0.8), rch));
+			sum += power * vis * hood * g.z * P.ghost_tints[k].rgb * shape / (PI * Rg * Rg);
+		}
+	}
+	return sum;
+}
+
+vec3 srgb_to_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}

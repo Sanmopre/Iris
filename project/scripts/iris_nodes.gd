@@ -54,3 +54,9 @@ static func hat_hot(tree: SceneTree) -> HatHotService:
 
 static func entity_manager(tree: SceneTree) -> BaseEntityManager:
 	return find(tree, &"BaseEntityManager") as BaseEntityManager
+
+
+## The bus Iris publishes its own objects on: the configuration's, or the default without one (scenes of tests).
+static func publish_bus() -> String:
+	var config := (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"IrisConfig")
+	return config.get_publish_bus() if config != null else IrisInterface.DEFAULT_BUS

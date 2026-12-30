@@ -20,6 +20,11 @@ extends RefCounted
 ## A model finished loading (`ok`: it can be instantiated now).
 signal model_loaded(model_name: String, ok: bool)
 
+## Meshes of fewer triangles are drawn as they are at any distance.
+const SIMPLIFY_FROM := 500
+## Degrees between two faces that count as one smooth surface, and as an edge (Godot's import uses the same).
+const MERGE_ANGLE := 25.0
+const SPLIT_ANGLE := 60.0
 const DESCRIPTOR := "model.yaml"
 const FLAT_SUFFIX := ".model.yaml"
 const SETS := "sets.yaml"
@@ -283,6 +288,7 @@ static func _load_scene(definition: IrisModelDefinition) -> Variant:
 		return "%s has no scene" % file
 	_prepare(scene, scene)
 	var rotors := RotorBlades.prepare(scene, definition)
+	_simplify(scene)
 	var packed := PackedScene.new()
 	var packing := packed.pack(scene)
 	packed.set_meta(&"iris_light_places", AircraftLights.find_places(scene, definition.placement()))
@@ -292,6 +298,34 @@ static func _load_scene(definition: IrisModelDefinition) -> Variant:
 		return "cannot pack the scene of %s (%s)" % [file, error_string(packing)]
 	print("IrisModelRegistry: %s read in %d ms" % [file.get_file(), Time.get_ticks_msec() - start])
 	return packed
+
+
+## Simpler versions of the larger meshes, which Godot draws when the model covers few pixels. Imported scenes have them; glTF
+## files read at run time come without. Meshes used by several nodes stay shared.
+static func _simplify(scene: Node) -> void:
+	var done := {}
+	for node: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node.mesh as ArrayMesh
+		if mesh == null:
+			continue
+		if not done.has(mesh):
+			done[mesh] = _with_levels(mesh)
+		node.mesh = done[mesh]
+
+
+static func _with_levels(mesh: ArrayMesh) -> ArrayMesh:
+	var triangles := 0
+	for surface in mesh.get_surface_count():
+		if mesh.surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
+			return mesh
+		triangles += mesh.surface_get_array_index_len(surface) / 3
+	if triangles < SIMPLIFY_FROM or mesh.get_blend_shape_count() > 0:
+		return mesh
+	var levels := ImporterMesh.from_mesh(mesh)
+	levels.generate_lods(MERGE_ANGLE, SPLIT_ANGLE, [])
+	var out := levels.get_mesh()
+	out.resource_name = mesh.resource_name
+	return out
 
 
 ## Owners for packing; mipmaps for the textures (runtime glTF textures have none: they shimmer at distance);

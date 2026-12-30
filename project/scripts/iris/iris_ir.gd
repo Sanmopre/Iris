@@ -1,42 +1,26 @@
 class_name IrisIr
-extends Node
-## Thermal infrared cameras on Iris' cameras: the glue to the optional iris_ir module (res://addons/iris_ir,
-## IRSensor; see its README and IR.md at the repository's root). Without the module this node does nothing and
-## views through an infrared sensor show the plain picture.
+extends IrisSensorHost
+## Thermal infrared cameras on Iris' cameras: the glue to the iris_ir module (res://addons/iris_ir, IRSensor; see its
+## README). F6 switches the free-fly GeoCamera, whose wheel is then the sensor's zoom; Shift+F6 steps through the profiles.
 ##
-## With the module:
-## - `toggle_key` (F6) switches the free-fly GeoCamera between its plain image and an IR
-##   camera; the mouse wheel zoom is the sensor's zoom. `profile_key` (Shift+F6) steps through the profiles.
-## - Host views whose sensorObject is an iris.InfraredSensor get an IR camera (attach_view); IrisIrSen gives it the
-##   sensor object's settings (gain, level, palette, display, stages) and IrisViewFeedback reports what it does. The
-##   view's fov, when set, stays the host's; else the sensor's optics set it.
+## - Host views whose sensorObject is an iris.InfraredSensor get an IR camera; IrisIrSen gives it the sensor object's
+##   settings (gain, level, palette, display, stages) and IrisViewFeedback reports what it does. The view's fov, when
+##   set, stays the host's; else the sensor's optics set it.
 ## - Entities get a physical signature by class (`signatures`): the material of their surfaces (their temperature
 ##   then comes from the same model as the terrain: sun, shade, wind), a warm-up above it (hulls, bodies),
 ##   aerodynamic heating from their speed (recovery temperature), hot parts at set temperatures (engines,
 ##   nozzles, exhausts, flares) and exhaust plumes (far brighter in MWIR: the CO2 band).
 ## - Detonations (BaseEntityManager.detonation_shown): a fireball at a few thousand K that cools in a second, a
 ##   hot residue on the ground for a minute.
-## EO (IrisEo) and this module exclude each other on a camera: switching one on switches the other off.
-## The module's classes are reached through `load` and duck typing only: deleting addons/iris_ir leaves Iris
-## working.
 
-const MODULE := "res://addons/iris_ir/ir_sensor.gd"
-const SCENE := "res://addons/iris_ir/ir_scene.gd"
-const SHADERS := "res://addons/iris_ir/ir_twin_shader.gd"
-const FREE_CAMERA := "free"
 ## Faster than this (m/s) an entity did not fly: the host moved it.
 const MAX_SPEED := 12000.0
 ## Seconds a detonation is seen: its fireball, then the hot ground.
 const FIREBALL_SECONDS := 1.2
 const RESIDUE_SECONDS := 60.0
 
-signal sensors_changed
-
-@export var geo_camera: Camera3D
 @export var entity_manager: BaseEntityManager
-@export var georeference: Node
-@export var toggle_key := KEY_F6
-@export var default_profile := "lwir_uncooled_640"
+@export var georeference: CesiumGeoreference
 ## Physical signature by class (most specific first). material: an IRMaterials id; warm: K above what the model
 ## gives the material (engines and crews warming a hull); hot: [[position (fractions of the size: x right, y up,
 ## z back), radius (fraction of the size), temperature K], ...]; plume: [temperature K, length (fraction of the
@@ -54,19 +38,17 @@ signal sensors_changed
 	"rpr.Expendables": {"material": "generic", "flare": 2000.0, "flare_radius": 1.2},
 }
 @export var default_signature := {"material": "vehicle_paint", "warm": 2.0, "recovery": 0.85}
-@export var verbose := true
 
-var _sensors := {} # Camera3D -> IRSensor
-var _names := {}
 var _speed := {} # SenEntity -> [last ECEF position (empty: none yet), its time, recovery factor, warm-up]
 var _fireballs: Array[Dictionary] = [] # {node, material, ecef, born}
-var _geo_zoom_saved := -1.0
-var _geo_max_zoom_saved := -1.0
+## The GeoCamera's own {max_zoom, zoom} while the wheel is the sensor's.
+var _geo_saved := {}
 var _heat_wait := 0.0
 
 
-static func available() -> bool:
-	return ResourceLoader.exists(MODULE)
+func _init() -> void:
+	toggle_key = KEY_F6
+	default_profile = "lwir_uncooled_640"
 
 
 static func find(tree: SceneTree) -> IrisIr:
@@ -74,12 +56,8 @@ static func find(tree: SceneTree) -> IrisIr:
 
 
 func _ready() -> void:
+	super()
 	add_to_group(&"iris_ir")
-	process_priority = IrisOrder.SENSOR_SETTINGS
-	if not available():
-		return
-	if geo_camera == null:
-		geo_camera = IrisNodes.find(get_tree(), &"GeoCamera") as Camera3D
 	if entity_manager == null:
 		entity_manager = IrisNodes.entity_manager(get_tree())
 	if georeference == null:
@@ -94,171 +72,84 @@ func _ready() -> void:
 
 # --- Cameras ----------------------------------------------------------------------------------------------
 
-## The IR camera driving `camera` (made, off, when `create`), or null (or without the module).
-func sensor_for(camera: Camera3D, create := true, sensor_name := "") -> Node:
-	if camera == null:
-		return null
-	var s: Node = _sensors.get(camera)
-	if s != null and is_instance_valid(s):
-		return s
-	if not create or not available():
-		return null
-	s = (load(MODULE) as GDScript).new()
-	sensor_name = sensor_name if not sensor_name.is_empty() else (FREE_CAMERA if camera == geo_camera else str(camera.name))
-	s.name = ("IR_" + sensor_name).validate_node_name()
-	s.set(&"camera", camera)
-	var config := get_node_or_null(^"/root/IrisConfig")
-	if config != null and not str(config.get(&"config_dir")).is_empty():
-		var dir := str(config.get(&"config_dir")).path_join("ir_profiles")
-		if DirAccess.dir_exists_absolute(dir):
-			s.set(&"profile_dirs", PackedStringArray([dir]))
-	if camera != geo_camera:
-		s.set(&"use_profile_fov", false) # a host view: the host sets the field of view
-	add_child(s)
-	if not default_profile.is_empty():
-		s.call(&"load_profile", default_profile)
-	_sensors[camera] = s
-	_names[camera] = sensor_name
-	if not camera.tree_exiting.is_connected(remove_sensor):
-		camera.tree_exiting.connect(remove_sensor.bind(camera), CONNECT_ONE_SHOT)
-	sensors_changed.emit()
-	return s
+func _kind() -> String:
+	return "IR"
 
 
-func remove_sensor(camera: Camera3D) -> void:
-	var s: Node = _sensors.get(camera)
-	_sensors.erase(camera)
-	_names.erase(camera)
-	if s != null and is_instance_valid(s):
-		s.call(&"disable")
-		s.queue_free()
-	sensors_changed.emit()
+func _make() -> SensorCamera:
+	return IRSensor.new()
 
 
-## [[camera, name, sensor], ...]
-func get_sensors() -> Array:
-	var list := []
-	for camera in _sensors:
-		if is_instance_valid(camera) and is_instance_valid(_sensors[camera]):
-			list.append([camera, _names[camera], _sensors[camera]])
-	return list
-
-
-func is_ir(camera: Camera3D) -> bool:
-	var s := sensor_for(camera, false)
-	return s != null and s.call(&"is_enabled")
-
-
-## Switches the IR camera of `camera` on or off. Returns its sensor (null without the module).
-func set_ir(camera: Camera3D, on: bool) -> Node:
-	if camera == null:
-		return null
-	var s := sensor_for(camera, on)
-	if s == null:
-		return null
-	if on == bool(s.call(&"is_enabled")):
-		return s
-	if on:
-		var eo := IrisEo.find(get_tree())
-		if eo != null:
-			eo.set_eo(camera, false)
-		s.call(&"enable")
-		if camera == geo_camera and &"zoom" in geo_camera:
-			_geo_zoom_saved = float(geo_camera.get(&"zoom"))
-			_geo_max_zoom_saved = float(geo_camera.get(&"max_zoom"))
-			_geo_zoom_range(s)
-			if not s.is_connected(&"profile_changed", _on_geo_profile):
-				s.connect(&"profile_changed", _on_geo_profile)
+func _set_up(camera: Camera3D, sensor: SensorCamera) -> void:
+	if camera == geo_camera:
+		sensor.profile_changed.connect(func(_p: RefCounted) -> void: _geo_zoom_range(sensor as IRSensor))
 	else:
-		s.call(&"disable")
-		if camera == geo_camera and _geo_zoom_saved > 0.0:
-			# After the sensor has restored the field of view: the GeoCamera applies its own zoom again
-			var z := _geo_zoom_saved
-			_geo_zoom_saved = -1.0
-			if _geo_max_zoom_saved > 0.0:
-				geo_camera.set(&"max_zoom", _geo_max_zoom_saved)
-				_geo_max_zoom_saved = -1.0
-			(func() -> void:
-				if is_instance_valid(geo_camera):
-					geo_camera.call(&"set_zoom", z, true)).call_deferred()
-	if verbose:
-		print("[IrisIr] %s: IR %s" % [_names.get(camera, camera.name), "on" if on else "off"])
-	return s
+		(sensor as IRSensor).use_profile_fov = false # a host view: the host sets the field of view
+
+
+func _free_camera_on(sensor: SensorCamera) -> void:
+	var camera := geo_camera as GeoCamera
+	if camera == null:
+		return
+	_geo_saved = {"max_zoom": camera.max_zoom, "zoom": camera.zoom}
+	_geo_zoom_range(sensor as IRSensor)
 
 
 ## The wheel zooms the sensor down to a 1 degree field (Camera3D's smallest), not the GeoCamera's own range.
-func _geo_zoom_range(s: Node) -> void:
-	var p = s.get(&"profile")
-	if p == null:
+func _geo_zoom_range(s: IRSensor) -> void:
+	if _geo_saved.is_empty() or s.profile == null:
 		return
-	var top: float = p.call(&"max_zoom")
-	geo_camera.set(&"max_zoom", top)
-	if float(geo_camera.get(&"zoom")) > top:
-		geo_camera.call(&"set_zoom", top, true)
+	var camera := geo_camera as GeoCamera
+	camera.max_zoom = s.profile.max_zoom()
+	if camera.zoom > camera.max_zoom:
+		camera.set_zoom(camera.max_zoom, true)
 
 
-func _on_geo_profile(_p) -> void:
-	var s := sensor_for(geo_camera, false)
-	if s != null and s.call(&"is_enabled"):
-		_geo_zoom_range(s)
+func _free_camera_off(_sensor: SensorCamera) -> void:
+	var saved := _geo_saved
+	_geo_saved = {}
+	if not saved.is_empty() and is_instance_valid(geo_camera):
+		(geo_camera as GeoCamera).max_zoom = saved.max_zoom
+		_restore_zoom.call_deferred(saved.zoom)
 
 
-## An IgView asks for a thermal image (its sensorObject is an iris.InfraredSensor): the IR camera, on. IrisIrSen.apply
-## gives it the sensor object's settings.
-func attach_view(camera: Camera3D, view_name: String) -> Node:
-	var s := sensor_for(camera, true, view_name)
-	if s == null:
-		return null
-	set_ir(camera, true)
-	return s
-
-
-func detach_view(camera: Camera3D) -> void:
-	if _sensors.has(camera):
-		set_ir(camera, false)
+## After the sensor has restored the field of view: the GeoCamera applies its own zoom again.
+func _restore_zoom(zoom: float) -> void:
+	if is_instance_valid(geo_camera):
+		(geo_camera as GeoCamera).set_zoom(zoom, true)
 
 
 ## Next profile of the free-fly camera's IR camera.
 func next_profile() -> void:
-	var s := sensor_for(geo_camera, false)
+	var s := sensor_for(geo_camera, false) as IRSensor
 	if s == null:
 		return
-	var names: PackedStringArray = s.call(&"available_profiles")
+	var names := s.available_profiles()
 	if names.is_empty():
 		return
-	var i := names.find(str(s.get(&"profile_name")))
-	s.call(&"load_profile", names[(i + 1) % names.size()])
+	s.load_profile(names[(names.find(s.profile_name) + 1) % names.size()])
 	if verbose:
-		print("[IrisIr] free camera profile: %s" % s.get(&"profile_name"))
+		print("[IrisIr] free camera profile: %s" % s.profile_name)
+
+
+func _key_pressed(event: InputEventKey) -> void:
+	if event.shift_pressed:
+		next_profile()
+	else:
+		super(event)
 
 
 func _process(delta: float) -> void:
-	for camera in _sensors.keys():
-		if not is_instance_valid(camera) or not is_instance_valid(_sensors[camera]):
-			_sensors.erase(camera)
-			_names.erase(camera)
-		else:
-			_sensors[camera].set(&"shared_clock", IrisTime.now())
-	var s := sensor_for(geo_camera, false)
-	if s != null and s.call(&"is_enabled") and &"zoom" in geo_camera:
-		s.set(&"zoom", float(geo_camera.get(&"zoom")))
+	var sensors := _living()
+	for camera in sensors:
+		(sensors[camera] as IRSensor).shared_clock = IrisTime.now()
+	if not _geo_saved.is_empty():
+		(sensor_for(geo_camera, false) as IRSensor).zoom = (geo_camera as GeoCamera).zoom
 	_heat_wait -= delta
 	if _heat_wait <= 0.0:
 		_heat_wait = 0.5
 		_update_heating()
 	_update_fireballs()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo or event.keycode != toggle_key:
-		return
-	if geo_camera == null or not available():
-		return
-	if event.shift_pressed:
-		next_profile()
-	else:
-		set_ir(geo_camera, not is_ir(geo_camera))
-	get_viewport().set_input_as_handled()
 
 
 # --- Entities ---------------------------------------------------------------------------------------------
@@ -284,7 +175,7 @@ func _renew_signature(entity: SenEntity) -> void:
 
 ## The physical signature of an entity (BaseEntityManager.entity_added): its twins' material, hot parts, plume.
 func add_signature(entity: SenEntity) -> void:
-	if not available() or entity.has_node(^"IRHeat"):
+	if entity.has_node(^"IRHeat"):
 		return
 	var sig := _signature(entity)
 	var box: AABB = entity_manager.get_entity_bounds(entity) if entity_manager != null else AABB()
@@ -293,8 +184,7 @@ func add_signature(entity: SenEntity) -> void:
 	var size := box.get_longest_axis_size()
 	entity.set_meta(&"ir_signature", {"material": str(sig.get("material", "vehicle_paint")),
 			"temperature_offset": float(sig.get("warm", 0.0))})
-	var shaders: GDScript = load(SHADERS)
-	var layer := _twin_layer()
+	var layer := IRScene.TWIN_LAYER
 	var root := Node3D.new()
 	root.name = "IRHeat"
 	entity.add_child(root)
@@ -302,7 +192,7 @@ func add_signature(entity: SenEntity) -> void:
 	var detailed := entity.behaviour is GroundVehicleDriver and (entity.behaviour as GroundVehicleDriver).model != null
 	for h in ([] if detailed else sig.get("hot", [])):
 		var m := ShaderMaterial.new()
-		m.shader = shaders.call(&"emitter")
+		m.shader = IRTwinShader.emitter()
 		m.set_shader_parameter(&"temperature", float(h[2]))
 		var sphere := SphereMesh.new()
 		sphere.radius = maxf(float(h[1]) * size, 0.05)
@@ -314,7 +204,7 @@ func add_signature(entity: SenEntity) -> void:
 		var p: Array = sig.plume
 		var length := float(p[1]) * size
 		var m := ShaderMaterial.new()
-		m.shader = shaders.call(&"plume")
+		m.shader = IRTwinShader.plume()
 		m.set_shader_parameter(&"temperature", float(p[0]))
 		m.set_shader_parameter(&"plume_length", length)
 		m.set_shader_parameter(&"density", float(p[2]))
@@ -328,7 +218,7 @@ func add_signature(entity: SenEntity) -> void:
 		root.add_child(_part(cone, m, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), at), layer))
 	if sig.has("flare"):
 		var m := ShaderMaterial.new()
-		m.shader = shaders.call(&"emitter")
+		m.shader = IRTwinShader.emitter()
 		m.set_shader_parameter(&"temperature", float(sig.flare))
 		var sphere := SphereMesh.new()
 		sphere.radius = float(sig.get("flare_radius", 1.0))
@@ -342,7 +232,7 @@ func add_signature(entity: SenEntity) -> void:
 	# Twins made before the signature was set (the model came first) take it now
 	var scene := _scene()
 	if scene != null and entity.visual != null:
-		scene.call(&"refresh", entity.visual)
+		scene.refresh(entity.visual)
 
 
 func _forget(entity: SenEntity) -> void:
@@ -360,13 +250,8 @@ static func _part(mesh: Mesh, material: Material, at: Transform3D, layer: int) -
 	return m
 
 
-## IRScene.TWIN_LAYER: what only IR cameras draw.
-static func _twin_layer() -> int:
-	return int((load(SCENE) as GDScript).get_script_constant_map().get("TWIN_LAYER", 1 << 24))
-
-
-func _scene() -> Node:
-	return get_tree().get_first_node_in_group(&"iris_ir_scene")
+func _scene() -> IRScene:
+	return get_tree().get_first_node_in_group(&"iris_ir_scene") as IRScene
 
 
 ## Aerodynamic heating: the skin approaches the recovery temperature T_air + r v^2 / (2 cp). The speed comes from the entity's
@@ -398,23 +283,22 @@ func _update_heating() -> void:
 		var warm := float(s[3])
 		var offset: float = warm + recovery * v * v / (2.0 * 1005.0)
 		if entity.visual != null:
-			scene.call(&"set_temperature_offset", entity.visual, offset)
+			scene.set_temperature_offset(entity.visual, offset)
 
 
 # --- Detonations ------------------------------------------------------------------------------------------
 
 func _on_detonation(ecef: PackedFloat64Array, size: float, _kind: int) -> void:
-	if not available() or _scene() == null or georeference == null or ecef.size() < 3:
+	if _scene() == null or georeference == null or ecef.size() < 3:
 		return
-	var shaders: GDScript = load(SHADERS)
 	var m := ShaderMaterial.new()
-	m.shader = shaders.call(&"emitter")
+	m.shader = IRTwinShader.emitter()
 	m.set_shader_parameter(&"temperature", 2500.0)
 	m.set_shader_parameter(&"emissivity", 0.6)
 	var sphere := SphereMesh.new()
 	sphere.radius = maxf(size, 0.5)
 	sphere.height = sphere.radius * 2.0
-	var fireball := _part(sphere, m, Transform3D.IDENTITY, _twin_layer())
+	var fireball := _part(sphere, m, Transform3D.IDENTITY, IRScene.TWIN_LAYER)
 	fireball.name = "IRDetonation"
 	add_child(fireball)
 	_fireballs.append({"node": fireball, "material": m, "ecef": ecef.duplicate(), "born": IrisTime.steady()})
@@ -426,8 +310,8 @@ func _on_detonation(ecef: PackedFloat64Array, size: float, _kind: int) -> void:
 func _update_fireballs() -> void:
 	if _fireballs.is_empty():
 		return
-	var to_engine: Basis = georeference.call(&"get_tx_ecef_to_engine").basis
-	var origin := PackedFloat64Array([georeference.call(&"get_ecef_x"), georeference.call(&"get_ecef_y"), georeference.call(&"get_ecef_z")])
+	var to_engine: Basis = georeference.get_tx_ecef_to_engine().basis
+	var origin := PackedFloat64Array([georeference.get_ecef_x(), georeference.get_ecef_y(), georeference.get_ecef_z()])
 	for i in range(_fireballs.size() - 1, -1, -1):
 		var f := _fireballs[i]
 		var node: MeshInstance3D = f.node

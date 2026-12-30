@@ -1,0 +1,31 @@
+// Separable Gaussian blur with a per-pixel sigma (alpha). DIR is defined as ivec2(1, 0) or ivec2(0, 1).
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba16f) uniform restrict readonly image2D src;
+layout(set = 0, binding = 3, rgba16f) uniform restrict writeonly image2D dst;
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	ivec2 size = ivec2(P.size.xy);
+	if (id.x >= size.x || id.y >= size.y) {
+		return;
+	}
+	vec4 center = imageLoad(src, id);
+	float sigma = center.a;
+	if (sigma < 0.3) {
+		imageStore(dst, id, center);
+		return;
+	}
+	int rad = min(int(ceil(2.5 * sigma)), 32);
+	float k = -0.5 / (sigma * sigma);
+	vec3 acc = vec3(0.0);
+	float wsum = 0.0;
+	for (int i = -rad; i <= rad; i++) {
+		ivec2 p = clamp(id + DIR * i, ivec2(0), size - 1);
+		vec4 s = imageLoad(src, p);
+		// Gather with the neighbour's own blur too, so sharp pixels do not pull in a blurred neighbour
+		float w = exp(float(i * i) * k) * smoothstep(0.0, 1.0, s.a + 0.5);
+		acc += s.rgb * w;
+		wsum += w;
+	}
+	imageStore(dst, id, vec4(acc / max(wsum, 1e-6), sigma));
+}

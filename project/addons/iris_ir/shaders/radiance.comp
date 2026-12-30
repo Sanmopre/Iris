@@ -1,0 +1,95 @@
+// The twin buffer to radiance at the aperture. out: R radiance, G surface temperature (K), B emissivity, A distance
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba16f) uniform restrict readonly image2D color_image;
+layout(set = 0, binding = 3) uniform sampler2D depth_tex;
+layout(set = 0, binding = 4, rgba32f) uniform restrict writeonly image2D dst;
+
+float sky_radiance(float sin_el) {
+	float s = max(sin_el, 0.03);
+	float eps = 1.0 - pow(1.0 - P.sky.y, 1.0 / s);
+	return eps * P.band.z;
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	uvec2 q = uvec2(ivec2(i) + 32768);
+	float a = rand01(uvec3(q, 3u));
+	float b = rand01(uvec3(q + uvec2(1u, 0u), 3u));
+	float c = rand01(uvec3(q + uvec2(0u, 1u), 3u));
+	float d = rand01(uvec3(q + uvec2(1u, 1u), 3u));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(vec2 p) {
+	float s = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 5; i++) {
+		s += a * value_noise(p);
+		p = p * 2.03 + vec2(17.1, 5.3);
+		a *= 0.5;
+	}
+	return s;
+}
+
+// Mean density factor of an exponential atmosphere (scale height h) between heights a and b
+float column(float a, float b, float h) {
+	float d = b - a;
+	if (abs(d) < 1.0) {
+		return exp(-0.5 * (a + b) / h);
+	}
+	return h * (exp(-a / h) - exp(-b / h)) / d;
+}
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (id.x >= int(P.size.x) || id.y >= int(P.size.y)) {
+		return;
+	}
+	vec2 uv = (vec2(id) + 0.5) * P.size.zw;
+	float depth = textureLod(depth_tex, uv, 0.0).r;
+	vec4 vp = P.inv_projection * vec4(uv * 2.0 - 1.0, max(depth, 1e-7), 1.0);
+	vec3 view_pos = vp.xyz / vp.w;
+	vec3 dir = normalize(mat3(P.camera) * view_pos);
+	float sin_el = dot(dir, P.up.xyz);
+	float l_ref = P.band.z;
+	float t_air = P.band.w;
+	vec4 twin = imageLoad(color_image, id);
+	float l;
+	float t_surface;
+	float eps;
+	float dist;
+	if (depth <= 0.0) {
+		// The sky: clear air by elevation, a cloud layer at the base (black bodies at its temperature)
+		l = sky_radiance(sin_el);
+		if (stage(ST_CLOUDS) && P.sky.z > 0.0 && sin_el > 0.01 && P.up.w < P.sky.w) {
+			vec3 hit = P.camera[3].xyz + dir * (P.sky.w - P.up.w) / sin_el;
+			vec2 p = hit.xz + P.view.zw; // the engine frame is local-level near the cameras
+			float n = fbm(p / 2500.0);
+			float cover = smoothstep(1.0 - P.sky.z - 0.08, 1.0 - P.sky.z + 0.08, n * (0.75 + 0.5 * P.sky.z));
+			float eps_sky = 1.0 - pow(1.0 - P.sky.y, 1.0 / max(sin_el, 0.03));
+			// Cloud seen through the air below it; fades into the haze towards the horizon
+			float cloud = eps_sky * l_ref + (1.0 - eps_sky) * 0.97 * P.sky.x;
+			l = mix(l, cloud, cover * smoothstep(0.01, 0.12, sin_el));
+		}
+		t_surface = 0.0;
+		eps = 1.0;
+		dist = 1.0e7;
+	} else {
+		l = l_ref + twin.r;
+		t_surface = t_air + twin.b;
+		eps = twin.g;
+		dist = length(view_pos);
+		if (stage(ST_ATMOSPHERE)) {
+			float h0 = P.up.w;
+			float h1 = max(h0 + dot(dir, P.up.xyz) * dist, 0.0);
+			float k = P.air.x * column(h0, h1, max(P.heights.x, 100.0)) + P.air.y * column(h0, h1, max(P.heights.y, 100.0));
+			// Line absorption (CO2 and water lines) grows like the square root of the path
+			float tau = exp(-k * dist) * exp(-P.air.z * sqrt(dist / 1000.0));
+			float t_path = t_air - 0.0065 * max(0.5 * (h0 + h1), 0.0);
+			l = tau * l + (1.0 - tau) * planck(t_path, P.band.x, P.band.y);
+		}
+	}
+	imageStore(dst, id, vec4(l, t_surface, eps, dist));
+}
