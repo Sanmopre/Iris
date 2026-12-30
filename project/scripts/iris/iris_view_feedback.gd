@@ -22,8 +22,7 @@ var _sensor_wait := 0.0
 
 func _init(views: IgViewManager) -> void:
 	_views = weakref(views)
-	var config := views.get_node_or_null(^"/root/IrisConfig")
-	bus = config.get_publish_bus() if config != null else "ig.control"
+	bus = IrisNodes.publish_bus()
 	views.views_changed.connect(_on_views_changed)
 	_on_views_changed()
 

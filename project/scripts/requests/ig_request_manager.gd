@@ -71,8 +71,7 @@ func _ready() -> void:
 		push_error("IgRequestManager: no HatHotService")
 		return
 	if bus.is_empty():
-		var config := get_node_or_null(^"/root/IrisConfig")
-		bus = config.get_publish_bus() if config != null else "ig.control"
+		bus = IrisNodes.publish_bus()
 	if responses_bus.is_empty():
 		responses_bus = bus
 	_impl = _Impl.new(object_name)

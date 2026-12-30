@@ -1,0 +1,64 @@
+// Image signal processor: demosaic (Malvar-He-Cutler), saturation, knee and gamma, pedestal.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba16f) uniform restrict readonly image2D src;
+layout(set = 0, binding = 3, rgba16f) uniform restrict writeonly image2D dst;
+
+float raw(ivec2 p, ivec2 size) {
+	return imageLoad(src, clamp(p, ivec2(0), size - 1)).r;
+}
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	ivec2 size = ivec2(P.size.xy);
+	if (id.x >= size.x || id.y >= size.y) {
+		return;
+	}
+	vec3 c;
+	bool mono = P.spectral.w > 0.5;
+	if (stage(ST_BAYER) && !mono) {
+		// Malvar-He-Cutler: bilinear interpolation corrected by the local gradient of the site's own colour
+		// (5x5), as camera ISPs do; few zipper and false-colour artifacts left, at edges and fine detail
+		float m = raw(id, size);
+		float h1 = raw(id + ivec2(1, 0), size) + raw(id - ivec2(1, 0), size);
+		float v1 = raw(id + ivec2(0, 1), size) + raw(id - ivec2(0, 1), size);
+		float h2 = raw(id + ivec2(2, 0), size) + raw(id - ivec2(2, 0), size);
+		float v2 = raw(id + ivec2(0, 2), size) + raw(id - ivec2(0, 2), size);
+		float d = raw(id + ivec2(1, 1), size) + raw(id - ivec2(1, 1), size) + raw(id + ivec2(1, -1), size) + raw(id + ivec2(-1, 1), size);
+		float g_at_rb = (4.0 * m + 2.0 * (h1 + v1) - (h2 + v2)) * 0.125;
+		float rb_at_br = (6.0 * m + 2.0 * d - 1.5 * (h2 + v2)) * 0.125;
+		float along_row = (5.0 * m + 4.0 * h1 - d - h2 + 0.5 * v2) * 0.125;
+		float along_col = (5.0 * m + 4.0 * v1 - d - v2 + 0.5 * h2) * 0.125;
+		bool xo = (id.x & 1) == 1;
+		bool yo = (id.y & 1) == 1;
+		if (!xo && !yo) {
+			c = vec3(m, g_at_rb, rb_at_br);         // R site
+		} else if (xo && yo) {
+			c = vec3(rb_at_br, g_at_rb, m);         // B site
+		} else if (xo && !yo) {
+			c = vec3(along_row, m, along_col);      // G on a red row: red left and right, blue above and below
+		} else {
+			c = vec3(along_col, m, along_row);      // G on a blue row
+		}
+		c = max(c, vec3(0.0));
+	} else {
+		c = imageLoad(src, id).rgb;
+	}
+	if (!mono && P.video3.y != 1.0) {
+		c = max(mix(vec3(luma(c)), c, P.video3.y), vec3(0.0));
+	}
+	if (stage(ST_RESPONSE)) {
+		float kp = P.video.y;
+		vec3 over = max(c - kp, vec3(0.0));
+		c = min(c, vec3(kp)) + over * P.video.z;
+		c /= kp + (1.0 - kp) * P.video.z; // full scale stays full scale
+		c = pow(max(c, vec3(0.0)), vec3(P.video.x));
+		if (P.video4.x > 0.0) {
+			// S-curve about mid-grey: deeper shadows, brighter highlights, black and white stay put
+			vec3 a = pow(clamp(c, vec3(0.0), vec3(1.0)), vec3(1.0 + P.video4.x));
+			vec3 b = pow(clamp(1.0 - c, vec3(0.0), vec3(1.0)), vec3(1.0 + P.video4.x));
+			c = a / max(a + b, vec3(1e-6));
+		}
+		c = P.video.w + (1.0 - P.video.w) * c;
+	}
+	imageStore(dst, id, vec4(clamp(c, vec3(0.0), vec3(1.0)), 1.0));
+}

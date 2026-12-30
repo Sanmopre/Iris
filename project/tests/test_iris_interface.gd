@@ -262,9 +262,8 @@ func run() -> void:
 	var gimbal_feedback := feedback_sub.find_by_name("gimbal_1_feedback")
 	check(await until(func(): return gimbal_feedback != null and "F-18_1" in str(gimbal_feedback.get_property("status"))),
 		"  status: %s" % (gimbal_feedback.get_property("status") if gimbal_feedback != null else "-"))
-	if IrisGimbal.available():
-		check(await until(func(): return gimbal_feedback != null and gimbal_feedback.get_property("gimbal") is Dictionary),
-			"  gimbal: the configuration in use (%s)" % str(gimbal_feedback.get_property("gimbal") if gimbal_feedback != null else "-").left(100))
+	check(await until(func(): return gimbal_feedback != null and gimbal_feedback.get_property("gimbal") is Dictionary),
+		"  gimbal: the configuration in use (%s)" % str(gimbal_feedback.get_property("gimbal") if gimbal_feedback != null else "-").left(100))
 	gimbal_view.unpublish()
 	check(await until(func(): return feedback_sub.find_by_name("gimbal_1_feedback") == null), "gimbal_1 unpublished: its feedback is gone")
 

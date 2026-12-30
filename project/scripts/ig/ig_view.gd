@@ -19,7 +19,7 @@ extends Control
 ##   mirror       horizontal / vertical flips of the image.
 ##   sensorObject the Sen name of a sensor object (IgViewManager.find_sensor): an iris.ElectroOpticSensor makes the
 ##                image an EO camera's (IrisEo, IrisEoSen applies its settings), an iris.InfraredSensor a thermal
-##                camera's (IrisIr and IrisIrSen; the plain picture without the iris_ir module).
+##                camera's (IrisIr and IrisIrSen).
 ##
 ## A view without a host object (setup_channel) is this computer's part of a scene shown on several (IrisChannels): it sees
 ## from the manager's eye (IgViewManager.get_eye), turned by `angles`, through `fov`.
@@ -67,8 +67,7 @@ var _margin := 0 # pixels drawn beyond the screen on every side (channels)
 var _background: ColorRect
 var _label: Label
 var _frame: ReferenceRect
-var _eo: Node # EOSensor (IrisEo)
-var _ir: Node # IRSensor (IrisIr)
+var _sensor_host: IrisSensorHost # who put a sensor's camera on this view, or null
 
 
 func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
@@ -234,6 +233,7 @@ func _set_sensor(obj: SenObject) -> void:
 		sensor_kind = wanted
 	if is_inside_tree():
 		_attach_sensor()
+		_set_detail()
 	_update_label()
 
 
@@ -241,51 +241,38 @@ func _on_sensor_changed(_property: StringName, _value: Variant) -> void:
 	_apply_sensor_settings()
 
 
-## Puts the sensor's camera on this view (IrisEo, IrisIr; the plain picture without their module) and applies its settings.
+## Puts the sensor's camera on this view (IrisEo, IrisIr) and applies its settings.
 func _attach_sensor() -> void:
 	var tree := manager.get_tree()
 	match sensor_kind:
 		Sensor.EO:
-			var eo := IrisEo.find(tree)
-			if eo != null and IrisEo.available():
-				_eo = eo.attach_view(camera, view_name)
+			_sensor_host = IrisEo.find(tree)
 		Sensor.IR:
-			var ir := IrisIr.find(tree)
-			if ir != null and IrisIr.available():
-				_ir = ir.attach_view(camera, view_name)
+			_sensor_host = IrisIr.find(tree)
+	if _sensor_host != null:
+		_sensor_host.attach_view(camera, view_name)
 	_apply_sensor_settings()
 
 
 func _detach_sensor() -> void:
-	var tree := manager.get_tree() if manager != null and manager.is_inside_tree() else null
-	if _eo != null:
-		var eo := IrisEo.find(tree) if tree != null else null
-		if eo != null:
-			eo.detach_view(camera)
-		_eo = null
-	if _ir != null:
-		var ir := IrisIr.find(tree) if tree != null else null
-		if ir != null:
-			ir.detach_view(camera)
-		_ir = null
+	if is_instance_valid(_sensor_host) and _sensor_host.is_inside_tree():
+		_sensor_host.detach_view(camera)
+	_sensor_host = null
 
 
 func _apply_sensor_settings() -> void:
 	if sensor_object == null:
 		return
-	if _eo != null and is_instance_valid(_eo):
-		IrisEoSen.apply(_eo, sensor_object, fov is Dictionary)
-	elif _ir != null and is_instance_valid(_ir):
-		IrisIrSen.apply(_ir, sensor_object, fov is Dictionary)
+	var s := get_sensor()
+	if s is EOSensor:
+		IrisEoSen.apply(s, sensor_object, fov is Dictionary)
+	elif s is IRSensor:
+		IrisIrSen.apply(s, sensor_object, fov is Dictionary)
 
 
-## The EO or IR camera (EOSensor / IRSensor) of this view, or null.
-func get_sensor() -> Node:
-	if _eo != null and is_instance_valid(_eo):
-		return _eo
-	if _ir != null and is_instance_valid(_ir):
-		return _ir
-	return null
+## The EO or IR camera of this view, or null.
+func get_sensor() -> SensorCamera:
+	return _sensor_host.sensor_for(camera, false) if is_instance_valid(_sensor_host) else null
 
 
 ## Camera frustum and clip planes from the properties.
@@ -349,9 +336,17 @@ func set_slot(rect: Rect2, main: bool) -> void:
 	position = rect.position
 	size = rect.size
 	_frame.visible = not main
+	_set_detail()
 	_layout_image()
 	_configure_camera()
 	_update_label()
+
+
+## Small views draw simpler meshes: each one draws the whole scene again, shadows included.
+func _set_detail() -> void:
+	var window := manager.get_viewport()
+	var small := slot.size.x < window.get_visible_rect().size.x * 0.5 and sensor_kind == Sensor.NONE
+	viewport.mesh_lod_threshold = window.mesh_lod_threshold * (manager.small_view_coarseness if small else 1.0)
 
 
 func _layout_image() -> void:

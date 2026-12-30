@@ -259,7 +259,6 @@ func _make_scene() -> Node3D:
 
 func test_iris() -> void:
 	print("== Iris (main.tscn: IrisEo)")
-	check(IrisEo.available(), "module found")
 	var main: Node = load("res://main.tscn").instantiate()
 	main.get_node("DebugPanel").start_visible = false
 	root.add_child(main)
@@ -275,7 +274,7 @@ func test_iris() -> void:
 	var max_zoom_before: float = cam.max_zoom
 	_press(eo.toggle_key)
 	await frames(3)
-	check(eo.is_eo(cam), "F7: EO on the free-fly camera")
+	check(eo.is_on(cam), "F7: EO on the free-fly camera")
 	var s: Node = eo.sensor_for(cam, false)
 	var exposure: float = main.get_node("Atmosphere").exposure
 	check(absf(s.scene_luminance_scale - 1.0 / (PI * exposure)) < 1e-3 * s.scene_luminance_scale, "scene luminance scale from Iris' pre-exposure")
@@ -298,12 +297,12 @@ func test_iris() -> void:
 
 	# Thermal and EO exclude each other
 	var infrared: IrisIr = main.get_node("IrisIr")
-	infrared.set_ir(cam, true)
+	infrared.set_on(cam, true)
 	await frames(2)
-	check(infrared.is_ir(cam) and not eo.is_eo(cam), "thermal on: EO off")
-	eo.set_eo(cam, true)
+	check(infrared.is_on(cam) and not eo.is_on(cam), "thermal on: EO off")
+	eo.set_on(cam, true)
 	await frames(2)
-	check(eo.is_eo(cam) and not infrared.is_ir(cam), "EO on: thermal off")
+	check(eo.is_on(cam) and not infrared.is_on(cam), "EO on: thermal off")
 
 	# Sen: a host's iris.ElectroOpticSensor applied to the camera (IrisEoSen), and its feedback
 	s.load_profile("Generic long-range EO (mono, narrow FOV)") # a lens that reaches 1 degree
@@ -328,7 +327,7 @@ func test_iris() -> void:
 
 	_press(eo.toggle_key)
 	await frames(3)
-	check(not eo.is_eo(cam), "F7 again: plain camera")
+	check(not eo.is_on(cam), "F7 again: plain camera")
 	check(is_equal_approx(cam.max_zoom, max_zoom_before), "GeoCamera zoom range restored")
 	check(absf(cam.zoom - zoom_before) < 1e-3 and absf(cam.fov - fov_before) < 1e-3, "GeoCamera zoom and FOV restored")
 	main.queue_free()
@@ -531,7 +530,7 @@ func test_iris_images() -> void:
 	var cam: Camera3D = main.get_node("GeoCamera")
 	var before := await _grab()
 	_save(before, "iris_off")
-	eo.set_eo(cam, true)
+	eo.set_on(cam, true)
 	await seconds(3.0)
 	var on := await _grab()
 	_save(on, "iris_eo")
@@ -541,7 +540,7 @@ func test_iris_images() -> void:
 	check(float(st.gpu_ms) > 0.0, "Iris: EO runs (%.2f ms, level %.2f, 1/%d s %+.1f dB)" % [st.gpu_ms, st.mean_level,
 			roundi(1.0 / maxf(st.exposure_time_s, 1e-6)), st.gain_db])
 	check(float(st.mean_level) > 0.15 and float(st.mean_level) < 0.7, "Iris: AGC finds a usable level (%.2f)" % st.mean_level)
-	eo.set_eo(cam, false)
+	eo.set_on(cam, false)
 	await frames(10)
 	_save(await _grab(), "iris_off_after")
 	main.queue_free()

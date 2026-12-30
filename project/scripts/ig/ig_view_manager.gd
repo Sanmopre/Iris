@@ -59,6 +59,9 @@ signal views_placed
 ## Width of an inset, as a fraction of the window; its height follows the window's aspect.
 @export_range(0.05, 0.5) var inset_width := 0.24
 @export var margin := 8.0
+## Detail of the insets and other small views (narrower than half the window): meshes may be this many times coarser, in
+## pixels, than in the main window, in the picture and in its shadows. 1 = the same. Views through a sensor keep it all.
+@export_range(1.0, 8.0) var small_view_coarseness := 3.0
 
 @export_group("Defaults")
 ## Vertical field of view (degrees) of views without `fov` and without a sensor that sets it.

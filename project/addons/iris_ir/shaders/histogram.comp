@@ -1,0 +1,15 @@
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba32f) uniform restrict readonly image2D src;
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy) * 2; // every 4th pixel
+	if (id.x >= int(P.size.x) || id.y >= int(P.size.y)) {
+		return;
+	}
+	float full = exp2(P.adc.z) - 1.0;
+	float lo = S.st[4];
+	float hi = S.st[5] > S.st[4] ? S.st[5] : full;
+	float c = imageLoad(src, id).r;
+	uint bin = uint(clamp((c - lo) / (hi - lo) * float(BINS), 0.0, float(BINS - 1)));
+	atomicAdd(S.hist[bin], 1u);
+}

@@ -143,7 +143,7 @@ are warnings.
 - Export glTF 2.0 binary (`.glb`) in metres.
 - Put each moving part's pivot on its hinge.
 - For multi-part motions (gear), author one animation from time 0 to the end and bind it with `animation`.
-- Keep the model under about 100k triangles and textures at 2K or below: textures are not GPU-compressed at run
+- Keep the model under about 100k triangles (Iris makes the simpler versions for the distance itself) and textures at 2K or below: textures are not GPU-compressed at run
   time.
 
 ## Not implemented yet

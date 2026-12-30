@@ -41,7 +41,10 @@ const SHARED := {
 	"NightLights": {"not": ["lamp_lights"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
-	"BaseEntityManager": {"only": ["effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale",
+	"CelestialLights": {"not": []},
+	"GasFlares": {"not": []},
+	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card
+	"BaseEntityManager": {"only": ["detonations_enabled", "detonation_scale", "effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale",
 		"vehicles_follow_ground", "vehicle_body_movement", "vehicle_brake_lamps", "people_follow_ground", "lights_enabled", "light_brightness"]},
 }
 
@@ -251,14 +254,24 @@ static func _wait(done: Callable, seconds: float) -> bool:
 	return true
 
 
+## The settings of a node that can be sent: its exported values.
+static func settings_of(node: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	for p in node.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_STORAGE and _can_be_sent(p):
+			out.append(p.name)
+	return out
+
+
+## Those of SHARED (`which`: its entry for the node).
+static func shared_settings_of(node: Node, which: Dictionary) -> Array:
+	if which.has("only"):
+		return which.only
+	return Array(settings_of(node)).filter(func(property: String) -> bool: return not property in which["not"])
+
+
 func _add_shared(node_name: String, node: Node, which: Dictionary) -> void:
-	var names: Array = which.get("only", []).duplicate()
-	if names.is_empty():
-		for p in node.get_property_list():
-			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_STORAGE and not p.name in which["not"] \
-					and _can_be_sent(p):
-				names.append(p.name)
-	for property in names + which.get("also", []):
+	for property in shared_settings_of(node, which) + which.get("also", []):
 		_shared["%s.%s" % [node_name, property]] = [node, StringName(property)]
 
 

@@ -25,8 +25,6 @@ const CONFIG_DIR := "config"
 const AUTO := "auto"
 const AUTO_TILESET := "spain_tileset_generator/tiles/world/tileset.json"
 const AUTO_MODELS := "iris_models"
-## The publish bus when the configuration names none.
-const DEFAULT_PUBLISH_BUS := "ig.control"
 
 ## The tileset Iris loads (sen_configuration.yaml: tileset, made absolute).
 var tileset_url := ""
@@ -178,7 +176,7 @@ func set_debug_mode(on: bool) -> void:
 ## The bus Iris publishes its own objects on (sen_configuration.yaml: publishBus; a channel's is its own).
 func get_publish_bus() -> String:
 	var bus := str(config.get("publishBus", "")).strip_edges()
-	return channels.publish_bus(bus if not bus.is_empty() else DEFAULT_PUBLISH_BUS)
+	return channels.publish_bus(bus if not bus.is_empty() else IrisInterface.DEFAULT_BUS)
 
 
 ## Fills a Sen object that is not published yet with `values` (property -> value, as YAML gives them), converted to

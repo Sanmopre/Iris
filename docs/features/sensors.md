@@ -16,7 +16,6 @@ emissivity of every surface:
   and stages drive its sensor chain.
 
 Each camera works in the band of its profile (8–14, 8–12, 3.6–4.9 or 3.4–5.0 µm as shipped); up to eight different bands at once.
-Without the module, these views show the plain picture.
 
 **What surfaces are made of.** The IR module takes the temperature and the emissivity of every surface from its material:
 the tileset names one in each glTF material (`extras.surface_material`, an id of the tileset's `materials.json`), the

@@ -257,16 +257,16 @@ func _measure_conditions(day: Dictionary) -> void:
 	await _settle()
 	await _scenario("conditions", "rain", day)
 	air.precipitation = Precipitation.Type.NONE
-	for sensor in [["infrared camera", IrisIr.find(get_tree()) if IrisIr.available() else null, &"set_ir"], ["EO camera", IrisEo.find(get_tree()) if IrisEo.available() else null, &"set_eo"]]:
-		if sensor[1] == null or DisplayServer.get_name() == "headless":
+	for sensor in [["infrared camera", IrisIr.find(get_tree())], ["EO camera", IrisEo.find(get_tree())]]:
+		var host: IrisSensorHost = sensor[1]
+		if host == null or DisplayServer.get_name() == "headless":
 			continue
 		_say("Conditions: " + sensor[0])
 		_place(day)
-		if sensor[1].call(sensor[2], camera, true) == null:
-			continue
+		host.set_on(camera, true)
 		await _settle()
 		await _scenario("conditions", sensor[0], day)
-		sensor[1].call(sensor[2], camera, false)
+		host.set_on(camera, false)
 	await _settle()
 
 

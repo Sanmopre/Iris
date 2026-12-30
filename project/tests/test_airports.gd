@@ -121,6 +121,27 @@ func run() -> void:
 	list = manager.find_airports({"center": {"lat": LAT, "lon": LON, "alt": 0.0}, "range": 90000.0, "minimumRunway": 3000.0, "pavedOnly": true, "maximum": 64})
 	check(not list.is_empty() and list.all(func(a): return a.longestRunway >= 3000.0), "with a long paved runway: %s" % [list.map(func(a): return a.code)])
 
+	# the list that follows the views: the terrain below a runway per frame, never all of them at once
+	list = [[0.0, _index(manager, "XTST")], [9.0, _index(manager, "LEZL")]]
+	manager._to_check.clear()
+	manager._look_again(list)
+	var rounds: int = manager._to_check.size()
+	check(rounds == manager.database.airports[list[0][1]].runways.size() + manager.database.airports[list[1][1]].runways.size(),
+			"%d runways to look at" % rounds)
+	manager._check_next()
+	check(manager._to_check.size() == rounds - 1 and not manager._on_terrain.has(list[0][1]), "  one per frame")
+	while not manager._to_check.is_empty():
+		manager._check_next()
+	check(manager._on_terrain[list[0][1]] == false and manager._on_terrain[list[1][1]] == false, "  a runway half on terrain: its airport is not on it")
+	_add_ground(world, georef, LAT, LON, 50.0, 2000.0, 2500.0)
+	await physics_frame
+	await physics_frame
+	manager._look_again(list)
+	check(manager._on_terrain[list[0][1]] == false, "  the old answer until the new one is there")
+	while not manager._to_check.is_empty():
+		manager._check_next()
+	check(manager._on_terrain[list[0][1]] == true, "  all of its runways on terrain: it is")
+
 	# the terrain is unloaded when nobody looks: the runway keeps what was measured
 	for body in world.find_children("*", "StaticBody3D", true, false):
 		body.free()
@@ -157,6 +178,13 @@ func run() -> void:
 
 
 ## A level rectangle, `east` metres to each side of a point and `north` metres to the other two.
+func _index(manager: IgAirportManager, code: String) -> int:
+	for i in manager.database.airports.size():
+		if manager.database.airports[i].code == code:
+			return i
+	return -1
+
+
 func _add_ground(world: Node3D, georef: CesiumGeoreference, lat: float, lon: float, height: float, east: float, north: float) -> void:
 	var to_engine := georef.get_tx_ecef_to_engine().basis
 	var corner := func(e: float, n: float) -> Vector3:

@@ -13,8 +13,7 @@ the way a real turret does:
 - a tracker with measurement latency, noise, lead, coasting through occlusions and losses, re-acquisition.
 
 Iris uses it through `scripts/iris/iris_gimbal.gd` (IrisGimbal) and drives it from the host's `iris.GimbalView`
-objects (`types/stl/iris/gimbal.stl`, IrisGimbalSen). The module does not depend on Iris: delete the folder and Iris works
-without gimbals.
+objects (`types/stl/iris/gimbal.stl`, IrisGimbalSen). The module does not depend on Iris.
 
 ## Use
 

@@ -9,8 +9,8 @@ camera. The image is computed from physics rather than painted:
 - the air between attenuates it and adds its own radiance;
 - a real sensor then forms the image: optics, detector, AGC and palette.
 
-Iris uses it through `scripts/iris/iris_ir.gd` (IrisIr). The module does not depend on Iris: delete the
-folder and Iris falls back to its simple thermal look.
+Iris uses it through `scripts/iris/iris_ir.gd` (IrisIr). The module does not depend on Iris; it
+needs `iris_sensor` (`SensorCamera`, `SensorEffect`: what it shares with the EO camera).
 
 ## Use
 
@@ -34,7 +34,7 @@ The first sensor enabled creates the shared `IRScene` under the root.
 | `ir_band.gd` (IRBand) | In-band Planck radiance and its inverse, solar in-band irradiance, the sky's zenith emissivity, extinction (water vapour, aerosols after Kim et al., rain). |
 | `ir_scene.gd` (IRScene) | Makes thermal twins of every mesh and multimesh on layer bit 24, which no other camera draws. Runs the model, publishes the global shader uniforms, and reads the weather from the scene. |
 | `ir_twin_shader.gd` (IRTwinShader) | The twins' shader. It writes the surface radiance minus a reference (R), emissivity (G) and temperature (B). The sun term goes through `light()`, so the renderer's own shadow maps decide what is sunlit. It also holds the emitter and plume shaders for hot parts. |
-| `ir_shaders.gd`, `ir_effect.gd` (IRCompositorEffect) | GPU chain: radiance at the aperture (slant-path transmission, path radiance, cloud layer) → PSF → detector (lag, FPN, drift, NETD, column noise, defects, ADC) → plateau histogram + linear AGC → DDE → palette. |
+| `shaders/*.comp`, `ir_effect.gd` (IRCompositorEffect) | GPU chain: radiance at the aperture (slant-path transmission, path radiance, cloud layer) → PSF → detector (lag, FPN, drift, NETD, column noise, defects, ADC) → plateau histogram + linear AGC → DDE → palette. |
 | `ir_profile.gd` + `profiles/*.json` | Sensor definitions: uncooled LWIR 640, cooled MWIR 640, long-range MWIR 1280, legacy LWIR 320 at 9 Hz. |
 | `ir_sensor.gd` (IRSensor) | Turns a camera on and off (saving and restoring its state), stage switches, NUC shutter events, frame-rate hold, status. |
 

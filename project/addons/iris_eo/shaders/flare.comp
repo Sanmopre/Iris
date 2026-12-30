@@ -1,0 +1,95 @@
+// Quarter resolution: diffraction spikes and ghosts of other bright areas (rgb), charge above full well (alpha,
+// for blooming).
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2) uniform sampler2D bright_tex; // quarter resolution
+layout(set = 0, binding = 3) uniform sampler2D soft_tex;   // 1/32 resolution
+layout(set = 0, binding = 4, rgba16f) uniform restrict writeonly image2D dst;
+
+// Excess over the flare threshold (buffer units), with the sun's own area left out (it has its own glare)
+vec3 bright(vec3 c, vec2 px_full, float en) {
+	float sun_r = sun_radius_px() + 12.0 * sensor_px();
+	if (P.sun_screen.z > 0.5 && length(px_full - sun_px()) < sun_r) {
+		return vec3(0.0);
+	}
+	float l = luma(c);
+	float ex = max(l * en - P.glare4.x, 0.0);
+	return l > 0.0 ? c * (ex / (l * en)) : vec3(0.0);
+}
+
+// Charge above full well at a point (in full wells)
+float excess_at(vec2 uv, vec2 px, float en, vec2 scale) {
+	vec3 total = textureLod(bright_tex, uv, 0.0).rgb + sun_core(px, 0.5 * scale.x) * S.sun_vis;
+	return max(luma(total) * en - 1.0, 0.0);
+}
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	ivec2 size = imageSize(dst);
+	if (id.x >= size.x || id.y >= size.y) {
+		return;
+	}
+	vec2 uv = (vec2(id) + 0.5) / vec2(size);
+	vec2 scale = P.size.xy / vec2(size);
+	vec2 px = uv * P.size.xy;
+	float en = expo_norm();
+	vec3 sum = vec3(0.0);
+	float other = P.glare3.w;
+	float area = scale.x * scale.y;
+	if (other > 0.0 && stage(ST_STARBURST) && P.glare2.w > 0.0 && P.lens2.w >= 3.0) {
+		float n = P.lens2.w;
+		float axes = mod(n, 2.0) < 0.5 ? n * 0.5 : n;
+		float L = max(P.glare3.x * sensor_px(), 4.0);
+		float step_px = max(L / 16.0, scale.x);
+		for (float a = 0.0; a < axes; a += 1.0) {
+			float ang = P.glare3.z + a * PI / axes;
+			vec2 dir = vec2(cos(ang), sin(ang));
+			for (int j = 1; j <= 12; j++) {
+				float r = float(j) * step_px;
+				vec2 o = dir * r / P.size.xy;
+				vec3 b = bright(textureLod(bright_tex, uv + o, 0.0).rgb, px + dir * r, en)
+					+ bright(textureLod(bright_tex, uv - o, 0.0).rgb, px - dir * r, en);
+				float w = max(P.glare3.y * sensor_px(), 0.5);
+				sum += b * area * exp(-r / L) / (1.0 + r / (4.0 * w)) * step_px / scale.x;
+			}
+		}
+		sum *= P.glare2.w * other;
+	}
+	if (other > 0.0 && stage(ST_GHOSTS)) {
+		vec2 c = vec2(0.5);
+		vec2 soft_texel = P.size.xy / vec2(textureSize(soft_tex, 0));
+		float soft_area = soft_texel.x * soft_texel.y;
+		for (uint k = 0u; k < P.flags.w; k++) {
+			vec4 g = P.ghosts[k];
+			if (abs(g.x) < 0.05) {
+				continue;
+			}
+			vec2 suv = c + (uv - c) / g.x;
+			if (any(lessThan(suv, vec2(0.0))) || any(greaterThan(suv, vec2(1.0)))) {
+				continue;
+			}
+			float Rg = max(g.y * P.size.y, 2.0);
+			vec3 b = bright(textureLod(soft_tex, suv, 0.0).rgb, suv * P.size.xy, en);
+			sum += b * soft_area * g.z * P.ghost_tints[k].rgb / (PI * Rg * Rg) * other;
+		}
+	}
+	// Blooming: charge above full well (in full wells) spills into the neighbours, along the columns (CCD) or in
+	// every direction, until it is used up: a saturated area grows by a length that rises with its excess.
+	float spill = 0.0;
+	if (stage(ST_BLOOMING) && P.glare4.y > 0.0) {
+		spill = excess_at(uv, px, en, scale);
+		float reach = 0.02 / P.glare4.y; // full wells lost per sensor px
+		float horizontal = max(1.0 - P.glare4.z, 0.0);
+		for (int k = 1; k <= 24; k++) {
+			float d = float(k) * scale.y; // full-resolution px
+			float drop = d / sensor_px() * reach;
+			vec2 ov = vec2(0.0, d * P.size.w);
+			spill = max(spill, max(excess_at(uv + ov, px + vec2(0.0, d), en, scale), excess_at(uv - ov, px - vec2(0.0, d), en, scale)) - drop);
+			if (horizontal > 0.0 && k <= 8) {
+				vec2 oh = vec2(d * P.size.z, 0.0);
+				float dh = drop / (horizontal * 0.5);
+				spill = max(spill, max(excess_at(uv + oh, px + vec2(d, 0.0), en, scale), excess_at(uv - oh, px - vec2(d, 0.0), en, scale)) - dh);
+			}
+		}
+	}
+	imageStore(dst, id, vec4(sum, clamp(spill, 0.0, 60000.0)));
+}

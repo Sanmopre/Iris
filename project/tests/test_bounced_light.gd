@@ -108,6 +108,21 @@ func _test_street() -> void:
 	_read_probes(light)
 	paving = _light_at(light, Vector3(0, y, 0), Vector3.UP)
 	_check(absf(paving.a - expected) < 0.08, "the same under the glow of a lamp, from the captures alone %.2f" % paving.a)
+	# A camera on the infrared's stand-ins only: their colours are temperatures and must not become light
+	camera.cull_mask = 1 << 24
+	start = Time.get_ticks_msec()
+	while light.busy and Time.get_ticks_msec() - start < 120000: # what was begun before is finished
+		await process_frame
+	want = light.updates
+	light.refresh()
+	for i in 60:
+		await process_frame
+	_check(light.updates == want and not light.busy, "nothing is captured for the infrared")
+	camera.cull_mask = (1 << 20) - 1
+	start = Time.get_ticks_msec()
+	while light.updates == want and Time.get_ticks_msec() - start < 120000:
+		await process_frame
+	_check(light.updates > want, "captured again after the infrared")
 	var material: StandardMaterial3D = red.mesh.surface_get_material(0)
 	var materials := light._tile_materials
 	_check(materials.is_patched(material), "materials are changed")

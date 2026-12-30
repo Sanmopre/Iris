@@ -322,6 +322,9 @@ func _process(delta: float) -> void:
 
 
 func _start_if_needed(eye: Camera3D, place: Vector3, delta: float) -> void:
+	# The infrared sees stand-ins whose colours are temperatures, not light: keep the last light until it looks at the scene again
+	if not eye.get_cull_mask_value(1):
+		return
 	var high := _height_above_ground(eye)
 	var sun := _light_direction()
 	var night := _night()

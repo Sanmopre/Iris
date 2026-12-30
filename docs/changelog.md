@@ -6,6 +6,16 @@ matching section below.
 
 ## Unreleased
 
+- **Less work per frame**: the terrain under airports is asked for one runway at a time, the list of entities goes to the hosts at most ten
+  times a second, smoke trails out of sight are not drawn, models read at run time have simpler versions for the distance, and small views
+  (insets) draw simpler meshes.
+- **Several computers show the same**: the light of refinery flares, bounced light, explosions and sun and moon brightness set on the main
+  computer now reach the others. A test fails when a new setting is forgotten.
+- **One default bus**: without `publishBus` in the configuration Iris publishes on `iris.control`, as with the shipped one (it was `ig.control`).
+- **Cameras of sensors**: the TV and infrared cameras share one base, and one place decides which of them a view shows. Their shaders are files
+  of their own (`addons/iris_eo/shaders`, `addons/iris_ir/shaders`).
+- **Purple walls after the infrared**: the bounced light took the infrared's temperatures for light, so buildings were purple for a while after
+  the infrared camera was switched off. It now waits until the view shows the scene again.
 - **Inside Iris**: the sky, clouds, night lights, weather and water moved from the tile loader into Iris (`project/addons/iris_world`), so a
   change there is one pull request and not two. The scene's parts are found in one place (`IrisNodes`), their order in a frame is set in one
   place (`IrisOrder`), and the debug panel and the entities' manager are split by task. The licences of the clouds and of the wave generator

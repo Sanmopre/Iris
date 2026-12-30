@@ -1,0 +1,78 @@
+// One work group of 256: plateau equalisation table, damped linear span from the percentiles
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+shared float part[256];
+
+void main() {
+	uint t = gl_LocalInvocationID.x;
+	float total_px = ceil(P.size.x / 2.0) * ceil(P.size.y / 2.0);
+	float plateau = max(P.agc.x * total_px, 1.0);
+	float v[4];
+	float raw[4];
+	float sum = 0.0;
+	for (int i = 0; i < 4; i++) {
+		uint b = t * 4u + uint(i);
+		raw[i] = float(S.hist[b]);
+		v[i] = min(raw[i], plateau);
+		sum += v[i];
+	}
+	part[t] = sum;
+	barrier();
+	// Inclusive scan over the 256 partial sums
+	for (uint off = 1u; off < 256u; off <<= 1u) {
+		float add = t >= off ? part[t - off] : 0.0;
+		barrier();
+		part[t] += add;
+		barrier();
+	}
+	float total = max(part[255], 1.0);
+	float run = t > 0u ? part[t - 1u] : 0.0;
+	for (int i = 0; i < 4; i++) {
+		run += v[i];
+		S.lut[t * 4u + uint(i)] = run / total;
+	}
+	barrier();
+	// Percentiles of the raw histogram (thread 0), then the histogram is cleared for the next frame
+	if (t == 0u) {
+		float n = 0.0;
+		for (int b = 0; b < BINS; b++) {
+			n += float(S.hist[b]);
+		}
+		float lo_at = n * 0.005;
+		float hi_at = n * 0.995;
+		float acc = 0.0;
+		float lo = 0.0;
+		float hi = float(BINS - 1);
+		bool lo_found = false;
+		for (int b = 0; b < BINS; b++) {
+			acc += float(S.hist[b]);
+			if (!lo_found && acc >= lo_at) {
+				lo = float(b);
+				lo_found = true;
+			}
+			if (acc >= hi_at) {
+				hi = float(b + 1);
+				break;
+			}
+		}
+		float full = exp2(P.adc.z) - 1.0;
+		float h_lo = S.st[4];
+		float h_hi = S.st[5] > S.st[4] ? S.st[5] : full;
+		lo = h_lo + lo / float(BINS) * (h_hi - h_lo);
+		hi = h_lo + hi / float(BINS) * (h_hi - h_lo);
+		hi = max(hi, lo + full * 0.0015); // the narrowest span: about 0.3 K
+		float k = S.st[2] < 1.0 ? 1.0 : P.agc.z;
+		S.st[0] = mix(S.st[0], lo, k);
+		S.st[1] = mix(S.st[1], hi, k);
+		S.st[2] += 1.0;
+		// The table is of this frame's range; the next histogram spans the scene with margins (fine bins)
+		S.st[6] = h_lo;
+		S.st[7] = h_hi;
+		float span = S.st[1] - S.st[0];
+		S.st[4] = max(S.st[0] - 0.5 * span, 0.0);
+		S.st[5] = min(S.st[1] + 0.5 * span, full);
+	}
+	barrier();
+	for (int i = 0; i < 4; i++) {
+		S.hist[t * 4u + uint(i)] = 0u;
+	}
+}

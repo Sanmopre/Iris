@@ -47,7 +47,7 @@ var _samples := {} # source -> IrisKlv.sample() of the frame that was drawn last
 var _next_port := DEFAULT_PORT
 var _views: WeakRef
 var _terrain: HatHotService
-var _sen: RefCounted # IrisStreamingSen
+var _sen: IrisStreamingSen
 
 
 ## True when the godot_streaming module is installed (and built).
@@ -67,15 +67,13 @@ func _ready() -> void:
 		return
 	if geo_camera == null:
 		geo_camera = IrisNodes.find(get_tree(), &"GeoCamera") as Camera3D
-	var views := get_tree().get_first_node_in_group(&"ig_view_manager")
-	if views == null:
-		views = IrisNodes.find(get_tree(), &"IgViewManager")
+	var views := IrisNodes.find(get_tree(), &"IgViewManager") as IgViewManager
 	if views != null:
 		_views = weakref(views)
-		views.connect(&"views_changed", _on_views_changed)
+		views.views_changed.connect(_on_views_changed)
 	_terrain = IrisNodes.find(get_tree(), &"HatHotService") as HatHotService
 	var config := get_node_or_null(^"/root/IrisConfig")
-	var section = config.call(&"get_section", "streaming") if config != null else null
+	var section = config.get_section("streaming") if config != null else null
 	if section is Array:
 		for entry in section:
 			if entry is Dictionary and entry.has("source"):
@@ -92,13 +90,13 @@ func _exit_tree() -> void:
 	for source in _outputs.keys():
 		_stop(source)
 	if _sen != null:
-		_sen.call(&"close")
+		_sen.close()
 		_sen = null
 
 
 func _process(delta: float) -> void:
 	if _sen != null:
-		_sen.call(&"update", delta)
+		_sen.update(delta)
 	for source in _outputs:
 		_samples[source] = _sample(source)
 
@@ -110,7 +108,7 @@ func sources() -> PackedStringArray:
 		list.append(FREE_CAMERA)
 	var views = _views.get_ref() if _views != null else null
 	if views != null:
-		for view in views.call(&"get_views"):
+		for view in views.get_views():
 			list.append(str(view.view_name))
 	return list
 
@@ -234,7 +232,7 @@ func _resolve(source: String) -> Object:
 	var views = _views.get_ref() if _views != null else null
 	if views == null:
 		return null
-	for view in views.call(&"get_views"):
+	for view in views.get_views():
 		if str(view.view_name) == source:
 			return view.viewport
 	return null
@@ -247,7 +245,7 @@ func _view_of(source: String) -> IgView:
 		return null
 	if source == WINDOW:
 		return views.call(&"get_main_view")
-	for view in views.call(&"get_views"):
+	for view in views.get_views():
 		if str(view.view_name) == source:
 			return view
 	return null

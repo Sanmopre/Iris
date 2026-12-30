@@ -44,7 +44,7 @@ func run() -> void:
 		await process_frame
 	await _shot(dir, "off", o.has("crop"))
 	var eo := IrisEo.find(self)
-	var s: Node = eo.set_eo(cam, true)
+	var s: Node = eo.set_on(cam, true)
 	if o.has("profile"):
 		s.call(&"load_profile", o.profile)
 	if o.has("off"):
