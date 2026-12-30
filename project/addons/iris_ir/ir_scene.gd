@@ -127,7 +127,7 @@ func release() -> void:
 	_active = maxi(_active - 1, 0)
 	if _active == 0 and is_node_ready():
 		_restore_sun()
-		if get_tree().node_added.is_connected(_on_node_added):
+		if is_inside_tree() and get_tree().node_added.is_connected(_on_node_added):
 			get_tree().node_added.disconnect(_on_node_added)
 		_queue.clear()
 		_retries.clear()

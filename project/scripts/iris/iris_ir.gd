@@ -308,7 +308,9 @@ func add_signature(entity: SenEntity) -> void:
 	var root := Node3D.new()
 	root.name = "IRHeat"
 	entity.add_child(root)
-	for h in sig.get("hot", []):
+	# Iris' own vehicles have wheels, panes and a cabin that show their warmth: no hot ball stands in for the engine
+	var detailed := entity.behaviour is GroundVehicleDriver and (entity.behaviour as GroundVehicleDriver).model != null
+	for h in ([] if detailed else sig.get("hot", [])):
 		var m := ShaderMaterial.new()
 		m.shader = shaders.call(&"emitter")
 		m.set_shader_parameter(&"temperature", float(h[2]))

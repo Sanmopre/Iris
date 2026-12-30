@@ -14,6 +14,7 @@ const MAX_LOW := 800.0
 const MAX_HIGH := 2200.0
 const MAX_BLUE := 5.0
 const ANGLE := 42.0
+const PLAIN_ANGLE := 20.0
 
 static var _low: ImageTexture
 static var _high: ImageTexture
@@ -60,8 +61,9 @@ func _process(_delta: float) -> void:
 				beams.append(driver)
 			if driver.lamps & (3 << 11):
 				blues.append(driver)
+		# The nearest first: they get the shadows, and with them the pattern
+		beams.sort_custom(func(a, b): return a.distance < b.distance)
 		if beams.size() > wanted:
-			beams.sort_custom(func(a, b): return a.distance < b.distance)
 			beams.resize(wanted)
 		if blues.size() > 4:
 			blues.sort_custom(func(a, b): return a.distance < b.distance)
@@ -94,11 +96,17 @@ func _aim(light: SpotLight3D, driver: GroundVehicleDriver, exposure: float, orde
 		at.z = maxf(at.z, lamp.z + 0.05)
 	# The visual is in the body's axes: -Z forward; so is a spot
 	var pose := driver.entity.global_transform * driver.entity.visual.transform * driver._placement.affine_inverse()
-	light.global_transform = pose * Transform3D(Basis(Vector3.RIGHT, -driver._springs.x), Vector3(0.0, at.y, -at.z))
-	light.light_projector = _pattern(high)
+	# The renderer throws a pattern only for lights with shadows. The others are a plain cone, held low so that it stays on the road
+	var pattern := order < manager.vehicle_light_shadows
+	light.shadow_enabled = pattern
+	light.light_projector = _pattern(high) if pattern else null
+	light.spot_angle = ANGLE if pattern else PLAIN_ANGLE
+	light.spot_angle_attenuation = 0.05 if pattern else 1.2
+	var down := 0.0 if pattern else deg_to_rad(PLAIN_ANGLE * (0.3 if high else 0.75))
+	light.global_transform = pose * Transform3D(Basis(Vector3.RIGHT, -driver._springs.x - down), Vector3(0.0, at.y, -at.z))
 	light.spot_range = 160.0 if high else 75.0
-	light.light_energy = minf(HIGH_CANDELA * exposure, MAX_HIGH) if high else minf(LOW_CANDELA * exposure, MAX_LOW)
-	light.shadow_enabled = order < manager.vehicle_light_shadows
+	var energy := minf(HIGH_CANDELA * exposure, MAX_HIGH) if high else minf(LOW_CANDELA * exposure, MAX_LOW)
+	light.light_energy = energy * (1.0 if pattern else 0.4)
 
 
 func _make_spot() -> SpotLight3D:
