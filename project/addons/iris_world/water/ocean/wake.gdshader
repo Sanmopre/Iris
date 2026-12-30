@@ -99,10 +99,10 @@ void fragment() {
 		float rim = smoothstep(0.45, 0.72, side) * body;
 		// white water at the stern, then a torn carpet of foam, and for long a net along its rims
 		float fresh = exp(-at.z / (0.12 * foam_time));
-		float foam = 0.95 * fresh + (0.5 + 0.28 * rim) * exp(-at.z / foam_time) * (1.0 - fresh) + 0.16 * rim * exp(-at.z / (4.0 * foam_time));
+		float foam = 0.95 * fresh + (0.62 + 0.24 * rim) * exp(-at.z / foam_time) * (1.0 - fresh) + 0.16 * rim * exp(-at.z / (4.0 * foam_time));
 		// a large ship that is slow for its length leaves bubbles rather than a carpet
 		float froude = way.y / sqrt(9.81 * ship_length);
-		foam *= mix(0.5, 1.0, smoothstep(0.15, 0.6, froude));
+		foam *= mix(0.55, 1.0, smoothstep(0.12, 0.45, froude));
 		o.r = strength * foam * body * way.w;
 		o.g = min(strength * 1.6, 1.0) * exp(-at.z / slick_time) * body * smoothstep(0.0, 0.6, at.x / ship_beam) * way.w;
 	}

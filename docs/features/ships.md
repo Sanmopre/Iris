@@ -56,7 +56,7 @@ Around each of the four nearest ships Iris works out the water on the graphics c
   A bow that falls into a wave throws foam, and spray that flies up on both sides and drifts off with the wind (seen up to 1.2 km away).
 - **Dry inside.** No water is drawn inside the hulls of the eight nearest ships.
 
-![The trail and the V of waves behind a motorboat](../images/ships-wake.jpg)
+![A trawler in rough sea: breaking bow waves and the trail](../images/ships-wake.jpg)
 
 ## The trail
 

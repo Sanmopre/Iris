@@ -52,9 +52,11 @@ void main() {
 	vec2 foam = old_foam(vec2(c) - current * dt / dx);
 	float from = foam.x;
 	foam.x *= exp(-dt / 2.2);
-	foam.y = max(foam.y * exp(-dt / 28.0), 0.0) + (from - foam.x) * 0.55;
-	float breaking = smoothstep(0.62, 0.25, crowded) + smoothstep(0.42, 0.75, length(slope));
-	foam.x += breaking * dt * 5.0 * smoothstep(0.03, 0.25, abs(a.x) / max(most, 0.05) + 0.1 * most);
+	// it has to be a loose net by the time that the patch's edge passes over it: only the trail (WakeField) goes on from there
+	float stays = min(28.0, 0.28 * float(n) * dx / max(speeds.x, 0.1));
+	foam.y = max(foam.y * exp(-dt / stays), 0.0) + (from - foam.x) * 0.55;
+	float breaking = smoothstep(0.52, 0.08, crowded) + 0.7 * smoothstep(0.55, 1.0, length(slope));
+	foam.x += breaking * dt * 1.8 * smoothstep(0.03, 0.25, abs(a.x) / max(most, 0.05) + 0.1 * most);
 	// Under the hull the picture shows the water beside it: its edge would be a step. And what the hull does just beside itself: how
 	// fast it cuts into the water (its bow, or a side that falls into a wave) and how much of it touches.
 	float beside = 0.0, cuts = 0.0, touches = 0.0;
@@ -87,7 +89,8 @@ void main() {
 	state[half_at(1 - read) + i] = vec4(a.xy, foam);
 	vec2 en = abs((vec2(c) + 0.5) / float(n) - 0.5) * 2.0;
 	float inside = 1.0 - smoothstep(0.84, 0.99, max(en.x, en.y));
+	foam *= 1.0 - smoothstep(0.4, 0.95, max(en.x, en.y));
 	ivec3 at = ivec3(c, int(layers.x));
-	imageStore(out_displacement, at, vec4(move.x, height, move.y, foam.x) * inside);
-	imageStore(out_slope, at, vec4(slope, foam.y, 0.0) * inside);
+	imageStore(out_displacement, at, vec4(vec3(move.x, height, move.y) * inside, foam.x));
+	imageStore(out_slope, at, vec4(slope * inside, foam.y, 0.0));
 }

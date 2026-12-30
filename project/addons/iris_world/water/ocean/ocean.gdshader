@@ -454,7 +454,7 @@ void fragment() {
 		sea_roughness = mix(sea_roughness, 0.28, sand);
 	}
 	// --- the waves that ships make, near them (ShipWaves) and behind (WakeField)
-	float aerated = clamp(wake.foam * 1.25 + 0.16 * wake.slick, 0.0, 1.0);
+	float aerated = clamp(wake.foam * 1.25 + 0.05 * wake.slick, 0.0, 1.0);
 	loose = max(whitecaps, wake.foam);
 	sea_roughness *= 1.0 - 0.35 * wake.slick;
 	float near_ship = ship_cover(v_flat);

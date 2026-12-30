@@ -318,7 +318,7 @@ func _size_look(look: ShaderMaterial, w: _Wake) -> void:
 	look.set_shader_parameter(&"ship_length", w.length)
 	look.set_shader_parameter(&"ship_beam", w.beam)
 	look.set_shader_parameter(&"ship_draft", w.draft)
-	var wide := clampf(sqrt(w.beam / 20.0), 0.35, 1.3) # what a small boat churns up is gone sooner
+	var wide := clampf(sqrt(w.beam / 20.0), 0.5, 1.3) # what a small boat churns up is gone sooner
 	look.set_shader_parameter(&"foam_time", foam_time * wide)
 	look.set_shader_parameter(&"slick_time", slick_time * wide)
 
