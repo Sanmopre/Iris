@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.5, generated"
+!!! note "Interface 1.6, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -1356,7 +1356,7 @@ Use of one kind of memory
 | **available** | [iris.GigaBytes](#irisgigabytes) Free (gigabytes) |
 | **used** | [iris.GigaBytes](#irisgigabytes) In use (gigabytes) |
 | **peaked** | [iris.GigaBytes](#irisgigabytes) Highest use seen since Iris started (gigabytes) |
-| **total** | [iris.GigaBytes](#irisgigabytes) Total (gigabytes) |
+| **total** | [iris.GigaBytes](#irisgigabytes) Total (gigabytes, 0 when unknown) |
 
 ### iris.MemoryInfo
 
@@ -1376,7 +1376,7 @@ Graphics adapter
 | :-------- | :---------- |
 | **brand** | [string](#string) Name of the adapter |
 | **rhi** | [string](#string) Rendering driver (e.g. Vulkan, D3D12) |
-| **dedicatedVRAM** | [iris.GigaBytes](#irisgigabytes) Video memory of the adapter (gigabytes) |
+| **dedicatedVRAM** | [iris.GigaBytes](#irisgigabytes) Video memory of the adapter (gigabytes, 0 when unknown) |
 | **allocatedVRAM** | [iris.GigaBytes](#irisgigabytes) Video memory Iris has allocated (gigabytes) |
 
 ### iris.CPUInfo
@@ -1385,11 +1385,11 @@ Processor
 
 | Field     | Description |
 | :-------- | :---------- |
-| **brand** | [string](#string) Name of the processor |
-| **vendor** | [string](#string) Vendor of the processor |
-| **modelId** | [u32](#u32) Model number |
+| **brand** | [string](#string) Name of the processor (empty when unknown) |
+| **vendor** | [string](#string) Vendor of the processor (empty when unknown) |
+| **modelId** | [u32](#u32) Model number (0 when unknown) |
 | **microcodeRevision** | [u32](#u32) Microcode revision (0 when unknown) |
-| **physicalCores** | [u32](#u32) Physical cores |
+| **physicalCores** | [u32](#u32) Physical cores (0 when unknown) |
 | **logicalCores** | [u32](#u32) Logical cores (hardware threads) |
 | **usage** | [iris.Percentage](#irispercentage) Part of the last frame the main thread was busy (percent) |
 | **usageRelative** | [iris.Percentage](#irispercentage) usage divided by logicalCores (percent) |

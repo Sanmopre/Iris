@@ -1144,11 +1144,11 @@
 #sen-table(
   columns: (COL-NAME, COL-TYPE, 1fr),
   table.header([*Name*], [*Type*], [*Description*]),
-  [#mono("brand")], link(<t-string>)[#"string"], "Name of the processor",
-  [#mono("vendor")], link(<t-string>)[#"string"], "Vendor of the processor",
-  [#mono("model​Id")], link(<t-u32>)[#"u32"], "Model number",
+  [#mono("brand")], link(<t-string>)[#"string"], "Name of the processor (empty when unknown)",
+  [#mono("vendor")], link(<t-string>)[#"string"], "Vendor of the processor (empty when unknown)",
+  [#mono("model​Id")], link(<t-u32>)[#"u32"], "Model number (0 when unknown)",
   [#mono("microcode​Revision")], link(<t-u32>)[#"u32"], "Microcode revision (0 when unknown)",
-  [#mono("physical​Cores")], link(<t-u32>)[#"u32"], "Physical cores",
+  [#mono("physical​Cores")], link(<t-u32>)[#"u32"], "Physical cores (0 when unknown)",
   [#mono("logical​Cores")], link(<t-u32>)[#"u32"], "Logical cores (hardware threads)",
   [#mono("usage")], link(<t-iris-Percentage>)[#"Percentage"], "Part of the last frame the main thread was busy (percent)",
   [#mono("usage​Relative")], link(<t-iris-Percentage>)[#"Percentage"], "usage divided by logicalCores (percent)",
@@ -1333,7 +1333,7 @@
   table.header([*Name*], [*Type*], [*Description*]),
   [#mono("brand")], link(<t-string>)[#"string"], "Name of the adapter",
   [#mono("rhi")], link(<t-string>)[#"string"], "Rendering driver (e.g. Vulkan, D3D12)",
-  [#mono("dedicated​VRAM")], link(<t-iris-GigaBytes>)[#"Giga​Bytes"], "Video memory of the adapter (gigabytes)",
+  [#mono("dedicated​VRAM")], link(<t-iris-GigaBytes>)[#"Giga​Bytes"], "Video memory of the adapter (gigabytes, 0 when unknown)",
   [#mono("allocated​VRAM")], link(<t-iris-GigaBytes>)[#"Giga​Bytes"], "Video memory Iris has allocated (gigabytes)",
 )
 #facts[Named by #link(<t-iris-IrisStatus>)[#"Iris​Status"].]
@@ -1620,7 +1620,7 @@
   [#mono("available")], link(<t-iris-GigaBytes>)[#"Giga​Bytes"], "Free (gigabytes)",
   [#mono("used")], link(<t-iris-GigaBytes>)[#"Giga​Bytes"], "In use (gigabytes)",
   [#mono("peaked")], link(<t-iris-GigaBytes>)[#"Giga​Bytes"], "Highest use seen since Iris started (gigabytes)",
-  [#mono("total")], link(<t-iris-GigaBytes>)[#"Giga​Bytes"], "Total (gigabytes)",
+  [#mono("total")], link(<t-iris-GigaBytes>)[#"Giga​Bytes"], "Total (gigabytes, 0 when unknown)",
 )
 #facts[Named by #link(<t-iris-MemoryInfo>)[#"Memory​Info"].]
 
