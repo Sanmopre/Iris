@@ -14,7 +14,7 @@ grep " \*\?$ASSET\$" SHA256SUMS | sha256sum -c -
 if [ ! -d extracted ]; then
   mkdir extracted
   case "$ASSET" in
-    *.zip) unzip -q "$ASSET" -d extracted ;;
+    *.zip) python -m zipfile -e "$ASSET" extracted ;; # (the Windows runner has no unzip)
     *.tar.gz) tar xzf "$ASSET" -C extracted ;;
   esac
 fi
