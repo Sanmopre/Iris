@@ -24,6 +24,7 @@ The `IrisConfig` autoload (`project/scripts/iris_config.gd`, loaded before the `
 | `dead_reckoning_configuration.yaml` | `IrisControl.deadReckoningConfiguration`: smoothing of entity motion. See [Entities](../features/entities.md#dead-reckoning-and-smoothing) |
 | `entity_mappings.yaml` | `IrisControl.entityMappings`: DIS entity type → model name. See [External models](../features/models.md) |
 | `display_configuration.yaml` | `iris.DisplayConfiguration`: window size and position, and where each view goes. See [Display and views](display.md) |
+| `channel_configuration.yaml` | `multiChannel`: one scene on [several computers](../features/multi-channel.md) |
 | `extensions.yaml` | `iris.EntityExtension` objects published at start |
 | `eo_profiles/*.json` (optional) | Extra EO camera profiles. See [EO camera](../features/eo-camera.md#profiles) |
 

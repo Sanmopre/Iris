@@ -10,7 +10,10 @@
     <pre>
       <code>
         ┬
-        └───[iris.VideoStream](#irisvideostream "Live video of one of Iris' pictures (the godot\_streaming module), published by Iris on its publish bus as \"stream\_\<source\>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).")
+        ├───[iris.VideoStream](#irisvideostream "Live video of one of Iris' pictures (the godot\_streaming module), published by Iris on its publish bus as \"stream\_\<source\>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).")
+        └─┬─[iris.BaseView](#irisbaseview "Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.")
+          ├───[iris.AttachView](#irisattachview "View attached to an entity: it moves and turns with it")
+          └───[iris.FreeView](#irisfreeview "View at a fixed place on the Earth, attached to no entity")
 
       </code>
     </pre>
@@ -23,13 +26,14 @@
         | [ScreenSize](#irisscreensize "Size of a rectangle on the screen")          | [ScreenPosition](#irisscreenposition "Position of a rectangle's top left corner on the screen")         | [Viewport](#irisviewport "A rectangle of Iris' window that shows one view")                    | [LightGroupLevel](#irislightgrouplevel "Brightness of a group of lights")|
         | [LightArea](#irislightarea "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own")           | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")| [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")|
         | [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")    | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")|
-        | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
+        | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")      | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")                        | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")|
 
 
     === "iris.config"
-        | | | |
-        | :-- | :-- | :-- |
-        | [DisplaySettings](#irisconfigdisplaysettings "Window and viewports at start (display\_configuration.yaml); published as iris.DisplayConfiguration (\"display\")")| [StreamSettings](#irisconfigstreamsettings "Live video of one of Iris' pictures at start (the optional godot\_streaming module); published as iris.VideoStream (\"stream\_\<source\>\")")| [Configuration](#irisconfigconfiguration "config.yaml with the files it includes (sen\_configuration.yaml, global\_configuration.yaml, dead\_reckoning\_configuration.yaml, entity\_mappings.yaml, display\_configuration.yaml)")|
+        | | | | |
+        | :-- | :-- | :-- | :-- |
+        | [DisplaySettings](#irisconfigdisplaysettings "Window and viewports at start (display\_configuration.yaml); published as iris.DisplayConfiguration (\"display\")")| [StreamSettings](#irisconfigstreamsettings "Live video of one of Iris' pictures at start (the optional godot\_streaming module); published as iris.VideoStream (\"stream\_\<source\>\")")| [ChannelSettings](#irisconfigchannelsettings "One of the computers that show a scene together, and its part of it")| [MultiChannelSettings](#irisconfigmultichannelsettings "One scene on several computers, frame by frame the same (channel\_configuration.yaml): the same file on all of them")|
+        | [Configuration](#irisconfigconfiguration "config.yaml with the files it includes (sen\_configuration.yaml, global\_configuration.yaml, dead\_reckoning\_configuration.yaml, entity\_mappings.yaml, display\_configuration.yaml)")|
 
 
 
@@ -50,9 +54,9 @@
 
 
     === "iris.config"
-        | |
-        | :-- |
-        | [StreamList](#irisconfigstreamlist "Streams set up at start")|
+        | | |
+        | :-- | :-- |
+        | [StreamList](#irisconfigstreamlist "Streams set up at start")| [ChannelSettingsList](#irisconfigchannelsettingslist "Channels, by name")|
 
 
 
@@ -71,9 +75,9 @@
 
 
     === "iris.config"
-        | |
-        | :-- |
-        | [Hours](#irisconfighours "Long duration (hours, \>= 0)")|
+        | | |
+        | :-- | :-- |
+        | [NetworkPort](#irisconfignetworkport "A network port")| [Hours](#irisconfighours "Long duration (hours, \>= 0)")|
 
 
 
@@ -82,7 +86,7 @@
         | | | | |
         | :-- | :-- | :-- | :-- |
         | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")| [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")|
-        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
+        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")        | [MirrorMode](#irismirrormode "Mirroring of a view's image")|
 
 
     === "iris.config"
@@ -118,6 +122,45 @@ Live video of one of Iris' pictures (the godot\_streaming module), published by 
 | **targetBitrateKbps** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Target bitrate (kilobits per second; 0: from the picture size and frame rate) |
 | **status** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.VideoStreamStatus](#irisvideostreamstatus) What the stream does now, updated once a second while enabled |
 
+### iris.BaseView
+
+Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **fov** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeFoV](#irismaybefov) Field of view; not set: the sensor's, else Iris' default |
+| **clip** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeClip](#irismaybeclip) Near and far planes; not set: Iris' own |
+| **mirror** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MirrorMode](#irismirrormode) Mirroring of the image |
+| **sensorObject** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image |
+
+### iris.AttachView
+
+Parent: [iris.BaseView](#irisbaseview)
+
+View attached to an entity: it moves and turns with it
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **entity** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Entity the view is attached to (its Sen object name, or its marking); the view waits while it is not there |
+| **situation** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Situation](#irissituation) Position (x forward, y right, z up) and orientation (yaw, pitch, roll) of the view in the entity's coordinate system |
+
+### iris.FreeView
+
+Parent: [iris.BaseView](#irisbaseview)
+
+View at a fixed place on the Earth, attached to no entity
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **position** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.GeodeticPosition](#irisgeodeticposition) Where the view is (WGS84) |
+| **orientation** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Orientation](#irisorientation) Where it looks, in the local north-east-down frame (yaw 0: north, pitch 0: level) |
+
 
 
 ## Data Types
@@ -150,6 +193,31 @@ Live video of one of Iris' pictures at start (the optional godot\_streaming modu
 | **fps** | [u32](#u32) Frames per second |
 | **targetBitrateKbps** | [u32](#u32) Target bitrate (kilobits per second; 0: from the picture size and frame rate) |
 
+### iris.config.ChannelSettings
+
+One of the computers that show a scene together, and its part of it
+
+| Field     | Description |
+| :-------- | :---------- |
+| **name** | [string](#string) Its name: letters, digits and \_ |
+| **orientation** | [iris.Orientation](#irisorientation) Where it looks, turned from where the main view looks (yaw right, pitch up, roll right side down); default: the same way |
+| **fov** | [iris.MaybeFoV](#irismaybefov) Its edges, as angles from its own view axis; not set: it shows the host's views as its own displayConfiguration places them, or the main computer's free camera |
+
+### iris.config.MultiChannelSettings
+
+One scene on several computers, frame by frame the same (channel\_configuration.yaml): the same file on all of them
+
+| Field     | Description |
+| :-------- | :---------- |
+| **enabled** | [bool](#bool) This computer takes part; \`--channel=\<name\>\` on the command line also says so |
+| **channel** | [string](#string) The channel this computer shows (--channel=\<name\> wins); empty: the main one |
+| **main** | [string](#string) The channel of the main computer, which the others follow; empty: the first of the list |
+| **mainAddress** | [string](#string) Name or address of the main computer on the network (--main-address=\<address\> wins) |
+| **port** | [iris.config.NetworkPort](#irisconfignetworkport) TCP port the main computer listens on; default 47810 |
+| **frameLock** | [bool](#bool) All computers draw a frame at the same moment, at the pace of the slowest; default true |
+| **longestWaitMilliseconds** | [u32](#u32) How long they wait for a computer that is late before they go on without it (milliseconds); default 250 |
+| **channels** | [iris.config.ChannelSettingsList](#irisconfigchannelsettingslist) The computers' parts of the scene; the main computer's file counts |
+
 ### iris.config.Configuration
 
 config.yaml with the files it includes (sen\_configuration.yaml, global\_configuration.yaml, dead\_reckoning\_configuration.yaml, entity\_mappings.yaml, display\_configuration.yaml)
@@ -170,6 +238,7 @@ config.yaml with the files it includes (sen\_configuration.yaml, global\_configu
 | **deadReckoningConfiguration** | [iris.DeadReckoningConfiguration](#irisdeadreckoningconfiguration) How the entities move between updates |
 | **entityMappings** | [iris.EntityMappings](#irisentitymappings) DIS entity types to model names |
 | **displayConfiguration** | [iris.config.DisplaySettings](#irisconfigdisplaysettings) Window and viewports |
+| **multiChannel** | [iris.config.MultiChannelSettings](#irisconfigmultichannelsettings) One scene on several computers |
 | **streaming** | [iris.config.StreamList](#irisconfigstreamlist) Live video streams set up at start |
 
 ### iris.CartesianPosition
@@ -373,6 +442,26 @@ What a stream does now
 | **encodeMs** | [iris.Milliseconds](#irismilliseconds) Encode time per frame, on the stream's own thread (milliseconds) |
 | **error** | [string](#string) The last error; empty if none |
 
+### iris.Clip
+
+Near and far planes of a view's frustum: what is closer than near or further than far is not drawn
+
+| Field     | Description |
+| :-------- | :---------- |
+| **near** | [iris.DistanceF32](#irisdistancef32) Distance from the camera to the near plane (metres, \> 0) |
+| **far** | [iris.DistanceF32](#irisdistancef32) Distance from the camera to the far plane (metres, \> near) |
+
+### iris.FoV
+
+Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.
+
+| Field     | Description |
+| :-------- | :---------- |
+| **left** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the left edge from the view axis (degrees, positive right) |
+| **right** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the right edge from the view axis (degrees, positive right) |
+| **top** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the top edge from the view axis (degrees, positive up) |
+| **bottom** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the bottom edge from the view axis (degrees, positive up) |
+
 
 
 ### Variants
@@ -380,6 +469,18 @@ What a stream does now
 
 
 ### Quantities
+
+### iris.config.NetworkPort
+
+A network port
+
+Representation: u16
+
+Unit:  none
+
+Max value: 65535.0
+
+Min value: 1.0
 
 ### iris.config.Hours
 
@@ -833,6 +934,19 @@ Representation: [u8](#u8)
 | highQuality | 2 Best picture, for recording or review|
 | lowBandwidth | 3 Smallest bitrate, for constrained links|
 
+### iris.MirrorMode
+
+Mirroring of a view's image
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| none | 0 Not mirrored|
+| horizontal | 1 Flipped left to right|
+| vertical | 2 Flipped top to bottom|
+| horizontalAndVertical | 3 Flipped both ways (turned half a turn)|
+
 
 
 ### Sequences
@@ -845,6 +959,15 @@ Representation: [u8](#u8)
 | Bounded | No |
 
 Streams set up at start
+
+### iris.config.ChannelSettingsList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.config.ChannelSettings](#irisconfigchannelsettings) |
+| Bounded | No |
+
+Channels, by name
 
 ### iris.Viewports
 
@@ -919,6 +1042,18 @@ Optional Type: [iris.GeodeticPosition](#irisgeodeticposition)
 Result of a function that can fail: not set on success, else why it failed
 
 Optional Type: [string](#string)
+
+### iris.MaybeClip
+
+If not set, Iris' own planes: the near plane from the camera's height above the terrain, the far plane at the horizon
+
+Optional Type: [iris.Clip](#irisclip)
+
+### iris.MaybeFoV
+
+If not set, the sensor's field of view (the focal length of an ElectroOpticSensor, the optics of an InfraredSensor), else Iris' default vertical field of view
+
+Optional Type: [iris.FoV](#irisfov)
 
 
 

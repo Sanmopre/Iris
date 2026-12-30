@@ -4,3 +4,4 @@ include:
   - global_configuration.yaml
   - entity_mappings.yaml
   - sen_configuration.yaml
+  - channel_configuration.yaml

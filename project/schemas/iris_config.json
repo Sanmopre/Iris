@@ -76,6 +76,82 @@
       "items": { "$ref": "iris.config.StreamSettings" }
     }
 ,
+    "iris.config.ChannelSettings": {
+      "$id": "iris.config.ChannelSettings",
+      "description": "One of the computers that show a scene together, and its part of it",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Its name: letters, digits and _",
+          "type": "string"
+        },
+        "orientation": {
+          "description": "Where it looks, turned from where the main view looks (yaw right, pitch up, roll right side down); default: the same way",
+          "$ref": "iris.Orientation"
+        },
+        "fov": {
+          "description": "Its edges, as angles from its own view axis; not set: it shows the host's views as its own displayConfiguration places them, or the main computer's free camera",
+          "$ref": "iris.MaybeFoV"
+        }
+      }
+    }
+,
+    "iris.config.ChannelSettingsList": {
+      "$id": "iris.config.ChannelSettingsList",
+      "description": "Channels, by name",
+      "type": "array",
+      "items": { "$ref": "iris.config.ChannelSettings" }
+    }
+,
+    "iris.config.NetworkPort": {
+      "$id": "iris.config.NetworkPort",
+      "description": "A network port",
+      "type": "number",
+      "x-element-type": { "type": "integer" },
+      "minimum": 1.0,
+      "maximum": 65535.0
+    }
+,
+    "iris.config.MultiChannelSettings": {
+      "$id": "iris.config.MultiChannelSettings",
+      "description": "One scene on several computers, frame by frame the same (channel_configuration.yaml): the same file on all of them",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "This computer takes part; `--channel=<name>` on the command line also says so",
+          "type": "boolean"
+        },
+        "channel": {
+          "description": "The channel this computer shows (--channel=<name> wins); empty: the main one",
+          "type": "string"
+        },
+        "main": {
+          "description": "The channel of the main computer, which the others follow; empty: the first of the list",
+          "type": "string"
+        },
+        "mainAddress": {
+          "description": "Name or address of the main computer on the network (--main-address=<address> wins)",
+          "type": "string"
+        },
+        "port": {
+          "description": "TCP port the main computer listens on; default 47810",
+          "$ref": "iris.config.NetworkPort"
+        },
+        "frameLock": {
+          "description": "All computers draw a frame at the same moment, at the pace of the slowest; default true",
+          "type": "boolean"
+        },
+        "longestWaitMilliseconds": {
+          "description": "How long they wait for a computer that is late before they go on without it (milliseconds); default 250",
+          "type": "integer"
+        },
+        "channels": {
+          "description": "The computers' parts of the scene; the main computer's file counts",
+          "$ref": "iris.config.ChannelSettingsList"
+        }
+      }
+    }
+,
     "iris.config.Hours": {
       "$id": "iris.config.Hours",
       "description": "Long duration (hours, >= 0)",
@@ -144,6 +220,10 @@
         "displayConfiguration": {
           "description": "Window and viewports",
           "$ref": "iris.config.DisplaySettings"
+        },
+        "multiChannel": {
+          "description": "One scene on several computers",
+          "$ref": "iris.config.MultiChannelSettings"
         },
         "streaming": {
           "description": "Live video streams set up at start",
@@ -1157,6 +1237,225 @@
       ],
       "x-events": [
       ]
+    }
+,
+    "iris.MirrorMode": {
+      "$id": "iris.MirrorMode",
+      "description": "Mirroring of a view's image",
+      "enum": [
+        "none",
+        "horizontal",
+        "vertical",
+        "horizontalAndVertical"
+      ],
+      "x-enum": {
+        "none": 0,
+        "horizontal": 1,
+        "vertical": 2,
+        "horizontalAndVertical": 3
+      }
+    }
+,
+    "iris.Clip": {
+      "$id": "iris.Clip",
+      "description": "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn",
+      "type": "object",
+      "properties": {
+        "near": {
+          "description": "Distance from the camera to the near plane (metres, > 0)",
+          "$ref": "iris.DistanceF32"
+        },
+        "far": {
+          "description": "Distance from the camera to the far plane (metres, > near)",
+          "$ref": "iris.DistanceF32"
+        }
+      }
+    }
+,
+    "iris.MaybeClip": {
+      "$id": "iris.MaybeClip",
+      "description": "If not set, Iris' own planes: the near plane from the camera's height above the terrain, the far plane at the horizon",
+      "oneOf": [ {"type": "null"}, { "$ref": "iris.Clip" } ]
+    }
+,
+    "iris.FoV": {
+      "$id": "iris.FoV",
+      "description": "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right <= left (or top <= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.",
+      "type": "object",
+      "properties": {
+        "left": {
+          "description": "Angle of the left edge from the view axis (degrees, positive right)",
+          "$ref": "iris.FrustumAngleDeg"
+        },
+        "right": {
+          "description": "Angle of the right edge from the view axis (degrees, positive right)",
+          "$ref": "iris.FrustumAngleDeg"
+        },
+        "top": {
+          "description": "Angle of the top edge from the view axis (degrees, positive up)",
+          "$ref": "iris.FrustumAngleDeg"
+        },
+        "bottom": {
+          "description": "Angle of the bottom edge from the view axis (degrees, positive up)",
+          "$ref": "iris.FrustumAngleDeg"
+        }
+      }
+    }
+,
+    "iris.MaybeFoV": {
+      "$id": "iris.MaybeFoV",
+      "description": "If not set, the sensor's field of view (the focal length of an ElectroOpticSensor, the optics of an InfraredSensor), else Iris' default vertical field of view",
+      "oneOf": [ {"type": "null"}, { "$ref": "iris.FoV" } ]
+    }
+,
+    "iris.BaseView": {
+      "$id": "iris.BaseView",
+      "description": "Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.",
+      "type": "object",
+      "x-is-interface": false,
+      "x-constructor": {
+        "name": "constructorBaseView",
+        "args": [
+        ]
+      },
+      "properties": {
+          "fov": {
+          "description": "Field of view; not set: the sensor's, else Iris' default",
+          "$ref": "iris.MaybeFoV",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "clip": {
+          "description": "Near and far planes; not set: Iris' own",
+          "$ref": "iris.MaybeClip",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "mirror": {
+          "description": "Mirroring of the image",
+          "$ref": "iris.MirrorMode",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "sensorObject": {
+          "description": "Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image",
+          "type": "string",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::confirmed",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+      },
+      "required": [
+      ],
+      "x-methods": [
+      ],
+      "x-events": [
+      ]
+    }
+,
+    "iris.AttachView": {
+      "$id": "iris.AttachView",
+      "description": "View attached to an entity: it moves and turns with it",
+      "type": "object",
+      "x-is-interface": false,
+      "x-constructor": {
+        "name": "constructorAttachView",
+        "args": [
+        ]
+      },
+      "x-parents": [
+          {
+          "name": "BaseView",
+          "ref": { "$ref": "iris.BaseView" },
+          "isInterface": false,
+          "isAbstract": false
+        }
+      ],
+      "properties": {
+          "entity": {
+          "description": "Entity the view is attached to (its Sen object name, or its marking); the view waits while it is not there",
+          "type": "string",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::confirmed",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "situation": {
+          "description": "Position (x forward, y right, z up) and orientation (yaw, pitch, roll) of the view in the entity's coordinate system",
+          "$ref": "iris.Situation",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+      },
+      "required": [
+      ],
+      "x-methods": [
+      ],
+      "x-events": [
+      ],
+      "allOf": [ { "$ref": "iris.BaseView" } ]
+    }
+,
+    "iris.FreeView": {
+      "$id": "iris.FreeView",
+      "description": "View at a fixed place on the Earth, attached to no entity",
+      "type": "object",
+      "x-is-interface": false,
+      "x-constructor": {
+        "name": "constructorFreeView",
+        "args": [
+        ]
+      },
+      "x-parents": [
+          {
+          "name": "BaseView",
+          "ref": { "$ref": "iris.BaseView" },
+          "isInterface": false,
+          "isAbstract": false
+        }
+      ],
+      "properties": {
+          "position": {
+          "description": "Where the view is (WGS84)",
+          "$ref": "iris.GeodeticPosition",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "orientation": {
+          "description": "Where it looks, in the local north-east-down frame (yaw 0: north, pitch 0: level)",
+          "$ref": "iris.Orientation",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::multicast",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+      },
+      "required": [
+      ],
+      "x-methods": [
+      ],
+      "x-events": [
+      ],
+      "allOf": [ { "$ref": "iris.BaseView" } ]
     }
 
   }

@@ -79,6 +79,7 @@ nav:
       - External 3D models: features/models.md
       - Effects: features/effects.md
       - Host views: features/views.md
+      - Several computers: features/multi-channel.md
       - World, sky and weather: features/world.md
       - Sensors (NVG, infrared): features/sensors.md
       - EO camera: features/eo-camera.md

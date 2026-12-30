@@ -21,10 +21,16 @@ extends Control
 ##                image an EO camera's (IrisEo, IrisEoSen applies its settings), an iris.InfraredSensor a thermal
 ##                camera's (IrisIr and IrisIrSen; without the iris_ir module, Infrared's simple thermal look).
 ##
+## A view without a host object (setup_channel) is this computer's part of a scene shown on several (IrisChannels): it sees
+## from the manager's eye (IgViewManager.get_eye), turned by `angles`, through `fov`.
+##
 ## While the entity of an attached or gimbal view, or the named sensor object, is missing, the view shows why and does
 ## not render (`status`).
 
-enum Kind { NONE = -1, FREE = 0, ATTACHED = 1, GIMBAL = 2 }
+## A channel is drawn larger than its screen by this part of the height on every side, and the rest cut off: contact shadows,
+## glow and the sea are worked out from the image and end differently at its edge, which would show between two screens.
+const CHANNEL_MARGIN := 0.025
+enum Kind { NONE = -1, FREE = 0, ATTACHED = 1, GIMBAL = 2, CHANNEL = 3 }
 ## Sensor kinds (`sensor_kind`)
 enum Sensor { NONE, EO, IR }
 const SENSOR_LABELS := ["", "EO", "IR"]
@@ -57,6 +63,7 @@ var is_main := false
 var status := ""
 
 var _image: TextureRect
+var _margin := 0 # pixels drawn beyond the screen on every side (channels)
 var _background: ColorRect
 var _label: Label
 var _frame: ReferenceRect
@@ -69,15 +76,37 @@ func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
 	sen_object = obj
 	manager = owner_manager
 	view_name = obj.get_name() if not obj.get_name().is_empty() else obj.get_local_name()
-	name = view_name.validate_node_name()
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip_contents = true
 	if obj.is_a("iris.GimbalView"):
 		kind = Kind.GIMBAL
 	elif obj.is_a("iris.AttachView"):
 		kind = Kind.ATTACHED
 	elif obj.is_a("iris.FreeView"):
 		kind = Kind.FREE
+	_build()
+	for property in obj.get_property_names():
+		_apply(property, obj.get_property(property))
+	obj.property_changed.connect(_on_property_changed)
+	manager.sensors_changed.connect(_resolve_sensor)
+	_resolve_sensor()
+	_configure_camera()
+
+
+## Makes it this computer's channel: `orientation` is yaw, pitch and roll (degrees) from where the eye looks, `edges` an
+## iris.FoV as a Dictionary.
+func setup_channel(channel_name: String, owner_manager: IgViewManager, orientation: Vector3, edges: Dictionary) -> void:
+	manager = owner_manager
+	view_name = channel_name
+	kind = Kind.CHANNEL
+	angles = orientation
+	fov = edges
+	_build()
+	_configure_camera()
+
+
+func _build() -> void:
+	name = view_name.validate_node_name()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
 
 	_background = ColorRect.new()
 	_background.name = "Background"
@@ -125,13 +154,6 @@ func setup(obj: SenObject, owner_manager: IgViewManager) -> void:
 	_label.add_theme_constant_override(&"outline_size", 6)
 	_label.add_theme_color_override(&"font_outline_color", TalosTokens.BACK)
 	add_child(_label)
-
-	for property in obj.get_property_names():
-		_apply(property, obj.get_property(property))
-	obj.property_changed.connect(_on_property_changed)
-	manager.sensors_changed.connect(_resolve_sensor)
-	_resolve_sensor()
-	_configure_camera()
 
 
 func _exit_tree() -> void:
@@ -289,6 +311,10 @@ func _configure_camera() -> void:
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	var a := frustum_angles()
 	if fov is Dictionary and a != Vector4.ZERO and slot.size != Vector2.ZERO: # off-axis once sized
+		if _margin > 0: # the edges of the larger image
+			var w := (tan(deg_to_rad(a.x)) + tan(deg_to_rad(a.y))) * _margin / slot.size.x
+			var h := (tan(deg_to_rad(a.z)) + tan(deg_to_rad(a.w))) * _margin / slot.size.y
+			a = Vector4(_widened(a.x, w), _widened(a.y, w), _widened(a.z, h), _widened(a.w, h))
 		camera.set_frustum_angles(a.x, a.y, a.z, a.w)
 	else:
 		camera.frustum_mode = GeoViewCamera.FrustumMode.SYMMETRIC
@@ -296,6 +322,10 @@ func _configure_camera() -> void:
 			camera.fov = manager.default_vertical_fov
 	_apply_sensor_settings()
 	_update_label()
+
+
+static func _widened(edge: float, by: float) -> float:
+	return rad_to_deg(atan(tan(deg_to_rad(edge)) + by))
 
 
 ## Edge angles in GeoViewCamera's convention (left, right, bottom, top: degrees from the axis to each edge,
@@ -347,7 +377,11 @@ func _layout_image() -> void:
 		else:
 			img = Vector2(area.x, area.x / aspect)
 	img = img.floor()
-	_image.position = ((area - img) * 0.5).floor()
+	if absf(area.x - img.x) < 2.0 and absf(area.y - img.y) < 2.0:
+		img = area.floor() # the same shape but for the rounding of the angles: no black line along the edge
+	_margin = ceili(area.y * CHANNEL_MARGIN) if kind == Kind.CHANNEL and img == area.floor() else 0
+	_image.position = ((area - img) * 0.5).floor() - Vector2(_margin, _margin)
+	img += Vector2(_margin, _margin) * 2.0
 	_image.size = img
 	var target := Vector2i(maxi(int(img.x), 1), maxi(int(img.y), 1))
 	if viewport.size != target:
@@ -368,6 +402,13 @@ func update_placement(visible_now: bool) -> void:
 	var reason := ""
 	if kind == Kind.NONE:
 		reason = "not a view class"
+	elif kind == Kind.CHANNEL:
+		var eye := manager.get_eye()
+		if eye != null:
+			camera.anchor = eye
+			camera.set_view(angles.x, angles.y, angles.z)
+		else:
+			reason = "waiting for the main computer"
 	elif kind != Kind.FREE:
 		if entity == null or not is_instance_valid(entity) or entity.is_queued_for_deletion():
 			entity = manager.entity_manager.find_entity(entity_name) if manager.entity_manager != null else null
@@ -377,7 +418,9 @@ func update_placement(visible_now: bool) -> void:
 			reason = "entity '%s' has no position yet" % entity_name
 	if reason.is_empty() and not sensor_name.is_empty() and sensor_object == null:
 		reason = "waiting for sensor '%s'" % sensor_name
-	if reason.is_empty() and kind != Kind.FREE:
+	if reason.is_empty() and kind == Kind.CHANNEL:
+		pass
+	elif reason.is_empty() and kind != Kind.FREE:
 		camera.anchor = entity
 		camera.anchor_offset = Vector3(offset.y, offset.z, offset.x) # GeoViewCamera: x right, y up, z forward
 		# A gimbal's mount has the entity's axes: IrisGimbal turns the camera from there

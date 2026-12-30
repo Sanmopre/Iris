@@ -74,6 +74,7 @@ Iris reads its whole configuration from YAML files in a configuration folder, th
 | `dead_reckoning_configuration.yaml` | `IrisControl.deadReckoningConfiguration` |
 | `entity_mappings.yaml` | `IrisControl.entityMappings`: DIS entity type -> model name |
 | `display_configuration.yaml` | `iris.DisplayConfiguration`: window size and position, view layout (viewports) |
+| `channel_configuration.yaml` | `multiChannel`: one scene on several computers, each showing its part (docs: Features > Several computers) |
 | `extensions.yaml` | `iris.EntityExtension` objects published at start (a kernel config's `objects` list, filled by Sen's YAML loader) |
 
 * `tileset`: the 3D Tiles `tileset.json` Iris loads, absolute or relative to the configuration folder; `""` loads no

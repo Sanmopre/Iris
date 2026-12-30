@@ -40,7 +40,8 @@ var _level := 0.0
 var _flame: MeshInstance3D
 var _glow: MeshInstance3D
 var _light: OmniLight3D
-var _seed := randf() * 100.0
+## Phase of the flicker (0 .. 100), set before the effect enters the tree.
+var flicker_seed := randf() * 100.0
 
 
 func _init() -> void:
@@ -68,7 +69,7 @@ func _ready() -> void:
 	_flame.name = "Flame"
 	_flame.mesh = cone
 	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_flame.set_instance_shader_parameter(&"seed", _seed)
+	_flame.set_instance_shader_parameter(&"seed", flicker_seed)
 	add_child(_flame)
 
 	var quad := QuadMesh.new()
@@ -122,10 +123,11 @@ func _apply(level: float) -> void:
 	if not shown:
 		return
 	var exposure := IrisFx.exposure(get_tree())
-	var flicker := 0.9 + 0.1 * sin(Time.get_ticks_msec() * 0.047 + _seed)
+	var flicker := 0.9 + 0.1 * sin(fmod(IrisTime.now(), IrisTime.ROLLOVER) * 47.0 + flicker_seed)
 	var brightness := clampf(luminance * exposure, brightness_range.x, brightness_range.y)
 	_flame.set_instance_shader_parameter(&"brightness", brightness)
 	_flame.set_instance_shader_parameter(&"level", level)
+	_flame.set_instance_shader_parameter(&"clock", IrisTime.shader_time())
 	_glow.set_instance_shader_parameter(&"brightness", brightness * 2.0 * level * flicker)
 	_glow.set_instance_shader_parameter(&"halo", minf(luminance * 0.01 * exposure, 1.5) * level)
 	var energy := minf(luminous_intensity * exposure, max_light_energy) * level * flicker

@@ -19,6 +19,9 @@ extends CanvasLayer
 ##
 ## Views are placed during GeoViews' placement step (group GeoViews.PLACERS), right after the entities, so a
 ## view attached to an entity sees the entity where it is drawn this frame: no lag, no jitter.
+##
+## On a computer of a scene shown on several (IrisChannels), `channel_view` fills the window instead: the scene from the eye
+## (get_eye) in this computer's direction and frustum.
 
 signal views_changed
 ## A sensor object came or went.
@@ -73,6 +76,12 @@ var camera_controls_blocked := false:
 		camera_controls_blocked = value
 		request_layout()
 var _main: IgView
+## This computer's part of a scene shown on several computers, or null (show_channel).
+var channel_view: IgView
+## Where a computer that follows another one sees from (IrisChannels); null: this computer's own main view, or the free camera.
+var given_eye: Node3D
+## The floating origin follows the main view. Off: IrisChannels puts the free camera where the main computer has it.
+var origin_follows := true
 var _layout_pending := false
 var _geo_camera_controls := true
 var _external := false
@@ -208,6 +217,28 @@ func get_main_view() -> IgView:
 	return _main if _host_owns_window() else null
 
 
+## What the channels of this scene see from: the camera of the main view, or the free camera. Null while the main view waits.
+func get_eye() -> Node3D:
+	if given_eye != null:
+		return given_eye
+	var main := get_main_view()
+	if main == null:
+		return geo_camera
+	return main.camera if main.status.is_empty() else null
+
+
+## Fills the window with this computer's channel (IgView.setup_channel), or with the views again (null `edges`).
+func show_channel(channel_name: String, orientation := Vector3.ZERO, edges: Variant = null) -> void:
+	if channel_view != null:
+		channel_view.queue_free()
+		channel_view = null
+	if edges is Dictionary:
+		channel_view = IgView.new()
+		add_child(channel_view)
+		channel_view.setup_channel(channel_name, self, orientation, edges)
+	request_layout()
+
+
 ## Switches the main window between the host view and the free-fly GeoCamera.
 func set_free_fly(on: bool) -> void:
 	if on and _host_owns_window() and geo_camera != null and _main.status.is_empty():
@@ -272,6 +303,8 @@ func _set_show_ui(on: bool) -> void:
 	show_ui = on
 	for id in _views:
 		_views[id]._update_label()
+	if channel_view != null:
+		channel_view._update_label()
 
 
 static func _is_a(obj: SenObject, classes: PackedStringArray) -> bool:
@@ -307,6 +340,17 @@ func _host_owns_window() -> bool:
 
 func _layout() -> void:
 	_layout_pending = false
+	_layout_views()
+	if channel_view != null:
+		for view in get_views():
+			view.visible = false
+		channel_view.visible = true
+		channel_view.set_slot(Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size), true)
+		move_child(channel_view, -1)
+		_set_root_3d(false)
+
+
+func _layout_views() -> void:
 	var views := get_views()
 	var slots := get_viewport_slots()
 	if not slots.is_empty():
@@ -370,14 +414,15 @@ func _layout_viewports(views: Array[IgView], slots: Dictionary) -> void:
 		geo_camera.fly_controls = false
 
 
-## The window's own 3D rendering (the GeoCamera view): off while a host view fills the window.
+## The window's own 3D rendering (the GeoCamera view): off while a host view fills the window. The GeoCamera stays its camera:
+## the sea, the clouds and the lights are drawn around it.
 func _set_root_3d(on: bool) -> void:
 	var root := get_tree().root if is_inside_tree() else null
 	if root == null:
 		return
 	root.disable_3d = not on
 	if geo_camera != null and is_instance_valid(geo_camera):
-		geo_camera.current = on
+		geo_camera.current = true
 
 
 func _process(delta: float) -> void:
@@ -385,7 +430,7 @@ func _process(delta: float) -> void:
 		_feedback.call(&"update", delta)
 	# The floating origin (GeoCamera) follows the host's main view, from where the view was placed last frame
 	# (all placement is relative to the origin, in double precision, so the origin need not be exactly there).
-	if not _host_owns_window() or geo_camera == null or not _main.status.is_empty():
+	if not origin_follows or not _host_owns_window() or geo_camera == null or not _main.status.is_empty():
 		return
 	if _main.camera.global_position.length() > recenter_distance:
 		_sync_geo_camera(_main)
@@ -408,6 +453,8 @@ func place_on_origin() -> void:
 	for id in _views:
 		var view: IgView = _views[id]
 		view.update_placement(view.visible)
+	if channel_view != null:
+		channel_view.update_placement(true)
 	views_placed.emit()
 	IrisProfiler.end()
 

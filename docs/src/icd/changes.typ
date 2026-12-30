@@ -33,6 +33,14 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+== Version 1.5
+
+Added (a host written for 1.4 works unchanged):
+
+- `iris.ChannelGroup`, published as `channels` by the main computer of a scene that several computers show: which ones are there, in
+  step or late, and the frame lock (`frameLock`). See Several computers.
+- The types `iris.ChannelState`, `ChannelInfo` and `ChannelInfos`.
+
 == Version 1.4
 
 Added (a host written for 1.3 works unchanged):
