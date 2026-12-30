@@ -28,7 +28,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_effects` | Entities on a test bus: effects switched by every RPR attribute, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
 | `test_gas_flares` | The flames of refinery flares, on a tile the test makes: the moving shader in place of the still shape, one light each, light groups, the material for the infrared camera |
 | `test_effects` | Entities on a test bus: effects and aircraft lights switched by every RPR attribute, where the lamps go on a shape, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
-| `test_people` | People on a test bus over a floor: the model of each DIS type, every stance, weapon, damage and compliance state, feet that do not slide and stand on the drawn ground, the same step on a computer that follows |
+| `test_people` | People on a test bus over a floor: the model of each DIS type, every stance, weapon, damage and compliance state, feet that do not slide and stand on the drawn ground, fewer poses out of view, the same step on a computer that follows |
 | `test_eo` | The EO module: profiles, optics, stages, enable / disable restoring the camera, 1000 toggles without leaks, several cameras, the Iris glue and the `eo_*` Sen objects |
 | `test_environment` | The weather (`netn.*`) and the time of a host: wind, every kind of precipitation, fog, cloud layers, sea state, several objects together, the weather of one place, Iris' own values coming back |
 | `test_channels` | Two Iris processes that show one scene: time, date, aircraft and eye identical frame by frame, a host's view, weather, lights, buildings, one explosion; a slow, a lost and a returning channel, strangers refused, the main one going away |
@@ -39,6 +39,8 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_astronomy`, `test_eye_adaptation` | Sun, moon and stars against known positions; the brightness does not flicker with slow frames |
 | `test_plant_wind`, `test_ground_weather`, `test_bounced_light` | Plants in the wind; wet and white ground, places with a weather of their own; bounced light. Their pictures need a window (or xvfb), CI tests the rest |
 | `test_night_lamps`, `test_night_windows`, `test_flood_lights` | Lamps, windows and floodlights found in tiles that the tests make |
+| `test_noise` | The stored noise of the clouds and the water is what its recipes make |
+| `test_warm_up` | Every shader of the effects is on the list of what is made ready at the start |
 | `test_nodes` | The scene's parts found by class, and found again when they are replaced |
 | `test_together` | Features at the same time: infrared while the scene's origin moves, models that load late, infrared off and on, heights under a bridge, slow motion, entities found by name |
 | `test_ir`, `test_ir_iris` | The infrared module: sun, bands, materials, surface temperatures over a day; the infrared camera in Iris' scene, zooming and back |
@@ -58,6 +60,7 @@ Several tests do more when they can render:
 | `test_eo` | Images: EO off is bit-identical to a camera that never had it, toggles one per frame without leaking video memory, sun glare and occlusion, narrow zoom, GPU time per profile. `-- shots=<dir> iris` adds Iris' own scene |
 | `test_streaming` | Records the window and the free camera, reads them back: size, frame rate against the game's, the camera position in every frame's metadata |
 | `test_ir_bands` | Two infrared cameras with different bands at once: each keeps its own picture, hot parts are brighter than what is behind them. A software renderer is enough |
+| `test_warm_up` | Shows explosions, flames, smoke, a person, a car and a ship for the first time and counts the pipelines that were still missing: none. A software renderer is enough |
 | `test_effects` | `-- <screenshots dir> <utc>`: runs the effects demo and saves screenshots |
 
 Tests that need the local tileset (and some a replay): `test_ig_interface`, `test_camera_terrain`,

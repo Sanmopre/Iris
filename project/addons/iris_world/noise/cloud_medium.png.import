@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://owwsbpm7ufht"
+path="res://.godot/imported/cloud_medium.png-2f9c7abcf696d310ae5e0528e33a5d4b.image"
+
+[deps]
+
+source_file="res://addons/iris_world/noise/cloud_medium.png"
+dest_files=["res://.godot/imported/cloud_medium.png-2f9c7abcf696d310ae5e0528e33a5d4b.image"]
+
+[params]
+

@@ -1,26 +1,8 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://dso53ygcppf6o"]
 
 [ext_resource type="Shader" uid="uid://53ygosnxtd1j" path="res://addons/iris_world/water/realistic_water.gdshader" id="1_shader"]
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_1"]
-seed = 7
-frequency = 0.02
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_1"]
-noise = SubResource("FastNoiseLite_1")
-seamless = true
-as_normal_map = true
-bump_strength = 6.0
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_2"]
-seed = 31
-frequency = 0.03
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_2"]
-noise = SubResource("FastNoiseLite_2")
-seamless = true
-as_normal_map = true
-bump_strength = 6.0
+[ext_resource type="Texture2D" uid="uid://bwb5b0uqtn0rg" path="res://addons/iris_world/noise/water_normal_1.png" id="2_normal"]
+[ext_resource type="Texture2D" uid="uid://yt5l7xd6v8ks" path="res://addons/iris_world/noise/water_normal_2.png" id="3_normal"]
 
 [resource]
 render_priority = 0
@@ -35,8 +17,8 @@ shader_parameter/sampler1speed = Vector2(0.02, 0)
 shader_parameter/sampler2speed = Vector2(0, 0.02)
 shader_parameter/samplermix = 0.5
 shader_parameter/samplerscale = Vector2(0.05, 0.05)
-shader_parameter/normal1tex = SubResource("NoiseTexture2D_1")
-shader_parameter/normal2tex = SubResource("NoiseTexture2D_2")
+shader_parameter/normal1tex = ExtResource("2_normal")
+shader_parameter/normal2tex = ExtResource("3_normal")
 shader_parameter/normalstrength = 0.6
 shader_parameter/heightstrength = 0.0
 shader_parameter/flow_speed = 0.8

@@ -198,22 +198,13 @@ func _install_effect() -> void:
 	environment.compositor.compositor_effects = effects
 
 
-# --- Noise (regenerated with FastNoiseLite from SunshineClouds2's noise settings) -------
+# --- Noise -------------------------------------------------------------------------------
 
 func _build_noise() -> void:
-	_noise[&"large"] = _noise_3d(FastNoiseLite.TYPE_CELLULAR, 2, 0.0382, true, 0.487)
-	_noise[&"medium"] = _noise_3d(FastNoiseLite.TYPE_CELLULAR, 1, 0.0306, false, 0.2)
-	_noise[&"small"] = _noise_3d(FastNoiseLite.TYPE_CELLULAR, 2, 0.0727, false, 0.2)
-	var xl_noise := FastNoiseLite.new()
-	xl_noise.frequency = 0.0039
-	var xl := NoiseTexture2D.new()
-	xl.width = 1024
-	xl.height = 1024
-	xl.seamless = true
-	xl.seamless_blend_skirt = 0.3
-	xl.normalize = true
-	xl.noise = xl_noise
-	_noise[&"xl"] = xl
+	_noise[&"large"] = IrisNoise.cloud_volume(&"cloud_large")
+	_noise[&"medium"] = IrisNoise.cloud_volume(&"cloud_medium")
+	_noise[&"small"] = IrisNoise.cloud_volume(&"cloud_small")
+	_noise[&"xl"] = IrisNoise.cloud_coverage()
 	# Height profile (0 = cloud base, 1 = top): r large-shape weight, g small-noise weight,
 	# b coverage-map weight. SunshineClouds2's HeightGradient.tres.
 	var gradient := Gradient.new()
@@ -228,30 +219,9 @@ func _build_noise() -> void:
 	_noise[&"height"] = height
 
 
-func _noise_3d(type: int, noise_seed: int, frequency: float, invert: bool, skirt: float) -> NoiseTexture3D:
-	var noise := FastNoiseLite.new()
-	noise.noise_type = type
-	noise.seed = noise_seed
-	noise.frequency = frequency
-	var texture := NoiseTexture3D.new()
-	texture.width = 128
-	texture.height = 128
-	texture.depth = 128
-	texture.seamless = true
-	texture.seamless_blend_skirt = skirt
-	texture.invert = invert
-	texture.normalize = true
-	texture.noise = noise
-	return texture
-
-
-## RenderingDevice RID of a texture, or an invalid RID while it is still being generated.
+## RenderingDevice RID of a texture, or an invalid RID while it is not there yet.
 static func _rd_texture(texture: Texture) -> RID:
 	if texture == null or not texture.get_rid().is_valid():
-		return RID()
-	if texture is NoiseTexture3D and (texture as NoiseTexture3D).get_data().is_empty():
-		return RID()
-	if texture is NoiseTexture2D and (texture as NoiseTexture2D).get_image() == null:
 		return RID()
 	return RenderingServer.texture_get_rd_texture(texture.get_rid())
 

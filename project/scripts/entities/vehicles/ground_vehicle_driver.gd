@@ -32,12 +32,14 @@ const ATTRIBUTES: Array[StringName] = [&"headLightsOn", &"spotLightsOn", &"tailL
 	&"articulatedParametersArray"]
 
 ## Distances from the camera (m): springs and a probe of the ground under each wheel; ground followed at all; details at all;
-## moved in every frame (less when more than MOST vehicles are that near: _full).
+## moved in every frame (less when more than MOST vehicles are that near: _full). What no camera sees moves like what is furthest
+## away; nearer than UNSEEN_MARGIN to the edge of a view counts as seen.
 const NEAR := 50.0
 const GROUND := 260.0
 const DETAIL := 450.0
 const HALF := 80.0
 const MOST := 100
+const UNSEEN_MARGIN := 15.0
 ## A larger step between two frames is a jump, not a drive (m).
 const JUMP := 40.0
 ## The ground is followed when it is no further than this from where the host says it is (m).
@@ -157,16 +159,18 @@ func place() -> void:
 	if model == null:
 		return
 	distance = entity.global_position.distance_to(camera_position)
-	# What is far away is not seen in every frame: every second, fourth or eighth is enough
+	# What is far away is not seen in every frame: every second, fourth or eighth is enough. Of what is out of view, wheels, springs
+	# and lamps every eighth; the vehicle itself moves in every frame
 	_skipped += delta
 	var frame := Engine.get_process_frames()
 	if frame != _frame:
 		_full = clampf(_full * (0.9 if _full_count > MOST else 1.05), 12.0, HALF)
 		_full_count = 0
 		_frame = frame
-	if distance < _full:
+	var seen := in_view(entity.global_position, UNSEEN_MARGIN)
+	if distance < _full and seen:
 		_full_count += 1
-	elif _known and (frame + _turn) % (2 if distance < _full * 2.0 else (4 if distance < DETAIL else 8)) != 0:
+	elif _known and (frame + _turn) % (8 if not seen else 2 if distance < _full * 2.0 else (4 if distance < DETAIL else 8)) != 0:
 		return
 	var dt := _skipped
 	_skipped = 0.0

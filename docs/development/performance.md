@@ -120,3 +120,23 @@ A tile's work shows up in the frame it ran in, but frame time is measured at the
 
 `tests/profile_triangles.gd` profiles the tiles' triangles, and `tests/profile_water.gd` profiles the water.
 
+
+## What keeps Iris smooth
+
+- **Stored noise** (`IrisNoise`, `addons/iris_world/noise`): Godot's `NoiseTexture3D` and `NoiseTexture2D` make their picture at every start, on
+  the main thread. The noise of the clouds and the water is made once, by `tools/noise/make_noise.gd`. Run it after a change in the recipes.
+- **Warm-up** (`IrisWarmUp`): Godot builds a shader's pipelines when the first object with it appears, and that frame waits. A hidden object for each
+  effect, a person, a car and a ship make it do so in the background while Iris loads. They stay in the scene: when a view starts to use something
+  new, Godot builds the pipelines this needs for the objects there are. **A new effect shader goes on its list**; `test_warm_up` fails if it is missing.
+- **Models on a thread of their own** (`IrisModelRegistry`): one after the other. Do not load imported scenes on Godot's worker threads
+  (`load_threaded_request`, `WorkerThreadPool`): loading waits for shaders that the same threads compile, and several at once can lock up for good.
+- **Out of view** (`EntityBehaviour.in_view`): what no camera sees may be updated less often. It asks every camera that draws, not only the free one.
+
+Looked at and left out, with Godot 4.8:
+
+| Feature | Why not |
+|---|---|
+| Occlusion culling | The scene's origin follows the camera, so every occluder moves in every frame. Godot would rebuild its scene of occluders all the time and test against an old one |
+| Rendering on a separate thread | The waves, the clouds' shadow and others call the `RenderingDevice` from the main thread, which Godot refuses then |
+| Shader baker of the export | Saves about 3 s at the first start on a computer only, and needs a graphics card where Iris is built |
+| Compute shaders compiled in advance | All of them together take 0.05 s to compile |
