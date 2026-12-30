@@ -63,7 +63,7 @@ the host's entities over Sen (another network, a firewall, other queries) shows 
 
 Everything that decides how a frame looks comes from the main computer, for each frame:
 
-- the time: simulated date, waves, clouds, smoke, flames, flashing lights;
+- the time: simulated date, waves, clouds, smoke, flames, flashing lights, trees in the wind;
 - the position of every entity. Network messages reach computers at different moments, so only the main computer works out where an
   aircraft is now;
 - the eye, the host's views and gimbals;
