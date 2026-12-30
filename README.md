@@ -100,7 +100,7 @@ The type sources are part of the project, in `project/types/`, and `project.godo
 | Sources | Generated into | What |
 |---|---|---|
 | `types/fom/{base,rpr,netn,link16}`, `types/fom/mapping/*.xml` | `sen_types/fom` | HLA FOMs (RPR 2.0, NETN, Link 16) and their Sen mappings: entities, weather |
-| `types/stl/ig_interface/*.stl`, `types/stl/codegen_settings.json` | `sen_types/ig` | `ig_interface` (shared with the Unreal IG): RequestManager, HAT/HOT and line-of-sight requests |
+| `types/stl/ig_interface/*.stl`, `types/stl/codegen_settings.json` | `sen_types/ig` | `ig_interface` (shared with the Unreal IG): RequestManager, HAT/HOT and line-of-sight requests, collision detection |
 | `types/stl/iris/*.stl`, `types/stl/iris/sensors/*.stl` | `sen_types/iris` | `iris`: Iris' control interface (the Unreal IG's `mirror` package from sen_link, renamed): IrisControl, DisplayConfiguration, IrisStatus, EntityExtension; the host's views (FreeView, AttachView, GimbalView) and sensors (ElectroOpticSensor, InfraredSensor); ViewFeedback |
 
 `tools/gen_types.sh` regenerates the three folders. The generated GDScript is in git; the copies of the sources the

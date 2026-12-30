@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.6, generated"
+!!! note "Interface 1.7, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -27,11 +27,13 @@
         ├───[iris.VideoStream](#irisvideostream "Live video of one of Iris' pictures (the godot\_streaming module), published by Iris on its publish bus as \"stream\_\<source\>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).")
         ├───[ig_interface.AirportManager](#ig_interfaceairportmanager "Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by the IG as \"airport\_manager\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain may have been loaded since (Runway.measured)")
         ├───[ig_interface.CelestialSphere](#ig_interfacecelestialsphere "Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough")
+        ├───[ig_interface.CollisionDetectionRequest](#ig_interfacecollisiondetectionrequest "Collision detection for an entity, or for a place on the Earth: its segments and volumes, tested every frame of the IG. Published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a CollisionDetectionResponse \"\<request\>\_response\" on RequestManager.requestsResponsesBus. The host may change it at any time; removing it removes its segments, its volumes and the response. Movement between two frames is tested too, so that something fast does not jump over something thin")
+        ├───[ig_interface.CollisionDetectionResponse](#ig_interfacecollisiondetectionresponse "Answer to a CollisionDetectionRequest, published by the IG on RequestManager.requestsResponsesBus as \"\<request\>\_response\". Two volumes that touch are reported in both requests, in each one that is enabled")
         ├─┬─[ig_interface.BaseLineOfSightRequest](#ig_interfacebaselineofsightrequest "Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse \"\<request\>\_response\" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest")
         │ ├───[ig_interface.LineOfSightVectorRequest](#ig_interfacelineofsightvectorrequest "Line of sight along a direction from the source")
         │ └───[ig_interface.LineOfSightSegmentRequest](#ig_interfacelineofsightsegmentrequest "Line of sight between two points")
         ├───[ig_interface.LineOfSightResponse](#ig_interfacelineofsightresponse "Answers to a persistent line of sight request, published by the IG on RequestManager.requestsResponsesBus as \"\<request\>\_response\"")
-        ├───[ig_interface.RequestManager](#ig_interfacerequestmanager "Answers the host's terrain queries. Published by the IG as \"request\_manager\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response objects the IG publishes on requestsResponsesBus")
+        ├───[ig_interface.RequestManager](#ig_interfacerequestmanager "Answers the host's terrain queries. Published by the IG as \"request\_manager\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest, CollisionDetectionRequest), answered by response objects the IG publishes on requestsResponsesBus")
         ├───[ig_interface.PersistentHatHotRequest](#ig_interfacepersistenthathotrequest "Persistent HAT / HOT request, published by the host on a bus Iris queries (IrisControl.currentQueries; ig.env by default). The IG answers it in a response object \"\<request\>\_response\" on RequestManager.requestsResponsesBus: a GeodeticHatHotResponse, an EntityHatHotResponse or, for an entity request with model points (its modelPoints, or for an extended request the IG's own), an EntityHatHotExtendedResponse, updated every updatePeriod frames. The host may change the request at any time: the IG answers the new one (and publishes the response again when its class or the model points change). Removing the request removes its response")
         ├───[ig_interface.GeodeticHatHotResponse](#ig_interfacegeodetichathotresponse "Answer to a persistent HAT / HOT request at a point on the Earth, published by the IG on RequestManager.requestsResponsesBus as \"\<request\>\_response\"")
         └─┬─[ig_interface.EntityHatHotResponse](#ig_interfaceentityhathotresponse "Answer to a persistent HAT / HOT request at a point of an entity, published by the IG on RequestManager.requestsResponsesBus as \"\<request\>\_response\"")
@@ -44,12 +46,13 @@
     === "ig_interface"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [Color](#ig_interfacecolor "Colour of a pixel")             | [AzimAndElev](#ig_interfaceazimandelev "Direction of a surface normal")              | [CartesianPosition](#ig_interfacecartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)")| [GeodeticPosition](#ig_interfacegeodeticposition "Position on the Earth (WGS84)")|
-        | [Orientation](#ig_interfaceorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame")       | [GeodeticSituation](#ig_interfacegeodeticsituation "Position on the Earth and orientation")        | [RunwayDirection](#ig_interfacerunwaydirection "One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start")  | [Runway](#ig_interfacerunway "Runway of an airport")|
-        | [AirportFrequency](#ig_interfaceairportfrequency "Radio frequency of an airport")  | [Airport](#ig_interfaceairport "Airport with its runways")                  | [AirportSummary](#ig_interfaceairportsummary "Airport in a list: what is needed to choose one")   | [AirportQuery](#ig_interfaceairportquery "Which airports to look for")|
-        | [AirportStart](#ig_interfaceairportstart "Where an aircraft starts: what a host needs for its initial conditions")      | [LineOfSightEntityPosition](#ig_interfacelineofsightentityposition "Point of an entity")| [MaterialMask](#ig_interfacematerialmask "What a line of sight hits (true) or passes through (false)")     | [LineOfSight](#ig_interfacelineofsight "One point where a line of sight hits something")|
-        | [BodyOffset](#ig_interfacebodyoffset "Point of an entity, from its reference point, in its body axes (x right, y forward, z up)")        | [GeodeticHatHotRequest](#ig_interfacegeodetichathotrequest "HAT / HOT request at a point on the Earth")    | [HatHotModelPoint](#ig_interfacehathotmodelpoint "Point of an entity's model, such as a wheel's contact point") | [EntityHatHotRequest](#ig_interfaceentityhathotrequest "HAT / HOT request at a point of an entity")|
-        | [HatHotResponseBody](#ig_interfacehathotresponsebody "Answer to a HAT / HOT request, from the terrain loaded in the IG along the local vertical of the point (points far from the cameras may have no terrain loaded, or only coarse tiles)")|
+        | [Color](#ig_interfacecolor "Colour of a pixel")           | [AzimAndElev](#ig_interfaceazimandelev "Direction of a surface normal")        | [CartesianPosition](#ig_interfacecartesianposition "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)") | [GeodeticPosition](#ig_interfacegeodeticposition "Position on the Earth (WGS84)")|
+        | [Orientation](#ig_interfaceorientation "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame")     | [GeodeticSituation](#ig_interfacegeodeticsituation "Position on the Earth and orientation")  | [RunwayDirection](#ig_interfacerunwaydirection "One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start")   | [Runway](#ig_interfacerunway "Runway of an airport")|
+        | [AirportFrequency](#ig_interfaceairportfrequency "Radio frequency of an airport")| [Airport](#ig_interfaceairport "Airport with its runways")            | [AirportSummary](#ig_interfaceairportsummary "Airport in a list: what is needed to choose one")    | [AirportQuery](#ig_interfaceairportquery "Which airports to look for")|
+        | [AirportStart](#ig_interfaceairportstart "Where an aircraft starts: what a host needs for its initial conditions")    | [CollisionSegment](#ig_interfacecollisionsegment "Line fixed to its owner that collides with surfaces: the terrain and what stands on it, and the models of other entities (CIGI: Collision Detection Segment Definition). A probe out of a hull, a wing tip, a rotor blade, a wheel")   | [CollisionSphere](#ig_interfacecollisionsphere "Sphere")   | [CollisionCuboid](#ig_interfacecollisioncuboid "Box")|
+        | [CollisionVolume](#ig_interfacecollisionvolume "Space fixed to its owner that collides with the volumes of other owners, never with surfaces (CIGI: Collision Detection Volume Definition)") | [SegmentCollision](#ig_interfacesegmentcollision "Collision of a segment with a surface: the one nearest to the segment's start (CIGI: Collision Detection Segment Notification)")   | [VolumeCollision](#ig_interfacevolumecollision "Collision of a volume with a volume of another owner (CIGI: Collision Detection Volume Notification)")   | [LineOfSightEntityPosition](#ig_interfacelineofsightentityposition "Point of an entity")|
+        | [MaterialMask](#ig_interfacematerialmask "What a line of sight hits (true) or passes through (false)")    | [LineOfSight](#ig_interfacelineofsight "One point where a line of sight hits something")        | [BodyOffset](#ig_interfacebodyoffset "Point of an entity, from its reference point, in its body axes (x right, y forward, z up)")        | [GeodeticHatHotRequest](#ig_interfacegeodetichathotrequest "HAT / HOT request at a point on the Earth")|
+        | [HatHotModelPoint](#ig_interfacehathotmodelpoint "Point of an entity's model, such as a wheel's contact point")| [EntityHatHotRequest](#ig_interfaceentityhathotrequest "HAT / HOT request at a point of an entity")| [HatHotResponseBody](#ig_interfacehathotresponsebody "Answer to a HAT / HOT request, from the terrain loaded in the IG along the local vertical of the point (points far from the cameras may have no terrain loaded, or only coarse tiles)")|
 
 
     === "iris"
@@ -73,9 +76,9 @@
 
 === "Variants"
     === "ig_interface"
-        | | |
-        | :-- | :-- |
-        | [RequestPosition](#ig_interfacerequestposition "Point of a line of sight: on the Earth or of an entity")| [HatHotRequest](#ig_interfacehathotrequest "HAT / HOT request at a point on the Earth or of an entity")|
+        | | | |
+        | :-- | :-- | :-- |
+        | [CollisionShape](#ig_interfacecollisionshape "Shape of a collision volume")| [RequestPosition](#ig_interfacerequestposition "Point of a line of sight: on the Earth or of an entity")| [HatHotRequest](#ig_interfacehathotrequest "HAT / HOT request at a point on the Earth or of an entity")|
 
 
     === "iris"
@@ -89,8 +92,10 @@
     === "ig_interface"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [StringList](#ig_interfacestringlist "List of strings")        | [RunwayProfile](#ig_interfacerunwayprofile "Heights along a runway, evenly spaced from the start of its first direction to the start of its second one")          | [RunwayList](#ig_interfacerunwaylist "Runways of an airport")          | [AirportFrequencyList](#ig_interfaceairportfrequencylist "Radio frequencies of an airport")|
-        | [AirportSummaryList](#ig_interfaceairportsummarylist "Airports, the nearest first")| [LineOfSightResponseList](#ig_interfacelineofsightresponselist "Points where a line of sight hits something")| [HatHotModelPointList](#ig_interfacehathotmodelpointlist "Model points of an entity (at most 10)")| [HatHotResponseBodyList](#ig_interfacehathotresponsebodylist "Answers for each model point (at most 10: IG models rarely define more contact points)")|
+        | [StringList](#ig_interfacestringlist "List of strings")            | [RunwayProfile](#ig_interfacerunwayprofile "Heights along a runway, evenly spaced from the start of its first direction to the start of its second one")      | [RunwayList](#ig_interfacerunwaylist "Runways of an airport")             | [AirportFrequencyList](#ig_interfaceairportfrequencylist "Radio frequencies of an airport")|
+        | [AirportSummaryList](#ig_interfaceairportsummarylist "Airports, the nearest first")    | [MaterialList](#ig_interfacemateriallist "List of materials")       | [CollisionSegmentList](#ig_interfacecollisionsegmentlist "Lists of segments and volumes")   | [CollisionVolumeList](#ig_interfacecollisionvolumelist)|
+        | [SegmentCollisionList](#ig_interfacesegmentcollisionlist "Collisions going on")  | [VolumeCollisionList](#ig_interfacevolumecollisionlist)| [LineOfSightResponseList](#ig_interfacelineofsightresponselist "Points where a line of sight hits something")| [HatHotModelPointList](#ig_interfacehathotmodelpointlist "Model points of an entity (at most 10)")|
+        | [HatHotResponseBodyList](#ig_interfacehathotresponsebodylist "Answers for each model point (at most 10: IG models rarely define more contact points)")|
 
 
     === "iris"
@@ -133,7 +138,8 @@
     === "ig_interface"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [CoordinateSystemType](#ig_interfacecoordinatesystemtype "Coordinate system a position is given in")| [Material](#ig_interfacematerial "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say")| [AirportSize](#ig_interfaceairportsize "Size of an airport")| [HatHotRequestType](#ig_interfacehathotrequesttype "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")|
+        | [CoordinateSystemType](#ig_interfacecoordinatesystemtype "Coordinate system a position is given in")| [Material](#ig_interfacematerial "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say")         | [AirportSize](#ig_interfaceairportsize "Size of an airport")| [CollisionReporting](#ig_interfacecollisionreporting "When the IG sends a collision event")|
+        | [CollisionPhase](#ig_interfacecollisionphase "Where a collision stands")      | [HatHotRequestType](#ig_interfacehathotrequesttype "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set")|
 
 
     === "iris"
@@ -619,6 +625,50 @@ Time of the simulation, which places the sun, moon and stars. Published by the h
 | **currentTime** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [sen.TimeStamp](#sentimestamp) Simulation time (UTC) |
 | **frozen** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) The simulation time is stopped |
 
+### ig_interface.CollisionDetectionRequest
+
+Collision detection for an entity, or for a place on the Earth: its segments and volumes, tested every frame of the IG. Published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a CollisionDetectionResponse \\"\<request\>\_response\\" on RequestManager.requestsResponsesBus. The host may change it at any time; removing it removes its segments, its volumes and the response. Movement between two frames is tested too, so that something fast does not jump over something thin
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **owner** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.RequestPosition](#ig_interfacerequestposition) What the segments and volumes are fixed to: an entity (its axes, from the point given), whose own model and volumes they never hit, or a place on the Earth with its orientation |
+| **enabled** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [bool](#bool) CIGI's Collision Detection Enable. Off: the segments are not tested and nothing is reported; the volumes still count for the requests of others |
+| **segments** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.CollisionSegmentList](#ig_interfacecollisionsegmentlist) Lines that collide with surfaces |
+| **volumes** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.CollisionVolumeList](#ig_interfacecollisionvolumelist) Spaces that collide with the volumes of other owners |
+| **reporting** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.CollisionReporting](#ig_interfacecollisionreporting) When the events are sent |
+
+### ig_interface.CollisionDetectionResponse
+
+Answer to a CollisionDetectionRequest, published by the IG on RequestManager.requestsResponsesBus as \\"\<request\>\_response\\". Two volumes that touch are reported in both requests, in each one that is enabled
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **requestName** | :material-pencil-lock:{ title="Read Only" }:material-anvil:{ title="Static" }:material-email-fast-outline:{ title="Best Effort" } [string](#string) Sen object name of the request |
+| **ownerFound** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [bool](#bool) The owner is there; false: no such entity (yet), or it has no position or is not shown, and nothing is tested |
+| **segmentCollisions** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.SegmentCollisionList](#ig_interfacesegmentcollisionlist) The segments that touch something now |
+| **volumeCollisions** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [ig_interface.VolumeCollisionList](#ig_interfacevolumecollisionlist) The volumes that touch another one now |
+**Events**
+
+:octicons-triangle-right-16: **segmentCollision** :material-truck-check:{ title="Confirmed" }
+
+:   A segment touches a surface, or no longer does
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | collision | [ig_interface.SegmentCollision](#ig_interfacesegmentcollision) |  |
+
+:octicons-triangle-right-16: **volumeCollision** :material-truck-check:{ title="Confirmed" }
+
+:   A volume touches another one, or no longer does
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | collision | [ig_interface.VolumeCollision](#ig_interfacevolumecollision) |  |
+
 ### ig_interface.BaseLineOfSightRequest
 
 Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse \\"\<request\>\_response\\" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest
@@ -682,7 +732,7 @@ Answers to a persistent line of sight request, published by the IG on RequestMan
 
 ### ig_interface.RequestManager
 
-Answers the host's terrain queries. Published by the IG as \\"request\_manager\\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response objects the IG publishes on requestsResponsesBus
+Answers the host's terrain queries. Published by the IG as \\"request\_manager\\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest, CollisionDetectionRequest), answered by response objects the IG publishes on requestsResponsesBus
 
 **Properties**
 
@@ -1527,6 +1577,75 @@ Where an aircraft starts: what a host needs for its initial conditions
 | **runwayLeft** | [ig_interface.RunwayMeters](#ig_interfacerunwaymeters) Metres of runway ahead (for an approach: from where one may land to the end) |
 | **measured** | [bool](#bool) The height comes from the terrain the IG shows; else from the published heights |
 
+### ig_interface.CollisionSegment
+
+Line fixed to its owner that collides with surfaces: the terrain and what stands on it, and the models of other entities (CIGI: Collision Detection Segment Definition). A probe out of a hull, a wing tip, a rotor blade, a wheel
+
+| Field     | Description |
+| :-------- | :---------- |
+| **id** | [u16](#u16) Number of the segment in its request; of two with the same number the last one counts |
+| **enabled** | [bool](#bool) Off: not tested |
+| **start** | [ig_interface.CartesianPosition](#ig_interfacecartesianposition) One end, in the owner's axes (metres; x forward, y right, z up); distances count from here |
+| **end** | [ig_interface.CartesianPosition](#ig_interfacecartesianposition) The other end, in the owner's axes |
+| **materialMask** | [ig_interface.MaterialMask](#ig_interfacematerialmask) Kinds of things it collides with |
+| **materials** | [ig_interface.MaterialList](#ig_interfacemateriallist) Only surfaces of these materials count; empty: every material |
+
+### ig_interface.CollisionSphere
+
+Sphere
+
+| Field     | Description |
+| :-------- | :---------- |
+| **radius** | [ig_interface.RangeM](#ig_interfacerangem) Radius (metres) |
+
+### ig_interface.CollisionCuboid
+
+Box
+
+| Field     | Description |
+| :-------- | :---------- |
+| **depth** | [ig_interface.RangeM](#ig_interfacerangem) Size along its x axis, forward (metres) |
+| **width** | [ig_interface.RangeM](#ig_interfacerangem) Size along its y axis, right (metres) |
+| **height** | [ig_interface.RangeM](#ig_interfacerangem) Size along its z axis, up (metres) |
+
+### ig_interface.CollisionVolume
+
+Space fixed to its owner that collides with the volumes of other owners, never with surfaces (CIGI: Collision Detection Volume Definition)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **id** | [u16](#u16) Number of the volume in its request; of two with the same number the last one counts |
+| **enabled** | [bool](#bool) Off: not tested, neither as its owner's nor against the volumes of others |
+| **centre** | [ig_interface.CartesianPosition](#ig_interfacecartesianposition) Its centre, in the owner's axes (metres; x forward, y right, z up) |
+| **orientation** | [ig_interface.Orientation](#ig_interfaceorientation) How it is turned from the owner's axes: yaw (positive right), then pitch (nose up), then roll (right side down) |
+| **shape** | [ig_interface.CollisionShape](#ig_interfacecollisionshape) Sphere or box, and its size |
+
+### ig_interface.SegmentCollision
+
+Collision of a segment with a surface: the one nearest to the segment's start (CIGI: Collision Detection Segment Notification)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **segmentId** | [u16](#u16) The segment |
+| **phase** | [ig_interface.CollisionPhase](#ig_interfacecollisionphase) New, still there or over |
+| **contactedEntity** | [ig_interface.MaybeEntityName](#ig_interfacemaybeentityname) Entity hit (its Sen object name); not set: the terrain or something on it |
+| **material** | [ig_interface.Material](#ig_interfacematerial) Material of the surface hit |
+| **distance** | [ig_interface.RangeM](#ig_interfacerangem) Distance from the segment's start to the point hit, along the segment (metres) |
+| **position** | [ig_interface.GeodeticPosition](#ig_interfacegeodeticposition) The point hit (WGS84) |
+| **normal** | [ig_interface.AzimAndElev](#ig_interfaceazimandelev) Normal of the surface hit |
+
+### ig_interface.VolumeCollision
+
+Collision of a volume with a volume of another owner (CIGI: Collision Detection Volume Notification)
+
+| Field     | Description |
+| :-------- | :---------- |
+| **volumeId** | [u16](#u16) The volume |
+| **phase** | [ig_interface.CollisionPhase](#ig_interfacecollisionphase) New, still there or over |
+| **contactedEntity** | [ig_interface.MaybeEntityName](#ig_interfacemaybeentityname) Owner of the other volume (its Sen object name); not set: a place on the Earth |
+| **contactedRequest** | [string](#string) Sen object name of the request that defines the other volume |
+| **contactedVolumeId** | [u16](#u16) The other volume |
+
 ### ig_interface.LineOfSightEntityPosition
 
 Point of an entity
@@ -1640,6 +1759,15 @@ What the gimbal is told to do. Not set by the host: angles 0, 0 (along the mount
 | [iris.GimbalLookAtGround](#irisgimballookatground) Looks at the terrain at a latitude and longitude |
 | [iris.GimbalScan](#irisgimbalscan) Sector scan |
 | [iris.GimbalRelease](#irisgimbalrelease) No demand: points along the mount |
+
+### ig_interface.CollisionShape
+
+Shape of a collision volume
+
+| Type |
+| :--- |
+| [ig_interface.CollisionSphere](#ig_interfacecollisionsphere) A sphere |
+| [ig_interface.CollisionCuboid](#ig_interfacecollisioncuboid) A box |
 
 ### ig_interface.RequestPosition
 
@@ -2643,6 +2771,29 @@ Representation: [u8](#u8)
 | medium | 1 Airports with scheduled flights, and military ones|
 | large | 2 Main airports|
 
+### ig_interface.CollisionReporting
+
+When the IG sends a collision event
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| everyFrame | 0 Every frame of the IG while it lasts, as CIGI does, and once when it ends|
+| beginAndEnd | 1 Once when it begins and once when it ends|
+
+### ig_interface.CollisionPhase
+
+Where a collision stands
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| began | 0 New in this frame|
+| ongoing | 1 It was there in the frame before|
+| ended | 2 No longer there; the other fields are those of the last frame it was|
+
 ### ig_interface.HatHotRequestType
 
 What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set
@@ -2797,6 +2948,47 @@ Radio frequencies of an airport
 | Max size | 64 |
 
 Airports, the nearest first
+
+### ig_interface.MaterialList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.Material](#ig_interfacematerial) |
+| Bounded | No |
+
+List of materials
+
+### ig_interface.CollisionSegmentList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.CollisionSegment](#ig_interfacecollisionsegment) |
+| Bounded | No |
+
+Lists of segments and volumes
+
+### ig_interface.CollisionVolumeList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.CollisionVolume](#ig_interfacecollisionvolume) |
+| Bounded | No |
+
+### ig_interface.SegmentCollisionList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.SegmentCollision](#ig_interfacesegmentcollision) |
+| Bounded | No |
+
+Collisions going on
+
+### ig_interface.VolumeCollisionList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [ig_interface.VolumeCollision](#ig_interfacevolumecollision) |
+| Bounded | No |
 
 ### ig_interface.LineOfSightResponseList
 

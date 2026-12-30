@@ -136,6 +136,21 @@ The answer is one `LineOfSight` per hit (`visible` false, `entityCollided` for a
 `range`), or a single one with `visible` true when nothing was hit. Points are given in the
 `responseCoordinateSystem`: geodetic, or the source entity's axes (a geodetic source always answers in geodetic).
 
+## Compared with CIGI
+
+HAT/HOT and line of sight answer what CIGI's packets (3.3 and 4.0) ask for, except:
+
+| CIGI | Iris |
+|---|---|
+| Heights and altitudes above mean sea level | Above the WGS84 ellipsoid |
+| Periodic answers carry the number of the host's frame they belong to | They carry no frame or time |
+| Line of sight: a minimum opacity (*Alpha Threshold*) below which a surface does not count | Every surface counts |
+| One answer for each surface along the line | The entities in front of the first terrain that blocks, and that; nothing behind it |
+| Entities are hit at their polygons | At the box around the model, with no colour or material of its own |
+| A destination inside the model of an entity is occluded, by that entity | The destination's own entity is skipped |
+| Points relative to the entity that was hit | Relative to the source entity |
+| Single requests can be extended | Only persistent ones; the methods give no colour, normal or material |
+
 ## Seeing the queries
 
 In debug mode (++f3++, or `IrisControl.debugMode`) Iris draws every query it answers, persistent, one-off or its

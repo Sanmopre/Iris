@@ -124,19 +124,11 @@ func _cast(from: Dictionary, dir: Vector3, start: float, end: float, drawn: floa
 
 	# Terrain: the first surface the mask does not let through
 	var terrain_range := INF
-	var a := start
-	var layer_mask := _layer_mask(mask)
-	for pass_index in MAX_PASSES if _any_terrain(mask) else 0:
-		var hit := service.cast_ray(o, direction, a, end, layer_mask)
-		if hit.is_empty():
-			break
-		var material := service._material_code(hit)
-		if hit.has("class") or _blocks(material, mask) or pass_index == MAX_PASSES - 1: # (a query layer has applied the mask)
-			terrain_range = hit.range
-			hits.append({"range": hit.range, "ecef": hit.ecef, "normal": hit.normal, "entity": null, "hit": hit,
-				"material": material})
-			break
-		a = float(hit.range) + 0.05
+	var hit := first_surface(o, direction, start, end, mask)
+	if not hit.is_empty():
+		terrain_range = hit.range
+		hits.append({"range": hit.range, "ecef": hit.ecef, "normal": hit.normal, "entity": null, "hit": hit,
+			"material": hit.material})
 
 	# Entities in front of it
 	if bool(mask.get("dynamicObject", false)) and service.entity_manager != null:
@@ -170,6 +162,27 @@ func _cast(from: Dictionary, dir: Vector3, start: float, end: float, drawn: floa
 	service.line_of_sight_queried.emit(key if not key.is_empty() else "los %s %s" % [o, dir], o, _add(o, dir * drawn),
 		hit_ecef)
 	return {"response": response}
+
+
+## The first surface of the terrain, and of what stands on it, that stops a ray (ECEF) between `start` and `end` metres:
+## HatHotService.cast_ray's keys and `material` (ig_interface.Material), or {}. What the mask lets through is passed, and so
+## is everything that is not one of `materials`, if there are any. `foliage`: see cast_ray.
+func first_surface(origin: PackedFloat64Array, direction: PackedFloat64Array, start: float, end: float, mask: Dictionary,
+		materials: Array = [], foliage := -1.0) -> Dictionary:
+	if not _any_terrain(mask):
+		return {}
+	var layer_mask := _layer_mask(mask)
+	for pass_index in MAX_PASSES:
+		var hit := service.cast_ray(origin, direction, start, end, layer_mask, foliage)
+		if hit.is_empty():
+			return {}
+		hit.material = service._material_code(hit)
+		if materials.is_empty() or hit.material in materials:
+			# (a query layer has applied the mask)
+			if hit.has("class") or _blocks(hit.material, mask) or (pass_index == MAX_PASSES - 1 and materials.is_empty()):
+				return hit
+		start = float(hit.range) + 0.05
+	return {}
 
 
 ## The material mask as TerrainQueryLayer.Mask bits.

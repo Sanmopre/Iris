@@ -33,6 +33,14 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+== Version 1.7
+
+Added (a host written for 1.6 works unchanged):
+
+- `ig_interface.CollisionDetectionRequest` (host) and `CollisionDetectionResponse` (Iris): the collision detection of CIGI. Segments
+  against the terrain and the models of entities, volumes against volumes, masks by kind and by material, events in every frame or
+  at the beginning and the end. See Collision detection.
+
 == Version 1.6
 
 Only the descriptions changed (a host written for 1.5 works unchanged):

@@ -55,7 +55,9 @@ HAT/HOT queries against the loaded terrain: one-off (`requestHatHot`), and persi
 `requestsResponsesBus` (static: the publish bus), updated every *n* frames. Line of sight: one-off (`requestSegmentLineOfSight`, `requestVectorLineOfSight`) and
 persistent (`LineOfSightSegmentRequest` / `LineOfSightVectorRequest` objects, answered by `LineOfSightResponse`
 objects on the same bus). See
-[Terrain queries](../features/terrain-queries.md).
+[Terrain queries](../features/terrain-queries.md). Collision detection: `CollisionDetectionRequest` objects, each
+answered by a `CollisionDetectionResponse` on the same bus, with an event for every touch. See
+[Collisions](../features/collisions.md).
 
 ## `channels` (`iris.ChannelGroup`)
 

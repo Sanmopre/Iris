@@ -2,13 +2,13 @@
 
 = Model overview
 
-#prose("217 types in 2 packages. 26 classes in 18 independent hierarchies.")
+#prose("233 types in 2 packages. 28 classes in 20 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
-  ([#h(0pt)#"ig_interface"], [72], [11], [21], [4], [2], [8], [15], [11]),
+  ([#h(0pt)#"ig_interface"], [88], [13], [27], [6], [3], [13], [15], [11]),
   ([#h(0pt)#"iris"], [145], [15], [49], [16], [1], [10], [43], [11]),
 )
 
@@ -20,6 +20,8 @@
   ("├── ", link(<t-ig_interface-LineOfSightSegmentRequest>)[#"ig_interface.​Line​Of​Sight​Segment​Request"], <t-ig_interface-LineOfSightSegmentRequest>),
   ("└── ", link(<t-ig_interface-LineOfSightVectorRequest>)[#"ig_interface.​Line​Of​Sight​Vector​Request"], <t-ig_interface-LineOfSightVectorRequest>),
   ("", link(<t-ig_interface-CelestialSphere>)[#"ig_interface.​Celestial​Sphere"], <t-ig_interface-CelestialSphere>),
+  ("", link(<t-ig_interface-CollisionDetectionRequest>)[#"ig_interface.​Collision​Detection​Request"], <t-ig_interface-CollisionDetectionRequest>),
+  ("", link(<t-ig_interface-CollisionDetectionResponse>)[#"ig_interface.​Collision​Detection​Response"], <t-ig_interface-CollisionDetectionResponse>),
   ("", link(<t-ig_interface-EntityHatHotResponse>)[#"ig_interface.​Entity​Hat​Hot​Response"], <t-ig_interface-EntityHatHotResponse>),
   ("└── ", link(<t-ig_interface-EntityHatHotExtendedResponse>)[#"ig_interface.​Entity​Hat​Hot​Extended​Response"], <t-ig_interface-EntityHatHotExtendedResponse>),
   ("", link(<t-ig_interface-GeodeticHatHotResponse>)[#"ig_interface.​Geodetic​Hat​Hot​Response"], <t-ig_interface-GeodeticHatHotResponse>),
@@ -60,7 +62,7 @@
 
 = #"ig_interface"
 
-#prose[72 types.]
+#prose[88 types.]
 
 #section("Object classes", "classes")
 
@@ -68,6 +70,8 @@
   (link(<t-ig_interface-AirportManager>)[#"Airport​Manager"], "Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by the IG as \"airport_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain may have been loaded since (Runway.measured)", <t-ig_interface-AirportManager>),
   (link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], "Persistent line of sight request, published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a LineOfSightResponse \"<request>_response\" on RequestManager.requestsResponsesBus, every updatePeriod frames; the host may change the request at any time. Base class: publish a LineOfSightSegmentRequest or a LineOfSightVectorRequest", <t-ig_interface-BaseLineOfSightRequest>),
   (link(<t-ig_interface-CelestialSphere>)[#"Celestial​Sphere"], "Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough", <t-ig_interface-CelestialSphere>),
+  (link(<t-ig_interface-CollisionDetectionRequest>)[#"Collision​Detection​Request"], "Collision detection for an entity, or for a place on the Earth: its segments and volumes, tested every frame of the IG. Published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a CollisionDetectionResponse \"<request>_response\" on RequestManager.requestsResponsesBus. The host may change it at any time; removing it removes its segments, its volumes and the response. Movement between two frames is tested too, so that something fast does not jump over something thin", <t-ig_interface-CollisionDetectionRequest>),
+  (link(<t-ig_interface-CollisionDetectionResponse>)[#"Collision​Detection​Response"], "Answer to a CollisionDetectionRequest, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\". Two volumes that touch are reported in both requests, in each one that is enabled", <t-ig_interface-CollisionDetectionResponse>),
   (link(<t-ig_interface-EntityHatHotExtendedResponse>)[#"Entity​Hat​Hot​Extended​Response"], "Answer to a persistent HAT / HOT request at a point of an entity with model points: also answers each of them. The points are the EntityHatHotRequest's modelPoints; when it gives none, for an extended request, the IG's own (Iris takes them from its configuration by entity class; none if the class has none)", <t-ig_interface-EntityHatHotExtendedResponse>),
   (link(<t-ig_interface-EntityHatHotResponse>)[#"Entity​Hat​Hot​Response"], "Answer to a persistent HAT / HOT request at a point of an entity, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"", <t-ig_interface-EntityHatHotResponse>),
   (link(<t-ig_interface-GeodeticHatHotResponse>)[#"Geodetic​Hat​Hot​Response"], "Answer to a persistent HAT / HOT request at a point on the Earth, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\"", <t-ig_interface-GeodeticHatHotResponse>),
@@ -75,7 +79,7 @@
   (link(<t-ig_interface-LineOfSightSegmentRequest>)[#"Line​Of​Sight​Segment​Request"], "Line of sight between two points", <t-ig_interface-LineOfSightSegmentRequest>),
   (link(<t-ig_interface-LineOfSightVectorRequest>)[#"Line​Of​Sight​Vector​Request"], "Line of sight along a direction from the source", <t-ig_interface-LineOfSightVectorRequest>),
   (link(<t-ig_interface-PersistentHatHotRequest>)[#"Persistent​Hat​Hot​Request"], "Persistent HAT / HOT request, published by the host on a bus Iris queries (IrisControl.currentQueries; ig.env by default). The IG answers it in a response object \"<request>_response\" on RequestManager.requestsResponsesBus: a GeodeticHatHotResponse, an EntityHatHotResponse or, for an entity request with model points (its modelPoints, or for an extended request the IG's own), an EntityHatHotExtendedResponse, updated every updatePeriod frames. The host may change the request at any time: the IG answers the new one (and publishes the response again when its class or the model points change). Removing the request removes its response", <t-ig_interface-PersistentHatHotRequest>),
-  (link(<t-ig_interface-RequestManager>)[#"Request​Manager"], "Answers the host's terrain queries. Published by the IG as \"request_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response objects the IG publishes on requestsResponsesBus", <t-ig_interface-RequestManager>),
+  (link(<t-ig_interface-RequestManager>)[#"Request​Manager"], "Answers the host's terrain queries. Published by the IG as \"request_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest, CollisionDetectionRequest), answered by response objects the IG publishes on requestsResponsesBus", <t-ig_interface-RequestManager>),
 )
 
 ==== #"AirportManager" #chip("classes", "class") <t-ig_interface-AirportManager>
@@ -116,6 +120,35 @@
   table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
   [#mono("current​Time")], link(<t-sen-TimeStamp>)[#"sen.​Time​Stamp"], [RO D BE], "Simulation time (UTC)",
   [#mono("frozen")], link(<t-bool>)[#"bool"], [RO D BE], "The simulation time is stopped",
+)
+
+==== #"CollisionDetectionRequest" #chip("classes", "class") <t-ig_interface-CollisionDetectionRequest>
+#prose("Collision detection for an entity, or for a place on the Earth: its segments and volumes, tested every frame of the IG. Published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a CollisionDetectionResponse \"<request>_response\" on RequestManager.requestsResponsesBus. The host may change it at any time; removing it removes its segments, its volumes and the response. Movement between two frames is tested too, so that something fast does not jump over something thin")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
+  table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
+  [#mono("owner")], link(<t-ig_interface-RequestPosition>)[#"Request​Position"], [RO D C], "What the segments and volumes are fixed to: an entity (its axes, from the point given), whose own model and volumes they never hit, or a place on the Earth with its orientation",
+  [#mono("enabled")], link(<t-bool>)[#"bool"], [RO D C], "CIGI's Collision Detection Enable. Off: the segments are not tested and nothing is reported; the volumes still count for the requests of others",
+  [#mono("segments")], link(<t-ig_interface-CollisionSegmentList>)[#"Collision​Segment​List"], [RO D C], "Lines that collide with surfaces",
+  [#mono("volumes")], link(<t-ig_interface-CollisionVolumeList>)[#"Collision​Volume​List"], [RO D C], "Spaces that collide with the volumes of other owners",
+  [#mono("reporting")], link(<t-ig_interface-CollisionReporting>)[#"Collision​Reporting"], [RO D C], "When the events are sent",
+)
+
+==== #"CollisionDetectionResponse" #chip("classes", "class") <t-ig_interface-CollisionDetectionResponse>
+#prose("Answer to a CollisionDetectionRequest, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\". Two volumes that touch are reported in both requests, in each one that is enabled")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
+  table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
+  [#mono("request​Name")], link(<t-string>)[#"string"], [RO S BE], "Sen object name of the request",
+  [#mono("owner​Found")], link(<t-bool>)[#"bool"], [RO D C], "The owner is there; false: no such entity (yet), or it has no position or is not shown, and nothing is tested",
+  [#mono("segment​Collisions")], link(<t-ig_interface-SegmentCollisionList>)[#"Segment​Collision​List"], [RO D C], "The segments that touch something now",
+  [#mono("volume​Collisions")], link(<t-ig_interface-VolumeCollisionList>)[#"Volume​Collision​List"], [RO D C], "The volumes that touch another one now",
+)
+#sen-table(
+  columns: (COL-NAME, 1fr, 1fr),
+  table.header([*Event*], [*Payload*], [*Description*]),
+  [#mono("segment​Collision")], [#mono[(#"collision": #link(<t-ig_interface-SegmentCollision>)[#"Segment​Collision"])]], "A segment touches a surface, or no longer does",
+  [#mono("volume​Collision")], [#mono[(#"collision": #link(<t-ig_interface-VolumeCollision>)[#"Volume​Collision"])]], "A volume touches another one, or no longer does",
 )
 
 ==== #"EntityHatHotExtendedResponse" #chip("classes", "class") <t-ig_interface-EntityHatHotExtendedResponse>
@@ -190,7 +223,7 @@
 )
 
 ==== #"RequestManager" #chip("classes", "class") <t-ig_interface-RequestManager>
-#prose("Answers the host's terrain queries. Published by the IG as \"request_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response objects the IG publishes on requestsResponsesBus")
+#prose("Answers the host's terrain queries. Published by the IG as \"request_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest, CollisionDetectionRequest), answered by response objects the IG publishes on requestsResponsesBus")
 #sen-table(
   columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
   table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
@@ -215,6 +248,10 @@
   (link(<t-ig_interface-AzimAndElev>)[#"Azim​And​Elev"], "Direction of a surface normal", <t-ig_interface-AzimAndElev>),
   (link(<t-ig_interface-BodyOffset>)[#"Body​Offset"], "Point of an entity, from its reference point, in its body axes (x right, y forward, z up)", <t-ig_interface-BodyOffset>),
   (link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], "Position in the Entity Coordinate System (body axes of an entity, origin at its reference point)", <t-ig_interface-CartesianPosition>),
+  (link(<t-ig_interface-CollisionCuboid>)[#"Collision​Cuboid"], "Box", <t-ig_interface-CollisionCuboid>),
+  (link(<t-ig_interface-CollisionSegment>)[#"Collision​Segment"], "Line fixed to its owner that collides with surfaces: the terrain and what stands on it, and the models of other entities (CIGI: Collision Detection Segment Definition). A probe out of a hull, a wing tip, a rotor blade, a wheel", <t-ig_interface-CollisionSegment>),
+  (link(<t-ig_interface-CollisionSphere>)[#"Collision​Sphere"], "Sphere", <t-ig_interface-CollisionSphere>),
+  (link(<t-ig_interface-CollisionVolume>)[#"Collision​Volume"], "Space fixed to its owner that collides with the volumes of other owners, never with surfaces (CIGI: Collision Detection Volume Definition)", <t-ig_interface-CollisionVolume>),
   (link(<t-ig_interface-Color>)[#"Color"], "Colour of a pixel", <t-ig_interface-Color>),
   (link(<t-ig_interface-EntityHatHotRequest>)[#"Entity​Hat​Hot​Request"], "HAT / HOT request at a point of an entity", <t-ig_interface-EntityHatHotRequest>),
   (link(<t-ig_interface-GeodeticHatHotRequest>)[#"Geodetic​Hat​Hot​Request"], "HAT / HOT request at a point on the Earth", <t-ig_interface-GeodeticHatHotRequest>),
@@ -228,6 +265,8 @@
   (link(<t-ig_interface-Orientation>)[#"Orientation"], "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame", <t-ig_interface-Orientation>),
   (link(<t-ig_interface-Runway>)[#"Runway"], "Runway of an airport", <t-ig_interface-Runway>),
   (link(<t-ig_interface-RunwayDirection>)[#"Runway​Direction"], "One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start", <t-ig_interface-RunwayDirection>),
+  (link(<t-ig_interface-SegmentCollision>)[#"Segment​Collision"], "Collision of a segment with a surface: the one nearest to the segment's start (CIGI: Collision Detection Segment Notification)", <t-ig_interface-SegmentCollision>),
+  (link(<t-ig_interface-VolumeCollision>)[#"Volume​Collision"], "Collision of a volume with a volume of another owner (CIGI: Collision Detection Volume Notification)", <t-ig_interface-VolumeCollision>),
 )
 
 ==== #"Airport" #chip("structures", "structure") <t-ig_interface-Airport>
@@ -306,7 +345,7 @@
   [#mono("azimuth")], link(<t-ig_interface-NormalAzimuthDeg>)[#"Normal​Azimuth​Deg"], "Azimuth from true north (degrees, clockwise, 0 .. 360)",
   [#mono("elevation")], link(<t-ig_interface-NormalElevationDeg>)[#"Normal​Elevation​Deg"], "Elevation above the local horizon (degrees; 90: flat ground)",
 )
-#facts[Named by #link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"].]
+#facts[Named by #link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], #link(<t-ig_interface-SegmentCollision>)[#"Segment​Collision"].]
 
 ==== #"BodyOffset" #chip("structures", "structure") <t-ig_interface-BodyOffset>
 #prose("Point of an entity, from its reference point, in its body axes (x right, y forward, z up)")
@@ -328,7 +367,54 @@
   [#mono("y")], link(<t-ig_interface-Metersf64>)[#"Metersf64"], "Right of the entity's origin (metres)",
   [#mono("z")], link(<t-ig_interface-Metersf64>)[#"Metersf64"], "Above the entity's origin (metres)",
 )
-#facts[Named by #link(<t-ig_interface-LineOfSightEntityPosition>)[#"Line​Of​Sight​Entity​Position"].]
+#facts[Named by #link(<t-ig_interface-CollisionSegment>)[#"Collision​Segment"], #link(<t-ig_interface-CollisionVolume>)[#"Collision​Volume"], #link(<t-ig_interface-LineOfSightEntityPosition>)[#"Line​Of​Sight​Entity​Position"].]
+
+==== #"CollisionCuboid" #chip("structures", "structure") <t-ig_interface-CollisionCuboid>
+#prose("Box")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("depth")], link(<t-ig_interface-RangeM>)[#"Range​M"], "Size along its x axis, forward (metres)",
+  [#mono("width")], link(<t-ig_interface-RangeM>)[#"Range​M"], "Size along its y axis, right (metres)",
+  [#mono("height")], link(<t-ig_interface-RangeM>)[#"Range​M"], "Size along its z axis, up (metres)",
+)
+#facts[Named by #link(<t-ig_interface-CollisionShape>)[#"Collision​Shape"].]
+
+==== #"CollisionSegment" #chip("structures", "structure") <t-ig_interface-CollisionSegment>
+#prose("Line fixed to its owner that collides with surfaces: the terrain and what stands on it, and the models of other entities (CIGI: Collision Detection Segment Definition). A probe out of a hull, a wing tip, a rotor blade, a wheel")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("id")], link(<t-u16>)[#"u16"], "Number of the segment in its request; of two with the same number the last one counts",
+  [#mono("enabled")], link(<t-bool>)[#"bool"], "Off: not tested",
+  [#mono("start")], link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], "One end, in the owner's axes (metres; x forward, y right, z up); distances count from here",
+  [#mono("end")], link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], "The other end, in the owner's axes",
+  [#mono("material​Mask")], link(<t-ig_interface-MaterialMask>)[#"Material​Mask"], "Kinds of things it collides with",
+  [#mono("materials")], link(<t-ig_interface-MaterialList>)[#"Material​List"], "Only surfaces of these materials count; empty: every material",
+)
+#facts[Named by #link(<t-ig_interface-CollisionSegmentList>)[#"Collision​Segment​List"].]
+
+==== #"CollisionSphere" #chip("structures", "structure") <t-ig_interface-CollisionSphere>
+#prose("Sphere")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("radius")], link(<t-ig_interface-RangeM>)[#"Range​M"], "Radius (metres)",
+)
+#facts[Named by #link(<t-ig_interface-CollisionShape>)[#"Collision​Shape"].]
+
+==== #"CollisionVolume" #chip("structures", "structure") <t-ig_interface-CollisionVolume>
+#prose("Space fixed to its owner that collides with the volumes of other owners, never with surfaces (CIGI: Collision Detection Volume Definition)")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("id")], link(<t-u16>)[#"u16"], "Number of the volume in its request; of two with the same number the last one counts",
+  [#mono("enabled")], link(<t-bool>)[#"bool"], "Off: not tested, neither as its owner's nor against the volumes of others",
+  [#mono("centre")], link(<t-ig_interface-CartesianPosition>)[#"Cartesian​Position"], "Its centre, in the owner's axes (metres; x forward, y right, z up)",
+  [#mono("orientation")], link(<t-ig_interface-Orientation>)[#"Orientation"], "How it is turned from the owner's axes: yaw (positive right), then pitch (nose up), then roll (right side down)",
+  [#mono("shape")], link(<t-ig_interface-CollisionShape>)[#"Collision​Shape"], "Sphere or box, and its size",
+)
+#facts[Named by #link(<t-ig_interface-CollisionVolumeList>)[#"Collision​Volume​List"].]
 
 ==== #"Color" #chip("structures", "structure") <t-ig_interface-Color>
 #prose("Colour of a pixel")
@@ -373,7 +459,7 @@
   [#mono("lon")], link(<t-ig_interface-LongitudeDeg>)[#"Longitude​Deg"], "Longitude (degrees, positive east)",
   [#mono("alt")], link(<t-ig_interface-Metersf64>)[#"Metersf64"], "Height above the WGS84 ellipsoid (metres)",
 )
-#facts[Named by #link(<t-ig_interface-Airport>)[#"Airport"], #link(<t-ig_interface-AirportQuery>)[#"Airport​Query"], #link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"], #link(<t-ig_interface-GeodeticHatHotRequest>)[#"Geodetic​Hat​Hot​Request"], #link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"], #link(<t-ig_interface-RunwayDirection>)[#"Runway​Direction"].]
+#facts[Named by #link(<t-ig_interface-Airport>)[#"Airport"], #link(<t-ig_interface-AirportQuery>)[#"Airport​Query"], #link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"], #link(<t-ig_interface-GeodeticHatHotRequest>)[#"Geodetic​Hat​Hot​Request"], #link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"], #link(<t-ig_interface-RunwayDirection>)[#"Runway​Direction"], #link(<t-ig_interface-SegmentCollision>)[#"Segment​Collision"].]
 
 ==== #"GeodeticSituation" #chip("structures", "structure") <t-ig_interface-GeodeticSituation>
 #prose("Position on the Earth and orientation")
@@ -451,7 +537,7 @@
   [#mono("streamed​Object")], link(<t-bool>)[#"bool"], "Objects streamed with the terrain",
   [#mono("soft​Ground")], link(<t-bool>)[#"bool"], "Soft ground (mud, snow...)",
 )
-#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
+#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-CollisionSegment>)[#"Collision​Segment"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
 ==== #"Orientation" #chip("structures", "structure") <t-ig_interface-Orientation>
 #prose("Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from the local north-east-down frame")
@@ -462,7 +548,7 @@
   [#mono("pitch")], link(<t-ig_interface-PitchDeg>)[#"Pitch​Deg"], "Turn about the new right axis (degrees, positive nose up)",
   [#mono("roll")], link(<t-ig_interface-RollDeg>)[#"Roll​Deg"], "Turn about the new forward axis (degrees, positive right side down)",
 )
-#facts[Named by #link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"].]
+#facts[Named by #link(<t-ig_interface-CollisionVolume>)[#"Collision​Volume"], #link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"].]
 
 ==== #"Runway" #chip("structures", "structure") <t-ig_interface-Runway>
 #prose("Runway of an airport")
@@ -493,10 +579,40 @@
 )
 #facts[Named by #link(<t-ig_interface-Runway>)[#"Runway"].]
 
+==== #"SegmentCollision" #chip("structures", "structure") <t-ig_interface-SegmentCollision>
+#prose("Collision of a segment with a surface: the one nearest to the segment's start (CIGI: Collision Detection Segment Notification)")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("segment​Id")], link(<t-u16>)[#"u16"], "The segment",
+  [#mono("phase")], link(<t-ig_interface-CollisionPhase>)[#"Collision​Phase"], "New, still there or over",
+  [#mono("contacted​Entity")], link(<t-string>)[#"string"], "Entity hit (its Sen object name); not set: the terrain or something on it",
+  [#mono("material")], link(<t-ig_interface-Material>)[#"Material"], "Material of the surface hit",
+  [#mono("distance")], link(<t-ig_interface-RangeM>)[#"Range​M"], "Distance from the segment's start to the point hit, along the segment (metres)",
+  [#mono("position")], link(<t-ig_interface-GeodeticPosition>)[#"Geodetic​Position"], "The point hit (WGS84)",
+  [#mono("normal")], link(<t-ig_interface-AzimAndElev>)[#"Azim​And​Elev"], "Normal of the surface hit",
+)
+#facts[Named by #link(<t-ig_interface-CollisionDetectionResponse>)[#"Collision​Detection​Response"], #link(<t-ig_interface-SegmentCollisionList>)[#"Segment​Collision​List"].]
+
+==== #"VolumeCollision" #chip("structures", "structure") <t-ig_interface-VolumeCollision>
+#prose("Collision of a volume with a volume of another owner (CIGI: Collision Detection Volume Notification)")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("volume​Id")], link(<t-u16>)[#"u16"], "The volume",
+  [#mono("phase")], link(<t-ig_interface-CollisionPhase>)[#"Collision​Phase"], "New, still there or over",
+  [#mono("contacted​Entity")], link(<t-string>)[#"string"], "Owner of the other volume (its Sen object name); not set: a place on the Earth",
+  [#mono("contacted​Request")], link(<t-string>)[#"string"], "Sen object name of the request that defines the other volume",
+  [#mono("contacted​Volume​Id")], link(<t-u16>)[#"u16"], "The other volume",
+)
+#facts[Named by #link(<t-ig_interface-CollisionDetectionResponse>)[#"Collision​Detection​Response"], #link(<t-ig_interface-VolumeCollisionList>)[#"Volume​Collision​List"].]
+
 #section("Enumerations", "enumerations")
 
 #summary(
   (link(<t-ig_interface-AirportSize>)[#"Airport​Size"], "Size of an airport", <t-ig_interface-AirportSize>),
+  (link(<t-ig_interface-CollisionPhase>)[#"Collision​Phase"], "Where a collision stands", <t-ig_interface-CollisionPhase>),
+  (link(<t-ig_interface-CollisionReporting>)[#"Collision​Reporting"], "When the IG sends a collision event", <t-ig_interface-CollisionReporting>),
   (link(<t-ig_interface-CoordinateSystemType>)[#"Coordinate​System​Type"], "Coordinate system a position is given in", <t-ig_interface-CoordinateSystemType>),
   (link(<t-ig_interface-HatHotRequestType>)[#"Hat​Hot​Request​Type"], "What a HAT / HOT request asks for: the fields of its HatHotResponseBody that are set", <t-ig_interface-HatHotRequestType>),
   (link(<t-ig_interface-Material>)[#"Material"], "Material of a surface. Iris reports what the tileset says each surface is made of (the nearest of these: roof tiles are clay, plaster cement, paving rock), water for its water, and unknown where the tileset does not say", <t-ig_interface-Material>),
@@ -511,6 +627,25 @@
   ("large", [2]),
 )
 #facts[Named by #link(<t-ig_interface-Airport>)[#"Airport"], #link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"].]
+
+==== #"CollisionPhase" #chip("enumerations", "enumeration") <t-ig_interface-CollisionPhase>
+#prose("Where a collision stands")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("began", [0]),
+  ("ongoing", [1]),
+  ("ended", [2]),
+)
+#facts[Named by #link(<t-ig_interface-SegmentCollision>)[#"Segment​Collision"], #link(<t-ig_interface-VolumeCollision>)[#"Volume​Collision"].]
+
+==== #"CollisionReporting" #chip("enumerations", "enumeration") <t-ig_interface-CollisionReporting>
+#prose("When the IG sends a collision event")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("every​Frame", [0]),
+  ("begin​And​End", [1]),
+)
+#facts[Named by #link(<t-ig_interface-CollisionDetectionRequest>)[#"Collision​Detection​Request"].]
 
 ==== #"CoordinateSystemType" #chip("enumerations", "enumeration") <t-ig_interface-CoordinateSystemType>
 #prose("Coordinate system a position is given in")
@@ -599,14 +734,25 @@
   ("chaff", [61]),
   ("fire", [62]),
 )
-#facts[Named by #link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"].]
+#facts[Named by #link(<t-ig_interface-HatHotResponseBody>)[#"Hat​Hot​Response​Body"], #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], #link(<t-ig_interface-MaterialList>)[#"Material​List"], #link(<t-ig_interface-SegmentCollision>)[#"Segment​Collision"].]
 
 #section("Variant records", "variants")
 
 #summary(
+  (link(<t-ig_interface-CollisionShape>)[#"Collision​Shape"], "Shape of a collision volume", <t-ig_interface-CollisionShape>),
   (link(<t-ig_interface-HatHotRequest>)[#"Hat​Hot​Request"], "HAT / HOT request at a point on the Earth or of an entity", <t-ig_interface-HatHotRequest>),
   (link(<t-ig_interface-RequestPosition>)[#"Request​Position"], "Point of a line of sight: on the Earth or of an entity", <t-ig_interface-RequestPosition>),
 )
+
+==== #"CollisionShape" #chip("variants", "variant") <t-ig_interface-CollisionShape>
+#prose("Shape of a collision volume")
+#sen-table(
+  columns: (COL-NAME, 1fr),
+  table.header([*Type*], [*Description*]),
+  link(<t-ig_interface-CollisionSphere>)[#"Collision​Sphere"], "A sphere",
+  link(<t-ig_interface-CollisionCuboid>)[#"Collision​Cuboid"], "A box",
+)
+#facts[Named by #link(<t-ig_interface-CollisionVolume>)[#"Collision​Volume"].]
 
 ==== #"HatHotRequest" #chip("variants", "variant") <t-ig_interface-HatHotRequest>
 #prose("HAT / HOT request at a point on the Earth or of an entity")
@@ -626,19 +772,24 @@
   link(<t-ig_interface-GeodeticSituation>)[#"Geodetic​Situation"], "On the Earth (only the position is used)",
   link(<t-ig_interface-LineOfSightEntityPosition>)[#"Line​Of​Sight​Entity​Position"], "Of an entity",
 )
-#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], #link(<t-ig_interface-LineOfSightSegmentRequest>)[#"Line​Of​Sight​Segment​Request"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
+#facts[Named by #link(<t-ig_interface-BaseLineOfSightRequest>)[#"Base​Line​Of​Sight​Request"], #link(<t-ig_interface-CollisionDetectionRequest>)[#"Collision​Detection​Request"], #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], #link(<t-ig_interface-LineOfSightSegmentRequest>)[#"Line​Of​Sight​Segment​Request"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
 #section("Arrays", "sequences")
 
 #summary(
   (link(<t-ig_interface-AirportFrequencyList>)[#"Airport​Frequency​List"], "Radio frequencies of an airport", <t-ig_interface-AirportFrequencyList>),
   (link(<t-ig_interface-AirportSummaryList>)[#"Airport​Summary​List"], "Airports, the nearest first", <t-ig_interface-AirportSummaryList>),
+  (link(<t-ig_interface-CollisionSegmentList>)[#"Collision​Segment​List"], "Lists of segments and volumes", <t-ig_interface-CollisionSegmentList>),
+  (link(<t-ig_interface-CollisionVolumeList>)[#"Collision​Volume​List"], "", <t-ig_interface-CollisionVolumeList>),
   (link(<t-ig_interface-HatHotModelPointList>)[#"Hat​Hot​Model​Point​List"], "Model points of an entity (at most 10)", <t-ig_interface-HatHotModelPointList>),
   (link(<t-ig_interface-HatHotResponseBodyList>)[#"Hat​Hot​Response​Body​List"], "Answers for each model point (at most 10: IG models rarely define more contact points)", <t-ig_interface-HatHotResponseBodyList>),
   (link(<t-ig_interface-LineOfSightResponseList>)[#"Line​Of​Sight​Response​List"], "Points where a line of sight hits something", <t-ig_interface-LineOfSightResponseList>),
+  (link(<t-ig_interface-MaterialList>)[#"Material​List"], "List of materials", <t-ig_interface-MaterialList>),
   (link(<t-ig_interface-RunwayList>)[#"Runway​List"], "Runways of an airport", <t-ig_interface-RunwayList>),
   (link(<t-ig_interface-RunwayProfile>)[#"Runway​Profile"], "Heights along a runway, evenly spaced from the start of its first direction to the start of its second one", <t-ig_interface-RunwayProfile>),
+  (link(<t-ig_interface-SegmentCollisionList>)[#"Segment​Collision​List"], "Collisions going on", <t-ig_interface-SegmentCollisionList>),
   (link(<t-ig_interface-StringList>)[#"String​List"], "List of strings", <t-ig_interface-StringList>),
+  (link(<t-ig_interface-VolumeCollisionList>)[#"Volume​Collision​List"], "", <t-ig_interface-VolumeCollisionList>),
 )
 
 ==== #"AirportFrequencyList" #chip("sequences", "sequence") <t-ig_interface-AirportFrequencyList>
@@ -650,6 +801,15 @@
 #prose("Airports, the nearest first")
 #declared[#kw[sequence]\<#link(<t-ig_interface-AirportSummary>)[#"Airport​Summary"], #lit[64]\> #"Airport​Summary​List"#";"]
 #facts[Named by #link(<t-ig_interface-AirportManager>)[#"Airport​Manager"].]
+
+==== #"CollisionSegmentList" #chip("sequences", "sequence") <t-ig_interface-CollisionSegmentList>
+#prose("Lists of segments and volumes")
+#declared[#kw[sequence]\<#link(<t-ig_interface-CollisionSegment>)[#"Collision​Segment"]\> #"Collision​Segment​List"#";"]
+#facts[Named by #link(<t-ig_interface-CollisionDetectionRequest>)[#"Collision​Detection​Request"].]
+
+==== #"CollisionVolumeList" #chip("sequences", "sequence") <t-ig_interface-CollisionVolumeList>
+#declared[#kw[sequence]\<#link(<t-ig_interface-CollisionVolume>)[#"Collision​Volume"]\> #"Collision​Volume​List"#";"]
+#facts[Named by #link(<t-ig_interface-CollisionDetectionRequest>)[#"Collision​Detection​Request"].]
 
 ==== #"HatHotModelPointList" #chip("sequences", "sequence") <t-ig_interface-HatHotModelPointList>
 #prose("Model points of an entity (at most 10)")
@@ -666,6 +826,11 @@
 #declared[#kw[sequence]\<#link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"]\> #"Line​Of​Sight​Response​List"#";"]
 #facts[Named by #link(<t-ig_interface-LineOfSightResponse>)[#"Line​Of​Sight​Response"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
 
+==== #"MaterialList" #chip("sequences", "sequence") <t-ig_interface-MaterialList>
+#prose("List of materials")
+#declared[#kw[sequence]\<#link(<t-ig_interface-Material>)[#"Material"]\> #"Material​List"#";"]
+#facts[Named by #link(<t-ig_interface-CollisionSegment>)[#"Collision​Segment"].]
+
 ==== #"RunwayList" #chip("sequences", "sequence") <t-ig_interface-RunwayList>
 #prose("Runways of an airport")
 #declared[#kw[sequence]\<#link(<t-ig_interface-Runway>)[#"Runway"], #lit[12]\> #"Runway​List"#";"]
@@ -676,9 +841,18 @@
 #declared[#kw[sequence]\<#link(<t-ig_interface-Metersf64>)[#"Metersf64"], #lit[33]\> #"Runway​Profile"#";"]
 #facts[Named by #link(<t-ig_interface-Runway>)[#"Runway"].]
 
+==== #"SegmentCollisionList" #chip("sequences", "sequence") <t-ig_interface-SegmentCollisionList>
+#prose("Collisions going on")
+#declared[#kw[sequence]\<#link(<t-ig_interface-SegmentCollision>)[#"Segment​Collision"]\> #"Segment​Collision​List"#";"]
+#facts[Named by #link(<t-ig_interface-CollisionDetectionResponse>)[#"Collision​Detection​Response"].]
+
 ==== #"StringList" #chip("sequences", "sequence") <t-ig_interface-StringList>
 #prose("List of strings")
 #declared[#kw[sequence]\<#link(<t-string>)[#"string"]\> #"String​List"#";"]
+
+==== #"VolumeCollisionList" #chip("sequences", "sequence") <t-ig_interface-VolumeCollisionList>
+#declared[#kw[sequence]\<#link(<t-ig_interface-VolumeCollision>)[#"Volume​Collision"]\> #"Volume​Collision​List"#";"]
+#facts[Named by #link(<t-ig_interface-CollisionDetectionResponse>)[#"Collision​Detection​Response"].]
 
 #section("Quantities", "quantities")
 
@@ -748,7 +922,7 @@
 ==== #"RangeM" #chip("quantities", "quantity") <t-ig_interface-RangeM>
 #prose("Distance along a line of sight (metres, >= 0)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"m"$)\> #"Range​M"#";"#text(fill: luma(140), "// min 0")]
-#facts[Named by #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], #link(<t-ig_interface-LineOfSightVectorRequest>)[#"Line​Of​Sight​Vector​Request"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"].]
+#facts[Named by #link(<t-ig_interface-CollisionCuboid>)[#"Collision​Cuboid"], #link(<t-ig_interface-CollisionSphere>)[#"Collision​Sphere"], #link(<t-ig_interface-LineOfSight>)[#"Line​Of​Sight"], #link(<t-ig_interface-LineOfSightVectorRequest>)[#"Line​Of​Sight​Vector​Request"], #link(<t-ig_interface-RequestManager>)[#"Request​Manager"], #link(<t-ig_interface-SegmentCollision>)[#"Segment​Collision"].]
 
 ==== #"RequestUpdatePeriod" #chip("quantities", "quantity") <t-ig_interface-RequestUpdatePeriod>
 #prose("Quantities: other Period of a persistent request (frames of the IG, >= 1)")
@@ -2398,6 +2572,17 @@
   (link(<t-ig_interface-BodyOffset>)[#"ig_interface.​Body​Offset"], <t-ig_interface-BodyOffset>),
   (link(<t-ig_interface-CartesianPosition>)[#"ig_interface.​Cartesian​Position"], <t-ig_interface-CartesianPosition>),
   (link(<t-ig_interface-CelestialSphere>)[#"ig_interface.​Celestial​Sphere"], <t-ig_interface-CelestialSphere>),
+  (link(<t-ig_interface-CollisionCuboid>)[#"ig_interface.​Collision​Cuboid"], <t-ig_interface-CollisionCuboid>),
+  (link(<t-ig_interface-CollisionDetectionRequest>)[#"ig_interface.​Collision​Detection​Request"], <t-ig_interface-CollisionDetectionRequest>),
+  (link(<t-ig_interface-CollisionDetectionResponse>)[#"ig_interface.​Collision​Detection​Response"], <t-ig_interface-CollisionDetectionResponse>),
+  (link(<t-ig_interface-CollisionPhase>)[#"ig_interface.​Collision​Phase"], <t-ig_interface-CollisionPhase>),
+  (link(<t-ig_interface-CollisionReporting>)[#"ig_interface.​Collision​Reporting"], <t-ig_interface-CollisionReporting>),
+  (link(<t-ig_interface-CollisionSegment>)[#"ig_interface.​Collision​Segment"], <t-ig_interface-CollisionSegment>),
+  (link(<t-ig_interface-CollisionSegmentList>)[#"ig_interface.​Collision​Segment​List"], <t-ig_interface-CollisionSegmentList>),
+  (link(<t-ig_interface-CollisionShape>)[#"ig_interface.​Collision​Shape"], <t-ig_interface-CollisionShape>),
+  (link(<t-ig_interface-CollisionSphere>)[#"ig_interface.​Collision​Sphere"], <t-ig_interface-CollisionSphere>),
+  (link(<t-ig_interface-CollisionVolume>)[#"ig_interface.​Collision​Volume"], <t-ig_interface-CollisionVolume>),
+  (link(<t-ig_interface-CollisionVolumeList>)[#"ig_interface.​Collision​Volume​List"], <t-ig_interface-CollisionVolumeList>),
   (link(<t-ig_interface-Color>)[#"ig_interface.​Color"], <t-ig_interface-Color>),
   (link(<t-ig_interface-CoordinateSystemType>)[#"ig_interface.​Coordinate​System​Type"], <t-ig_interface-CoordinateSystemType>),
   (link(<t-ig_interface-ElevationDeg>)[#"ig_interface.​Elevation​Deg"], <t-ig_interface-ElevationDeg>),
@@ -2424,6 +2609,7 @@
   (link(<t-ig_interface-LineOfSightVectorRequest>)[#"ig_interface.​Line​Of​Sight​Vector​Request"], <t-ig_interface-LineOfSightVectorRequest>),
   (link(<t-ig_interface-LongitudeDeg>)[#"ig_interface.​Longitude​Deg"], <t-ig_interface-LongitudeDeg>),
   (link(<t-ig_interface-Material>)[#"ig_interface.​Material"], <t-ig_interface-Material>),
+  (link(<t-ig_interface-MaterialList>)[#"ig_interface.​Material​List"], <t-ig_interface-MaterialList>),
   (link(<t-ig_interface-MaterialMask>)[#"ig_interface.​Material​Mask"], <t-ig_interface-MaterialMask>),
   (link(<t-ig_interface-MaybeAirport>)[#"ig_interface.​Maybe​Airport"], <t-ig_interface-MaybeAirport>),
   (link(<t-ig_interface-MaybeAirportStart>)[#"ig_interface.​Maybe​Airport​Start"], <t-ig_interface-MaybeAirportStart>),
@@ -2452,8 +2638,12 @@
   (link(<t-ig_interface-RunwayList>)[#"ig_interface.​Runway​List"], <t-ig_interface-RunwayList>),
   (link(<t-ig_interface-RunwayMeters>)[#"ig_interface.​Runway​Meters"], <t-ig_interface-RunwayMeters>),
   (link(<t-ig_interface-RunwayProfile>)[#"ig_interface.​Runway​Profile"], <t-ig_interface-RunwayProfile>),
+  (link(<t-ig_interface-SegmentCollision>)[#"ig_interface.​Segment​Collision"], <t-ig_interface-SegmentCollision>),
+  (link(<t-ig_interface-SegmentCollisionList>)[#"ig_interface.​Segment​Collision​List"], <t-ig_interface-SegmentCollisionList>),
   (link(<t-ig_interface-StringList>)[#"ig_interface.​String​List"], <t-ig_interface-StringList>),
   (link(<t-ig_interface-TrueHeadingDeg>)[#"ig_interface.​True​Heading​Deg"], <t-ig_interface-TrueHeadingDeg>),
+  (link(<t-ig_interface-VolumeCollision>)[#"ig_interface.​Volume​Collision"], <t-ig_interface-VolumeCollision>),
+  (link(<t-ig_interface-VolumeCollisionList>)[#"ig_interface.​Volume​Collision​List"], <t-ig_interface-VolumeCollisionList>),
   (link(<t-ig_interface-YawDeg>)[#"ig_interface.​Yaw​Deg"], <t-ig_interface-YawDeg>),
   (link(<t-iris-AngleErrorDeg>)[#"iris.​Angle​Error​Deg"], <t-iris-AngleErrorDeg>),
   (link(<t-iris-AttachView>)[#"iris.​Attach​View"], <t-iris-AttachView>),

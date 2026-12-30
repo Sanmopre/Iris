@@ -1,0 +1,124 @@
+import "ig_interface/basic_types.stl"
+import "ig_interface/line_of_sight_requests.stl"
+
+package ig_interface;
+
+// List of materials
+sequence<Material> MaterialList;
+
+// Line fixed to its owner that collides with surfaces: the terrain and what stands on it, and the models of other
+// entities (CIGI: Collision Detection Segment Definition). A probe out of a hull, a wing tip, a rotor blade, a wheel
+struct CollisionSegment
+{
+  id           : u16,                // Number of the segment in its request; of two with the same number the last one counts
+  enabled      : bool,               // Off: not tested
+  start        : CartesianPosition,  // One end, in the owner's axes (metres; x forward, y right, z up); distances count from here
+  end          : CartesianPosition,  // The other end, in the owner's axes
+  materialMask : MaterialMask,       // Kinds of things it collides with
+  materials    : MaterialList        // Only surfaces of these materials count; empty: every material
+}
+
+// Sphere
+struct CollisionSphere
+{
+  radius : RangeM  // Radius (metres)
+}
+
+// Box
+struct CollisionCuboid
+{
+  depth  : RangeM,  // Size along its x axis, forward (metres)
+  width  : RangeM,  // Size along its y axis, right (metres)
+  height : RangeM   // Size along its z axis, up (metres)
+}
+
+// Shape of a collision volume
+variant CollisionShape
+{
+  CollisionSphere,  // A sphere
+  CollisionCuboid   // A box
+}
+
+// Space fixed to its owner that collides with the volumes of other owners, never with surfaces (CIGI: Collision
+// Detection Volume Definition)
+struct CollisionVolume
+{
+  id          : u16,                // Number of the volume in its request; of two with the same number the last one counts
+  enabled     : bool,               // Off: not tested, neither as its owner's nor against the volumes of others
+  centre      : CartesianPosition,  // Its centre, in the owner's axes (metres; x forward, y right, z up)
+  orientation : Orientation,        // How it is turned from the owner's axes: yaw (positive right), then pitch (nose up), then roll (right side down)
+  shape       : CollisionShape      // Sphere or box, and its size
+}
+
+// Lists of segments and volumes
+sequence<CollisionSegment> CollisionSegmentList;
+sequence<CollisionVolume>  CollisionVolumeList;
+
+// When the IG sends a collision event
+enum CollisionReporting : u8
+{
+  everyFrame,  // Every frame of the IG while it lasts, as CIGI does, and once when it ends
+  beginAndEnd  // Once when it begins and once when it ends
+}
+
+// Where a collision stands
+enum CollisionPhase : u8
+{
+  began,    // New in this frame
+  ongoing,  // It was there in the frame before
+  ended     // No longer there; the other fields are those of the last frame it was
+}
+
+// Collision of a segment with a surface: the one nearest to the segment's start (CIGI: Collision Detection Segment
+// Notification)
+struct SegmentCollision
+{
+  segmentId       : u16,               // The segment
+  phase           : CollisionPhase,    // New, still there or over
+  contactedEntity : MaybeEntityName,   // Entity hit (its Sen object name); not set: the terrain or something on it
+  material        : Material,          // Material of the surface hit
+  distance        : RangeM,            // Distance from the segment's start to the point hit, along the segment (metres)
+  position        : GeodeticPosition,  // The point hit (WGS84)
+  normal          : AzimAndElev        // Normal of the surface hit
+}
+
+// Collision of a volume with a volume of another owner (CIGI: Collision Detection Volume Notification)
+struct VolumeCollision
+{
+  volumeId          : u16,              // The volume
+  phase             : CollisionPhase,   // New, still there or over
+  contactedEntity   : MaybeEntityName,  // Owner of the other volume (its Sen object name); not set: a place on the Earth
+  contactedRequest  : string,           // Sen object name of the request that defines the other volume
+  contactedVolumeId : u16               // The other volume
+}
+
+// Collisions going on
+sequence<SegmentCollision> SegmentCollisionList;
+sequence<VolumeCollision>  VolumeCollisionList;
+
+// Collision detection for an entity, or for a place on the Earth: its segments and volumes, tested every frame of the
+// IG. Published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a
+// CollisionDetectionResponse "<request>_response" on RequestManager.requestsResponsesBus. The host may change it at any
+// time; removing it removes its segments, its volumes and the response. Movement between two frames is tested too, so
+// that something fast does not jump over something thin
+class CollisionDetectionRequest
+{
+  var owner     : RequestPosition       [confirmed];  // What the segments and volumes are fixed to: an entity (its axes, from the point given), whose own model and volumes they never hit, or a place on the Earth with its orientation
+  var enabled   : bool                  [confirmed];  // CIGI's Collision Detection Enable. Off: the segments are not tested and nothing is reported; the volumes still count for the requests of others
+  var segments  : CollisionSegmentList  [confirmed];  // Lines that collide with surfaces
+  var volumes   : CollisionVolumeList   [confirmed];  // Spaces that collide with the volumes of other owners
+  var reporting : CollisionReporting    [confirmed];  // When the events are sent
+}
+
+// Answer to a CollisionDetectionRequest, published by the IG on RequestManager.requestsResponsesBus as
+// "<request>_response". Two volumes that touch are reported in both requests, in each one that is enabled
+class CollisionDetectionResponse
+{
+  var requestName       : string                [static];     // Sen object name of the request
+  var ownerFound        : bool                  [confirmed];  // The owner is there; false: no such entity (yet), or it has no position or is not shown, and nothing is tested
+  var segmentCollisions : SegmentCollisionList  [confirmed];  // The segments that touch something now
+  var volumeCollisions  : VolumeCollisionList   [confirmed];  // The volumes that touch another one now
+
+  event segmentCollision(collision : SegmentCollision)  [confirmed];  // A segment touches a surface, or no longer does
+  event volumeCollision(collision : VolumeCollision)    [confirmed];  // A volume touches another one, or no longer does
+}

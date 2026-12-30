@@ -10,7 +10,7 @@ video streams).
 | Bus | Direction | Objects |
 |---|---|---|
 | `ig.result` | Host → Iris | RPR entities (`rpr.BaseEntity` and derived), `base.MunitionEventSource` |
-| `ig.env` | Host → Iris | Views (`iris.FreeView`, `AttachView`, `GimbalView`), sensors (`iris.ElectroOpticSensor`, `InfraredSensor`), persistent HAT/HOT requests (`ig_interface.PersistentHatHotRequest`), the time (`ig_interface.CelestialSphere`) and the weather (`netn.Weather` and its subclasses) |
+| `ig.env` | Host → Iris | Views (`iris.FreeView`, `AttachView`, `GimbalView`), sensors (`iris.ElectroOpticSensor`, `InfraredSensor`), persistent HAT/HOT requests (`ig_interface.PersistentHatHotRequest`), collision detection (`ig_interface.CollisionDetectionRequest`), the time (`ig_interface.CelestialSphere`) and the weather (`netn.Weather` and its subclasses) |
 | `iris.control` (`publishBus`) | Iris → host, writable by the host | `control`, `display`, `status`, `request_manager` and the `<request>_response` objects, `eo_*`, `stream_*` |
 | `iris.extensions` | Both | `iris.EntityExtension` |
 
@@ -28,7 +28,7 @@ generated from them:
 
 | Package | Sources | Generated into | Role |
 |---|---|---|---|
-| `ig_interface` | `project/types/stl/ig_interface/*.stl` | `project/sen_types/ig` | Shared with the Unreal IG: `RequestManager`, HAT/HOT and line-of-sight requests |
+| `ig_interface` | `project/types/stl/ig_interface/*.stl` | `project/sen_types/ig` | Shared with the Unreal IG: `RequestManager`, HAT/HOT and line-of-sight requests, collision detection |
 | `iris` | `project/types/stl/iris/*.stl` | `project/sen_types/iris` | Iris' own interface: `IrisControl`, `DisplayConfiguration`, `IrisStatus`, `EntityExtension` (the Unreal IG's `mirror` package, renamed), the host's views and sensors, `ViewFeedback`, `VideoStream` |
 | RPR FOM 2.0, NETN, Link 16 | `project/types/fom/{rpr,netn,link16}` | `project/sen_types/fom` | Entities, interactions, weather |
 | `base` (Iris) | `project/types/fom/base/Base.xml`, `mapping/mapping.xml` | `project/sen_types/fom` | `base.MunitionEventSource` and `base.CollisionEventSource`: RPR interactions as Sen events |

@@ -168,6 +168,8 @@
                     "iris.IrisStatus",
                     "iris.VideoStream",
                     "ig_interface.CelestialSphere",
+                    "ig_interface.CollisionDetectionRequest",
+                    "ig_interface.CollisionDetectionResponse",
                     "ig_interface.BaseLineOfSightRequest",
                     "ig_interface.LineOfSightVectorRequest",
                     "ig_interface.LineOfSightSegmentRequest",
@@ -235,6 +237,14 @@
                 {
                   "if":   { "properties": { "class": { "const": "ig_interface.CelestialSphere" } } },
                   "then": { "$ref": "#/$defs/ig_interface.CelestialSphere" }
+                },
+                {
+                  "if":   { "properties": { "class": { "const": "ig_interface.CollisionDetectionRequest" } } },
+                  "then": { "$ref": "#/$defs/ig_interface.CollisionDetectionRequest" }
+                },
+                {
+                  "if":   { "properties": { "class": { "const": "ig_interface.CollisionDetectionResponse" } } },
+                  "then": { "$ref": "#/$defs/ig_interface.CollisionDetectionResponse" }
                 },
                 {
                   "if":   { "properties": { "class": { "const": "ig_interface.BaseLineOfSightRequest" } } },
@@ -7348,6 +7358,341 @@
   "x-is-interface": false,
   "x-methods": []
 },
+"ig_interface.CollisionCuboid":
+{
+  "$id": "ig_interface.CollisionCuboid",
+  "description": "Box",
+  "properties": {
+    "depth": {
+      "$ref": "ig_interface.RangeM",
+      "description": "Size along its x axis, forward (metres)"
+    },
+    "height": {
+      "$ref": "ig_interface.RangeM",
+      "description": "Size along its z axis, up (metres)"
+    },
+    "width": {
+      "$ref": "ig_interface.RangeM",
+      "description": "Size along its y axis, right (metres)"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.CollisionDetectionRequest":
+{
+  "$id": "ig_interface.CollisionDetectionRequest",
+  "description": "Collision detection for an entity, or for a place on the Earth: its segments and volumes, tested every frame of the IG. Published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a CollisionDetectionResponse \"<request>_response\" on RequestManager.requestsResponsesBus. The host may change it at any time; removing it removes its segments, its volumes and the response. Movement between two frames is tested too, so that something fast does not jump over something thin",
+  "properties": {
+    "enabled": {
+      "description": "CIGI's Collision Detection Enable. Off: the segments are not tested and nothing is reported; the volumes still count for the requests of others",
+      "type": "boolean",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "owner": {
+      "$ref": "ig_interface.RequestPosition",
+      "description": "What the segments and volumes are fixed to: an entity (its axes, from the point given), whose own model and volumes they never hit, or a place on the Earth with its orientation",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "reporting": {
+      "$ref": "ig_interface.CollisionReporting",
+      "description": "When the events are sent",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "segments": {
+      "$ref": "ig_interface.CollisionSegmentList",
+      "description": "Lines that collide with surfaces",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "volumes": {
+      "$ref": "ig_interface.CollisionVolumeList",
+      "description": "Spaces that collide with the volumes of other owners",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    }
+  },
+  "required": [],
+  "type": "object",
+  "x-constructor": {
+    "args": [],
+    "name": "constructorCollisionDetectionRequest"
+  },
+  "x-events": [],
+  "x-is-interface": false,
+  "x-methods": []
+},
+"ig_interface.CollisionDetectionResponse":
+{
+  "$id": "ig_interface.CollisionDetectionResponse",
+  "description": "Answer to a CollisionDetectionRequest, published by the IG on RequestManager.requestsResponsesBus as \"<request>_response\". Two volumes that touch are reported in both requests, in each one that is enabled",
+  "properties": {
+    "ownerFound": {
+      "description": "The owner is there; false: no such entity (yet), or it has no position or is not shown, and nothing is tested",
+      "type": "boolean",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "requestName": {
+      "description": "Sen object name of the request",
+      "type": "string",
+      "x-category": "staticRW",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "segmentCollisions": {
+      "$ref": "ig_interface.SegmentCollisionList",
+      "description": "The segments that touch something now",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "volumeCollisions": {
+      "$ref": "ig_interface.VolumeCollisionList",
+      "description": "The volumes that touch another one now",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    }
+  },
+  "required": [
+    "requestName"
+  ],
+  "type": "object",
+  "x-constructor": {
+    "args": [
+      {
+        "description": "Sen object name of the request",
+        "name": "requestName",
+        "type": {
+          "type": "string"
+        }
+      }
+    ],
+    "name": "constructorCollisionDetectionResponse"
+  },
+  "x-events": [
+    {
+      "args": [
+        {
+          "name": "collision",
+          "type": {
+            "$ref": "ig_interface.SegmentCollision"
+          }
+        }
+      ],
+      "description": "A segment touches a surface, or no longer does",
+      "name": "segmentCollision",
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "collision",
+          "type": {
+            "$ref": "ig_interface.VolumeCollision"
+          }
+        }
+      ],
+      "description": "A volume touches another one, or no longer does",
+      "name": "volumeCollision",
+      "transportMode": "::sen::TransportMode::confirmed"
+    }
+  ],
+  "x-is-interface": false,
+  "x-methods": []
+},
+"ig_interface.CollisionPhase":
+{
+  "$id": "ig_interface.CollisionPhase",
+  "description": "Where a collision stands",
+  "enum": [
+    "began",
+    "ongoing",
+    "ended"
+  ],
+  "x-enum": {
+    "began": 0,
+    "ended": 2,
+    "ongoing": 1
+  }
+},
+"ig_interface.CollisionReporting":
+{
+  "$id": "ig_interface.CollisionReporting",
+  "description": "When the IG sends a collision event",
+  "enum": [
+    "everyFrame",
+    "beginAndEnd"
+  ],
+  "x-enum": {
+    "beginAndEnd": 1,
+    "everyFrame": 0
+  }
+},
+"ig_interface.CollisionSegment":
+{
+  "$id": "ig_interface.CollisionSegment",
+  "description": "Line fixed to its owner that collides with surfaces: the terrain and what stands on it, and the models of other entities (CIGI: Collision Detection Segment Definition). A probe out of a hull, a wing tip, a rotor blade, a wheel",
+  "properties": {
+    "enabled": {
+      "description": "Off: not tested",
+      "type": "boolean"
+    },
+    "end": {
+      "$ref": "ig_interface.CartesianPosition",
+      "description": "The other end, in the owner's axes"
+    },
+    "id": {
+      "description": "Number of the segment in its request; of two with the same number the last one counts",
+      "type": "integer"
+    },
+    "materialMask": {
+      "$ref": "ig_interface.MaterialMask",
+      "description": "Kinds of things it collides with"
+    },
+    "materials": {
+      "$ref": "ig_interface.MaterialList",
+      "description": "Only surfaces of these materials count; empty: every material"
+    },
+    "start": {
+      "$ref": "ig_interface.CartesianPosition",
+      "description": "One end, in the owner's axes (metres; x forward, y right, z up); distances count from here"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.CollisionSegmentList":
+{
+  "$id": "ig_interface.CollisionSegmentList",
+  "description": "Lists of segments and volumes",
+  "items": {
+    "$ref": "ig_interface.CollisionSegment"
+  },
+  "type": "array"
+},
+"ig_interface.CollisionShape":
+{
+  "$id": "ig_interface.CollisionShape",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "CollisionSphere"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "ig_interface.CollisionSphere"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "CollisionCuboid"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "ig_interface.CollisionCuboid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+    }
+  ],
+  "description": "Shape of a collision volume",
+  "properties": {
+    "type": {
+      "enum": [
+        "CollisionSphere",
+        "CollisionCuboid"
+      ]
+    }
+  },
+  "required": [
+    "type"
+  ],
+  "type": "object"
+},
+"ig_interface.CollisionSphere":
+{
+  "$id": "ig_interface.CollisionSphere",
+  "description": "Sphere",
+  "properties": {
+    "radius": {
+      "$ref": "ig_interface.RangeM",
+      "description": "Radius (metres)"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.CollisionVolume":
+{
+  "$id": "ig_interface.CollisionVolume",
+  "description": "Space fixed to its owner that collides with the volumes of other owners, never with surfaces (CIGI: Collision Detection Volume Definition)",
+  "properties": {
+    "centre": {
+      "$ref": "ig_interface.CartesianPosition",
+      "description": "Its centre, in the owner's axes (metres; x forward, y right, z up)"
+    },
+    "enabled": {
+      "description": "Off: not tested, neither as its owner's nor against the volumes of others",
+      "type": "boolean"
+    },
+    "id": {
+      "description": "Number of the volume in its request; of two with the same number the last one counts",
+      "type": "integer"
+    },
+    "orientation": {
+      "$ref": "ig_interface.Orientation",
+      "description": "How it is turned from the owner's axes: yaw (positive right), then pitch (nose up), then roll (right side down)"
+    },
+    "shape": {
+      "$ref": "ig_interface.CollisionShape",
+      "description": "Sphere or box, and its size"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.CollisionVolumeList":
+{
+  "$id": "ig_interface.CollisionVolumeList",
+  "items": {
+    "$ref": "ig_interface.CollisionVolume"
+  },
+  "type": "array"
+},
 "ig_interface.Color":
 {
   "$id": "ig_interface.Color",
@@ -8171,6 +8516,15 @@
     "woodBark": 28
   }
 },
+"ig_interface.MaterialList":
+{
+  "$id": "ig_interface.MaterialList",
+  "description": "List of materials",
+  "items": {
+    "$ref": "ig_interface.Material"
+  },
+  "type": "array"
+},
 "ig_interface.MaterialMask":
 {
   "$id": "ig_interface.MaterialMask",
@@ -8474,7 +8828,7 @@
 "ig_interface.RequestManager":
 {
   "$id": "ig_interface.RequestManager",
-  "description": "Answers the host's terrain queries. Published by the IG as \"request_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest), answered by response objects the IG publishes on requestsResponsesBus",
+  "description": "Answers the host's terrain queries. Published by the IG as \"request_manager\" on its publish bus (Iris: the publishBus of sen_configuration.yaml). One-off queries are its functions; persistent ones are objects the host publishes (PersistentHatHotRequest, LineOfSightSegmentRequest, LineOfSightVectorRequest, CollisionDetectionRequest), answered by response objects the IG publishes on requestsResponsesBus",
   "properties": {
     "requestsResponsesBus": {
       "description": "Bus where the IG publishes the responses to the persistent requests (\"<request>_response\")",
@@ -8805,6 +9159,51 @@
   "maxItems": 33,
   "type": "array"
 },
+"ig_interface.SegmentCollision":
+{
+  "$id": "ig_interface.SegmentCollision",
+  "description": "Collision of a segment with a surface: the one nearest to the segment's start (CIGI: Collision Detection Segment Notification)",
+  "properties": {
+    "contactedEntity": {
+      "$ref": "ig_interface.MaybeEntityName",
+      "description": "Entity hit (its Sen object name); not set: the terrain or something on it"
+    },
+    "distance": {
+      "$ref": "ig_interface.RangeM",
+      "description": "Distance from the segment's start to the point hit, along the segment (metres)"
+    },
+    "material": {
+      "$ref": "ig_interface.Material",
+      "description": "Material of the surface hit"
+    },
+    "normal": {
+      "$ref": "ig_interface.AzimAndElev",
+      "description": "Normal of the surface hit"
+    },
+    "phase": {
+      "$ref": "ig_interface.CollisionPhase",
+      "description": "New, still there or over"
+    },
+    "position": {
+      "$ref": "ig_interface.GeodeticPosition",
+      "description": "The point hit (WGS84)"
+    },
+    "segmentId": {
+      "description": "The segment",
+      "type": "integer"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.SegmentCollisionList":
+{
+  "$id": "ig_interface.SegmentCollisionList",
+  "description": "Collisions going on",
+  "items": {
+    "$ref": "ig_interface.SegmentCollision"
+  },
+  "type": "array"
+},
 "ig_interface.StringList":
 {
   "$id": "ig_interface.StringList",
@@ -8825,6 +9224,42 @@
     "type": "number"
   },
   "x-unit": "deg"
+},
+"ig_interface.VolumeCollision":
+{
+  "$id": "ig_interface.VolumeCollision",
+  "description": "Collision of a volume with a volume of another owner (CIGI: Collision Detection Volume Notification)",
+  "properties": {
+    "contactedEntity": {
+      "$ref": "ig_interface.MaybeEntityName",
+      "description": "Owner of the other volume (its Sen object name); not set: a place on the Earth"
+    },
+    "contactedRequest": {
+      "description": "Sen object name of the request that defines the other volume",
+      "type": "string"
+    },
+    "contactedVolumeId": {
+      "description": "The other volume",
+      "type": "integer"
+    },
+    "phase": {
+      "$ref": "ig_interface.CollisionPhase",
+      "description": "New, still there or over"
+    },
+    "volumeId": {
+      "description": "The volume",
+      "type": "integer"
+    }
+  },
+  "type": "object"
+},
+"ig_interface.VolumeCollisionList":
+{
+  "$id": "ig_interface.VolumeCollisionList",
+  "items": {
+    "$ref": "ig_interface.VolumeCollision"
+  },
+  "type": "array"
 },
 "ig_interface.YawDeg":
 {
@@ -9269,7 +9704,7 @@
   "description": "Processor",
   "properties": {
     "brand": {
-      "description": "Name of the processor",
+      "description": "Name of the processor (empty when unknown)",
       "type": "string"
     },
     "logicalCores": {
@@ -9281,11 +9716,11 @@
       "type": "integer"
     },
     "modelId": {
-      "description": "Model number",
+      "description": "Model number (0 when unknown)",
       "type": "integer"
     },
     "physicalCores": {
-      "description": "Physical cores",
+      "description": "Physical cores (0 when unknown)",
       "type": "integer"
     },
     "usage": {
@@ -9297,7 +9732,7 @@
       "description": "usage divided by logicalCores (percent)"
     },
     "vendor": {
-      "description": "Vendor of the processor",
+      "description": "Vendor of the processor (empty when unknown)",
       "type": "string"
     }
   },
@@ -10237,7 +10672,7 @@
     },
     "dedicatedVRAM": {
       "$ref": "iris.GigaBytes",
-      "description": "Video memory of the adapter (gigabytes)"
+      "description": "Video memory of the adapter (gigabytes, 0 when unknown)"
     },
     "rhi": {
       "description": "Rendering driver (e.g. Vulkan, D3D12)",
@@ -12042,7 +12477,7 @@
     },
     "total": {
       "$ref": "iris.GigaBytes",
-      "description": "Total (gigabytes)"
+      "description": "Total (gigabytes, 0 when unknown)"
     },
     "used": {
       "$ref": "iris.GigaBytes",

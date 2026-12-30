@@ -22,6 +22,8 @@ extends Node
 ##       each answered by a LineOfSightResponse "<request>_response" on `responses_bus`, whose latestResponse is
 ##       set (and newResponse emitted) every `updatePeriod` frames, from the request as it is then; unpublished
 ##       with the request.
+##   ig_interface.CollisionDetectionRequest objects the host publishes (same feed)
+##       each answered by a CollisionDetectionResponse "<request>_response" on `responses_bus`: CollisionRequests, a child.
 ##
 ## The object name is the one the Unreal IG (SenPlugin) uses, "request_manager". As there, it is published on the
 ## configurable publish bus (config/sen_configuration.yaml: publishBus, iris.control), next to iris.IrisControl.
@@ -51,6 +53,9 @@ const RESPONSE_SUFFIX := "_response"
 signal ready_on_bus
 signal publish_failed(error: String)
 
+## Collision detection.
+var collisions: CollisionRequests
+
 var _impl: _Impl
 var _subscriptions: Array[SenSubscription] = []
 var _external := false
@@ -75,6 +80,12 @@ func _ready() -> void:
 		bus = config.get_publish_bus() if config != null else "ig.control"
 	if responses_bus.is_empty():
 		responses_bus = bus
+	collisions = CollisionRequests.new()
+	collisions.name = "CollisionRequests"
+	collisions.service = CollisionService.new(hat_hot_service)
+	collisions.bus = responses_bus
+	collisions.verbose = verbose
+	add_child(collisions)
 	_impl = _Impl.new(object_name)
 	_impl.owner_node = weakref(self)
 	_impl.published.connect(func():
@@ -174,7 +185,7 @@ func _open() -> void:
 	var sen := get_node_or_null(^"/root/Sen") as SenClient
 	if sen == null or requests_bus.is_empty():
 		return
-	for request_class in [REQUEST_CLASS, LOS_CLASS]:
+	for request_class in [REQUEST_CLASS, LOS_CLASS, CollisionRequests.REQUEST_CLASS]:
 		var subscription := sen.open("SELECT %s FROM %s" % [request_class, requests_bus])
 		subscription.object_added.connect(_on_object_added)
 		subscription.object_removed.connect(_on_object_removed)
@@ -200,6 +211,10 @@ func _on_object_added(obj: SenObject) -> void:
 	if obj.is_a(LOS_SEGMENT_CLASS) or obj.is_a(LOS_VECTOR_CLASS):
 		_add_los(obj)
 		return
+	if obj.is_a(CollisionRequests.REQUEST_CLASS):
+		if collisions != null:
+			collisions.add(obj)
+		return
 	if _persistent.has(id) or not obj.is_a(REQUEST_CLASS):
 		return
 	var request_name := obj.get_name() if not obj.get_name().is_empty() else obj.get_local_name()
@@ -213,6 +228,8 @@ func _on_object_added(obj: SenObject) -> void:
 func _on_object_removed(obj: SenObject) -> void:
 	_forget(obj.get_id())
 	_forget_los(obj.get_id())
+	if collisions != null:
+		collisions.remove(obj.get_id())
 
 
 func _forget(id: int) -> void:
@@ -234,7 +251,7 @@ func _on_request_changed(_property: StringName, _value: Variant, id: int) -> voi
 ## Reads the host's request and answers it: publishes the response object (again, when its class or its contact
 ## points change), or updates the published one.
 func _apply_request(p: Dictionary) -> void:
-	var raw: Variant = _plain(p.source.get_property(&"request"))
+	var raw: Variant = plain(p.source.get_property(&"request"))
 	var request: Dictionary = raw if raw is Dictionary else {}
 	p.request = request
 	p.period = maxi(int(p.source.get_property(&"updatePeriod")), 1)
@@ -358,13 +375,13 @@ func _on_los_changed(_property: StringName, _value: Variant, id: int) -> void:
 ## Answers the request as it is now: latestResponse, and newResponse (`emit`).
 func _update_los(l: Dictionary, emit := true) -> void:
 	var src: SenObject = l.source
-	var mask: Dictionary = _plain(src.get_property(&"materialMask"))
+	var mask: Dictionary = plain(src.get_property(&"materialMask"))
 	var coordinates := int(src.get_property(&"responseCoordinateSystem"))
 	var extended := bool(src.get_property(&"extended"))
-	var source: Dictionary = _plain(src.get_property(&"source"))
+	var source: Dictionary = plain(src.get_property(&"source"))
 	var answer: Dictionary
 	if src.is_a(LOS_SEGMENT_CLASS):
-		answer = hat_hot_service.line_of_sight.segment(source, _plain(src.get_property(&"destination")), mask,
+		answer = hat_hot_service.line_of_sight.segment(source, plain(src.get_property(&"destination")), mask,
 			coordinates, extended, l.name)
 	else:
 		answer = hat_hot_service.line_of_sight.vector(source, float(src.get_property(&"azimuth")),
@@ -386,7 +403,7 @@ func _update_los(l: Dictionary, emit := true) -> void:
 ## requestHatHot: one answer, now.
 func request_hat_hot(request: Dictionary) -> Dictionary:
 	IrisProfiler.begin(&"Requests: heights asked")
-	var result := hat_hot_service.query_request(_plain(request))
+	var result := hat_hot_service.query_request(plain(request))
 	IrisProfiler.end()
 	if verbose and not result.valid:
 		print("[IgRequestManager] requestHatHot: %s" % result.error)
@@ -397,7 +414,7 @@ func request_hat_hot(request: Dictionary) -> Dictionary:
 func request_segment_line_of_sight(source: Dictionary, destination: Dictionary, mask: Dictionary,
 		coordinates: int) -> Dictionary:
 	IrisProfiler.begin(&"Requests: lines of sight asked")
-	var answer: Dictionary = hat_hot_service.line_of_sight.segment(_plain(source), _plain(destination), _plain(mask), coordinates)
+	var answer: Dictionary = hat_hot_service.line_of_sight.segment(plain(source), plain(destination), plain(mask), coordinates)
 	IrisProfiler.end()
 	return answer
 
@@ -405,8 +422,8 @@ func request_segment_line_of_sight(source: Dictionary, destination: Dictionary, 
 func request_vector_line_of_sight(source: Dictionary, azimuth: float, elevation: float, min_range: float,
 		max_range: float, mask: Dictionary, coordinates: int) -> Dictionary:
 	IrisProfiler.begin(&"Requests: lines of sight asked")
-	var answer: Dictionary = hat_hot_service.line_of_sight.vector(_plain(source), azimuth, elevation, min_range, max_range,
-		_plain(mask), coordinates)
+	var answer: Dictionary = hat_hot_service.line_of_sight.vector(plain(source), azimuth, elevation, min_range, max_range,
+		plain(mask), coordinates)
 	IrisProfiler.end()
 	return answer
 
@@ -433,16 +450,16 @@ func _contact_points_for(entity_name: String) -> Array:
 
 
 ## Typed structs (SenStruct) to plain dictionaries: callers in this process may pass either.
-static func _plain(v: Variant) -> Variant:
+static func plain(v: Variant) -> Variant:
 	if v is SenStruct:
 		return v.to_dict()
 	if v is Dictionary:
 		var out := {}
 		for k in v:
-			out[k] = _plain(v[k])
+			out[k] = plain(v[k])
 		return out
 	if v is Array:
-		return v.map(_plain)
+		return v.map(plain)
 	return v
 
 
