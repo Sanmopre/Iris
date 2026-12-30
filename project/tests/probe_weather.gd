@@ -80,7 +80,7 @@ func run() -> void:
 	for i in 90:
 		await process_frame
 	if approach >= 0.0:
-		var near: Array = main.get_node("NightLights")._lamps_near(cam.global_position, 5000.0, 1)
+		var near: Array = main.get_node("NightLights").lamps.near(cam.global_position, 5000.0, 1)
 		if near.is_empty():
 			printerr("no street lamp within 5 km")
 		else:
