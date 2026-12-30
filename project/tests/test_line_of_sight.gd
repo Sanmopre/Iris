@@ -35,7 +35,7 @@ func run() -> void:
 	var manager := BaseEntityManager.new()
 	var entity := SenEntity.new()
 	entity.display_name = "plane1"
-	entity.ecef = GeoViewCamera.lla_to_ecef(LAT, LON + 0.002, 250.0)
+	entity.ecef = CesiumGeoreference.lla_to_ecef(LAT, LON + 0.002, 250.0)
 	entity.has_spatial = true
 	entity.orientation = heading_east_orientation(LAT, LON + 0.002)
 	world.add_child(entity)

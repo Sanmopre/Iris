@@ -28,7 +28,7 @@ func show(location: Variant, result_code: int, munition_type: Variant) -> Detona
 	var water := false
 	var service := IrisNodes.hat_hot(manager.get_tree())
 	if service != null:
-		var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+		var lla := CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 		var r := service.query_geodetic(lla[0], lla[1], lla[2])
 		if r.valid and r.hat != null:
 			hat = float(r.hat)

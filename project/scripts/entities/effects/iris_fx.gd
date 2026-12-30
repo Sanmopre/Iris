@@ -70,7 +70,7 @@ static func engine_to_ecef(georeference: CesiumGeoreference, p: Vector3) -> Pack
 
 ## Local vertical (geodetic up) at an ECEF point, in ECEF.
 static func up_ecef(ecef: PackedFloat64Array) -> Vector3:
-	var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+	var lla := CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 	var lat := deg_to_rad(lla[0])
 	var lon := deg_to_rad(lla[1])
 	return Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
@@ -81,7 +81,7 @@ static func wind_ecef(tree: SceneTree, ecef: PackedFloat64Array) -> Vector3:
 	var atmo := IrisNodes.atmosphere(tree)
 	if atmo == null or atmo.wind_speed <= 0.0:
 		return Vector3.ZERO
-	var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+	var lla := CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 	var lat := deg_to_rad(lla[0])
 	var lon := deg_to_rad(lla[1])
 	var east := Vector3(-sin(lon), cos(lon), 0.0)

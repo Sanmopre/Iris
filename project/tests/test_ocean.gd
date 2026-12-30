@@ -57,8 +57,8 @@ func run() -> void:
 
 	print("== shore field")
 	check(ocean.shore != null and ocean.shore.is_ready(), "shore field built")
-	var beach := GeoViewCamera.lla_to_ecef(37.1745, -6.962, 60.0)
-	var offshore := GeoViewCamera.lla_to_ecef(37.160, -6.955, 60.0)
+	var beach := CesiumGeoreference.lla_to_ecef(37.1745, -6.962, 60.0)
+	var offshore := CesiumGeoreference.lla_to_ecef(37.160, -6.955, 60.0)
 	var d_beach := ocean.shore.distance_at_ecef(beach)
 	var d_off := ocean.shore.distance_at_ecef(offshore)
 	check(ocean.shore.coast_segment_count() > 0, "coastline found (%d segments, %d edges waiting for terrain)" % [ocean.shore.coast_segment_count(), ocean.shore.pending_edge_count()])

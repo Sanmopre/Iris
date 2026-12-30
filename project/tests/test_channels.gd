@@ -306,7 +306,7 @@ func _be_main() -> void:
 	(_main.get_node("IrisSenControl") as IrisSenControl).set_light_group("street", 0.5)
 	(_main.get_node("NightLights") as NightLights).set_light_area("blackout", LAT, LON, 500.0, 0.0)
 	(_main.get_node("IrisBuildings") as IrisBuildings).buildings.set_state("w1", "damaged")
-	var facade := GeoViewCamera.lla_to_ecef(LAT + 1.0, LON, 655.0)
+	var facade := CesiumGeoreference.lla_to_ecef(LAT + 1.0, LON, 655.0)
 	(_main.get_node("BaseEntityManager") as BaseEntityManager).spawn_detonation(facade, 8.0)
 	await _seconds(1.5)
 	theirs = _theirs()
@@ -457,7 +457,7 @@ func _publish_jet() -> void:
 
 
 func _spatial(t: float) -> Dictionary:
-	var at := GeoViewCamera.lla_to_ecef(LAT, LON, 1200.0)
+	var at := CesiumGeoreference.lla_to_ecef(LAT, LON, 1200.0)
 	return {"key": 4, "type": "", "value": {"isFrozen": false,
 		"worldLocation": {"x": at[0] + 200.0 * t, "y": at[1], "z": at[2]},
 		"orientation": {"psi": 0.1 * t, "theta": 0.0, "phi": 0.0},
@@ -468,7 +468,7 @@ func _spatial(t: float) -> Dictionary:
 
 ## Somebody who walks east at 1.4 m/s, near the camera.
 func _walk(t: float) -> Dictionary:
-	var at := GeoViewCamera.lla_to_ecef(LAT, LON, 899.0)
+	var at := CesiumGeoreference.lla_to_ecef(LAT, LON, 899.0)
 	var east := Vector3(-sin(deg_to_rad(LON)), cos(deg_to_rad(LON)), 0.0)
 	var up := Vector3(cos(deg_to_rad(LAT)) * cos(deg_to_rad(LON)), cos(deg_to_rad(LAT)) * sin(deg_to_rad(LON)), sin(deg_to_rad(LAT)))
 	return {"key": 1, "type": "", "value": {"isFrozen": false,

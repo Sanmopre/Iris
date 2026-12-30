@@ -41,7 +41,7 @@ func run() -> void:
 	var geo: CesiumGeoreference = ocean.georeference
 	print("== wake")
 	check(ocean.wake != null, "the ocean has a wake field")
-	var start := GeoViewCamera.lla_to_ecef(LAT, LON, 50.0)
+	var start := CesiumGeoreference.lla_to_ecef(LAT, LON, 50.0)
 	var to_engine := geo.get_tx_ecef_to_engine().basis
 	var o := PackedFloat64Array([geo.get_ecef_x(), geo.get_ecef_y(), geo.get_ecef_z()])
 	var east := (to_engine * Vector3(-sin(deg_to_rad(LON)), cos(deg_to_rad(LON)), 0.0)).normalized()

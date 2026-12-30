@@ -175,12 +175,12 @@ func get_approach_start(airport: String, runway: String, distance: float, glide_
 	if found.is_empty():
 		return null
 	var a: Dictionary = found.start
-	var e1 := GeoViewCamera.lla_to_ecef(a.lat, a.lon, 0.0)
-	var e2 := GeoViewCamera.lla_to_ecef(found.end.lat, found.end.lon, 0.0)
+	var e1 := CesiumGeoreference.lla_to_ecef(a.lat, a.lon, 0.0)
+	var e2 := CesiumGeoreference.lla_to_ecef(found.end.lat, found.end.lon, 0.0)
 	var length := sqrt((e2[0] - e1[0]) ** 2 + (e2[1] - e1[1]) ** 2 + (e2[2] - e1[2]) ** 2)
 	# Straight back over the ground: along the line of the runway, which is a plane through the Earth
 	var back: float = (found.displaced - maxf(0.0, distance)) / length
-	var lla := GeoViewCamera.ecef_to_lla(e1[0] + (e2[0] - e1[0]) * back, e1[1] + (e2[1] - e1[1]) * back, e1[2] + (e2[2] - e1[2]) * back)
+	var lla := CesiumGeoreference.ecef_to_lla(e1[0] + (e2[0] - e1[0]) * back, e1[1] + (e2[1] - e1[1]) * back, e1[2] + (e2[2] - e1[2]) * back)
 	var glide := clampf(glide_angle, 0.0, 20.0)
 	var at := {"lat": lla[0], "lon": lla[1],
 			"alt": _height(found.profile, found.displaced / found.length) + maxf(0.0, distance) * tan(deg_to_rad(glide))}
@@ -189,8 +189,8 @@ func get_approach_start(airport: String, runway: String, distance: float, glide_
 
 ## True heading (0..360) from one point to another, by the direction of the straight line there.
 static func heading_between(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-	var a := GeoViewCamera.lla_to_ecef(lat1, lon1, 0.0)
-	var b := GeoViewCamera.lla_to_ecef(lat2, lon2, 0.0)
+	var a := CesiumGeoreference.lla_to_ecef(lat1, lon1, 0.0)
+	var b := CesiumGeoreference.lla_to_ecef(lat2, lon2, 0.0)
 	var d := Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2])
 	var la := deg_to_rad(lat1)
 	var lo := deg_to_rad(lon1)
@@ -289,8 +289,8 @@ func _summary(i: int, distance: float) -> Dictionary:
 
 ## Metres from one end of a runway to the other.
 static func _length(r: Array) -> float:
-	var a := GeoViewCamera.lla_to_ecef(r[2], r[3], 0.0)
-	var b := GeoViewCamera.lla_to_ecef(r[5], r[6], 0.0)
+	var a := CesiumGeoreference.lla_to_ecef(r[2], r[3], 0.0)
+	var b := CesiumGeoreference.lla_to_ecef(r[5], r[6], 0.0)
 	return sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2)
 
 

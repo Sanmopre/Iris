@@ -130,10 +130,10 @@ func _update(dt: float) -> void:
 	_sea_check -= dt
 	if _sea_check <= 0.0 and _ocean.shore != null:
 		_sea_check = 1.0
-		var s := _ocean.shore.sea_height_near(GeoViewCamera.lla_to_ecef(_lat, _lon, _sea))
+		var s := _ocean.shore.sea_height_near(CesiumGeoreference.lla_to_ecef(_lat, _lon, _sea))
 		if not is_nan(s):
 			_sea = s if absf(s - _sea) > 5.0 else lerpf(_sea, s, 0.2) # no jumps: the ship is heavy
-	var c := GeoViewCamera.lla_to_ecef(_lat, _lon, _sea)
+	var c := CesiumGeoreference.lla_to_ecef(_lat, _lon, _sea)
 	var la := deg_to_rad(_lat)
 	var lo := deg_to_rad(_lon)
 	var east := Vector3(-sin(lo), cos(lo), 0.0)

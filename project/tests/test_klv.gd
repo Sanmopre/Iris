@@ -184,7 +184,7 @@ func east_of(lon: float) -> float:
 
 
 func engine_at(lat: float, lon: float, h: float) -> Vector3:
-	var e := GeoViewCamera.lla_to_ecef(lat, lon, h)
+	var e := CesiumGeoreference.lla_to_ecef(lat, lon, h)
 	return georef.get_tx_ecef_to_engine().basis * Vector3(e[0] - georef.get_ecef_x(), e[1] - georef.get_ecef_y(), e[2] - georef.get_ecef_z())
 
 
@@ -201,6 +201,6 @@ func turn(entity: SenEntity, heading: float, pitch: float, roll: float) -> void:
 	var local := Basis(Vector3(0, 0, 1), deg_to_rad(heading)) * Basis(Vector3(0, 1, 0), deg_to_rad(pitch)) * Basis(Vector3(1, 0, 0), deg_to_rad(roll))
 	var body := Basis(level[0], level[1], level[2]) * local # forward, right, down in ECEF
 	entity.orientation = Vector3(atan2(body.x.y, body.x.x), -asin(body.x.z), atan2(body.y.z, body.z.z))
-	entity.ecef = GeoViewCamera.lla_to_ecef(LAT, LON, GROUND + 1000.0)
+	entity.ecef = CesiumGeoreference.lla_to_ecef(LAT, LON, GROUND + 1000.0)
 	var b := georef.get_tx_ecef_to_engine().basis
 	entity.global_transform = Transform3D(Basis(b * body.y, b * -body.z, b * -body.x).orthonormalized(), engine_at(LAT, LON, GROUND + 1000.0))

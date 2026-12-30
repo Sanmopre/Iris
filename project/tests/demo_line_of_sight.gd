@@ -43,7 +43,7 @@ func _start_requests(main: Node, _service: HatHotService, lat: float, lon: float
 		"entityIdentifier": {"federateIdentifier": {"siteID": 78, "applicationID": 78}, "entityNumber": 2},
 		"marking": {"markingEncodingType": 1, "markingData": bytes},
 	})
-	var t_ecef := GeoViewCamera.lla_to_ecef(lat + 60.0 / lat_m, lon, ground + 11.0)
+	var t_ecef := CesiumGeoreference.lla_to_ecef(lat + 60.0 / lat_m, lon, ground + 11.0)
 	_target.spatial = {"key": 1, "type": "", "value": {
 		"isFrozen": false,
 		"worldLocation": {"x": t_ecef[0], "y": t_ecef[1], "z": t_ecef[2]},

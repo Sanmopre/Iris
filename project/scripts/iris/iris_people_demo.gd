@@ -92,7 +92,7 @@ func _ground_ahead(camera: Camera3D, distance: float) -> PackedFloat64Array:
 	if hit.is_empty():
 		return super(camera, distance)
 	var ground := IrisFx.engine_to_ecef(geo, hit.position)
-	return GeoViewCamera.ecef_to_lla(ground[0], ground[1], ground[2])
+	return CesiumGeoreference.ecef_to_lla(ground[0], ground[1], ground[2])
 
 
 func describe() -> String:

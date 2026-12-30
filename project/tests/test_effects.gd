@@ -295,7 +295,7 @@ func _demo(shots: String, utc: String) -> void:
 	if err != OK:
 		return
 	var centre := demo._centre
-	var centre_lla := GeoViewCamera.ecef_to_lla(centre[0], centre[1], centre[2])
+	var centre_lla := CesiumGeoreference.ecef_to_lla(centre[0], centre[1], centre[2])
 	# Views: from 2.5 km south-west and 900 m up looking at the centre, then chasing the F-16 and the F-18
 	var views := [
 		[4.0, "overview"], [9.0, "overview"], [14.0, "f16"], [18.0, "f16"], [22.0, "f18"], [26.0, "wreck"],
@@ -311,7 +311,7 @@ func _demo(shots: String, utc: String) -> void:
 			"overview":
 				_place(cam, centre_lla, -1700.0, -1700.0, 700.0, centre)
 			"wreck":
-				var target := GeoViewCamera.lla_to_ecef(centre_lla[0], centre_lla[1], centre_lla[2] + 40.0)
+				var target := CesiumGeoreference.lla_to_ecef(centre_lla[0], centre_lla[1], centre_lla[2] + 40.0)
 				_place(cam, centre_lla, -150.0, -650.0, 180.0, target)
 			_:
 				var e := manager.find_entity("DEMO-" + what.to_upper())
@@ -325,7 +325,7 @@ func _demo(shots: String, utc: String) -> void:
 	# Explosions close up: a missile hit on the ground and an air burst, at fixed delays. The terrain height is
 	# queried once the point is in view (only tiles in view are loaded)
 	var lat := centre_lla[0] + 400.0 / 111000.0
-	_place(cam, centre_lla, -350.0, 0.0, 250.0, GeoViewCamera.lla_to_ecef(lat, centre_lla[1], centre_lla[2]))
+	_place(cam, centre_lla, -350.0, 0.0, 250.0, CesiumGeoreference.lla_to_ecef(lat, centre_lla[1], centre_lla[2]))
 	for i in 90:
 		await process_frame
 	var ground_h := centre_lla[2]
@@ -335,11 +335,11 @@ func _demo(shots: String, utc: String) -> void:
 		if r.valid and r.hot != null:
 			ground_h = float(r.hot)
 	print("  ground under the test burst: %.1f m" % ground_h)
-	var ground := GeoViewCamera.lla_to_ecef(lat, centre_lla[1], ground_h)
+	var ground := CesiumGeoreference.lla_to_ecef(lat, centre_lla[1], ground_h)
 	_place(cam, PackedFloat64Array([centre_lla[0], centre_lla[1], ground_h]), -220.0, 150.0, 70.0,
-		GeoViewCamera.lla_to_ecef(lat, centre_lla[1], ground_h + 25.0))
+		CesiumGeoreference.lla_to_ecef(lat, centre_lla[1], ground_h + 25.0))
 	await _sequence(shots, "ground", func(): manager.spawn_detonation(ground, 8.0, DetonationEffect.Kind.GROUND))
-	var air := GeoViewCamera.lla_to_ecef(centre_lla[0] + 400.0 / 111000.0, centre_lla[1], centre_lla[2] + 450.0)
+	var air := CesiumGeoreference.lla_to_ecef(centre_lla[0] + 400.0 / 111000.0, centre_lla[1], centre_lla[2] + 450.0)
 	_place(cam, centre_lla, -350.0, 0.0, 420.0, air)
 	await _sequence(shots, "air", func(): manager.spawn_detonation(air, 6.0, DetonationEffect.Kind.AIR))
 	var f16 := manager.find_entity("DEMO-F16")
@@ -382,7 +382,7 @@ func _chase(cam: GeoCamera, entity: SenEntity) -> void:
 
 
 func _look_at(cam: GeoCamera, target: PackedFloat64Array) -> void:
-	var from := GeoViewCamera.lla_to_ecef(cam.latitude, cam.longitude, cam.height)
+	var from := CesiumGeoreference.lla_to_ecef(cam.latitude, cam.longitude, cam.height)
 	var d := Vector3(target[0] - from[0], target[1] - from[1], target[2] - from[2])
 	var enu := _enu(cam.latitude, cam.longitude)
 	var e := d.dot(enu[0])

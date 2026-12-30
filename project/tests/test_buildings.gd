@@ -88,7 +88,7 @@ func run() -> void:
 
 	print("== explosions")
 	var entities: BaseEntityManager = main.get_node("BaseEntityManager")
-	var facade := GeoViewCamera.lla_to_ecef(LAT + 8.0 * M, LON, 655.0)
+	var facade := CesiumGeoreference.lla_to_ecef(LAT + 8.0 * M, LON, 655.0)
 	entities.spawn_detonation(facade, 2.0)
 	check(node.buildings.get_state("w1") == "damaged", "a small one changes nothing")
 	manager.detonationDamage = false

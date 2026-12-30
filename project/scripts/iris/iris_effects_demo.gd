@@ -79,7 +79,7 @@ func start(entity_manager: BaseEntityManager, camera: Camera3D = null, distance 
 	if centre_lla.size() < 3:
 		push_error("IrisEffectsDemo: no camera to place the demo")
 		return ERR_UNCONFIGURED
-	_centre = GeoViewCamera.lla_to_ecef(centre_lla[0], centre_lla[1], centre_lla[2])
+	_centre = CesiumGeoreference.lla_to_ecef(centre_lla[0], centre_lla[1], centre_lla[2])
 	_centre_height = centre_lla[2]
 	_heights.clear()
 	var lat := deg_to_rad(centre_lla[0])
@@ -392,15 +392,15 @@ func _ground_ahead(camera: Camera3D, distance: float) -> PackedFloat64Array:
 		var hit: Dictionary = service.raycast_terrain(from, to)
 		if not hit.is_empty():
 			var e := IrisFx.engine_to_ecef(geo, hit.position)
-			return GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+			return CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	var here := IrisFx.engine_to_ecef(geo, camera.global_position)
 	var up := IrisFx.up_ecef(here)
 	var forward_ecef := geo.get_tx_ecef_to_engine().basis.inverse() * -camera.global_basis.z
 	var flat := (forward_ecef - up * forward_ecef.dot(up))
 	flat = flat.normalized() if flat.length() > 0.01 else Vector3(up.y, -up.x, 0.0).normalized()
 	var p := PackedFloat64Array([here[0] + flat.x * distance, here[1] + flat.y * distance, here[2] + flat.z * distance])
-	var lla := GeoViewCamera.ecef_to_lla(p[0], p[1], p[2])
-	var camera_lla := GeoViewCamera.ecef_to_lla(here[0], here[1], here[2])
+	var lla := CesiumGeoreference.ecef_to_lla(p[0], p[1], p[2])
+	var camera_lla := CesiumGeoreference.ecef_to_lla(here[0], here[1], here[2])
 	var ground := _terrain_height(lla[0], lla[1])
 	return PackedFloat64Array([lla[0], lla[1], ground if not is_nan(ground) else camera_lla[2] - 300.0])
 
@@ -421,7 +421,7 @@ func _ground_at(local: Vector3) -> float:
 	if _heights.has(key):
 		return _heights[key]
 	var e := _ecef(Vector3(local.x, local.y, 0.0))
-	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	var h := _terrain_height(lla[0], lla[1])
 	if is_nan(h):
 		return _centre_height

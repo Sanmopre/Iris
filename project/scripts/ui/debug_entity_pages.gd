@@ -132,11 +132,11 @@ func _effects_page(entities: Node) -> void:
 		if kind != DetonationEffect.Kind.AIR:
 			# On the ground under that point, when terrain is loaded there
 			var service := IrisNodes.hat_hot(panel.get_tree())
-			var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+			var lla := CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 			if service != null:
 				var r: HatHotResult = service.query_geodetic(lla[0], lla[1], lla[2] + 3000.0)
 				if r.valid and r.hot != null:
-					ecef = GeoViewCamera.lla_to_ecef(lla[0], lla[1], float(r.hot))
+					ecef = CesiumGeoreference.lla_to_ecef(lla[0], lla[1], float(r.hot))
 					if r.material != null and int(r.material) == HatHotService.MaterialCode.water:
 						kind = DetonationEffect.Kind.WATER
 		manager.spawn_detonation(ecef, size * manager.detonation_scale, kind)

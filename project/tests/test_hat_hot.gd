@@ -91,7 +91,7 @@ func run() -> void:
 	var manager := BaseEntityManager.new()
 	var entity := SenEntity.new()
 	entity.display_name = "plane1"
-	var e := GeoViewCamera.lla_to_ecef(LAT, LON, 250.0)
+	var e := CesiumGeoreference.lla_to_ecef(LAT, LON, 250.0)
 	entity.ecef = e
 	entity.has_spatial = true
 	entity.orientation = heading_east_orientation(LAT, LON)
@@ -102,7 +102,7 @@ func run() -> void:
 	r = service.query_entity("plane1", Vector3(0, 0, -10), RT.hat)
 	check(near(r.hat, 190.0, 0.05), "entity offset z = -10 (down): HAT = 190 (%s)" % r.hat)
 	var p := HatHotService.entity_point_ecef(entity, Vector3(0, 100, 0))
-	var lla := GeoViewCamera.ecef_to_lla(p[0], p[1], p[2])
+	var lla := CesiumGeoreference.ecef_to_lla(p[0], p[1], p[2])
 	check(lla[1] > LON and absf(lla[0] - LAT) < 1e-5, "entity offset y = 100 (forward) goes east (lon %.6f)" % lla[1])
 	var pts := service.query_entity_points("plane1", [{"name": "nose", "x": 0.0, "y": 5.0, "z": -2.0},
 			{"name": "tail", "x": 0.0, "y": -5.0, "z": -1.0}], RT.hat)
@@ -141,7 +141,7 @@ func local_basis(lat: float, lon: float, tilt_deg: float) -> Basis:
 
 
 func engine_at(lat: float, lon: float, h: float) -> Vector3:
-	var e := GeoViewCamera.lla_to_ecef(lat, lon, h)
+	var e := CesiumGeoreference.lla_to_ecef(lat, lon, h)
 	return georef.get_tx_ecef_to_engine().basis * Vector3(e[0] - georef.get_ecef_x(), e[1] - georef.get_ecef_y(), e[2] - georef.get_ecef_z())
 
 

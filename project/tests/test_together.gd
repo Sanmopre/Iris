@@ -68,12 +68,12 @@ func _infrared(world: Node3D) -> void:
 	var from := IrisTime.steady()
 	ir._speed[jet][1] = from
 	await _pass(0.2)
-	jet.ecef = GeoViewCamera.lla_to_ecef(LAT, LON, 650.0 + 300.0 * (IrisTime.steady() - from))
+	jet.ecef = CesiumGeoreference.lla_to_ecef(LAT, LON, 650.0 + 300.0 * (IrisTime.steady() - from))
 	ir._update_heating()
 	check(near(scene.offsets[jet.visual], warm + 38.0, 2.0), "  at 300 m/s: 38 K more (%.1f K)" % scene.offsets[jet.visual])
 	var at := scene.offsets[jet.visual] as float
 	await _pass(0.2)
-	jet.ecef = GeoViewCamera.lla_to_ecef(LAT + 1.0, LON, 650.0)
+	jet.ecef = CesiumGeoreference.lla_to_ecef(LAT + 1.0, LON, 650.0)
 	ir._update_heating()
 	check(scene.offsets[jet.visual] == at, "  put 111 km away by the host: no speed")
 
@@ -87,7 +87,7 @@ func _infrared(world: Node3D) -> void:
 	check(near(manager.get_entity_size(jet), 17.0, 0.01), "  whose size is 17 m")
 
 	# Explosions stay where they were
-	var ecef := GeoViewCamera.lla_to_ecef(LAT + 0.018, LON, 60.0)
+	var ecef := CesiumGeoreference.lla_to_ecef(LAT + 0.018, LON, 60.0)
 	ir._on_detonation(ecef, 10.0, 0)
 	var ball: MeshInstance3D = ir._fireballs[0].node
 	check(ball.global_position.distance_to(_engine(ecef)) < 0.1, "fireball where it went off")
@@ -114,7 +114,7 @@ func _boxes(world: Node3D) -> void:
 	_give_model(jet, Vector3(12, 5, 17))
 	check(los._box(jet).size.is_equal_approx(Vector3(12, 5, 17)), "  the model's own box after it (%s)" % los._box(jet).size)
 	jet.free()
-	check(los._cast({"ecef": GeoViewCamera.lla_to_ecef(LAT, LON, 100.0), "entity": null}, Vector3.UP, 0.0, 10.0, 10.0, {}, 0, false, [], "")
+	check(los._cast({"ecef": CesiumGeoreference.lla_to_ecef(LAT, LON, 100.0), "entity": null}, Vector3.UP, 0.0, 10.0, 10.0, {}, 0, false, [], "")
 			.response[0].visible, "  a mask of nothing: visible")
 
 
@@ -192,7 +192,7 @@ func _entity(world: Node3D, id: int, entity_name: String, size: Vector3) -> SenE
 	entity.name = "%s_%d" % [entity_name, id]
 	entity.display_name = entity_name
 	entity.model = entity_name
-	entity.ecef = GeoViewCamera.lla_to_ecef(LAT, LON, 650.0)
+	entity.ecef = CesiumGeoreference.lla_to_ecef(LAT, LON, 650.0)
 	entity.has_spatial = true
 	world.add_child(entity)
 	_give_model(entity, size)

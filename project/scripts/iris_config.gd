@@ -135,7 +135,7 @@ func _enter_tree() -> void:
 func _on_node_added(node: Node) -> void:
 	if node is SenClient:
 		node.ready.connect(IrisProfiler.milestone.bind("Sen started"), CONNECT_ONE_SHOT)
-	if node.is_class("Cesium3DTileset") and not node.has_meta(&"companion_of"): # those have a url of their own (TileBuildings)
+	if node is Cesium3DTileset and not node.has_meta(&"companion_of"): # those have a url of their own (TileBuildings)
 		node.set("disk_cache_path", tileset_cache_dir)
 		node.set("disk_cache_megabytes", tileset_cache_megabytes)
 		node.set("disk_cache_check_hours", tileset_cache_check_hours)

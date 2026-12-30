@@ -87,7 +87,7 @@ func _spatial(north: float, east: float, heading: float, speed: float, turn := 0
 	var e := Vector3(-sin(lon), cos(lon), 0.0)
 	var forward := n * cos(deg_to_rad(heading)) + e * sin(deg_to_rad(heading))
 	var right := e * cos(deg_to_rad(heading)) - n * sin(deg_to_rad(heading))
-	var at := GeoViewCamera.lla_to_ecef(ORIGIN.x, ORIGIN.y, ORIGIN.z)
+	var at := CesiumGeoreference.lla_to_ecef(ORIGIN.x, ORIGIN.y, ORIGIN.z)
 	var q := Basis(forward, right, -up).get_rotation_quaternion()
 	var o := SenDeadReckoner.euler_from_quat(q)
 	var v := forward * speed
@@ -113,7 +113,7 @@ func _check_sen() -> void:
 		return
 	var georeference := CesiumGeoreference.new()
 	root.add_child(georeference)
-	var at := GeoViewCamera.lla_to_ecef(ORIGIN.x, ORIGIN.y, ORIGIN.z)
+	var at := CesiumGeoreference.lla_to_ecef(ORIGIN.x, ORIGIN.y, ORIGIN.z)
 	georeference.set_ecef_x(at[0])
 	georeference.set_ecef_y(at[1])
 	georeference.set_ecef_z(at[2])

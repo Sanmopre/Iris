@@ -567,7 +567,7 @@ func _engine_to_ecef(v: Vector3) -> PackedFloat64Array:
 
 
 static func _lla_to_ecef(lat: float, lon: float, alt: float) -> PackedFloat64Array:
-	return GeoViewCamera.lla_to_ecef(lat, lon, alt)
+	return CesiumGeoreference.lla_to_ecef(lat, lon, alt)
 
 
 # ---------------------------------------------------------------------------------------------------- terrain
@@ -649,7 +649,7 @@ func _update_point(los: Vector3) -> void:
 		_point_info = {"valid": false}
 		return
 	var e := _engine_to_ecef(p)
-	var lla := GeoViewCamera.ecef_to_lla(e[0], e[1], e[2])
+	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	_point_info = {"valid": true, "lat": lla[0], "lon": lla[1], "alt": lla[2], "range": (p - _pos).length()}
 
 

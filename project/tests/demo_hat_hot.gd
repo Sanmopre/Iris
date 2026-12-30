@@ -63,7 +63,7 @@ func run() -> void:
 	var lon_m := 111000.0 * cos(deg_to_rad(lat))
 	# The camera over the spot until the terrain under it is loaded
 	cam.set_lla(lat - 40.0 / lat_m, lon - 30.0 / lon_m, 900.0)
-	_look_at(cam, GeoViewCamera.lla_to_ecef(lat, lon, 600.0))
+	_look_at(cam, CesiumGeoreference.lla_to_ecef(lat, lon, 600.0))
 	var ground := NAN
 	var start := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - start < 90000:
@@ -77,7 +77,7 @@ func run() -> void:
 		quit(1)
 		return
 	print("[demo_hat_hot] ground at %.5f, %.5f: %.1f m (ellipsoid); aircraft %.0f m above it" % [lat, lon, ground, height])
-	_centre = GeoViewCamera.lla_to_ecef(lat, lon, ground + height)
+	_centre = CesiumGeoreference.lla_to_ecef(lat, lon, ground + height)
 	var la := deg_to_rad(lat)
 	var lo := deg_to_rad(lon)
 	_east = Vector3(-sin(lo), cos(lo), 0.0)
@@ -182,7 +182,7 @@ func _build_readout() -> void:
 
 
 func _look_at(cam: GeoCamera, target: PackedFloat64Array) -> void:
-	var from := GeoViewCamera.lla_to_ecef(cam.latitude, cam.longitude, cam.height)
+	var from := CesiumGeoreference.lla_to_ecef(cam.latitude, cam.longitude, cam.height)
 	var d := Vector3(target[0] - from[0], target[1] - from[1], target[2] - from[2])
 	var lat := deg_to_rad(cam.latitude)
 	var lon := deg_to_rad(cam.longitude)

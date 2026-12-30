@@ -96,7 +96,7 @@ func _check_models() -> void:
 # ------------------------------------------------------------------------------------------- a floor and Sen
 
 func _build_world() -> void:
-	_origin = GeoViewCamera.lla_to_ecef(LLA[0], LLA[1], LLA[2])
+	_origin = CesiumGeoreference.lla_to_ecef(LLA[0], LLA[1], LLA[2])
 	var lat := deg_to_rad(LLA[0])
 	var lon := deg_to_rad(LLA[1])
 	_east = Vector3(-sin(lon), cos(lon), 0.0)

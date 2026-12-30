@@ -136,7 +136,7 @@ func _set_entities(command: Dictionary) -> Dictionary:
 	if command.has("lat"):
 		var lat := deg_to_rad(float(command.lat))
 		var lon := deg_to_rad(float(command.lon))
-		_place = {"centre": GeoViewCamera.lla_to_ecef(command.lat, command.lon, command.h),
+		_place = {"centre": CesiumGeoreference.lla_to_ecef(command.lat, command.lon, command.h),
 			"east": Vector3(-sin(lon), cos(lon), 0.0), "north": Vector3(-sin(lat) * cos(lon), -sin(lat) * sin(lon), cos(lat)),
 			"up": Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))}
 	var count := int(command.count)

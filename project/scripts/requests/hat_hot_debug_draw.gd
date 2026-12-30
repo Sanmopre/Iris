@@ -50,7 +50,7 @@ func _on_queried(key: String, result: HatHotResult) -> void:
 	var q := result.query_lla
 	var hit := result.terrain_ecef if result.valid else PackedFloat64Array()
 	_answers[key] = {
-		"source": GeoViewCamera.lla_to_ecef(q[0], q[1], q[2]),
+		"source": CesiumGeoreference.lla_to_ecef(q[0], q[1], q[2]),
 		"end": hit,
 		"hits": [hit] if result.valid else [],
 		"t": Time.get_ticks_msec() * 0.001,

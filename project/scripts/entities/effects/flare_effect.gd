@@ -247,7 +247,7 @@ func _add_puff(position_from_anchor: Vector3, birth: float) -> void:
 
 ## Wind (from the Atmosphere's weather) plus the rise of the smoke, in the engine frame.
 func _drift(to_engine: Basis) -> Vector3:
-	var lla := GeoViewCamera.ecef_to_lla(_anchor[0], _anchor[1], _anchor[2])
+	var lla := CesiumGeoreference.ecef_to_lla(_anchor[0], _anchor[1], _anchor[2])
 	var lat := deg_to_rad(lla[0])
 	var lon := deg_to_rad(lla[1])
 	var up := (to_engine * Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))).normalized()
