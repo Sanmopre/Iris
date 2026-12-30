@@ -20,6 +20,7 @@ Iris/
       iris_nodes.gd           finds the scene's parts by class (IrisNodes)
       iris_order.gd           the order in which the parts work in a frame (IrisOrder)
     addons/
+      iris_world/             sky, clouds, night lights, weather, sea, rivers (Iris' own)
       iris_eo/, iris_ir/, iris_gimbal/   the EO camera, infrared and gimbal modules (Iris' own)
       cesium_godot, godot_sen, godot_streaming   linked from the submodules
     types/                    Sen type sources: fom/ (RPR, NETN, Link 16), stl/ig_interface, stl/iris
@@ -38,7 +39,7 @@ little by hand.
 | Node | Script / class | Role |
 |---|---|---|
 | `WorldEnvironment`, `Sun`, `Moon` | | Environment and the two celestial lights |
-| `CelestialClock`, `CelestialLights`, `Atmosphere`, `VolumetricClouds`, `Ocean` | cesium_godot | Date and time, sun and moon, sky, clouds, sea |
+| `CelestialClock`, `CelestialLights`, `Atmosphere`, `VolumetricClouds`, `Ocean` | iris_world ([how it works](world-rendering.md)) | Date and time, sun and moon, sky, clouds, sea |
 | `IrisEnvironment` | `iris/iris_environment.gd` | The weather and the time of a host, applied to the nodes above |
 | `CesiumGeoreference` / `LocalTileset` | cesium_godot | The globe and the terrain tileset |
 | `GeoCamera` | cesium_godot | The free camera; it carries the floating origin |

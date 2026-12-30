@@ -6,6 +6,12 @@ matching section below.
 
 ## Unreleased
 
+- **Inside Iris**: the sky, clouds, night lights, weather and water moved from the tile loader into Iris (`project/addons/iris_world`), so a
+  change there is one pull request and not two. The scene's parts are found in one place (`IrisNodes`), their order in a frame is set in one
+  place (`IrisOrder`), and the debug panel and the entities' manager are split by task. The licences of the clouds and of the wave generator
+  are now in the `licenses/` folder of a release.
+- **A tileset with an address of its own** keeps it: Iris gives the configured one only to a tileset without one.
+- **Interface 1.6**: the status says which values are 0 when Iris does not know them.
 - **Burning flares**: the flames at the tips of refinery flares move, light up what is around them
   at night, and are shown hot by the infrared camera. They belong to the light group `industry/flares`, so a host can switch them.
   [Refinery flares](features/world.md#refinery-flares)
