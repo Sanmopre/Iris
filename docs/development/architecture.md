@@ -41,6 +41,7 @@ little by hand.
 | `CesiumGeoreference` / `LocalTileset` | cesium_godot | The globe and the terrain tileset |
 | `GeoCamera` | cesium_godot | The free camera; it carries the floating origin |
 | `BaseEntityManager` | `entities/base_entity_manager.gd` | Entities, models, effects, explosions |
+| `EntityBehaviour`, `GroundVehicleDriver` | `entities/entity_behaviour.gd`, `entities/vehicles/` | What an entity does by itself: wheels, springs, lamps |
 | `IgViewManager` | `ig/ig_view_manager.gd` | Host views and their layout |
 | `HatHotService`, `IgRequestManager` | `requests/` | Terrain queries and the `request_manager` Sen object |
 | `Infrared` | `sensors/infrared.gd` | Thermal cameras |

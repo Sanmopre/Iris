@@ -6,6 +6,11 @@ matching section below.
 
 ## Unreleased
 
+- **Cars, vans, lorries and buses**: Iris comes with 37 detailed road vehicles, driven by `rpr.GroundVehicle` objects. Wheels turn and steer,
+  bodies dive and lean on their springs, every wheel stands on the ground, and lamps, indicators, blue lights and doors work. Headlamps light
+  the road at night, and braking vehicles no longer roll backwards between two updates. The DIS types of civilian cars in
+  `entity_mappings.yaml` did not follow SISO-REF-010 and now do: check them if your host uses category 81 or 83.
+  [Cars, vans, lorries and buses](features/vehicles.md)
 - **Wet and white ground**: rain makes streets, roofs and the terrain dark and shiny and fills puddles along kerbs and in hollows;
   snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
   and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.
