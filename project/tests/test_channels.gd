@@ -21,6 +21,7 @@ var _main: Node
 var _channels: IrisChannels
 var _notes := {} # frame -> what was shown
 var _aircraft: SenRprPhysicalV20.AircraftBase
+var _person: SenRprPhysicalV20.HumanBase
 var _explosions := []
 
 
@@ -84,6 +85,11 @@ func _note() -> void:
 	if jet != null and jet.has_spatial:
 		out["jet"] = Array(jet.ecef) + [jet.orientation.x, jet.orientation.y, jet.orientation.z]
 		out["jet_at"] = _list(jet.global_position)
+	var walker := (_main.get_node("BaseEntityManager") as BaseEntityManager).find_entity("walker")
+	if walker != null and walker.behaviour is PersonDriver and walker.behaviour.animator != null:
+		var animator: PersonAnimator = walker.behaviour.animator
+		out["step"] = walker.behaviour.get_state().phase
+		out["feet"] = _list(animator.pose("L Foot").origin) + _list(animator.pose("R Foot").origin) + _list(animator.pose("Head").origin)
 	var views := _main.get_node("IgViewManager") as IgViewManager
 	var eye := views.get_eye()
 	if eye != null:
@@ -240,6 +246,7 @@ func _be_main() -> void:
 
 	print("== the same frames")
 	check(await until(func(): return _notes[_channels.frame].has("jet")), "the aircraft is shown")
+	check(await until(func(): return _notes[_channels.frame].has("step")), "a person walks")
 	await _seconds(1.0)
 	var from := _channels.frame
 	var camera: GeoCamera = _main.get_node("GeoCamera")
@@ -250,7 +257,8 @@ func _be_main() -> void:
 	await _seconds(0.5)
 	var theirs := _theirs()
 	for item in [["time", 1e-9, "the time (s)"], ["date", 1e-6, "the simulated date (s)"], ["jet", 1e-9, "where the aircraft is (m, rad)"],
-			["jet_at", 1e-3, "  in engine coordinates"], ["eye", 1e-3, "the eye"]]:
+			["jet_at", 1e-3, "  in engine coordinates"], ["eye", 1e-3, "the eye"], ["step", 1e-6, "the step of the person"],
+			["feet", 1e-3, "  its feet and head (m)"]]:
 		var r := _compare(theirs, item[0], from)
 		check(r[1] > 60 and r[0] <= item[1], "%s: at most %s apart in %d frames" % [item[2], String.num_scientific(r[0]), r[1]])
 	var turned := 0.0
@@ -424,10 +432,18 @@ func _publish_jet() -> void:
 	var values := {"entityType": JET, "alternateEntityType": JET,
 		"entityIdentifier": {"federateIdentifier": {"siteID": 1, "applicationID": 1}, "entityNumber": 1}, "spatial": _spatial(0.0)}
 	check(_aircraft.publish("ig.result", values) == OK, "an aircraft is published")
+	_person = SenRprPhysicalV20.HumanBase.new("walker")
+	values.entityType = {"entityKind": 3, "domain": 1, "countryCode": 198, "category": 130, "subcategory": 0, "specific": 0, "extra": 0}
+	values.alternateEntityType = values.entityType
+	values.entityIdentifier.entityNumber = 2
+	values.spatial = _walk(0.0)
+	check(_person.publish("ig.result", values) == OK, "and a person")
 	var from := Time.get_ticks_msec()
 	var timer := Timer.new()
 	timer.wait_time = 0.2
-	timer.timeout.connect(func(): _aircraft.spatial = _spatial((Time.get_ticks_msec() - from) * 1e-3))
+	timer.timeout.connect(func():
+		_aircraft.spatial = _spatial((Time.get_ticks_msec() - from) * 1e-3)
+		_person.spatial = _walk((Time.get_ticks_msec() - from) * 1e-3))
 	root.add_child(timer)
 	timer.start()
 
@@ -440,6 +456,17 @@ func _spatial(t: float) -> Dictionary:
 		"velocityVector": {"xVelocity": 200.0, "yVelocity": 0.0, "zVelocity": 0.0},
 		"accelerationVector": {"xAcceleration": 0.0, "yAcceleration": 0.0, "zAcceleration": 0.0},
 		"angularVelocity": {"xAngularVelocity": 0.0, "yAngularVelocity": 0.0, "zAngularVelocity": 0.0}}}
+
+
+## Somebody who walks east at 1.4 m/s, near the camera.
+func _walk(t: float) -> Dictionary:
+	var at := GeoViewCamera.lla_to_ecef(LAT, LON, 899.0)
+	var east := Vector3(-sin(deg_to_rad(LON)), cos(deg_to_rad(LON)), 0.0)
+	var up := Vector3(cos(deg_to_rad(LAT)) * cos(deg_to_rad(LON)), cos(deg_to_rad(LAT)) * sin(deg_to_rad(LON)), sin(deg_to_rad(LAT)))
+	return {"key": 1, "type": "", "value": {"isFrozen": false,
+		"worldLocation": {"x": at[0] + east.x * 1.4 * t, "y": at[1] + east.y * 1.4 * t, "z": at[2]},
+		"orientation": IrisEffectsDemo._orientation(east, east.cross(up), -up),
+		"velocityVector": {"xVelocity": east.x * 1.4, "yVelocity": east.y * 1.4, "zVelocity": 0.0}}}
 
 
 func _write_tileset() -> void:

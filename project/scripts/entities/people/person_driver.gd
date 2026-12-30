@@ -40,7 +40,7 @@ const DEFAULT_CHANGE := 0.35
 const STANDING := 0.06
 const RUN_FROM := 2.35
 const WALK_FROM := 2.0
-## A new pose every 1, 2, 4... frames beyond these distances from the nearest camera (m).
+## Beyond these distances from the nearest camera (m) a new pose 30, 15, 8, 4, 2 times a second; nearer, in every frame.
 const UPDATE_DISTANCES := [30.0, 70.0, 150.0, 300.0, 600.0]
 ## Each foot finds its own ground nearer than this (m).
 const FEET_DISTANCE := 45.0
@@ -81,6 +81,7 @@ var _arms := "" # clip over the arms
 var _arms_share := 0.0
 var _posed_at := -100.0
 var _poses := 0
+var _turn := 0
 var _ground := GroundHeight.new()
 var _feet: Array[GroundHeight] = [GroundHeight.new(), GroundHeight.new()]
 var _lift := 0.0 # of the whole person, smoothed
@@ -171,12 +172,16 @@ func place() -> void:
 	_step()
 	_stand(up)
 	var distance := nearest_viewer(entity.global_position)
-	var every := 1
+	# By the time all computers share, so that they show the same poses
+	var interval := 0.0
 	for limit in UPDATE_DISTANCES:
 		if distance > limit:
-			every *= 2
-	if now - _posed_at < 10.0 and every > 1 and (Engine.get_process_frames() + _seed) % every != 0:
-		return
+			interval = maxf(interval * 2.0, 1.0 / 30.0)
+	if interval > 0.0:
+		var turn := floori((IrisTime.now() + float(_seed % 1009) * 0.0137) / interval)
+		if turn == _turn and _posed_at >= 0.0:
+			return
+		_turn = turn
 	var passed := clampf(now - _posed_at, 0.0, 1.0)
 	_posed_at = now
 	_pose(up, distance, passed)
@@ -384,7 +389,7 @@ func _pose(up: Vector3, distance: float, passed: float) -> void:
 	_arms_share = move_toward(_arms_share, 1.0 if arms == _arms and not arms.is_empty() else 0.0, passed / 0.3)
 	if _arms.is_empty():
 		_arms_share = 0.0
-	var arms_time := fposmod(now + _seed % 97, PersonAnimator.length(_arms)) if not _arms.is_empty() else 0.0
+	var arms_time := fposmod(IrisTime.now() + _seed % 97, PersonAnimator.length(_arms)) if not _arms.is_empty() else 0.0
 	animator.arms(_arms, arms_time, smoothstep(0.0, 1.0, _arms_share))
 	animator.apply()
 	if absf(_aside) > 0.05 and _steps():
@@ -450,7 +455,7 @@ func _layer(layer: int, act: Act, since: float) -> void:
 
 
 func _loop_time(clip: String) -> float:
-	return fposmod(now + float(_seed % 1009), PersonAnimator.length(clip))
+	return fposmod(IrisTime.now() + float(_seed % 1009), PersonAnimator.length(clip))
 
 
 ## The clip of standing still and its moment: one after the other, each person at another place of the row.
@@ -458,7 +463,7 @@ func _idle() -> Array:
 	var whole := 0.0
 	for clip in IDLE_CLIPS:
 		whole += PersonAnimator.length(clip + "_" + _sex)
-	var time := fposmod(now + float(_seed % 1009), whole)
+	var time := fposmod(IrisTime.now() + float(_seed % 1009), whole)
 	for clip in IDLE_CLIPS:
 		var length := PersonAnimator.length(clip + "_" + _sex)
 		if time < length:
