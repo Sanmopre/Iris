@@ -21,6 +21,7 @@ once.
 | `marking` | The label |
 | `articulatedParametersArray` | Moving parts of external models |
 | `afterburnerOn`, `engineSmokeOn`, `trailingEffectsCode`, `smokePlumePresent`, `flamesPresent`, `damageState` | [Effects](../features/effects.md) |
+| `navigationLightsOn`, `antiCollisionLightsOn`, `formationLightsOn`, `landingLightsOn` | [Aircraft lights](../features/effects.md#aircraft-lights) |
 
 ## Known limits
 

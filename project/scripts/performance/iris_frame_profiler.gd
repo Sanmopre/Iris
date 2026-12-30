@@ -21,7 +21,7 @@ const MOST_GPU_MARKS := 48
 ## Which part of Iris a node counts for, by its class (or the name of its script).
 const PARTS := {
 	"SenClient": "Sen", "IrisSenControl": "Sen", "IgRequestManager": "Requests", "HatHotDebugDraw": "Requests",
-	"BaseEntityManager": "Entities", "EntityEffects": "Entities", "SmokeTrail": "Entities", "ExhaustEffect": "Entities",
+	"BaseEntityManager": "Entities", "EntityEffects": "Entities", "SmokeTrail": "Entities", "ExhaustEffect": "Entities", "AircraftLights": "Entities",
 	"IrisChannels": "Channels", "DetonationEffect": "Entities", "FlareEffect": "Entities", "ArticulationDriver": "Entities", "EntityViews": "Entities",
 	"GeoViews": "Terrain", "Cesium3DTileset": "Terrain", "IrisBuildings": "Terrain", "TileBuildings": "Terrain", "IgAirportManager": "Requests", "TerrainQueryLayer": "Requests",
 	"GeoCamera": "Cameras", "GeoViewCamera": "Cameras", "IgViewManager": "Cameras", "IgView": "Cameras", "EntityOrbitCamera": "Cameras",

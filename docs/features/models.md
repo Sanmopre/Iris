@@ -77,6 +77,8 @@ articulations:               # RPR ArticulatedParametersArray -> parts of the mo
   - { part: OtherExtendableParts, metric: Position, motion: rotate, bone: lantern_jnt, frame: model, axis: [0, 0, 1], scale: 1.0472 }
 effects:                     # where Iris' built-in effects go (see Effects)
   - { kind: exhaust, bone: turbine_jnt, offset: 0.65, size: 0.48 }
+lights:                      # where its lamps are (see Lights)
+  - { kind: navigation_left, position: [0.4, 0.1, -5.7] }
 ```
 
 ### Articulated parts
@@ -115,6 +117,21 @@ node's −Z), `offset` (metres along the direction), `size`. Without `effects`, 
 aircraft and munitions, smoke and fire at the centre, dust at the rear bottom and, on surface vessels, a wake at the centre (beam: a sixth
 of the length).
 
+### Lights
+
+`lights` places the lamps of [Aircraft lights](effects.md#aircraft-lights), as many of each kind as you like:
+
+| `kind` | Switched by |
+|---|---|
+| `navigation_left`, `navigation_right`, `navigation_tail` | `navigationLightsOn` |
+| `beacon` (red, flashes), `strobe` (white, double flash) | `antiCollisionLightsOn` |
+| `formation` (a strip, 0.8 m long) | `formationLightsOn` |
+| `landing` (a beam) | `landingLightsOn` |
+
+Where: `node`, `bone` or `position`, `direction` and `offset`, as for effect points; `direction` is where the lamp shines (default: that
+of its kind). `color` (`[r, g, b]`, 0 to 1) and `intensity` (candela) replace those of the kind. On an aircraft, a kind that
+the descriptor does not place gets its usual lamps; other platforms have only the lamps placed here.
+
 ## Loading
 
 The glTF loads with Godot's `GLTFDocument` on a worker thread the first time an entity needs it (`preload: true`: at
@@ -132,5 +149,5 @@ are warnings.
 
 ## Not implemented yet
 
-Attached parts (stores), damage states beyond their effects, model lights, a thermal signature from the model (the
+Attached parts (stores), damage states beyond their effects, a thermal signature from the model (the
 infrared heat shape stays the generic one), levels of detail, skins.

@@ -125,6 +125,16 @@ var model_registry: IrisModelRegistry
 	set(value):
 		effects_scale = value
 		_apply_effects()
+## The lamps of aircraft: navigation, anti-collision, formation and landing lights (AircraftLights).
+@export var lights_enabled := true:
+	set(value):
+		lights_enabled = value
+		_apply_effects()
+## Brightness of the lamps, 1: as real ones.
+@export_range(0.1, 10.0, 0.1) var light_brightness := 1.0:
+	set(value):
+		light_brightness = value
+		_apply_effects()
 ## MunitionDetonation events (base.MunitionEventSource objects) shown as explosions.
 @export var detonations_enabled := true
 ## Size of the explosions.
@@ -646,6 +656,8 @@ func _configure_effects(fx: EntityEffects) -> void:
 	fx.contrail_altitude = contrail_altitude
 	fx.munition_motor = munition_motor
 	fx.scale_factor = effects_scale
+	fx.lights_enabled = lights_enabled
+	fx.light_brightness = light_brightness
 	fx.keeper = self
 
 

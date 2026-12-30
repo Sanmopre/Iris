@@ -2,8 +2,8 @@ class_name IrisModelDefinition
 extends RefCounted
 ## One external model: its descriptor (model.yaml) parsed and checked. See README.md, "External models".
 ##
-## Implemented: the general fields, `transform` (placement in the body frame), `articulations` and `effects` (points of
-## Iris' built-in effects, used by EntityEffects). Other blocks (stations, damage, lights, thermal, lods, skins,
+## Implemented: the general fields, `transform` (placement in the body frame), `articulations`, `effects` (points of Iris'
+## built-in effects) and `lights` (its lamps), both used by EntityEffects. Other blocks (stations, damage, thermal, lods, skins,
 ## animations) are kept in `raw` and ignored with a warning.
 
 ## Descriptor format versions this Iris reads.
@@ -71,6 +71,15 @@ class EffectPoint:
 		return "%s at %s" % [kind, node if not node.is_empty() else str(position)]
 
 
+
+## One entry of `lights`: a lamp on the model.
+class LightPoint extends EffectPoint:
+	## Colour of the lamp; alpha 0: the kind's (AircraftLights.KINDS).
+	var color := Color(0, 0, 0, 0)
+	## Luminous intensity, cd (a flash: its peak); 0: the kind's.
+	var intensity := 0.0
+
+
 var name := ""
 ## The folder the descriptor's relative paths start from.
 var base_dir := ""
@@ -95,6 +104,7 @@ var rotation_deg := Vector3.ZERO
 
 var articulations: Array[Articulation] = []
 var effects: Array[EffectPoint] = []
+var lights: Array[LightPoint] = []
 ## The descriptor as read (blocks that are not implemented yet stay here).
 var raw := {}
 ## Problems found while parsing; the model is usable while `errors` is empty.
@@ -164,7 +174,16 @@ func parse(values: Dictionary) -> void:
 				_error("effects[%d] is not a map" % i)
 	elif fx != null:
 		_error("effects is not a list")
-	for block in ["stations", "damage", "lights", "thermal", "lods", "skins", "animations"]:
+	var lamps = values.get("lights", [])
+	if lamps is Array:
+		for i in lamps.size():
+			if lamps[i] is Dictionary:
+				_parse_light(lamps[i], i)
+			else:
+				_error("lights[%d] is not a map" % i)
+	elif lamps != null:
+		_error("lights is not a list")
+	for block in ["stations", "damage", "thermal", "lods", "skins", "animations"]:
 		if values.has(block):
 			warnings.append("%s: `%s` is not implemented yet: ignored" % [name, block])
 
@@ -257,6 +276,29 @@ func _parse_effect(values: Dictionary, index: int) -> void:
 		warnings.append("%s: %s: unknown effect kind '%s' (one of %s): ignored" % [name, where, e.kind,
 			", ".join(EFFECT_KINDS)])
 		return
+	_parse_point(e, values, where)
+	e.size = maxf(_num(values.get("size", 0.0), 0.0), 0.0)
+	effects.append(e)
+
+
+func _parse_light(values: Dictionary, index: int) -> void:
+	var where := "lights[%d]" % index
+	var l := LightPoint.new()
+	l.kind = str(values.get("kind", "")).strip_edges().to_lower()
+	if not AircraftLights.KINDS.has(l.kind):
+		warnings.append("%s: %s: unknown light kind '%s' (one of %s): ignored" % [name, where, l.kind,
+			", ".join(AircraftLights.KINDS.keys())])
+		return
+	_parse_point(l, values, where)
+	if values.has("color"):
+		var c := _vec3(values.color, Vector3.ONE, where + ".color").clampf(0.0, 1.0)
+		l.color = Color(c.x, c.y, c.z)
+	l.intensity = maxf(_num(values.get("intensity", 0.0), 0.0), 0.0)
+	lights.append(l)
+
+
+## The place and direction of an entry of `effects` or `lights`.
+func _parse_point(e: EffectPoint, values: Dictionary, where: String) -> void:
 	for key in ["node", "bone"]:
 		if values.has(key):
 			e.node = str(values[key]).strip_edges()
@@ -265,8 +307,6 @@ func _parse_effect(values: Dictionary, index: int) -> void:
 	if e.direction != Vector3.ZERO:
 		e.direction = e.direction.normalized()
 	e.offset = _num(values.get("offset", 0.0), 0.0)
-	e.size = maxf(_num(values.get("size", 0.0), 0.0), 0.0)
-	effects.append(e)
 
 
 func _parse_articulation(values: Dictionary, index: int) -> void:

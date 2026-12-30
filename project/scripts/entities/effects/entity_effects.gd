@@ -11,6 +11,8 @@ extends Node3D
 ## | engine smoke | engineSmokeOn | `exhaust` points |
 ## | smoke column | smokePlumePresent, damage (slight: small, moderate / destroyed: large) | `smoke_*` points |
 ## | fire | flamesPresent, damageState destroyed | `fire` points |
+## | lamps (AircraftLights) | navigationLightsOn, antiCollisionLightsOn, formationLightsOn, landingLightsOn | the descriptor's
+##   `lights`, else on the shape of an aircraft |
 ## | wake on the sea (Ocean's WakeField: bow waves, Kelvin arms, stern wake) | surface vessels, always (it grows with
 ##   the speed) | the `wake` point (its size: the waterline beam) |
 ##
@@ -33,6 +35,9 @@ var contrail_altitude := 7500.0
 var munition_motor := true
 ## Multiplies the size of every effect.
 var scale_factor := 1.0
+## Draws the lamps that the entity says are on, so many times brighter than real ones.
+var lights_enabled := true
+var light_brightness := 1.0
 ## Where released trails go (outlive the entity); null: the entity's parent.
 var keeper: Node
 
@@ -52,6 +57,7 @@ var _is_munition := false
 var _is_ship := false
 var _wake_id := -1 # the entity's wake in the Ocean, -1: none
 var _guided := false
+var _lights: AircraftLights # null: no lamps on this visual
 
 
 func _init() -> void:
@@ -75,6 +81,10 @@ func setup(entity: SenEntity) -> void:
 			var signal_name := StringName(str(attribute) + "_changed")
 			if entity.proxy.has_signal(signal_name):
 				entity.proxy.connect(signal_name, _on_attribute_changed.unbind(1))
+		for attribute in AircraftLights.ATTRIBUTES:
+			var signal_name := StringName(str(attribute) + "_changed")
+			if entity.proxy.has_signal(signal_name):
+				entity.proxy.connect(signal_name, _switch_lights.unbind(1))
 	rebuild()
 
 
@@ -88,6 +98,9 @@ func rebuild() -> void:
 	for l in _fire_lights:
 		l.queue_free()
 	_fire_lights.clear()
+	if _lights != null:
+		_lights.queue_free()
+		_lights = null
 	for kind in _points:
 		for p in _points[kind]:
 			(p.anchor as Node).queue_free()
@@ -97,8 +110,10 @@ func rebuild() -> void:
 		return
 	_build_points()
 	_build_effects()
+	_build_lights()
 	_update_wake()
 	_refresh()
+	_switch_lights()
 
 
 ## Hands the trails to `keeper` (they stop and fade there).
@@ -131,6 +146,10 @@ func get_exhausts() -> Array[ExhaustEffect]:
 
 func get_trails(role: String) -> Array:
 	return _trails.get(role, [])
+
+
+func get_lights() -> AircraftLights:
+	return _lights
 
 
 func _on_attribute_changed() -> void:
@@ -188,7 +207,7 @@ func _build_points() -> void:
 				clampf(bounds.size.x, 1.5, 6.0), 0.0)
 
 
-func _add_point(kind: String, target: Dictionary, base: Vector3, dir: Vector3, size: float, offset: float) -> void:
+func _add_point(kind: String, target: Dictionary, base: Vector3, dir: Vector3, size: float, offset: float) -> Node3D:
 	var anchor := Node3D.new()
 	anchor.name = "%s_%d" % [kind, _points.get(kind, []).size()]
 	anchor.basis = _looking(dir)
@@ -200,6 +219,7 @@ func _add_point(kind: String, target: Dictionary, base: Vector3, dir: Vector3, s
 	if not target.is_empty():
 		_moving_points.append(p)
 	_place(p)
+	return anchor
 
 
 func _default_dir(kind: String) -> Vector3:
@@ -319,6 +339,53 @@ func _build_effects() -> void:
 			"scatter": 0.3 * w})
 
 
+## The lamps: those of the descriptor (any platform), and on aircraft the usual ones for the kinds it does not place.
+func _build_lights() -> void:
+	if not lights_enabled or not _entity.is_sen_class("rpr.Platform"):
+		return
+	var visual := _entity.visual
+	var model_name: String = visual.get_meta(&"iris_model", "") if visual != null else ""
+	var definition: IrisModelDefinition = IrisModelRegistry.shared().get_definition(model_name) if not model_name.is_empty() else null
+	var lights := AircraftLights.new()
+	lights.setup(_entity.sen_object.id, light_brightness)
+	var placed := {}
+	if definition != null:
+		var placement := definition.placement()
+		var scene := visual.get_child(0) if visual.get_child_count() > 0 else visual
+		for l in definition.lights:
+			var target := _resolve(scene, l.node) if not l.node.is_empty() else {}
+			if not l.node.is_empty() and target.is_empty():
+				push_warning("EntityEffects: %s: no node or bone '%s' for %s" % [model_name, l.node, l.describe()])
+			var dir: Vector3 = (placement.basis * l.direction).normalized() if l.direction != Vector3.ZERO \
+					else AircraftLights.KINDS[l.kind].direction
+			lights.add_lamp(_add_point("light", target, placement * l.position, dir, 0.0, l.offset), l.kind, l.color, l.intensity,
+					not target.is_empty())
+			placed[l.kind] = true
+	if _is_aircraft and visual != null:
+		var places: Dictionary = visual.get_meta(&"iris_light_places", {})
+		if places.is_empty():
+			places = AircraftLights.places_of_bounds(BaseEntityManager._visual_bounds(visual, Transform3D.IDENTITY))
+		# DIS category of a platform in the air: 1 fighter, 2 attack
+		var parts := _entity.dis_code.split(":")
+		var strobes := not (parts.size() > 3 and parts[3] in ["1", "2"])
+		for lamp in AircraftLights.default_lamps(places, placed, strobes):
+			lights.add_lamp(_add_point("light", {}, lamp[1], lamp[2], 0.0, 0.0), lamp[0])
+	if lights.get_lamps().is_empty():
+		lights.free()
+		return
+	_lights = lights
+	add_child(lights)
+
+
+func _switch_lights() -> void:
+	if _lights == null:
+		return
+	var on := {}
+	for attribute in AircraftLights.ATTRIBUTES:
+		on[attribute] = bool(_prop(attribute, false))
+	_lights.switch(on)
+
+
 ## The wake on the sea follows the `wake` point (a ship's), sized by its size (beam) and the visual's length.
 func _update_wake() -> void:
 	var points: Array = _points.get("wake", [])
@@ -407,6 +474,8 @@ func _process(delta: float) -> void:
 		return
 	for p in _moving_points:
 		_place(p)
+	if _lights != null:
+		_lights.update(delta)
 	if _state.get("fire", false) and not _fire_lights.is_empty():
 		var exposure := IrisFx.exposure(get_tree())
 		var t := fmod(IrisTime.now(), IrisTime.ROLLOVER)

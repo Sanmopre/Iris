@@ -116,9 +116,9 @@ func request(model_name: String) -> bool:
 	if verbose:
 		print("IrisModelRegistry: loading %s (%s)" % [model_name, definition.file])
 	if not threaded:
-		_finish(model_name, _load_scene(definition.file))
+		_finish(model_name, _load_scene(definition.file, definition.placement()))
 		return _scenes.has(model_name)
-	_loading[model_name] = WorkerThreadPool.add_task(_load_task.bind(model_name, definition.file), false,
+	_loading[model_name] = WorkerThreadPool.add_task(_load_task.bind(model_name, definition.file, definition.placement()), false,
 		"Iris model " + model_name)
 	return false
 
@@ -134,6 +134,7 @@ func instantiate(model_name: String) -> Node3D:
 	root.name = "Model_" + model_name.validate_node_name()
 	root.set_meta(&"iris_model", model_name)
 	root.transform = definition.placement()
+	root.set_meta(&"iris_light_places", packed.get_meta(&"iris_light_places", {}))
 	var scene := packed.instantiate() as Node3D
 	root.add_child(scene)
 	if not definition.articulations.is_empty():
@@ -154,8 +155,8 @@ static func get_driver(instance: Node) -> ArticulationDriver:
 	return instance.get_node_or_null(^"Articulations") as ArticulationDriver if instance != null else null
 
 
-func _load_task(model_name: String, file: String) -> void:
-	var result: Variant = _load_scene(file)
+func _load_task(model_name: String, file: String, placement: Transform3D) -> void:
+	var result: Variant = _load_scene(file, placement)
 	_finish.call_deferred(model_name, result)
 
 
@@ -174,8 +175,8 @@ func _finish(model_name: String, result: Variant) -> void:
 		model_loaded.emit(model_name, false)
 
 
-## glTF file -> PackedScene, or the error text. Runs on a worker thread.
-static func _load_scene(file: String) -> Variant:
+## glTF file -> PackedScene, or the error text. Runs on a worker thread. `placement`: glTF scene -> body frame.
+static func _load_scene(file: String, placement: Transform3D) -> Variant:
 	var start := Time.get_ticks_msec()
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
@@ -190,6 +191,7 @@ static func _load_scene(file: String) -> Variant:
 	_prepare(scene, scene)
 	var packed := PackedScene.new()
 	error = packed.pack(scene)
+	packed.set_meta(&"iris_light_places", AircraftLights.find_places(scene, placement))
 	scene.free()
 	if error != OK:
 		return "cannot pack the scene of %s (%s)" % [file, error_string(error)]
