@@ -76,6 +76,25 @@ func _publish_scene(camera: Camera3D) -> void:
 		obj.publish(bus, values)
 
 
+## On the ground `distance` metres ahead, looked for from the height of the camera: under trees and arcades, not on them.
+func _ground_ahead(camera: Camera3D, distance: float) -> PackedFloat64Array:
+	var service := _hat_hot()
+	if camera == null or manager == null or service == null:
+		return super(camera, distance)
+	var geo := manager.georeference
+	var here := IrisFx.engine_to_ecef(geo, camera.global_position)
+	var up := IrisFx.up_ecef(here)
+	var ahead := geo.get_tx_ecef_to_engine().basis.inverse() * -camera.global_basis.z
+	ahead -= up * ahead.dot(up)
+	ahead = ahead.normalized() * distance if ahead.length() > 0.05 else Vector3.ZERO
+	var over := PackedFloat64Array([here[0] + ahead.x, here[1] + ahead.y, here[2] + ahead.z])
+	var hit := service.cast_ray(over, PackedFloat64Array([-up.x, -up.y, -up.z]), 0.0, 100.0)
+	if hit.is_empty():
+		return super(camera, distance)
+	var ground := IrisFx.engine_to_ecef(geo, hit.position)
+	return GeoViewCamera.ecef_to_lla(ground[0], ground[1], ground[2])
+
+
 func describe() -> String:
 	return "%d people" % _objects.size() if _running else "stopped"
 
