@@ -69,6 +69,8 @@ func _create_view(index: int) -> Dictionary:
 	viewport.msaa_3d = get_viewport().msaa_3d
 	viewport.screen_space_aa = get_viewport().screen_space_aa
 	viewport.scaling_3d_mode = get_viewport().scaling_3d_mode
+	viewport.scaling_3d_scale = get_viewport().scaling_3d_scale
+	viewport.anisotropic_filtering_level = get_viewport().anisotropic_filtering_level
 	container.add_child(viewport)
 	var camera := GeoViewCamera.new()
 	camera.name = "Camera"
