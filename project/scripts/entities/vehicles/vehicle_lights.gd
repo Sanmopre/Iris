@@ -8,8 +8,9 @@ extends Node3D
 const REACH := 220.0
 const LOW_CANDELA := 14000.0
 const HIGH_CANDELA := 45000.0
-const BLUE_CANDELA := 220.0
+const BLUE_CANDELA := 30.0
 const MAX_ENERGY := 60.0
+const MAX_BLUE := 5.0
 const ANGLE := 42.0
 
 static var _low: ImageTexture
@@ -79,7 +80,7 @@ func _process(_delta: float) -> void:
 			var driver := blues[i]
 			var side := 1.0 if driver.lamps & (1 << 11) else -1.0
 			light.global_position = driver.entity.global_transform * Vector3(-side * 0.35, driver.model.height + 0.3, 0.0)
-			light.light_energy = minf(BLUE_CANDELA * exposure, MAX_ENERGY)
+			light.light_energy = minf(BLUE_CANDELA * exposure, MAX_BLUE)
 	IrisProfiler.end()
 
 

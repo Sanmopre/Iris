@@ -7,6 +7,7 @@ extends RefCounted
 const SHADER := preload("res://scripts/entities/vehicles/vehicle.gdshader")
 const GLASS := preload("res://scripts/entities/vehicles/vehicle_glass.gdshader")
 const HALO := preload("res://scripts/entities/vehicles/vehicle_halo.gdshader")
+const CONTACT := preload("res://scripts/entities/vehicles/vehicle_contact.gdshader")
 const MOVE := "res://scripts/entities/vehicles/vehicle_move.gdshaderinc"
 const SHARED := "res://models/shared/"
 ## From here on the far mesh is shown (m): a tenth of the triangles, no interior, no blended glass.
@@ -48,6 +49,7 @@ var tail_length := 0.0
 var palette: Variant = ""
 
 var _materials := {} # surface name -> ShaderMaterial
+var _contact: ArrayMesh
 
 
 ## The model of an instance made by IrisModelRegistry.instantiate(), or null if it is not one of these vehicles.
@@ -161,6 +163,52 @@ func dress(instance: Node) -> Array[MeshInstance3D]:
 		mesh.extra_cull_margin = 1.5 if tail_length == 0.0 else 4.0
 		out.append(mesh)
 	return out
+
+
+## Darkens the ground under an instance (vehicle_contact.gdshader): added next to its near mesh, shown as far as that one.
+func add_contact(near: MeshInstance3D) -> MeshInstance3D:
+	if _contact == null:
+		_contact = _make_contact(near.get_aabb())
+	var shade := MeshInstance3D.new()
+	shade.name = "contact"
+	shade.mesh = _contact
+	shade.transform = near.transform
+	shade.layers = near.layers
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shade.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	shade.visibility_range_end = FAR
+	shade.visibility_range_end_margin = FAR_MARGIN
+	shade.set_meta(&"ir_ignore", true)
+	near.get_parent().add_child(shade)
+	return shade
+
+
+func _make_contact(box: AABB) -> ArrayMesh:
+	const EDGE := 0.35
+	var middle := box.position.z + box.size.z * 0.5
+	var half := Vector2(width, box.size.z) * 0.5
+	var rows := 12 if tail_length > 0.0 else 1
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in rows + 1:
+		var z := lerpf(-half.y - EDGE, half.y + EDGE, float(row) / rows)
+		for x: float in [-half.x - EDGE, half.x + EDGE]:
+			tool.set_uv(Vector2(x, z))
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(Vector3(x, 0.02, middle + z))
+	for row in rows:
+		for i: int in [0, 1, 2, 1, 3, 2]:
+			tool.add_index(row * 2 + i)
+	var material := ShaderMaterial.new()
+	material.shader = CONTACT
+	material.set_shader_parameter(&"half_size", half)
+	material.set_shader_parameter(&"joint_z", joint)
+	# High above the ground the light gets in from the sides
+	material.set_shader_parameter(&"strength", 0.8 if height < 2.4 else 0.7)
+	material.render_priority = -1
+	material.set_meta(&"ir_ignore", true)
+	tool.set_material(material)
+	return tool.commit()
 
 
 static func _surface_name(mesh: Mesh, surface: int) -> String:

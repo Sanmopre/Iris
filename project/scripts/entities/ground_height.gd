@@ -15,6 +15,9 @@ const BUDGET_USEC := 1500
 
 static var _waiting: Array[GroundHeight] = []
 static var _queries := 0
+static var _now := PackedFloat64Array([0.0, 0.0, 0.0]) # the floating origin
+static var _moves := 0 # how often it moved
+static var _to_engine := Basis.IDENTITY
 
 ## How far above and below the point the ground is looked for (m): little, so that a car under a bridge stays there.
 var above := 1.5
@@ -31,13 +34,15 @@ var _answered := false
 var _position := Vector3.ZERO # of the query, engine
 var _up := Vector3.UP
 var _origin := PackedFloat64Array([0.0, 0.0, 0.0]) # the floating origin of the answer
+var _move := -1
 var _ground := Vector3.ZERO # engine, with that origin
 var _asked_at := Vector3.ZERO
 
 
 ## The point is here now (engine coordinates; `up`: the local vertical).
-func ask(position: Vector3, up: Vector3, georeference: CesiumGeoreference) -> void:
-	_follow_origin(georeference)
+func ask(position: Vector3, up: Vector3) -> void:
+	if _move != _moves:
+		_follow_origin()
 	_position = position
 	_up = up
 	if _asked or _answered and position.distance_squared_to(_asked_at) < step * step:
@@ -60,20 +65,25 @@ func reset() -> void:
 	_answered = false
 
 
-## The floating origin moved: the ground stays where it was on the globe.
-func _follow_origin(georeference: CesiumGeoreference) -> void:
+## The floating origin of this frame (BaseEntityManager, before the entities ask).
+static func begin_frame(georeference: CesiumGeoreference) -> void:
 	var x := georeference.get_ecef_x()
 	var y := georeference.get_ecef_y()
 	var z := georeference.get_ecef_z()
-	if x == _origin[0] and y == _origin[1] and z == _origin[2]:
-		return
+	if x != _now[0] or y != _now[1] or z != _now[2]:
+		_now = PackedFloat64Array([x, y, z])
+		_moves += 1
+		_to_engine = georeference.get_tx_ecef_to_engine().basis
+
+
+## The floating origin moved: the ground stays where it was on the globe.
+func _follow_origin() -> void:
+	_move = _moves
 	if _answered:
-		var shift := georeference.get_tx_ecef_to_engine().basis * Vector3(_origin[0] - x, _origin[1] - y, _origin[2] - z)
+		var shift := _to_engine * Vector3(_origin[0] - _now[0], _origin[1] - _now[1], _origin[2] - _now[2])
 		_ground += shift
 		_asked_at += shift
-	_origin[0] = x
-	_origin[1] = y
-	_origin[2] = z
+	_origin = _now
 
 
 ## Answers the points that wait, as many as fit in the budget (BaseEntityManager, once per frame).

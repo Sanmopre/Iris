@@ -583,11 +583,14 @@ func place_on_origin() -> void:
 	if _behaving > 0:
 		IrisProfiler.begin(&"Entities: behaviour")
 		EntityBehaviour.begin_frame(get_viewport().get_camera_3d() if is_inside_tree() else null, IrisTime.steady(), ecef_to_engine)
+		GroundHeight.begin_frame(georeference)
 		for id in _entities:
 			var entity: SenEntity = _entities[id]
 			if entity.has_spatial and is_instance_valid(entity.behaviour):
 				entity.behaviour.place()
+		IrisProfiler.begin(&"Entities: ground under them")
 		GroundHeight.answer(self, _find_hat_hot())
+		IrisProfiler.end()
 		IrisProfiler.end()
 
 
