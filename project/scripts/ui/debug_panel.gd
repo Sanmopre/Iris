@@ -310,6 +310,7 @@ func _build_pages() -> void:
 	var night := _find("NightLights")
 	var bounced := _find("BouncedLight")
 	var ground := _find("GroundWeather")
+	var plants := _find("PlantWind")
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -318,6 +319,9 @@ func _build_pages() -> void:
 			_section(box, "Precipitation and wind")
 			_properties(box, atmosphere, ["precipitation", "precipitation_intensity", "wind_speed",
 					"wind_direction", "precipitation_particle_scale"])
+			if plants != null:
+				_section(box, "Trees and crops in the wind")
+				_properties(box, plants, ["breeze", "strength", "enabled"])
 			if ground != null:
 				_section(box, "Wet and white ground")
 				_properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "speed", "thaw", "enabled"])

@@ -6,6 +6,10 @@ matching section below.
 
 ## Unreleased
 
+- **Trees and crops move in the wind**: trunks lean, boughs swing, leaves flutter and gusts run over the fields, as strong as the wind of the
+  host (`netn.Weather`) or of the debug panel, also in the infrared picture and in tilesets made earlier.
+  [Trees and crops in the wind](features/world.md#trees-and-crops-in-the-wind)
+- **Shadows of trees**: the sun's shadows are four times as sharp within 60 m of the camera. Trees used to cast none, or a faint patch.
 - **Wet and white ground**: rain makes streets, roofs and the terrain dark and shiny and fills puddles along kerbs and in hollows;
   snow covers them. What is under a roof or an awning stays dry, and all of it dries or melts afterwards. A host can set the snow depth
   and the moisture of the ground (`netn.LandSurface`), and the infrared camera sees the snow.

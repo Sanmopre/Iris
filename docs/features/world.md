@@ -143,6 +143,22 @@ The Atmosphere's **Weather** group (precipitation type: rain, hail or snow; inte
 particle scale) drives particles around every camera. They follow each camera's motion in ECEF, so the floating
 origin does not drag them.
 
+## Trees and crops in the wind
+
+The trees, orchards, vines and fields of the tiles move in the same wind: trunks lean and swing, boughs rise and fall, leaves flutter, and gusts
+travel through a street or run over a field of corn. Their shadows move with them, and so does the picture of the infrared camera. It works
+on tilesets made before this version.
+
+The node `PlantWind` does it, on the debug panel's **Weather** page:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `breeze` | 2 m/s | The least wind in the trees while no host gives one: air is seldom quite still |
+| `strength` | 1 | How much they move, compared with what is natural for the wind |
+| `easing` | 3 s | How long they take to follow a change of the wind |
+
+Trees farther away than about 170 m are pictures and stand still, as do hedges and potted plants. Heights and lines of sight take the trees at rest.
+
 ## Wet and white ground
 
 Rain and snow change what they fall on: the terrain, streets, roofs, trees, street furniture and parked cars of the tiles.
@@ -228,7 +244,7 @@ A host sets the weather with the objects of [NETN-METOC](https://github.com/AMSP
 
 | Object | Property | In Iris |
 |---|---|---|
-| `netn.Weather`, `netn.LandSurface`, `netn.WaterSurface` | `wind` | Wind of the precipitation, the sea and the clouds. `direction` is where it comes from |
+| `netn.Weather`, `netn.LandSurface`, `netn.WaterSurface` | `wind` | Wind of the precipitation, the sea, the clouds, the trees and the crops. `direction` is where it comes from |
 | | `precipitation` | Rain (also freezing rain), hail or snow; 8 mm/h or more is the full intensity |
 | | `visibilityRange` | `visibility`, the haze |
 | `netn.LandSurface` | `snow` | Its `depth` lies on the ground, whatever falls. See [Wet and white ground](#wet-and-white-ground) |
