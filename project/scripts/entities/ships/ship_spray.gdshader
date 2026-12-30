@@ -13,6 +13,7 @@ instance uniform vec3 wind = vec3(0.0);
 
 varying flat vec4 v_puff; // age (share), seed, size, lump
 varying flat float v_alpha;
+varying flat vec3 v_up;
 
 void vertex() {
 	float age = now - INSTANCE_CUSTOM.x;
@@ -35,6 +36,7 @@ void vertex() {
 	corner = along * corner.y * stretch + vec2(along.y, -along.x) * corner.x;
 	v_puff = vec4(clamp(t, 0.0, 1.0), INSTANCE_CUSTOM.y, size, lump);
 	v_alpha = COLOR.a;
+	v_up = (VIEW_MATRIX * vec4(up, 0.0)).xyz;
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz + vec3(corner, 0.0);
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -52,8 +54,12 @@ void fragment() {
 	float behind = texture(scene_depth, SCREEN_UV).r;
 	vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, behind, 1.0);
 	float soft = clamp((VERTEX.z - there.z / there.w) / (0.3 * v_puff.z + 0.05), 0.0, 1.0) * smoothstep(0.3, 1.2, -VERTEX.z);
+	// mist between the drops
+	float mist = pow(max(1.0 - r, 0.0), 1.6) * (0.35 + 0.65 * torn.r) * mix(0.34, 0.10, v_puff.w);
+	cover = 1.0 - (1.0 - cover) * (1.0 - mist);
 	ALPHA = clamp(cover * v_alpha * smoothstep(0.0, 0.06, t) * pow(1.0 - t, 0.9) * soft, 0.0, 1.0);
-	ALBEDO = vec3(0.80, 0.84, 0.86) * (0.75 + 0.25 * fine);
-	NORMAL = normalize(vec3(c.x * 0.6, -c.y * 0.6 + 0.3, 0.8));
+	ALBEDO = vec3(0.93, 0.95, 0.96) * (0.88 + 0.12 * fine);
+	// light goes through it from everywhere: mostly lit as the foam on the water is
+	NORMAL = normalize(v_up + 0.35 * vec3(c.x, -c.y, 0.8));
 	BACKLIGHT = vec3(0.5);
 }

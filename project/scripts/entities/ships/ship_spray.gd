@@ -7,11 +7,11 @@ extends MultiMeshInstance3D
 ## kept in ECEF: the floating origin moves.
 
 const SHADER := preload("res://scripts/entities/ships/ship_spray.gdshader")
-const PUFFS := 700
+const PUFFS := 1200
 const LONGEST := 4.0
 const FAR := 4000.0
 ## Puffs a second at the most, for each side.
-const RATE := 90.0
+const RATE := 150.0
 
 ## Which entity it belongs to (its Sen id).
 var key := 0
@@ -78,7 +78,7 @@ func _put(born: float, at: Vector3, out: Vector3, way: Vector3, up: Vector3, siz
 	var velocity := up * high + out * high * (0.35 + 0.75 * dice[3]) + way * (0.55 + 0.35 * dice[4])
 	var ahead := way.normalized() if way.length() > 0.1 else Vector3.ZERO
 	var start := at + ahead * (dice[4] - 0.75) * size * 1.6 + out * size * 0.12 * dice[5]
-	var wide := (0.5 + 0.8 * dice[5]) * clampf(size / 3.0, 0.35, 2.6) * (0.55 if lump else 1.0) * (0.6 + 0.6 * amount)
+	var wide := (0.32 + 0.6 * dice[5]) * clampf(size / 3.0, 0.35, 2.6) * (0.55 if lump else 1.0) * (0.6 + 0.6 * amount)
 	var lifetime := clampf((1.0 if lump else 1.4) * (0.6 + 0.8 * dice[3]) * high / 4.0 + 0.4, 0.5, LONGEST - 0.2)
 	var i := _next
 	_next = (_next + 1) % PUFFS
