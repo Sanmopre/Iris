@@ -25,6 +25,7 @@ Sen="*res://addons/godot_sen/sen_autoload.gd"
 
 [debug]
 
+settings/gdscript/always_track_call_stacks=true
 settings/profiler/max_timestamp_query_elements=1024
 
 [display]
@@ -43,6 +44,7 @@ theme/custom="res://addons/talos_style/theme.tres"
 
 [rendering]
 
+limits/global_shader_variables/buffer_size=262144
 lights_and_shadows/directional_shadow/size=8192
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
 lights_and_shadows/directional_shadow/16_bits=false

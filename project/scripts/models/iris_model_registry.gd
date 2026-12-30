@@ -14,8 +14,8 @@ extends RefCounted
 ## Descriptors are read when the folder is scanned; a glTF is loaded the first time an entity needs it (or at scan
 ## time with `preload: true`), on a worker thread: GLTFDocument -> scene -> PackedScene, cached and instantiated once
 ## per entity. A model under res:// (its `file` a glTF or a .tscn) is a scene Godot has imported: compressed textures,
-## mipmaps and levels of detail, loaded on the main thread, one per frame. Problems (a descriptor that does not validate, a glTF that does not load) are reported and the
-## model is left out: the entity keeps its built-in visual.
+## mipmaps and levels of detail, loaded one after the other on a thread of its own. Problems (a descriptor that does not validate, a
+## glTF that does not load) are reported and the model is left out: the entity keeps its built-in visual.
 
 ## A model finished loading (`ok`: it can be instantiated now).
 signal model_loaded(model_name: String, ok: bool)
@@ -45,8 +45,9 @@ var _definitions := {} # name -> IrisModelDefinition
 var _sets := {} # name -> PackedStringArray of model names (sets.yaml)
 var _scenes := {} # name -> PackedScene
 var _failed := {} # name -> error text
-var _loading := {} # name -> WorkerThreadPool task id (NO_TASK: an imported scene waiting for its frame)
+var _loading := {} # name -> WorkerThreadPool task id (NO_TASK: an imported scene waiting for its turn)
 var _imported: Array[String] = [] # imported scenes to load, in order
+var _thread: Thread # loads the first of _imported
 var _problems_reported := {} # name -> true, so binding problems are printed once per model
 
 
@@ -189,7 +190,9 @@ func request(model_name: String) -> bool:
 		_loading[model_name] = NO_TASK
 		_imported.append(model_name)
 		if _imported.size() == 1:
-			(Engine.get_main_loop() as SceneTree).process_frame.connect(_load_imported)
+			var tree := Engine.get_main_loop() as SceneTree
+			tree.process_frame.connect(_load_imported)
+			tree.root.tree_exiting.connect(_stop_loading)
 		return false
 	_loading[model_name] = WorkerThreadPool.add_task(_load_task.bind(model_name, definition), false,
 		"Iris model " + model_name)
@@ -230,17 +233,40 @@ static func get_driver(instance: Node) -> ArticulationDriver:
 	return instance.get_node_or_null(^"Articulations") as ArticulationDriver if instance != null else null
 
 
-## Imported scenes: one per frame on the main thread, a few ms each. On worker threads several of them at once, while the
-## terrain loads as well, can lock Godot 4.7 up for good: every worker then waits for a shader that needs a free worker.
+## Imported scenes: one after the other on a thread of its own, looked at once per frame. Not on Godot's worker threads: loading
+## a scene waits for shaders, which those threads compile. Several at once, while the terrain loads as well, held them all, and
+## Iris locked up for good (seen with Godot 4.7 and 4.8).
 func _load_imported() -> void:
-	var model_name: String = _imported.pop_front()
+	if _thread != null:
+		if _thread.is_alive():
+			return
+		var result: Variant = _thread.wait_to_finish()
+		_thread = null
+		var loaded: String = _imported.pop_front()
+		if _definitions.has(loaded):
+			_finish(loaded, result)
+	while not _imported.is_empty() and not _definitions.has(_imported[0]):
+		_loading.erase(_imported.pop_front()) # scan() has forgotten it
+	var tree := Engine.get_main_loop() as SceneTree
 	if _imported.is_empty():
-		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_load_imported)
-	if _loading.has(model_name) and _definitions.has(model_name):
-		IrisProfiler.begin(&"Entities: load models")
-		var definition: IrisModelDefinition = _definitions[model_name]
-		_finish(model_name, _load_scene(definition))
-		IrisProfiler.end()
+		tree.process_frame.disconnect(_load_imported)
+		tree.root.tree_exiting.disconnect(_stop_loading)
+		return
+	_thread = Thread.new()
+	_thread.start(_load_scene.bind(_definitions[_imported[0]]))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _thread != null:
+		_thread.wait_to_finish()
+
+
+## Iris closes: a thread must not outlive what it works with.
+func _stop_loading() -> void:
+	_imported.clear()
+	if _thread != null:
+		_thread.wait_to_finish()
+		_thread = null
 
 
 func _load_task(model_name: String, definition: IrisModelDefinition) -> void:

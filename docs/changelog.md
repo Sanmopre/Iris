@@ -7,6 +7,16 @@ matching section below.
 ## Unreleased
 
 - **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
+- **Iris starts sooner**: the noise of the clouds and of still water is stored with Iris. It was made again at every start, which took several
+  seconds before the first picture. The pictures are the same.
+- **No stall at the first explosion**: while Iris loads, the graphics card gets ready for explosions, smoke, flames, spray, vapour, rain, people,
+  cars and ships. The first of each made the picture stand still for up to a second. Iris' own models also load in the background now; a big one
+  stopped the picture for a moment.
+- **People and vehicles that no camera sees** take less time: people get 8 poses a second, and wheels, springs and lamps move in every eighth
+  frame. Where they are is still worked out in every frame.
+- **Thousands of vehicles**: beyond about 1300 vehicles (half of that with the infrared camera), some lost their paint, lamps and turning wheels.
+  There is room for four times as many.
+- **Errors name the script line**: the logs and crash reports of a released Iris say in which script and line an error happened.
 - **Contact shadows**: the sun draws small shadows where things touch: under kerbs, ledges, wheels, feet, bollards and leaves, finer than
   the shadow map can. `shadowQuality` sets their length; `medium` and `low` leave them out.
   [Shadows and shade](features/world.md#shadows-and-shade)

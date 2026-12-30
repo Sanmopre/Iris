@@ -17,6 +17,7 @@ const RATE := 20.0
 var _failures := 0
 var _georeference: CesiumGeoreference
 var _manager: BaseEntityManager
+var _camera: Camera3D
 var _origin := PackedFloat64Array()
 var _east := Vector3.ZERO
 var _north := Vector3.ZERO
@@ -55,6 +56,7 @@ func run() -> void:
 	await _check_acts()
 	await _check_steps()
 	await _check_ground()
+	await _check_out_of_view()
 	await _check_following()
 	for person in _people.values():
 		person.object.unpublish()
@@ -112,9 +114,9 @@ func _build_world() -> void:
 	var heights := HatHotService.new()
 	heights.georeference = _georeference
 	root.add_child(heights)
-	var camera := Camera3D.new()
-	root.add_child(camera)
-	camera.current = true
+	_camera = Camera3D.new()
+	root.add_child(_camera)
+	_camera.current = true
 	_manager.georeference = _georeference
 	root.add_child(_manager)
 
@@ -265,6 +267,7 @@ func _check_steps() -> void:
 		var lowest := INF
 		var start := Time.get_ticks_msec()
 		while Time.get_ticks_msec() - start < 3000:
+			_look_at(person)
 			_publish()
 			await process_frame
 			var now := Time.get_ticks_usec()
@@ -284,6 +287,42 @@ func _check_steps() -> void:
 			last_at = now
 		var share: float = absf(slide / maxf(time, 1e-3)) / speed
 		check(time > 0.5 and share < 0.15, "%.1f m/s: the standing foot slides at %.0f %% of the speed (%.1f s on the ground)" % [speed, share * 100.0, time])
+
+
+## The camera 6 m from a person, turned to them or away.
+func _look_at(person: PersonDriver, away := false) -> void:
+	var up := _engine_up()
+	var at := person.entity.global_position
+	var from := at + up.cross(Vector3.RIGHT).normalized() * 6.0 + up * 1.5
+	_camera.look_at_from_position(from, from * 2.0 - at if away else at, up)
+
+
+## Whom no camera sees gets few poses, but walks on and has the right one as soon as they are seen again.
+func _check_out_of_view() -> void:
+	print("== out of view")
+	var person := await _person("passer", Vector3(-30, -20, 0), Vector3(0, 1.4, 0))
+	if person == null:
+		check(false, "passer shown")
+		return
+	var poses := []
+	var phases := []
+	for away in [false, true, false]:
+		var frames := 0
+		var before := 0
+		var start := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - start < 1500:
+			_look_at(person, away)
+			_camera.global_position += -_camera.global_basis.z * (20.0 if away else 0.0)
+			_publish()
+			await process_frame
+			if frames == 0:
+				before = person.get_state().poses - (0 if away else 1)
+			frames += 1
+		poses.append([person.get_state().poses - before, frames])
+		phases.append(person.get_state().phase)
+	check(poses[0][0] >= poses[0][1] - 1 and poses[2][0] >= poses[2][1] - 1, "seen: a pose in every frame (%s)" % [poses])
+	check(poses[1][0] >= 8 and poses[1][0] <= 16, "not seen: 8 a second (%d in 1.5 s)" % poses[1][0])
+	check(phases[0] != phases[1], "and the steps go on")
 
 
 func _check_ground() -> void:

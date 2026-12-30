@@ -11,7 +11,7 @@ extends EntityBehaviour
 ##   - primaryWeaponState (a rifle) and secondaryWeaponState (a pistol): stowed, deployed, firingPosition; flashLightsOn;
 ##   - the feet stand on the ground that is drawn, when it is near the height the host gives (`GROUND_REACH`), each foot on its
 ##     own step or slope near the camera.
-## The nearer a camera, the more often a person gets a new pose (UPDATE_DISTANCES).
+## The nearer a camera, the more often a person gets a new pose (UPDATE_DISTANCES), and seldom while no camera sees them (UNSEEN).
 
 const Stance := SenRprEnumerationsV20.StanceCodeEnum32
 const Weapon := SenRprEnumerationsV20.WeaponStateEnum32
@@ -42,6 +42,9 @@ const RUN_FROM := 2.35
 const WALK_FROM := 2.0
 ## Beyond these distances from the nearest camera (m) a new pose 30, 15, 8, 4, 2 times a second; nearer, in every frame.
 const UPDATE_DISTANCES := [30.0, 70.0, 150.0, 300.0, 600.0]
+## Seconds between the poses of a person no camera sees, and how near to the edge of the view (m) counts as seen: their shadow.
+const UNSEEN := 0.125
+const UNSEEN_MARGIN := 15.0
 ## Each foot finds its own ground nearer than this (m).
 const FEET_DISTANCE := 45.0
 ## Beyond this in one frame the person was put elsewhere (m).
@@ -178,6 +181,8 @@ func place() -> void:
 	for limit in UPDATE_DISTANCES:
 		if distance > limit:
 			interval = maxf(interval * 2.0, 1.0 / 30.0)
+	if interval < UNSEEN and not in_view(entity.global_position, UNSEEN_MARGIN):
+		interval = UNSEEN
 	if interval > 0.0:
 		var turn := floori((IrisTime.now() + float(_seed % 1009) * 0.0137) / interval)
 		if turn == _turn and _posed_at >= 0.0:

@@ -31,6 +31,7 @@
 [ext_resource type="Script" path="res://addons/iris_world/atmosphere/plant_wind.gd" id="27_plant_wind"]
 [ext_resource type="Script" path="res://scripts/iris/iris_channels.gd" id="27_channels"]
 [ext_resource type="Script" path="res://scripts/entities/effects/gas_flares.gd" id="33_gas_flares"]
+[ext_resource type="Script" path="res://scripts/iris_warm_up.gd" id="34_warm_up"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -282,3 +283,6 @@ eye_adaptation = NodePath("../EyeAdaptation")
 buildings = NodePath("../IrisBuildings")
 environment = NodePath("../IrisEnvironment")
 orbit_camera = NodePath("../EntityOrbitCamera")
+
+[node name="IrisWarmUp" type="Node3D" parent="."]
+script = ExtResource("34_warm_up")

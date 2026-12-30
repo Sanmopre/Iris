@@ -19,6 +19,8 @@ static var camera_position := Vector3.ZERO
 static var camera_forward := Vector3.FORWARD
 ## Every camera that draws: the free one, the host's views, chase cameras.
 static var viewers := PackedVector3Array()
+## What each of them sees: the four sides of its view and the plane before it.
+static var _views: Array[Array] = []
 ## ECEF axes into the engine's (directions; for differences of `entity.ecef`).
 static var to_engine := Basis.IDENTITY
 
@@ -31,12 +33,36 @@ static func begin_frame(camera: Camera3D, time: float, ecef_to_engine: Basis) ->
 		camera_position = camera.global_position
 		camera_forward = -camera.global_basis.z
 	viewers.clear()
+	_views.clear()
 	if camera == null or not camera.is_inside_tree():
 		return
 	viewers.append(camera_position)
+	_views.append(_view_of(camera))
 	for other in camera.get_tree().get_nodes_in_group(&"geo_cameras"):
 		if other != camera and other is Camera3D and other.current:
 			viewers.append(other.global_position)
+			_views.append(_view_of(other))
+
+
+static func _view_of(camera: Camera3D) -> Array[Plane]:
+	var planes := camera.get_frustum() # near, far, left, top, right, bottom
+	if planes.size() == 6:
+		planes.remove_at(1)
+	return planes
+
+
+## Whether any camera that draws may see something within `margin` metres of `position`. What none sees needs no full care, but is
+## not to stop: the next frame may show it, and its shadow may be in sight.
+static func in_view(position: Vector3, margin: float) -> bool:
+	for planes in _views:
+		var inside := true
+		for plane: Plane in planes:
+			if plane.distance_to(position) > margin:
+				inside = false
+				break
+		if inside:
+			return true
+	return _views.is_empty()
 
 
 ## Metres from the nearest camera that draws.
