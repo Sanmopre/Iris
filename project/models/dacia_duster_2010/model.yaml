@@ -1,0 +1,44 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Dacia Duster"
+author: "razor24; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: dacia_duster_2010.glb
+vehicle:
+  length: 4.327
+  width: 2.002
+  body_width: 1.816
+  height: 1.682
+  mass: 1280
+  steering_wheel: { pivot: [0.3753, 1.053, 0.446], axis: [0, 0.4423, -0.8969] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7788, 0.3396, 1.33], radius: 0.3396, steers: true }
+    - { index: 1, pivot: [-0.7788, 0.3396, 1.33], radius: 0.3396, steers: true }
+    - { index: 2, pivot: [0.7788, 0.3396, -1.345], radius: 0.3396, steers: false }
+    - { index: 3, pivot: [-0.7788, 0.3396, -1.345], radius: 0.3396, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.113, 1.022], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.845, 0.8229, 0.8762], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.857, 0.7355, -0.1375], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: boot, pivot: [0, 1.539, -1.696], axis: [1, 0, 0], open: 1.250 }
+    - { index: 4, name: front_right, pivot: [-0.845, 0.8229, 0.8762], axis: [0, 1, 0], open: 1.100 }
+    - { index: 5, name: rear_right, pivot: [-0.857, 0.7355, -0.1375], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: plate_lamp, at: [0, 0.9391, -2.094], size: 0.050 }
+    - { kind: brake, at: [0.0012, 1.556, -1.765], size: 0.220 }
+    - { kind: brake, at: [0.6613, 1.057, -1.946], size: 0.318 }
+    - { kind: brake, at: [-0.6613, 1.057, -1.946], size: 0.318 }
+    - { kind: fog_front, at: [0.6944, 0.449, 1.879], size: 0.092 }
+    - { kind: fog_rear, at: [0.6696, 0.9369, -1.988], size: 0.095 }
+    - { kind: fog_front, at: [-0.6944, 0.449, 1.879], size: 0.092 }
+    - { kind: high, at: [0.4885, 0.7889, 1.958], size: 0.016 }
+    - { kind: high, at: [-0.4885, 0.7889, 1.958], size: 0.016 }
+    - { kind: left, at: [0.702, 0.9284, 1.4], size: 0.057 }
+    - { kind: left, at: [0.659, 1.019, -1.942], size: 0.029 }
+    - { kind: right, at: [-0.7031, 0.9286, 1.4], size: 0.060 }
+    - { kind: right, at: [-0.659, 1.019, -1.942], size: 0.029 }
+    - { kind: low, at: [0.6293, 0.8158, 1.883], size: 0.017 }
+    - { kind: low, at: [-0.6293, 0.8158, 1.883], size: 0.017 }
+    - { kind: reverse, at: [-0.6696, 0.9369, -1.988], size: 0.095 }
+    - { kind: tail, at: [0.6613, 1.057, -1.946], size: 0.318 }
+    - { kind: tail, at: [-0.6613, 1.057, -1.946], size: 0.318 }

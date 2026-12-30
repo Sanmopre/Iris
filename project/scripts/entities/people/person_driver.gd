@@ -184,7 +184,7 @@ func place() -> void:
 
 ## The local vertical, in engine axes.
 func _up() -> Vector3:
-	var to_engine := manager.georeference.get_tx_ecef_to_engine().basis
+
 	return (to_engine * Vector3(entity.ecef[0], entity.ecef[1], entity.ecef[2])).normalized()
 
 
@@ -212,7 +212,7 @@ func _measure(up: Vector3) -> void:
 	if _passed <= 0.0:
 		_facing = level
 		return
-	var velocity := manager.georeference.get_tx_ecef_to_engine().basis * moved / _passed
+	var velocity := to_engine * moved / _passed
 	_velocity = _velocity.lerp(velocity, 1.0 - exp(-_passed / 0.12))
 	_yaw_rate = lerpf(_yaw_rate, _facing.signed_angle_to(level, up) / _passed, 1.0 - exp(-_passed / 0.15))
 	_facing = level

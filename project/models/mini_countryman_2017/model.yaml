@@ -1,0 +1,47 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Mini Countryman"
+author: "razor24; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: mini_countryman_2017.glb
+vehicle:
+  length: 4.310
+  width: 1.975
+  body_width: 1.753
+  height: 1.589
+  mass: 1440
+  steering_wheel: { pivot: [0.4231, 1.001, 0.4157], axis: [0, 0.4216, -0.9068] }
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7575, 0.3433, 1.325], radius: 0.3433, steers: true }
+    - { index: 1, pivot: [-0.7575, 0.3433, 1.325], radius: 0.3433, steers: true }
+    - { index: 2, pivot: [0.7575, 0.3433, -1.35], radius: 0.3433, steers: false }
+    - { index: 3, pivot: [-0.7575, 0.3433, -1.35], radius: 0.3433, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 1.065, 0.8644], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.8547, 0.6274, 0.7923], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.8765, 0.6564, -0.2232], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: boot, pivot: [0, 1.42, -1.655], axis: [1, 0, 0], open: 1.250 }
+    - { index: 4, name: front_right, pivot: [-0.8547, 0.6274, 0.7923], axis: [0, 1, 0], open: 1.100 }
+    - { index: 5, name: rear_right, pivot: [-0.8765, 0.6564, -0.2232], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: day, at: [0.6847, 0.8428, 1.842], size: 0.281 }
+    - { kind: day, at: [-0.6847, 0.8428, 1.842], size: 0.281 }
+    - { kind: high, at: [0.7005, 0.8589, 1.76], size: 0.070 }
+    - { kind: high, at: [-0.7005, 0.8589, 1.76], size: 0.070 }
+    - { kind: left, at: [0.7312, 0.8023, 1.361], size: 0.173 }
+    - { kind: right, at: [-0.7312, 0.8023, 1.361], size: 0.173 }
+    - { kind: low, at: [0.7005, 0.8589, 1.76], size: 0.070 }
+    - { kind: low, at: [-0.7005, 0.8589, 1.76], size: 0.070 }
+    - { kind: plate_lamp, at: [0, 1.003, -2.039], size: 0.040 }
+    - { kind: brake, at: [0, 1.43, -1.824], size: 0.352 }
+    - { kind: brake, at: [0.6863, 0.8894, -1.899], size: 0.314 }
+    - { kind: brake, at: [-0.6863, 0.8894, -1.899], size: 0.314 }
+    - { kind: fog_front, at: [0.4878, 0.3966, 2.052], size: 0.090 }
+    - { kind: fog_rear, at: [0.44, 0.4019, -2.108], size: 0.120 }
+    - { kind: fog_front, at: [-0.4878, 0.3966, 2.052], size: 0.090 }
+    - { kind: left, at: [0.7052, 0.8087, -1.924], size: 0.018 }
+    - { kind: right, at: [-0.7052, 0.8087, -1.924], size: 0.018 }
+    - { kind: reverse, at: [0.6484, 0.8079, -1.953], size: 0.018 }
+    - { kind: reverse, at: [-0.6484, 0.8079, -1.953], size: 0.018 }
+    - { kind: tail, at: [0.6852, 0.9245, -1.899], size: 0.134 }
+    - { kind: tail, at: [-0.6852, 0.9245, -1.899], size: 0.134 }

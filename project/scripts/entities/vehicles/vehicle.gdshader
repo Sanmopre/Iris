@@ -1,0 +1,137 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+// Paint, trim, tyres, lamps and number plates of a vehicle of Iris' own: see vehicle_move.gdshaderinc.
+#include "vehicle_move.gdshaderinc"
+#include "vehicle_lamps.gdshaderinc"
+
+uniform sampler2D glyphs : filter_linear_mipmap_anisotropic, repeat_disable; // 0-9 A-Z in a row
+uniform sampler2D livery : source_color, filter_linear_mipmap_anisotropic, repeat_disable; // upper half: the left side as seen, lower half: the right side
+uniform bool has_livery = false;
+uniform vec2 body_size = vec2(4.5, 1.5); // length, height
+
+varying vec3 rest;
+varying vec3 rest_normal;
+varying flat int kind;
+
+void vertex() {
+	int part = int(UV2.x * 255.0 + 0.5);
+	kind = int(UV2.y * 255.0 + 0.5);
+	rest = VERTEX;
+	rest_normal = NORMAL;
+	vehicle_move(VERTEX, NORMAL, part);
+}
+
+float hash(vec3 p) {
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+
+float value_noise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+float glyph(int code, vec2 at, vec2 dx, vec2 dy) {
+	if (code >= 36 || at.x < 0.0 || at.x > 1.0 || at.y < 0.0 || at.y > 1.0) {
+		return 0.0;
+	}
+	vec2 cell = vec2(1.0 / 36.0, 1.0);
+	return textureGrad(glyphs, (vec2(float(code) + clamp(at.x, 0.03, 0.97), 1.0 - at.y)) * cell, dx * cell, dy * cell).r;
+}
+
+// A Spanish plate (its blue band is in the mesh): four digits, three letters
+vec3 number_plate(vec2 uv) {
+	const float scale = 7.45 / 0.865;
+	float x = (uv.x - 0.11) * scale;
+	bool gap = x > 4.0 && x < 4.45;
+	x -= x >= 4.45 ? 0.45 : 0.0;
+	int i = clamp(int(floor(x)), 0, 6);
+	int code = (i < 4 ? marks.x >> (6 * i) : marks.y >> (6 * (i - 4))) & 63;
+	vec2 at = vec2(fract(x), (uv.y - 0.14) / 0.72);
+	vec2 dx = vec2(dFdx(uv.x) * scale, dFdx(uv.y) / 0.72);
+	vec2 dy = vec2(dFdy(uv.x) * scale, dFdy(uv.y) / 0.72);
+	float ink = gap || x < 0.0 || x >= 7.0 ? 0.0 : glyph(code, at, dx, dy);
+	return mix(vec3(0.72), vec3(0.012), ink);
+}
+
+void fragment() {
+	vec3 colour = COLOR.rgb * COLOR.rgb;
+	float metal = UV.x;
+	float rough = UV.y;
+	float occlusion = COLOR.a;
+	vec3 glow = vec3(0.0);
+	float burnt = stance.y;
+	if (kind == KIND_PAINT) {
+		colour = paint.rgb;
+		if (has_livery) {
+			// The picture of each side, as seen from that side; the front and the rear take its ends
+			bool left = rest.x > 0.0;
+			float u = 0.5 + (left ? -rest.z : rest.z) / body_size.x;
+			float v = 1.0 - clamp(rest.y / body_size.y, 0.0, 1.0);
+			vec4 l = texture(livery, vec2(clamp(u, 0.002, 0.998), (left ? 0.0 : 0.5) + 0.5 * clamp(v, 0.004, 0.996)));
+			colour = mix(colour, l.rgb, l.a * smoothstep(0.35, 0.6, abs(rest_normal.x)));
+		}
+		metal = paint.w * 0.55;
+		rough = mix(0.34, 0.3, paint.w);
+		// Metal flakes: the paint is lighter where it is looked at squarely
+		float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		colour *= mix(1.0, 0.72 + 0.5 * facing * facing, paint.w);
+		CLEARCOAT = 1.0 - burnt;
+		CLEARCOAT_ROUGHNESS = 0.04;
+	} else if (kind == KIND_PLATE) {
+		colour = number_plate(UV);
+		metal = 0.0;
+		rough = 0.35;
+	} else if (kind == KIND_DISPLAY) {
+		// Amber dots
+		vec2 at = UV * vec2(4.6, 1.0) - vec2(0.3, 0.12);
+		at.y /= 0.76;
+		int i = int(floor(at.x));
+		float lit = i >= 0 && i < 4 ? glyph((marks.z >> (6 * i)) & 63, vec2(fract(at.x), at.y), dFdx(at), dFdy(at)) : 0.0;
+		colour = vec3(0.012);
+		glow = vec3(1.0, 0.45, 0.04) * lit * clamp(1500.0 * vehicle_light.x, 0.7, 3.0) * (1.0 - burnt);
+	} else if (kind == KIND_GLASS) {
+		// Panes seen from afar, or without an interior behind them
+		colour = vec3(0.012, 0.014, 0.015);
+		metal = 0.0;
+		rough = 0.06;
+		SPECULAR = 0.6;
+	} else if (kind == KIND_INTERIOR && (marks.w >> 15 & 1) == 1) {
+		glow = colour * clamp(60.0 * vehicle_light.x, 0.0, 0.9) * vec3(1.0, 0.86, 0.66);
+	} else if (kind >= KIND_LAMP) {
+		metal = min(metal, 0.4);
+		if (lamp_lit(kind)) {
+			vec3 level = LAMP_LEVEL[kind - 10];
+			float facing = kind == 10 || kind == 11 ? mix(0.15, 1.0, pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0)) : 1.0;
+			glow = LAMP_COLOUR[kind - 10] * clamp(level.x * vehicle_light.x, level.y, level.z) * facing * (1.0 - burnt);
+		}
+	}
+	// Dust and splashes: low on the body, more behind the wheels
+	if (kind < KIND_LAMP && kind != KIND_INTERIOR && kind != KIND_DISPLAY && stance.w > 0.0) {
+		float low = smoothstep(0.85, 0.15, rest.y) * 0.75 + 0.1;
+		float n = value_noise(rest * vec3(9.0, 14.0, 5.0)) * 0.6 + value_noise(rest * vec3(31.0, 43.0, 23.0)) * 0.4;
+		float dirt = clamp(stance.w * low * (0.35 + 1.1 * n), 0.0, 0.85) * (kind == KIND_PLATE ? 0.3 : 1.0);
+		colour = mix(colour, vec3(0.155, 0.135, 0.11), dirt * 0.8);
+		rough = mix(rough, 0.9, dirt);
+		metal *= 1.0 - dirt;
+		CLEARCOAT *= 1.0 - dirt;
+	}
+	if (burnt > 0.0) {
+		float n = value_noise(rest * 7.0) * 0.7 + value_noise(rest * 29.0) * 0.3;
+		float b = smoothstep(1.0 - burnt * 1.3, 1.25 - burnt * 1.25, n);
+		vec3 soot = mix(vec3(0.012), vec3(0.17, 0.075, 0.035), smoothstep(0.55, 0.75, n) * 0.7);
+		colour = mix(colour, soot, b);
+		rough = mix(rough, 0.95, b);
+		metal *= 1.0 - b;
+	}
+	ALBEDO = colour;
+	METALLIC = metal;
+	ROUGHNESS = rough;
+	EMISSION = glow;
+	AO = occlusion;
+	AO_LIGHT_AFFECT = 0.25;
+}

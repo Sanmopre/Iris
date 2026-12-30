@@ -1,0 +1,49 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Local police car"
+author: "myedsu; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: police_local.glb
+vehicle:
+  length: 4.675
+  width: 2.085
+  body_width: 1.865
+  height: 1.578
+  mass: 1834
+  paint: [0.86, 0.86, 0.86]
+  livery: "police_local"
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7908, 0.319, 1.377], radius: 0.3190, steers: true }
+    - { index: 1, pivot: [-0.7908, 0.319, 1.377], radius: 0.3190, steers: true }
+    - { index: 2, pivot: [0.7908, 0.319, -1.408], radius: 0.3190, steers: false }
+    - { index: 3, pivot: [-0.7908, 0.319, -1.408], radius: 0.3190, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 0.9968, 1.011], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.8996, 0.5433, 0.8818], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: rear_left, pivot: [0.9083, 0.6212, -0.1782], axis: [0, -1, 0], open: 1.100 }
+    - { index: 3, name: boot, pivot: [0, 1.347, -1.805], axis: [1, 0, 0], open: 1.250 }
+    - { index: 4, name: front_right, pivot: [-0.8996, 0.5436, 0.8818], axis: [0, 1, 0], open: 1.100 }
+    - { index: 5, name: rear_right, pivot: [-0.9083, 0.6223, -0.1782], axis: [0, 1, 0], open: 1.100 }
+  lamps:
+    - { kind: brake, at: [-0.0016, 1.362, -1.929], size: 0.429 }
+    - { kind: brake, at: [0.6399, 1.058, -2.02], size: 0.495 }
+    - { kind: brake, at: [-0.6418, 1.056, -2.018], size: 0.495 }
+    - { kind: day, at: [0.7468, 0.4047, 2.045], size: 0.165 }
+    - { kind: day, at: [-0.7468, 0.4047, 2.045], size: 0.165 }
+    - { kind: fog_rear, at: [0.6823, 0.8706, -2.119], size: 0.155 }
+    - { kind: high, at: [0.5942, 0.6327, 1.976], size: 0.116 }
+    - { kind: high, at: [-0.5942, 0.6327, 1.976], size: 0.116 }
+    - { kind: left, at: [0.9161, 0.8445, 1.24], size: 0.196 }
+    - { kind: left, at: [0.6795, 0.9395, -2.124], size: 0.093 }
+    - { kind: right, at: [-0.9157, 0.8443, 1.24], size: 0.196 }
+    - { kind: right, at: [-0.6795, 0.9395, -2.124], size: 0.093 }
+    - { kind: plate_lamp, at: [-0.17, 0.929, -2.19], size: 0.060 }
+    - { kind: plate_lamp, at: [0.17, 0.929, -2.19], size: 0.060 }
+    - { kind: low, at: [0.7081, 0.6656, 1.958], size: 0.076 }
+    - { kind: low, at: [-0.7081, 0.6656, 1.958], size: 0.076 }
+    - { kind: reverse, at: [0.6338, 0.9645, -2.14], size: 0.110 }
+    - { kind: reverse, at: [-0.6338, 0.9645, -2.14], size: 0.110 }
+    - { kind: tail, at: [0.6399, 1.058, -2.02], size: 0.495 }
+    - { kind: tail, at: [-0.6418, 1.056, -2.018], size: 0.495 }
+    - { kind: beacon_a, at: [0.325, 1.538, 0.0004], size: 0.550 }
+    - { kind: beacon_b, at: [-0.325, 1.538, 0.0004], size: 0.550 }

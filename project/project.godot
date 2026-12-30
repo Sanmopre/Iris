@@ -56,6 +56,13 @@ anti_aliasing/quality/use_debanding=true
 scaling_3d/mode=2
 scaling_3d/fsr_sharpness=0.15
 
+[shader_globals]
+
+vehicle_light={
+"type": "vec4",
+"value": Vector4(8.5e-06, 0, 0, 0)
+}
+
 [sen]
 
 codegen/fom_dirs=PackedStringArray("res://types/fom/base", "res://types/fom/rpr", "res://types/fom/netn", "res://types/fom/link16")

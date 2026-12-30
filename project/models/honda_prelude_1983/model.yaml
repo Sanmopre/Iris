@@ -1,0 +1,42 @@
+# Written by tools/vehicles/build_vehicles.py
+irisModel: 1
+description: "Honda Prelude"
+author: "Blue3D; Dogan Ulus (OpenX Assets)"
+license: "MPL-2.0 AND CC-BY-4.0"
+file: honda_prelude_1983.glb
+vehicle:
+  length: 4.323
+  width: 1.877
+  body_width: 1.712
+  height: 1.266
+  mass: 1050
+  paint: "classic"
+  wheels:   # front to rear, left then right
+    - { index: 0, pivot: [0.7519, 0.3069, 1.245], radius: 0.3069, steers: true }
+    - { index: 1, pivot: [-0.7519, 0.3069, 1.245], radius: 0.3069, steers: true }
+    - { index: 2, pivot: [0.7519, 0.3069, -1.205], radius: 0.3069, steers: false }
+    - { index: 3, pivot: [-0.7519, 0.3069, -1.205], radius: 0.3069, steers: false }
+  doors:   # open: the angle about the axis, radians
+    - { index: 0, name: bonnet, pivot: [0, 0.8094, 0.8869], axis: [-1, 0, 0], open: 0.950 }
+    - { index: 1, name: front_left, pivot: [0.8401, 0.7348, 0.694], axis: [0, -1, 0], open: 1.100 }
+    - { index: 2, name: boot, pivot: [0, 0.8841, -1.439], axis: [1, 0, 0], open: 1.250 }
+    - { index: 3, name: front_right, pivot: [-0.8401, 0.7348, 0.694], axis: [0, 1, 0], open: 1.100 }
+    - { index: 4, name: roof, pivot: [0, 1.263, 0.0209], axis: [1, 0, 0], open: 0.400 }
+  lamps:
+    - { kind: brake, at: [0.6538, 0.6077, -1.984], size: 0.405 }
+    - { kind: brake, at: [-0.6538, 0.6077, -1.984], size: 0.405 }
+    - { kind: high, at: [0.5607, 0.532, 1.938], size: 0.226 }
+    - { kind: high, at: [-0.5607, 0.532, 1.938], size: 0.226 }
+    - { kind: left, at: [0.6149, 0.4055, 2.087], size: 0.177 }
+    - { kind: left, at: [0.6231, 0.7046, -2.009], size: 0.361 }
+    - { kind: right, at: [-0.6149, 0.4055, 2.087], size: 0.177 }
+    - { kind: right, at: [-0.6231, 0.7046, -2.009], size: 0.361 }
+    - { kind: plate_lamp, at: [0, 0.419, -2.139], size: 0.100 }
+    - { kind: low, at: [0.5607, 0.532, 1.938], size: 0.226 }
+    - { kind: low, at: [-0.5607, 0.532, 1.938], size: 0.226 }
+    - { kind: position, at: [0.7183, 0.5601, 1.917], size: 0.231 }
+    - { kind: position, at: [-0.7183, 0.5601, 1.917], size: 0.231 }
+    - { kind: reverse, at: [0.3655, 0.6094, -2.038], size: 0.073 }
+    - { kind: reverse, at: [-0.3655, 0.6094, -2.038], size: 0.073 }
+    - { kind: tail, at: [0.6538, 0.6077, -1.984], size: 0.405 }
+    - { kind: tail, at: [-0.6538, 0.6077, -1.984], size: 0.405 }
