@@ -7,7 +7,7 @@ matching section below.
 ## Unreleased
 
 - **Ships ride the waves**: height, roll and pitch of `rpr.SurfaceVessel` come from the sea that Iris shows, from the host, or from both, by two
-  settings; the position is always the host's. Waves break on the hulls and bounce back, bows throw foam, and every ship makes its own V of
+  settings; the position is always the host's. Waves break on the hulls and bounce back, bows throw foam and spray, and every ship makes its own V of
   waves. **They float by default now**: set `ship_height` and `ship_rotation` to `HOST` if your host moves its ships on waves of its own.
   [Ships on the water](features/ships.md)
 - **Trails that stay**: white water that tears into a net of foam, a smooth lane that lasts for half an hour, and waves that go on for kilometres.

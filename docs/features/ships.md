@@ -16,7 +16,7 @@ reckoned as every other). Two settings say who decides the rest:
 | `ship_height` | `WAVES` | The height. `HOST`: as in the spatial. `WAVES`: the ship floats at its waterline on the water that is drawn. `HOST_AND_WAVES`: the movement on the waves is added to the host's height |
 | `ship_rotation` | `WAVES` | Roll and pitch, with the same three choices. The heading is the host's in all of them |
 | `ship_buoyancy` | 1 | How much ships feel the waves: 1 as in reality, 0 they lie still on the water, up to 2 |
-| `ship_wake` | 1 | Strength of the waves, the foam and the trail that ships make: 0 none, up to 2 |
+| `ship_wake` | 1 | Strength of the waves, the foam, the spray and the trail that ships make: 0 none, up to 2 |
 
 They are on the **Effects** page of the [debug panel](debug-panel.md), and on [several computers](multi-channel.md) the main one decides for all.
 A change is blended over 1.5 seconds.
@@ -53,7 +53,7 @@ Around each of the four nearest ships Iris works out the water on the graphics c
 - **Its own waves.** The hull pushes the water aside at the bow and lets it back in at the stern. Every wave length then travels at its own speed, which gives
   the V with its feathered arms and the waves across it. A slow ship makes short waves, a fast one long ones.
 - **Waves that meet the hull.** The hull holds the water down where it lies, so waves run up its side, bounce back and leave calmer water behind it.
-  A bow that falls into a wave throws foam.
+  A bow that falls into a wave throws foam, and spray that flies up on both sides and drifts off with the wind (seen up to 1.2 km away).
 - **Dry inside.** No water is drawn inside the hulls of the eight nearest ships.
 
 ![The V of waves behind a container ship](../images/ships-wake.jpg)
