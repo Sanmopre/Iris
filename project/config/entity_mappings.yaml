@@ -18,6 +18,36 @@ entityMappings:
   # and, as the closest model, any other US carrier (the zeroed code)
   - disCodeList: ["1:3:225:1:2:0:0", "1:3:225:1:0:0:0"]
     model: cvn-65
+  # Civilian ships (SISO-REF-010 surface platforms; country 0 stands for any country): Iris' own, docs/features/ships.md.
+  # Category 81, passenger vessels
+  - disCodeList: ["1:3:0:81:0:0:0", "1:3:0:81:2:0:0", "1:3:0:81:4:0:0"]
+    model: ferry
+  - disCodeList: ["1:3:0:81:1:0:0", "1:3:0:81:5:0:0"]
+    model: cruise_ship
+  - disCodeList: ["1:3:0:81:3:0:0"]
+    model: fast_ferry
+  # Category 82, dry cargo ships
+  - disCodeList: ["1:3:0:82:0:0:0", "1:3:0:82:1:0:0"]
+    model: cargo_ship
+  - disCodeList: ["1:3:0:82:2:0:0"]
+    model: bulk_carrier
+  - disCodeList: ["1:3:0:82:3:0:0", "1:3:0:82:4:0:0"]
+    model: container_ship
+  - disCodeList: ["1:3:0:82:5:0:0"]
+    model: ferry
+  # Category 83, tankers; 84, support vessels (tugs); 85, motorboats (1: up to 26 feet); 86, sailing boats; 87, fishing vessels
+  - disCodeList: ["1:3:0:83:0:0:0"]
+    model: tanker
+  - disCodeList: ["1:3:0:84:0:0:0"]
+    model: tug
+  - disCodeList: ["1:3:0:85:0:0:0"]
+    model: motorboat
+  - disCodeList: ["1:3:0:85:1:0:0"]
+    model: open_boat
+  - disCodeList: ["1:3:0:86:0:0:0"]
+    model: yacht
+  - disCodeList: ["1:3:0:87:0:0:0"]
+    model: trawler
   # Civilian vehicles (SISO-REF-010 land platforms; country 0 stands for any country). The names are sets of Iris' own vehicles
   # (project/models/sets.yaml): an entity shows one of them, chosen from its name. docs/features/vehicles.md shows them all.
   # Category 81, car: the tens of the subcategory are the body style, the ones the size (0: any). Any other car: "car".

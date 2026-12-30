@@ -1,0 +1,8 @@
+# Written by tools/ships/make_ships.py
+irisModel: 1
+description: "Car ferry, 152 m"
+author: "Iris (spain_tileset_generator)"
+file: ferry.glb
+hull:
+  waterline: 0
+  metacentric_height: 2.0

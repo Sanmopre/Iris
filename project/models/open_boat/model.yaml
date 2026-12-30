@@ -1,0 +1,8 @@
+# Written by tools/ships/make_ships.py
+irisModel: 1
+description: "Open boat with an outboard engine, 6 m"
+author: "Iris (spain_tileset_generator)"
+file: open_boat.glb
+hull:
+  waterline: 0
+  metacentric_height: 0.7

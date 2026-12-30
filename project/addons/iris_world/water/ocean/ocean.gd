@@ -68,6 +68,17 @@ extends Node
 ## Ships' wakes on the sea (`add_wake`).
 @export var wakes := true
 
+## Waves that ships make, reflect and shelter from, near the camera, and water kept out of their hulls (ShipWaves).
+@export var ship_waves := true
+## Strength of the waves ships make: 1 as computed, 0 none.
+@export_range(0.0, 2.0, 0.05) var ship_wave_strength := 1.0:
+	set(v):
+		ship_wave_strength = v
+		if ships:
+			ships.strength = v
+## Cells along a side of the water simulated around a ship (four of its lengths wide).
+@export_enum("256:256", "512:512") var ship_wave_resolution := 512
+
 @export_group("Wave mesh")
 ## Waves move the sea surface near the camera (otherwise they only shade the flat tiles).
 @export var wave_mesh := true
@@ -91,6 +102,7 @@ var cascades: Array[WaveCascadeParameters] = []
 var generator: WaveGenerator
 var shore: ShoreField
 var wake: WakeField
+var ships: ShipWaves
 
 var _displacements := Texture2DArrayRD.new()
 var _normals := Texture2DArrayRD.new()
@@ -140,6 +152,13 @@ func _ready() -> void:
 		wake.georeference = georeference
 		wake.material = material
 		add_child(wake)
+	if ship_waves:
+		ships = ShipWaves.new()
+		ships.name = "ShipWaves"
+		ships.ocean = self
+		ships.resolution = ship_wave_resolution
+		ships.strength = ship_wave_strength
+		add_child(ships)
 	if tileset:
 		tileset.tile_shown.connect(_check_tile)
 		for tile in tileset.get_shown_tiles():
@@ -322,17 +341,11 @@ func _update_frame() -> void:
 	var h_sea := _sea_height if not is_nan(_sea_height) else 0.0
 	var c := GeoViewCamera.lla_to_ecef(lla[0], lla[1], h_sea)
 	var center := to_engine * Vector3(c[0] - o[0], c[1] - o[1], c[2] - o[2])
-	# Pattern coordinates: Mercator scaled to metres at pattern_latitude (double here; the shader gets them relative
-	# to `center`, and modulo each cascade's length)
-	const A := 6378137.0
-	const E2 := 0.00669437999014
-	var lat := deg_to_rad(lla[0])
-	var lon := deg_to_rad(lla[1])
-	var c0 := cos(deg_to_rad(pattern_latitude))
-	var w := 1.0 - E2 * sin(lat) * sin(lat)
-	var px := c0 * A * lon
-	var py := c0 * A * log(tan(PI / 4.0 + lat / 2.0))
-	var scale := Vector2(c0 * sqrt(w) / cos(lat), c0 * w * sqrt(w) / ((1.0 - E2) * cos(lat)))
+	# in double here; the shader gets them relative to `center`, and modulo each cascade's length
+	var pattern := pattern_at(lla[0], lla[1])
+	var px := pattern[0]
+	var py := pattern[1]
+	var scale := Vector2(pattern[2], pattern[3])
 	var frame := ShoreField._enu_at(c)
 	var east := (to_engine * frame[0]).normalized()
 	var north := (to_engine * frame[1]).normalized()
@@ -347,6 +360,9 @@ func _update_frame() -> void:
 		offsets.append(Vector2(fposmod(px, length), fposmod(py, length)))
 	material.set_shader_parameter(&"cascade_offsets", offsets)
 	material.set_shader_parameter(&"noise_offset", Vector2(fposmod(px, 64000.0), fposmod(py, 64000.0)))
+
+	if ships:
+		ships.update(_time, _time if is_nan(shared_time) else shared_time, c)
 
 	var above := lla[2] - h_sea
 	var active := _mesh != null and wave_mesh and shore != null and shore.is_ready() and not is_nan(_sea_height) \
@@ -363,6 +379,18 @@ func _update_frame() -> void:
 	material.set_shader_parameter(&"mesh_phase", Vector2(fposmod(px, coarsest_step), fposmod(py, coarsest_step)))
 	material.set_shader_parameter(&"mesh_spacing", mesh_spacing)
 	material.set_shader_parameter(&"mesh_radius", mesh_radius)
+
+
+## Pattern coordinates of a place, and pattern metres per metre east and north there: Mercator, scaled to metres at
+## pattern_latitude.
+func pattern_at(latitude: float, longitude: float) -> PackedFloat64Array:
+	const A := 6378137.0
+	const E2 := 0.00669437999014
+	var lat := deg_to_rad(latitude)
+	var c0 := cos(deg_to_rad(pattern_latitude))
+	var w := 1.0 - E2 * sin(lat) * sin(lat)
+	return PackedFloat64Array([c0 * A * deg_to_rad(longitude), c0 * A * log(tan(PI / 4.0 + lat / 2.0)),
+			c0 * sqrt(w) / cos(lat), c0 * w * sqrt(w) / ((1.0 - E2) * cos(lat))])
 
 
 ## Builds the ring mesh on a worker thread.

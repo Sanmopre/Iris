@@ -76,6 +76,9 @@ instance uniform bool wave_mesh = false;
 
 #include "res://addons/iris_world/water/water_wash.gdshaderinc"
 
+group_uniforms ships; // set by Ocean's ShipWaves
+#include "res://addons/iris_world/water/ocean/ships/ship_waves.gdshaderinc"
+
 group_uniforms wakes; // set by Ocean's WakeField: ships' wakes in a square around the camera
 uniform bool wake_enabled = false;
 uniform sampler2D wake_mask : filter_linear, repeat_disable; // r foam, g smooth slick
@@ -116,6 +119,8 @@ varying float foam_factor;
 varying float fresnel;
 varying float wave_height;
 varying float sea_roughness;
+varying vec2 v_place; // where the water of this point ended up (m east, north of v_flat), and how high
+varying float v_height;
 
 struct Surf {
 	float height; // of the surface over the still water (m)
@@ -316,11 +321,16 @@ void vertex() {
 		if (beach.y > 0.01 && beach.x < surf_width && fine > 0.0) {
 			disp.y += surf_at(beach.x + beach_lap, beach.y, v_p + noise_offset).height * fine * displacement_strength;
 		}
+		disp += ship_moves(v_flat, spacing) * smoothstep(1.0, 8.0, shore.x) * displacement_strength;
+		v_place = disp.xz;
+		v_height = disp.y;
 		VERTEX = base + pattern_east * disp.x + pattern_north * disp.z + mesh_up * disp.y; // the mesh's transform is identity
 		NORMAL = mesh_up;
 	} else {
 		v_flat = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		v_p = pattern_coords(v_flat);
+		v_place = vec2(0.0);
+		v_height = 0.0;
 	}
 }
 
@@ -332,6 +342,9 @@ void fragment() {
 	if (in_mesh(v_flat, wave_mesh ? 1.5 : -4.0) != wave_mesh) {
 		discard; // the tiles leave the mesh's region to it, the mesh draws nothing outside it (they overlap by 5.5 m: seen flat,
 		// a few cm between their heights shift the seam by metres)
+	}
+	if (ship_hull_count > 0 && in_a_hull(v_flat + pattern_east * v_place.x + pattern_north * v_place.y, v_height)) {
+		discard;
 	}
 	float map_size = float(textureSize(normals, 0).x);
 	vec2 fw = abs(du1) + abs(du2);
@@ -429,6 +442,18 @@ void fragment() {
 				slope *= 1.0 - 0.75 * clamp(wk.y, 0.0, 1.0);
 				sea_roughness *= 1.0 - 0.55 * clamp(wk.y, 0.0, 1.0);
 			}
+		}
+	}
+	// --- the waves that ships make
+	if (ship_count > 0) {
+		ShipWater made = ship_water(v_flat, footprint);
+		slope += made.slope;
+		wave_height += made.move.y;
+		if (made.fresh + made.old > 0.01) {
+			vec2 q = p + noise_offset;
+			foam = max(foam, clamp(made.fresh, 0.0, 1.0));
+			aerated = max(aerated, clamp(made.old, 0.0, 1.0));
+			foam = max(foam, clamp(made.old, 0.0, 1.0) * 0.5 * value_noise(q * 0.5));
 		}
 	}
 	// --- under a rotor (RotorWash)
