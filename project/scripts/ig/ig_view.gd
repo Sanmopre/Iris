@@ -124,6 +124,7 @@ func _build() -> void:
 	viewport.scaling_3d_mode = root_viewport.scaling_3d_mode
 	viewport.scaling_3d_scale = root_viewport.scaling_3d_scale
 	viewport.use_debanding = root_viewport.use_debanding
+	viewport.anisotropic_filtering_level = root_viewport.anisotropic_filtering_level
 	add_child(viewport)
 	camera = GeoViewCamera.new()
 	camera.name = "Camera"
