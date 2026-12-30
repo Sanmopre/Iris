@@ -17,6 +17,8 @@ const LOOK_FOR_WATER := 0.5
 const LEVEL_REACH := 120.0
 ## Seconds that a change of the settings takes.
 const CHANGE_SECONDS := 1.5
+## The bow throws up spray within this distance of the camera (m).
+const SPRAY_NEAR := 1200.0
 
 static var _hulls := {} # model name -> ShipHull, or the task that measures it: {"task", "out"}
 ## For tests: gives the height of the water (m over the still water) at PackedVector2Array of points of the hull (starboard, bow)
@@ -45,6 +47,9 @@ var _turning := 0.0 # rad/s to starboard
 var _last_at := PackedFloat64Array()
 var _last_heading := NAN
 var _last_time := -1.0
+var _spray: ShipSpray
+var _bow_depth: Array[float] = [NAN, NAN] # how deep the bow is in the water at port and starboard (m)
+var _bow_time := -1.0
 
 
 func visual_changed() -> void:
@@ -294,10 +299,50 @@ func place() -> void:
 	var sails := absf(_shown_height) < maxf(3.0 * hull.draft, 15.0)
 	_waves.place(_wave_id, still, _heading, _shown_roll, _shown_pitch, _shown_height, absf(_way),
 			manager.ship_wake if sails else 0.0)
+	_throw_spray(still, up, axes, sails)
+
+
+## The bow throws up water where it falls into a wave.
+func _throw_spray(still: PackedFloat64Array, up: Vector3, axes: Array[Vector3], sails: bool) -> void:
+	var water := _waves.get_water(_wave_id)
+	if not sails or water.size() != ShipHull.COLUMNS or manager.ship_wake <= 0.0 or nearest_viewer(entity.global_position) > SPRAY_NEAR:
+		_bow_time = -1.0
+		return
+	var ahead := (axes[0] - up * axes[0].dot(up)).normalized()
+	var right := ahead.cross(up)
+	var step := now - _bow_time
+	var sides: Array[Dictionary] = []
+	var front := hull.area.position.y + hull.area.size.y
+	for s in 2:
+		var sign_of := -1.0 if s == 0 else 1.0
+		var x := sign_of * hull.beam * 0.3
+		var y := front - 0.1 * hull.length
+		var i := ShipHull.COLUMNS - ShipHull.COLUMNS_ACROSS + (0 if s == 0 else ShipHull.COLUMNS_ACROSS - 1)
+		var depth := water[i] - (_shown_height - x * sin(_shown_roll) + y * sin(_shown_pitch)) # over the waterline there
+		if _bow_time >= 0.0 and step > 0.0 and step < 0.3:
+			var closing := (depth - _bow_depth[s]) / step
+			var wet := smoothstep(-0.8 * hull.draft, -0.2 * hull.draft, depth)
+			var at := right * x + ahead * y + up * minf(water[i], _shown_height + 1.5 * hull.draft)
+			sides.append({"ecef": PackedFloat64Array([still[0] + at.x, still[1] + at.y, still[2] + at.z]), "out": right * sign_of,
+				"amount": ShipSpray.amount_of(closing, absf(_way)) * wet})
+		if step > 0.0:
+			_bow_depth[s] = depth
+	if step > 0.0:
+		_bow_time = now
+	if _spray == null and sides.any(func(side): return side.amount > 0.03):
+		_spray = ShipSpray.new()
+		_spray.name = "ShipSpray"
+		_spray.key = entity.sen_object.id
+		manager.add_child(_spray)
+	if _spray != null:
+		_spray.throw(sides, ahead * _way, up, 0.5 * hull.beam, manager.ship_wake)
 
 
 func release() -> void:
 	super.release()
+	if _spray != null:
+		_spray.release()
+		_spray = null
 	if _wave_id >= 0 and is_instance_valid(_waves):
 		_waves.remove(_wave_id)
 	_wave_id = -1
