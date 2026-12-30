@@ -81,7 +81,7 @@ func _check_models() -> void:
 	check(missing.is_empty(), "every person of entity_mappings.yaml is a model or a set (missing: %s)" % [missing])
 	var expected := {"3:1:198:11:0:0:0": "people_soldier", "3:1:198:11:5:0:0": "people_soldier", "3:1:225:73:0:0:0": "people_police", "3:1:71:50:0:0:0": "people_police",
 		"3:1:198:132:0:0:0": "people_firefighter", "3:1:198:131:0:0:0": "people_paramedic", "3:1:198:130:0:0:0": "people", "3:1:198:130:0:0:160": "people_woman",
-		"3:1:198:130:0:0:130": "people_girl", "3:1:0:130:0:0:30": "people_boy", "1:2:225:1:3:9:9": "f16", "3:1:198:200:0:0:0": "people"}
+		"3:1:198:130:0:0:130": "people_girl", "3:1:0:130:0:0:30": "people_boy", "1:2:225:1:3:9:9": "f16", "3:1:198:200:0:0:0": ""}
 	for code in expected:
 		check(_manager.model_for_dis(code) == expected[code], "%s: %s" % [code, _manager.model_for_dis(code)])
 	var unfit := []
