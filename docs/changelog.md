@@ -6,6 +6,13 @@ matching section below.
 
 ## Unreleased
 
+- **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
+- **Contact shadows**: the sun draws small shadows where things touch: under kerbs, ledges, wheels, feet, bollards and leaves, finer than
+  the shadow map can. `shadowQuality` sets their length; `medium` and `low` leave them out.
+  [Shadows and shade](features/world.md#shadows-and-shade)
+- **Shade keeps the colour of what is around it**: in corners and under eaves, light walls stay light, as the light that bounces between
+  them does in reality. They came out too grey and too dark.
+- **Hair and leaves in the distance**: cut-out pictures of people and of a host's own models keep their share of holes at every distance.
 - **Rotors and propellers turn**: a model's `model.yaml` says which parts are rotors. They start and stop with `powerPlantOn` or turn as fast as the
   host's articulated parts say, and fast blades blur. Under them dust, powder snow and spray fly, by what the ground is made of and how wet it
   is, so that a helicopter that hovers low over sand hides in its own cloud. Wheels raise spray on a wet runway or road.

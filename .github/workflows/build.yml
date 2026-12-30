@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8"
   SEN_VERSION: "0.7.2"
   GH_TOKEN: ${{ github.token }}
 

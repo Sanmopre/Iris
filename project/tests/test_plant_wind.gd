@@ -222,7 +222,7 @@ func _test_pole() -> void:
 	wind.easing = 0.0
 	wind.shared_time = 100.0
 	scene.add_child(wind)
-	var still := await _pole_at(5)
+	var still := await _pole_at(12) # (the first pictures of a window still move by a part of a pixel)
 	_check(absf(still[0]) < 0.06 and absf(still[1]) < 0.06, "no wind: it stands still (%.2f m at the foot, %.2f m at the top)" % still)
 	atmosphere.wind_speed = 20.0
 	atmosphere.wind_direction = 270.0 # from the west: to the right

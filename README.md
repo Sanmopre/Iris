@@ -1,6 +1,6 @@
 # Iris
 
-An image generator (IG) on Godot 4.7.2, driven over [Sen](https://github.com/airbus/sen).
+An image generator (IG) on Godot 4.8, driven over [Sen](https://github.com/airbus/sen).
 
 **Documentation: https://www.santiagomoliner.com/Iris/** (built from `docs/` with MkDocs Material). Downloads:
 [Releases](https://github.com/Sanmopre/Iris/releases).
@@ -29,7 +29,7 @@ GODOT=/path/to/godot tools/gen_types.sh   # Sen types from project/types (needs 
 
 The addons' binaries are not in git. Build them in each submodule (see their READMEs), or for `godot_sen` unzip the
 release's `bin/` into `submodules/sen_gdscript/project/addons/godot_sen/bin/`. The binaries must match the submodule
-commits. Then open `project/project.godot` with Godot 4.7.2. Video streaming is optional: build it with `submodules/godot_streaming/build.bat` (Windows) or `build.sh` (Linux)
+commits. Then open `project/project.godot` with Godot 4.8. Video streaming is optional: build it with `submodules/godot_streaming/build.bat` (Windows) or `build.sh` (Linux)
 and run `link_addons.py` again (it links `godot_streaming` once it is built).
 
 ## Running
@@ -299,7 +299,7 @@ godot --headless --path project -s res://tests/probe_entities.gd -- 30 5   # wit
 
 `.github/workflows/build.yml` builds **Windows x64** and **Linux x86_64** on every push and pull request (artifacts
 kept 14 days) and publishes a **GitHub Release** for every pushed tag. Pushes that change only `docs/**` or `*.md` do
-not build. Versions: Godot 4.7.2, Sen 0.7.2 ([airbus/sen](https://github.com/airbus/sen) releases, checked against
+not build. Versions: Godot 4.8, Sen 0.7.2 ([airbus/sen](https://github.com/airbus/sen) releases, checked against
 `SHA256SUMS`), runners `windows-2022` and `ubuntu-22.04`. Toolchains match the Sen release, because Sen passes STL
 objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 22.04 (glibc 2.35+).
 

@@ -14,6 +14,7 @@ sensor toggles and a debug panel.
 | ++f6++ | Infrared on the free camera ([Sensors](../features/sensors.md)) |
 | ++f7++ | EO camera on the free camera ([EO camera](../features/eo-camera.md)) |
 | ++esc++ | Quit dialog: ++enter++ quits, ++esc++ resumes |
+| ++alt+enter++ | Full screen on / off (until the next change of `globalConfiguration`) |
 
 ## Free camera
 

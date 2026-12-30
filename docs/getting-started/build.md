@@ -1,6 +1,6 @@
 # Build from source
 
-Iris is a Godot 4.7.2 project (`project/`) with native addons in git submodules. The addons' binaries are not in
+Iris is a Godot 4.8 project (`project/`) with native addons in git submodules. The addons' binaries are not in
 git: build them once per checkout (or take them from a release).
 
 ## Clone
@@ -60,7 +60,7 @@ GDScript is in git; run it after changing an STL or FOM file. CI fails when the 
 
 ## Open the project
 
-Open `project/project.godot` with **Godot 4.7.2** (the editor of the same version as the export templates). Run the
+Open `project/project.godot` with **Godot 4.8** (the editor of the same version as the export templates). Run the
 main scene (`main.tscn`) with ++f5++.
 
 On Windows, the editor finds the Sen runtime libraries (`ether`, loaded by `boot.yaml`) through `PATH`: add

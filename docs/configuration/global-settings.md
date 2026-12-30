@@ -55,7 +55,7 @@ Levels: `low`, `medium`, `high`, `epic`, `cinematic`. `epic` is the project's ow
 
 | Value | What it changes |
 |---|---|
-| `shadowQuality` | Shadow atlas size and soft-shadow quality |
+| `shadowQuality` | Shadow atlas size and soft-shadow quality. From `high`, [contact shadows](../features/world.md#shadows-and-shade); longer ones at `epic` and `cinematic` |
 | `postProcessingQuality` | SSAO quality |
 | `globalIlluminationQuality` | SSIL quality. `low` also switches the [bounced light](../features/world.md#bounced-light-and-reflections) off |
 | `reflectionQuality` | `low`: windows reflect the sky only, not the street |

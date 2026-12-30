@@ -4,7 +4,7 @@
 kept 14 days) and publishes a **GitHub Release** for every pushed tag. Pushes that change only the documentation
 (`docs/**`, `*.md`, `mkdocs.yml`) do not build; they publish this site instead (`.github/workflows/docs.yml`).
 
-Versions: Godot 4.7.2, Sen 0.7.2 ([airbus/sen](https://github.com/airbus/sen) releases, checked against
+Versions: Godot 4.8, Sen 0.7.2 ([airbus/sen](https://github.com/airbus/sen) releases, checked against
 `SHA256SUMS`), runners `windows-2022` and `ubuntu-22.04`. The toolchains match the Sen release, because Sen passes
 STL objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 22.04 (glibc 2.35+).
 
