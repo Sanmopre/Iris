@@ -14,7 +14,7 @@ Iris/
                               optional modules (IrisEo, IrisIr, IrisGimbal, IrisStreaming) and their Sen adapters
       models/                 external models: registry, descriptor, articulation driver
       requests/               HAT/HOT service and the RequestManager
-      ui/                     debug panel, quit dialog, loading screen, orbit camera, entity views
+      ui/                     debug panel (DebugPanel: the window; Debug*Pages: its pages; DebugEditors: their lines), quit dialog, loading screen, orbit camera, entity views
       iris_config.gd          the IrisConfig autoload
       iris_nodes.gd           finds the scene's parts by class (IrisNodes)
       iris_order.gd           the order in which the parts work in a frame (IrisOrder)
