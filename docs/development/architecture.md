@@ -8,7 +8,8 @@ Iris/
     main.tscn                 the scene Iris runs
     config/                   the default configuration (YAML)
     scripts/                  Iris' GDScript
-      entities/               BaseEntityManager, SenEntity, the dead reckoner, effects/
+      entities/               BaseEntityManager, what entities look like (EntityVisuals), explosions (EntityDetonations), SenEntity,
+                              the dead reckoner, effects/
       ig/                     IgViewManager, IgView, the sensor-view shader
       iris/                   the Sen objects (IrisSenControl, status, global settings), the glue to the
                               optional modules (IrisEo, IrisIr, IrisGimbal, IrisStreaming) and their Sen adapters

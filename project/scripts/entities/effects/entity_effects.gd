@@ -172,7 +172,7 @@ func _build_points() -> void:
 	var model_name: String = visual.get_meta(&"iris_model", "") if visual != null else ""
 	if not model_name.is_empty():
 		definition = IrisModelRegistry.shared().get_definition(model_name)
-	var bounds := BaseEntityManager._visual_bounds(visual, Transform3D.IDENTITY) if visual != null else AABB()
+	var bounds := EntityVisuals.bounds(visual, Transform3D.IDENTITY) if visual != null else AABB()
 	if bounds.size == Vector3.ZERO:
 		bounds = AABB(Vector3.ONE * -1.0, Vector3.ONE * 2.0)
 	var length := bounds.size.z
@@ -364,7 +364,7 @@ func _build_lights() -> void:
 	if _is_aircraft and visual != null:
 		var places: Dictionary = visual.get_meta(&"iris_light_places", {})
 		if places.is_empty():
-			places = AircraftLights.places_of_bounds(BaseEntityManager._visual_bounds(visual, Transform3D.IDENTITY))
+			places = AircraftLights.places_of_bounds(EntityVisuals.bounds(visual, Transform3D.IDENTITY))
 		# DIS category of a platform in the air: 1 fighter, 2 attack
 		var parts := _entity.dis_code.split(":")
 		var strobes := not (parts.size() > 3 and parts[3] in ["1", "2"])
@@ -394,7 +394,7 @@ func _update_wake() -> void:
 		return
 	var p: Dictionary = points[0]
 	var visual := _entity.visual
-	var bounds := BaseEntityManager._visual_bounds(visual, Transform3D.IDENTITY) if visual != null else AABB()
+	var bounds := EntityVisuals.bounds(visual, Transform3D.IDENTITY) if visual != null else AABB()
 	var length := maxf(bounds.size.z, 1.0)
 	var beam: float = p.size if p.size > 0.0 else length / 6.0
 	if _wake_id < 0:

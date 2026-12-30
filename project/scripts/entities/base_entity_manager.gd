@@ -204,11 +204,11 @@ var _untyped := {} # SenObject id -> name, objects whose class this process does
 var _entities := {} # SenObject id -> SenEntity
 var _by_name := {} # name asked for -> SenEntity or null (find_entity)
 var _labels_on := true # IrisConfig's debug mode
-var _materials := {} # Color -> StandardMaterial3D
 var _placed_frame := -1
 var _advanced_frame := -1
 var _external := false
-var _event_sources := {} # SenObject id -> base.MunitionEventSource proxy
+var visuals := EntityVisuals.new(self) ## what the entities are shown with
+var _detonations := EntityDetonations.new(self)
 var _behaving := 0 # entities with a behaviour
 var _following := false # the situations come from the main computer (follow())
 var _given_ids := PackedInt64Array()
@@ -355,8 +355,7 @@ func _close() -> void:
 			_subscription.close()
 	_subscription = null
 	_untyped.clear()
-	for id in _event_sources.keys():
-		_remove_event_source(id)
+	_detonations.clear()
 	for id in _entities.keys():
 		_on_object_removed((_entities[id] as SenEntity).sen_object)
 
@@ -397,12 +396,12 @@ func _look_for(entity_name: String) -> SenEntity:
 ## Size of the entity (metres): the longest edge of what it shows, or of its class' cube while that has no meshes.
 func get_entity_size(entity: SenEntity) -> float:
 	var size := get_entity_bounds(entity).get_longest_axis_size()
-	return size if size > 0.1 else _cube_size(entity.lineage)
+	return size if size > 0.1 else visuals.cube_size(entity.lineage)
 
 
 ## The box around the entity's visual, in the entity's frame (empty without meshes).
 func get_entity_bounds(entity: SenEntity) -> AABB:
-	return _visual_bounds(entity.visual, Transform3D.IDENTITY) if is_instance_valid(entity.visual) else AABB()
+	return EntityVisuals.bounds(entity.visual, Transform3D.IDENTITY) if is_instance_valid(entity.visual) else AABB()
 
 
 ## Places the entities now unless that was done this frame: for nodes placed relative to entities
@@ -417,7 +416,7 @@ func get_focus_candidates() -> Array[SenEntity]:
 	var out: Array[SenEntity] = []
 	for entity in get_entities():
 		if entity.has_spatial and not entity.is_queued_for_deletion() \
-				and (focus_classes.is_empty() or _lineage_matches(entity.lineage, focus_classes)):
+				and (focus_classes.is_empty() or EntityVisuals.lineage_matches(entity.lineage, focus_classes)):
 			out.append(entity)
 	out.sort_custom(func(a, b): return a.display_name.naturalnocasecmp_to(b.display_name) < 0)
 	return out
@@ -543,7 +542,7 @@ func _on_object_added(obj: SenObject) -> void:
 		return
 	var proxy = REGISTRY.wrap(obj)
 	if proxy is SenBase.MunitionEventSource:
-		_add_event_source(obj, proxy)
+		_detonations.add_source(obj, proxy)
 		return
 	if not proxy is SenRprBaseV20.BaseEntity:
 		if obj.get_sen_class() == "hla.ObjectRoot" and not _untyped.has(obj.id):
@@ -552,7 +551,7 @@ func _on_object_added(obj: SenObject) -> void:
 				push_warning("BaseEntityManager: '%s' arrived as %s: its class is not among this process' Sen types (FOM not loaded, or loaded under another package name), so it is not shown" % [obj.get_name(), obj.get_sen_class()])
 		return
 	var lineage := PackedStringArray(obj.get_class_lineage())
-	if not include_classes.is_empty() and not _lineage_matches(lineage, include_classes):
+	if not include_classes.is_empty() and not EntityVisuals.lineage_matches(lineage, include_classes):
 		return
 	var entity := SenEntity.new()
 	entity.sen_object = obj
@@ -564,12 +563,12 @@ func _on_object_added(obj: SenObject) -> void:
 	_configure(entity.reckoner)
 	entity.reckoner.stops = entity.is_sen_class("rpr.GroundVehicle")
 	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
-	_set_visual(entity, _create_visual(lineage, entity.model))
-	if show_labels and not _lineage_matches(lineage, unlabelled_classes):
-		entity.label = _create_label(entity.display_name)
+	_set_visual(entity, visuals.create(lineage, entity.model))
+	if show_labels and not EntityVisuals.lineage_matches(lineage, unlabelled_classes):
+		entity.label = visuals.create_label(entity.display_name)
 		entity.label.visible = _labels_on
 		entity.add_child(entity.label)
-		_update_label_height(entity)
+		visuals.place_label(entity)
 	entity.visible = false
 	add_child(entity)
 	_entities[obj.id] = entity
@@ -586,8 +585,8 @@ func _on_object_added(obj: SenObject) -> void:
 
 
 func _on_object_removed(obj: SenObject) -> void:
-	if _event_sources.has(obj.id):
-		_remove_event_source(obj.id)
+	if _detonations.has_source(obj.id):
+		_detonations.remove_source(obj.id)
 		return
 	var entity: SenEntity = _entities.get(obj.id)
 	if entity == null:
@@ -680,54 +679,9 @@ func spawn_detonation(ecef: PackedFloat64Array, size: float, kind: int = Detonat
 	return fx
 
 
-## Shows a MunitionDetonation (the event's arguments as published): size and kind from the result code and the
-## munition type (DetonationEffect.classify), the surface from the terrain under the point when it is loaded.
+## Shows a MunitionDetonation (the event's arguments as published).
 func show_detonation(location: Variant, result_code: int, munition_type: Variant) -> DetonationEffect:
-	var loc: Dictionary = location.to_dict() if location is Object and location.has_method(&"to_dict") \
-			else (location if location is Dictionary else {})
-	var ecef := PackedFloat64Array([float(loc.get("x", 0.0)), float(loc.get("y", 0.0)), float(loc.get("z", 0.0))])
-	if ecef[0] == 0.0 and ecef[1] == 0.0 and ecef[2] == 0.0:
-		return null
-	var mtype: Dictionary = munition_type.to_dict() if munition_type is Object and munition_type.has_method(&"to_dict") \
-			else (munition_type if munition_type is Dictionary else {})
-	var hat := INF
-	var water := false
-	var service := IrisNodes.hat_hot(get_tree())
-	if service != null:
-		var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
-		var r := service.query_geodetic(lla[0], lla[1], lla[2])
-		if r.valid and r.hat != null:
-			hat = float(r.hat)
-			water = r.material != null and int(r.material) == HatHotService.MaterialCode.water
-	var c := DetonationEffect.classify(result_code, mtype, hat, detonation_scale)
-	var kind: int = c.kind
-	if kind == DetonationEffect.Kind.GROUND and water:
-		kind = DetonationEffect.Kind.WATER
-	return spawn_detonation(ecef, c.size, kind)
-
-
-func _add_event_source(obj: SenObject, proxy) -> void:
-	if _event_sources.has(obj.id):
-		return
-	_event_sources[obj.id] = proxy
-	proxy.munitionDetonation.connect(_on_munition_detonation)
-	if verbose:
-		print("[BaseEntityManager] + munition event source %s" % obj.get_name())
-
-
-func _remove_event_source(id: int) -> void:
-	var proxy = _event_sources.get(id)
-	_event_sources.erase(id)
-	if proxy != null and proxy.munitionDetonation.is_connected(_on_munition_detonation):
-		proxy.munitionDetonation.disconnect(_on_munition_detonation)
-
-
-func _on_munition_detonation(_parts: Array, location, result_code, _event_id, _firing: String, _velocity, _fuse,
-		_munition: String, munition_type, _quantity: int, _rate: int, _relative, _target: String, _warhead) -> void:
-	if detonations_enabled and not _following:
-		IrisProfiler.begin(&"Entities: detonations")
-		show_detonation(location, int(result_code), munition_type)
-		IrisProfiler.end()
+	return _detonations.show(location, result_code, munition_type)
 
 
 ## Physical entities get effects (expendables have their own visual: FlareEffect).
@@ -743,7 +697,7 @@ func _attach_effects(entity: SenEntity) -> void:
 
 ## The behaviour of the entity's class (class_behaviours), if it has one.
 func _attach_behaviour(entity: SenEntity) -> void:
-	var script: Script = _lineage_value(entity.lineage, class_behaviours, null)
+	var script: Script = EntityVisuals.for_lineage(entity.lineage, class_behaviours, null)
 	if script == null:
 		return
 	var behaviour := script.new() as EntityBehaviour
@@ -767,7 +721,7 @@ func _choose_model(entity: SenEntity) -> String:
 	var key := entity.sen_object.get_name()
 	var model := model_for_dis(entity.dis_code)
 	if model.is_empty():
-		model = IrisModelRegistry.pick(_lineage_value(entity.lineage, default_models, PackedStringArray()), key)
+		model = IrisModelRegistry.pick(EntityVisuals.for_lineage(entity.lineage, default_models, PackedStringArray()), key)
 	return model_registry.resolve(model, key) if model_registry != null else model
 
 
@@ -809,41 +763,11 @@ func _set_visual(entity: SenEntity, visual: Node3D) -> void:
 	entity.articulations = IrisModelRegistry.get_driver(visual)
 	if entity.articulations != null:
 		entity.articulations.bind_proxy(entity.proxy, entity.sen_object)
-	_update_label_height(entity)
+	visuals.place_label(entity)
 	if is_instance_valid(entity.effects):
 		entity.effects.rebuild()
 	if is_instance_valid(entity.behaviour):
 		entity.behaviour.visual_changed()
-
-
-## The label floats just above the visual whatever its attitude: half its largest extent (the radius it sweeps when
-## rolling or pitching) plus a margin. Placed along the local vertical every frame (place_on_origin), so it stays
-## above the entity in a bank or upside down, instead of following the body's up axis.
-func _update_label_height(entity: SenEntity) -> void:
-	if entity.label == null or not is_instance_valid(entity.visual):
-		return
-	var bounds := _visual_bounds(entity.visual, Transform3D.IDENTITY)
-	var radius := bounds.get_longest_axis_size() * 0.5 if bounds.size != Vector3.ZERO else 0.0
-	if radius <= 0.0:
-		radius = _cube_size(entity.lineage) * 0.5
-	entity.label_height = bounds.get_center().length() + radius + 1.0
-
-
-## Bounds of the meshes under `node`, in the frame `node` is placed in by `to_parent` (computed from the local
-## transforms: the visual may not be in the tree yet).
-static func _visual_bounds(node: Node, to_parent: Transform3D) -> AABB:
-	var bounds := AABB()
-	var xform: Transform3D = to_parent * (node as Node3D).transform if node is Node3D else to_parent
-	if node is VisualInstance3D and not node is Label3D:
-		var box: AABB = xform * (node as VisualInstance3D).get_aabb()
-		if box.size != Vector3.ZERO:
-			bounds = box
-	for child in node.get_children():
-		var box := _visual_bounds(child, xform)
-		if box.size == Vector3.ZERO:
-			continue
-		bounds = box if bounds.size == Vector3.ZERO else bounds.merge(box)
-	return bounds
 
 
 ## An external model finished loading: the entities waiting for it get it as their visual.
@@ -852,41 +776,11 @@ func _on_model_loaded(model_name: String, ok: bool) -> void:
 		return
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
-		if entity.model == model_name and not _is_external_visual(entity.visual, model_name):
+		if entity.model == model_name and not EntityVisuals.is_model(entity.visual, model_name):
 			_set_visual(entity, model_registry.instantiate(model_name))
 			entity_visual_changed.emit(entity)
 			if verbose:
 				print("[BaseEntityManager] %s shown as model %s" % [entity.display_name, model_name])
-
-
-static func _is_external_visual(visual: Node, model_name: String) -> bool:
-	return visual != null and visual.get_meta(&"iris_model", "") == model_name
-
-
-## The visual for a model and lineage: the external model of that name (when loaded; the load starts here), the
-## model's built-in scene, the most specific class with a scene, else a cube.
-func _create_visual(lineage: PackedStringArray, model := "") -> Node3D:
-	if not model.is_empty() and model_registry != null and model_registry.has_model(model):
-		if model_registry.request(model):
-			var instance := model_registry.instantiate(model)
-			if instance != null:
-				return instance
-	if model_scenes.has(model) and model_scenes[model] != null:
-		return model_scenes[model].instantiate()
-	for qualified_class in lineage:
-		if class_scenes.has(qualified_class) and class_scenes[qualified_class] != null:
-			return class_scenes[qualified_class].instantiate()
-	var cube := MeshInstance3D.new()
-	cube.name = "Cube"
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3.ONE * _cube_size(lineage)
-	mesh.material = _material(_lineage_value(lineage, class_colors, default_color))
-	cube.mesh = mesh
-	return cube
-
-
-func _cube_size(lineage: PackedStringArray) -> float:
-	return _lineage_value(lineage, class_cube_sizes, default_cube_size)
 
 
 ## The labels are shown in IrisConfig's debug mode only.
@@ -895,53 +789,6 @@ func _set_labels_on(on: bool) -> void:
 	for entity in get_entities():
 		if entity.label != null:
 			entity.label.visible = on
-
-
-func _create_label(text: String) -> Label3D:
-	var label := Label3D.new()
-	label.name = "Label"
-	label.text = text
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.fixed_size = true
-	# Occluded: the label is depth tested and, drawn in the opaque pass (opaque prepass), writes depth, so the
-	# cloud composite (which cuts clouds by scene depth) covers it only when a cloud is in front of it
-	label.no_depth_test = not labels_occluded
-	if labels_occluded:
-		label.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
-	if label_max_distance > 0.0:
-		label.visibility_range_end = label_max_distance
-		label.visibility_range_end_margin = label_max_distance * 0.1
-		label.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	label.pixel_size = 0.0015
-	label.font_size = 24
-	label.outline_size = 8
-	label.layers = IrisFx.ANNOTATION_LAYER # not drawn by sensor cameras
-	return label
-
-
-func _material(color: Color) -> StandardMaterial3D:
-	if not _materials.has(color):
-		var material := StandardMaterial3D.new()
-		material.albedo_color = color
-		material.emission_enabled = true
-		material.emission = color * 0.4
-		_materials[color] = material
-	return _materials[color]
-
-
-## The value of the most specific class of `lineage` present in `table`.
-static func _lineage_value(lineage: PackedStringArray, table: Dictionary, fallback):
-	for qualified_class in lineage:
-		if table.has(qualified_class):
-			return table[qualified_class]
-	return fallback
-
-
-static func _lineage_matches(lineage: PackedStringArray, classes: PackedStringArray) -> bool:
-	for qualified_class in classes:
-		if qualified_class in lineage:
-			return true
-	return false
 
 
 ## The RPR marking (PhysicalEntity.marking, ASCII bytes) as text, or the object name.
