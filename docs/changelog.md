@@ -6,6 +6,7 @@ matching section below.
 
 ## Unreleased
 
+- **Several computers**: a computer that started while others were busy sometimes got no entities from Sen. Fixed.
 - **Cars, vans, lorries and buses**: Iris comes with 37 detailed road vehicles, driven by `rpr.GroundVehicle` objects. Wheels turn and steer,
   bodies dive and lean on their springs, every wheel stands on the ground, and lamps, indicators, blue lights and doors work. Headlamps light
   the road at night, and braking vehicles no longer roll backwards between two updates. The DIS types of civilian cars in
