@@ -221,7 +221,7 @@ jobs:
       - name: Tests (headless, no tileset)
         env:
           IRIS_REQUIRE_STREAMING: "1"
-        run: tools/ci/run_tests.sh test_hat_hot test_airports test_line_of_sight test_buildings test_query_layer test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models test_effects test_people test_eo test_environment test_streaming test_klv test_channels test_config_check test_interface_version test_crash_report test_performance test_together test_ir test_ir_iris test_gimbal test_vehicles
+        run: tools/ci/run_tests.sh test_hat_hot test_airports test_line_of_sight test_buildings test_query_layer test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models test_effects test_people test_eo test_environment test_streaming test_klv test_channels test_config_check test_interface_version test_crash_report test_performance test_together test_ir test_ir_iris test_gimbal test_vehicles test_gas_flares
 
       - name: Export
         run: |

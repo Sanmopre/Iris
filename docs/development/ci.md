@@ -22,11 +22,11 @@ STL objects between libraries: MSVC toolset 14.44 on Windows, GCC 12 on Ubuntu 2
 ## The style
 
 The look of the interface and of this site is [talos-style](https://github.com/Sanmopre/talos-style), in
-`submodules/talos-style`. `.github/workflows/style.yml` looks for a newer version every hour: it checks that the parts
+`submodules/talos-style`. `.github/workflows/style.yml` looks for a newer release every hour (one with the same first number, in which no name was removed): it checks that the parts
 Iris uses are still there, makes the PDFs of `docs/` again (`tools/gen_pdfs.sh`) and pushes both to the branch
 `style-update`, where the whole build runs. An hour later it merges the branch into `main` if that build passed, and
 fails if it did not, so a broken style never reaches `main` (`tools/ci/update_style.sh`). Nothing in Iris holds a
-copy of it. By hand: `git submodule update --remote submodules/talos-style`, `tools/gen_pdfs.sh`, and commit.
+copy of it. By hand: `python submodules/talos-style/tools/update.py` (`--major` for a release that removes names), `tools/gen_pdfs.sh`, and commit.
 The [browsable interface reference](../sen/reference/browse/index.html) takes it through `docs/sen/reference/browse.css`,
 which lies over the CSS of Sen's generator.
 

@@ -21,9 +21,11 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_models` | Model descriptors, placement, every articulation motion and Sen end to end, with a model the test writes itself |
 | `test_vehicles` | The road vehicles: every model and DIS type, wheels, steering, ground, springs, lamps and doors over Sen |
 | `test_effects` | Entities on a test bus: effects switched by every RPR attribute, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
+| `test_gas_flares` | The flames of refinery flares, on a tile the test makes: the moving shader in place of the still shape, one light each, light groups, the material for the infrared camera |
+| `test_effects` | Entities on a test bus: effects and aircraft lights switched by every RPR attribute, where the lamps go on a shape, effect points from a descriptor, a `MunitionDetonation` event shown as an explosion |
 | `test_people` | People on a test bus over a floor: the model of each DIS type, every stance, weapon, damage and compliance state, feet that do not slide and stand on the drawn ground, the same step on a computer that follows |
 | `test_eo` | The EO module: profiles, optics, stages, enable / disable restoring the camera, 1000 toggles without leaks, several cameras, the Iris glue and the `eo_*` Sen objects |
-| `test_environment` | The weather (`netn.*`) and the time of a host: wind, every kind of precipitation, fog, cloud layers, sea state, several objects together, Iris' own values coming back |
+| `test_environment` | The weather (`netn.*`) and the time of a host: wind, every kind of precipitation, fog, cloud layers, sea state, several objects together, the weather of one place, Iris' own values coming back |
 | `test_channels` | Two Iris processes that show one scene: time, date, aircraft and eye identical frame by frame, a host's view, weather, lights, buildings, one explosion; a slow, a lost and a returning channel, strangers refused, the main one going away |
 | `test_config_check` | The configuration check: the shipped configuration has no errors; a folder with one mistake of each kind (unknown keys with the closest one, types, enumerators, ranges, duplicated keys, a missing include, `boot.yaml` components, `extensions.yaml` classes and properties) reports each in its file and at its key |
 | `test_interface_version` | `IrisInterface.VERSION` is major.minor, the interface's STL files match `FINGERPRINT` (else it prints the new one: bump the version and the changelog), the changelog has the version |

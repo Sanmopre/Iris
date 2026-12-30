@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/ground_weather.gd" id="26_ground_weather"]
 [ext_resource type="Script" path="res://addons/cesium_godot/atmosphere/plant_wind.gd" id="27_plant_wind"]
 [ext_resource type="Script" path="res://scripts/iris/iris_channels.gd" id="27_channels"]
+[ext_resource type="Script" path="res://scripts/entities/effects/gas_flares.gd" id="33_gas_flares"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -143,6 +144,11 @@ atmosphere = NodePath("../Atmosphere")
 georeference = NodePath("../CesiumGeoreference")
 tileset = NodePath("../CesiumGeoreference/LocalTileset")
 camera = NodePath("../GeoCamera")
+
+[node name="GasFlares" type="Node" parent="." node_paths=PackedStringArray("tileset", "atmosphere")]
+script = ExtResource("33_gas_flares")
+tileset = NodePath("../CesiumGeoreference/LocalTileset")
+atmosphere = NodePath("../Atmosphere")
 
 [node name="PlantWind" type="Node" parent="." node_paths=PackedStringArray("atmosphere", "georeference", "tileset")]
 script = ExtResource("27_plant_wind")

@@ -437,7 +437,7 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	m.set_shader_parameter(&"row", row)
 	# Rain and snow lie on the tiles, not on vehicles and aircraft
 	if (class_map != null or (src != null and src.has_meta(&"surface_material"))) and materials.has("snow") \
-			and not str(src.get_meta(&"surface_material", "")) in ["water", "glass", "light", "skin", "clothing"]:
+			and not str(src.get_meta(&"surface_material", "")) in ["water", "glass", "light", "skin", "clothing", "flame"]:
 		m.set_shader_parameter(&"snow_row", materials.row("snow"))
 	m.set_shader_parameter(&"scissor", threshold)
 	if class_map != null:
@@ -469,19 +469,28 @@ func _update_environment() -> void:
 	if not weather_from_scene:
 		return
 	if atmosphere != null and is_instance_valid(atmosphere):
-		var ws := float(atmosphere.get("wind_speed"))
+		# Where the camera is: a place can have a weather of its own
+		var falls: Dictionary = atmosphere.call(&"precipitation_at", env.latitude, env.longitude, env.ground_height_m) \
+				if atmosphere.has_method(&"precipitation_at") else {"type": atmosphere.get("precipitation"),
+				"intensity": atmosphere.get("precipitation_intensity"), "wind_speed": atmosphere.get("wind_speed")}
+		var ws := float(falls.wind_speed)
 		env.wind_ms = ws if ws > 0.0 else 3.0
-		var kind := int(atmosphere.get("precipitation"))
-		var intensity := float(atmosphere.get("precipitation_intensity"))
+		var kind := int(falls.type)
+		var intensity := float(falls.intensity)
 		env.rain_mm_h = intensity * 8.0 if kind == 1 else 0.0
 		# In steps: with each new value the model works out its history again
 		var ground := get_tree().get_first_node_in_group(&"ground_weather")
-		env.wetness = snappedf(float(ground.get("wetness")), 0.5) if ground != null and ground.get("enabled") else 0.0
+		env.wetness = snappedf(float(ground.call(&"ground_at", env.latitude, env.longitude).x), 0.5) if ground != null and ground.get("enabled") else 0.0
 	if clouds != null and is_instance_valid(clouds) and clouds.is_inside_tree():
 		var cov := float(clouds.get("coverage"))
 		# SunshineClouds2's coverage: ~0.7 scattered, ~0.85 broken, 1 overcast
 		env.cloud_cover = clampf((cov - 0.55) / 0.4, 0.0, 1.0)
 		env.cloud_base_m = maxf(float(clouds.get("cloud_floor")) - env.ground_height_m, 100.0)
+		for area in atmosphere.get("areas") if atmosphere != null and is_instance_valid(atmosphere) and "areas" in atmosphere else []:
+			if area.own_clouds and area.share_at(env.latitude, env.longitude) > 0.5:
+				env.cloud_cover = clampf((area.clouds[0].coverage - 0.55) / 0.4, 0.0, 1.0) if not area.clouds.is_empty() else 0.0
+				if not area.clouds.is_empty():
+					env.cloud_base_m = maxf(area.clouds[0].base - env.ground_height_m, 100.0)
 
 
 ## Geodetic latitude, longitude (degrees) and height (m) of an ECEF point (WGS84, Bowring).

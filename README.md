@@ -364,7 +364,7 @@ phases. Next steps, in order:
 3. **Scale**: an entity-count benchmark, dead reckoning in C++, compressed textures on the GPU, a performance budget
    checked per release.
 4. **What the trainee sees**: external models for the common entity types, entity state (damage, lights,
-   afterburner, attached parts), ground clamping, the weather of a single place (done: weather from NETN-METOC,
+   afterburner, attached parts), ground clamping (done: weather from NETN-METOC, also of a single place,
    visibility, cloud layers, night lighting).
 5. Later: terrain queries independent of the views, model hot parts in IR, weapon fire effects,
    multi-channel (sync, warping, blending), hardening and delivery.

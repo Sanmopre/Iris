@@ -238,13 +238,14 @@ void fragment() {
 ## has the temperature and emissivity of snow, and its own picture does not show through.
 const WEATHER := "res://addons/cesium_godot/atmosphere/ground_weather_shaders.gd"
 const SNOW := """
-	if (snow_row >= 0 && ground_weather.z > 0.001) {
-		vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float snow = snow_row >= 0 ? gw_here(p).z : 0.0;
+	if (snow > 0.001) {
 		vec3 e = (ground_weather_earth * vec4(p, 1.0)).xyz;
 		float hollow;
 		float open = gw_open(p, n, hollow);
 		vec2 noise = vec2(textureLod(ground_weather_noise, e / 16.0, 0.0).r * 0.6 + textureLod(ground_weather_noise, e / 128.0, 0.0).g * 0.4, 0.5);
-		float white = gw_snow(n, dot(n, gw_up(p)), open, noise, 1.0);
+		float white = gw_snow(snow, n, dot(n, gw_up(p)), open, noise, 1.0);
 		t = mix(t, ir_state(snow_row, n), white);
 		props = mix(props, texelFetch(ir_table, ivec2(IR_BINS, snow_row), 0), white);
 		detail *= 1.0 - white;
