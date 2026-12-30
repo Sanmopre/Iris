@@ -19,7 +19,7 @@ case "$(uname -s)" in
 esac
 if [ ! -f "$EDITOR" ]; then
   gh release download "$TAG" -R godotengine/godot-builds -p "$EDITOR_ZIP" --clobber
-  unzip -qo "$EDITOR_ZIP"
+  python -m zipfile -e "$EDITOR_ZIP" . # (Git's shell on Windows runners has no unzip)
   rm -f "$EDITOR_ZIP"
   chmod +x "$EDITOR" || true
 fi
