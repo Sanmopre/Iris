@@ -41,6 +41,7 @@ const SHARED := {
 	"NightLights": {"not": ["lamp_lights", "pool_map_size"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
+	"FacadeRooms": {"not": ["steps"]}, # depth in the walls, rooms behind their windows
 	"TileMotion": {"not": [], "also": ["turned", "facing"]}, # turbines, flags, wires, fountains, traffic lights
 	"ChimneySmoke": {"not": ["most"]},
 	"CameraGlass": {"not": [], "also": ["run_down", "blown", "airspeed", "host_glass"]}, # rain on the lens or windscreen
