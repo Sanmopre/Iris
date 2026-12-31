@@ -59,8 +59,9 @@ Levels: `low`, `medium`, `high`, `epic`, `cinematic`. `epic` is the project's ow
 | `postProcessingQuality` | SSAO quality |
 | `globalIlluminationQuality` | SSIL quality. `low` also switches the [bounced light](../features/world.md#bounced-light-and-reflections) off |
 | `reflectionQuality` | `low`: windows reflect the sky only, not the street |
+| `visualEffectQuality` | How finely clouds, [sunbeams](../features/world.md#sunbeams-and-the-shade-of-mountains) and the clouds in reflections are drawn; `low` also leaves out the light shafts between houses |
 | `textureQuality` | Anisotropic filtering |
 | `antiAliasingQuality` | MSAA 2x at `cinematic` |
 | `viewDistanceQuality` | The 3D Tiles maximum screen-space error: how detailed distant terrain is |
 
-Not applied: `overallQuality`, `visualEffectQuality`, `foliageQuality`, `shadingQuality`.
+Not applied: `overallQuality`, `foliageQuality`, `shadingQuality`.

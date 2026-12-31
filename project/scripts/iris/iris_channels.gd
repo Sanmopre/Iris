@@ -32,15 +32,17 @@ const MOST_ON_THEIR_WAY := 2
 ## The nodes whose exported properties are the same on every computer, without those that are about the computer's speed or
 ## the node's own business; "only" instead: just these. "also": properties that are not exported.
 const SHARED := {
-	"Atmosphere": {"not": ["precipitation_particle_scale", "radiance_size", "aerial_perspective_max_steps"],
+	"Atmosphere": {"not": ["precipitation_particle_scale", "radiance_size", "aerial_perspective_max_steps", "sunbeam_steps", "sunbeam_divider"],
 		"also": ["exposure", "cloud_sun_share", "cloud_sun_nearness"]},
 	"VolumetricClouds": {"not": ["resolution_divider", "shadow_map_size", "max_steps", "min_step", "max_step", "shadow_steps",
-		"step_growth_distance", "accumulation"]},
+		"step_growth_distance", "accumulation", "reflection_size", "reflection_frames", "far_shadow_extent"]},
 	"Ocean": {"not": ["sea_osm_id", "map_size", "wave_mesh", "mesh_radius", "mesh_spacing", "mesh_resolution", "mesh_max_height",
 		"shore_waves", "wakes", "ship_waves", "ship_wave_resolution"]},
 	"NightLights": {"not": ["lamp_lights"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
+	"Lightning": {"not": []}, # its flashes follow from the storms and the time
+	"DustDevils": {"not": []},
 	"CelestialLights": {"not": []},
 	"GasFlares": {"not": []},
 	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card

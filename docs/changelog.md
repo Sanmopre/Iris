@@ -6,6 +6,17 @@ matching section below.
 
 ## Unreleased
 
+- **Thunderstorms**: the cloud type cumulonimbus is a real storm now, a tower with an anvil that drifts downwind, a dark base and
+  slanted curtains of rain, seen from any side. Lightning lights the cloud from within and strikes the ground. From outside, the weather of one place
+  looked like a box. [Thunderstorms](features/world.md#thunderstorms)
+- **Sunbeams**: clouds and mountains throw their shade into the air: beams under broken clouds, blue valleys at sunrise, light shafts in a dusty
+  street. Mountains shade the land beyond 6 km too.
+- **Clouds in reflections**: the sea, lakes, wet streets and windows mirror the clouds. They showed a clear sky, even in the rain.
+- **Desert dust, mist in the valleys, dust devils**: a calima turns the sky orange (also from a host: haze of the types `dust` and `sand`), mist lies in the
+  valleys at dawn, and dust devils turn over dry fields.
+- **Rainbows, halos and brown air over towns**: a rainbow opposite the sun in sunlit rain, a ring around the sun in thin high cloud, and a
+  dome of haze over large towns on calm days.
+- `visualEffectQuality` works: it sets how finely clouds and sunbeams are drawn.
 - **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
 - **Iris starts sooner**: the noise of the clouds and of still water is stored with Iris. It was made again at every start, which took several
   seconds before the first picture. The pictures are the same.

@@ -27,6 +27,8 @@ const SHAPES := [
 	["res://scripts/entities/rotors/rotor_wash.gdshader", true, Shape.QUAD],
 	["res://scripts/entities/rotors/rotor_disc.gdshader", true, Shape.NO_TANGENT],
 	["res://scripts/entities/ships/ship_spray.gdshader", false, Shape.QUAD],
+	["res://scripts/weather/lightning.gdshader", true, Shape.NO_TANGENT],
+	["res://scripts/weather/dust_devil.gdshader", true, Shape.QUAD],
 	["res://scripts/entities/vehicles/vehicle_contact.gdshader", false, Shape.NO_TANGENT],
 	["res://addons/iris_world/atmosphere/precipitation_draw.gdshader", false, Shape.QUAD],
 ]

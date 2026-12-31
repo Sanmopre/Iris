@@ -70,7 +70,7 @@ Add a **VolumetricClouds** node next to the `Atmosphere` node and set its `atmos
 
 | Group | Export | Default | Meaning |
 |---|---|---|---|
-| Layer | `cloud_type` | cumulus | The main layer's type: cumulus, stratocumulus, stratus |
+| Layer | `cloud_type` | cumulus | The main layer's type: cumulus, stratocumulus, stratus, cumulonimbus |
 | | `cloud_floor`, `cloud_ceiling` | 1500, 6000 | Cloud base and top, metres above the ellipsoid |
 | | `coverage` | 0.82 | ~0.7 scattered, ~0.85 broken, 1 overcast |
 | | `density`, `extinction`, `sharpness` | 1, 0.04, 1 | Cloud density and edge softness |
@@ -94,6 +94,34 @@ clouds.extra_layers = [
 The cloud shadow map holds the sunlight's transmittance through every layer, for a square on the plane of the lowest cloud base; the aerial perspective pass darkens the sunlit share of each surface with it, and the clouds' shadow at the camera dims the exposure and greys the ambient light.
 
 After a camera jump, call `reset_history()` on the node to discard the temporal history.
+
+**Storms.** A `CUMULONIMBUS` layer is not cut out of noise like the others: `storm_at()` in `cloud_shaders.gd` finds the storm a point belongs
+to (the middle of a `WeatherArea`, or one of a grid of 48 km squares, some of them empty) and `storm_density()` gives it a tower, an anvil and
+a dome. `storms_near()` works out the same storms in GDScript with the same `storm_hash()`: change both together. `scripts/weather/lightning.gd`
+asks it, decides each flash from the storm's id and the time (`flash_of()`, no state), and hands what glows to `VolumetricClouds.flashes`.
+
+**Veils.** Rain, haze and fog of an area, scene-wide rain, the air over towns (`IrisTowns`, from the land cover in the query layer) and the
+mist in the valleys are layers of the march too (`VEIL`, `VALLEY`), with a colour, a slant for falling rain and the strength of its rainbow.
+
+**The clouds around the camera.** Water, glass and wet ground mirror the engine's radiance cubemap, which only the sky shader fills, so clouds that
+exist only in a compositor effect are missing there. `PANORAMA` is the march once more, into a small picture of all directions above the horizon
+(across the azimuth, up the root of the elevation), an eighth of its rows in each frame. `atmosphere_sky.gdshader` lays it over the sky in the cubemap
+pass only; the light of the surroundings comes from the same cubemap and greys with it.
+
+## Shade in the air (sunbeams)
+
+`SunShade` (`atmosphere/sun_shade.gd`, made by the Atmosphere) knows for any point whether the sun reaches it:
+
+1. An orthographic camera draws the land from above, 64 km wide, once every 4 km of flight or when tiles have come in; `HEIGHTS` turns its depth into a
+   1024 x 1024 map of heights.
+2. `SHADE` finds for each texel the height below which it lies in the shade of the ground, for the sun as it stands: ten passes, each
+   twice as far towards the sun. It runs again when the sun has moved 0.1°.
+3. The clouds' shadow maps say what they leave of the light: the one of 40 km, and a coarse one of 160 km drawn every sixth frame.
+
+`LOOK_UP` has the functions for shaders (`light_past_ground`, `light_past_clouds`), `add_uniforms()` their four bindings. The aerial perspective stays as it is,
+evenly lit; a pass at half the resolution (`SHADED`) follows each ray in 20 steps and adds up the light that is *missing* there, and the full picture
+takes it out, from neighbours at the same distance. `VALLEYS` makes a map of the lowest ground within 1.3 km for the mist.
+Light shafts between houses need finer shadows: near the camera, in haze, Godot's volumetric fog draws them from the sun's shadow map.
 
 ## Night lights
 
