@@ -20,7 +20,8 @@ const EARTH := 6371.0
 const STEPS := [0.15, 0.45, 0.9, 1.6, 2.6, 4.0, 6.0, 9.0, 13.0, 19.0, 28.0, 42.0, 65.0, 100.0, 150.0]
 
 var texture: ImageTexture
-## Luminance straight up (cd/m2), and that of the ground around the camera (nW/cm2/sr): for tests and for the light on clouds and fog.
+## Luminance where the sky is brightest, straight up (cd/m2), and that of the ground around the camera (nW/cm2/sr): for tests and for the light on clouds and fog.
+var brightest := 0.0
 var zenith := 0.0
 var here := 0.0
 
@@ -53,6 +54,7 @@ func finish() -> void:
 	var image: Image = _result[0]
 	zenith = _result[1]
 	here = _result[2]
+	brightest = _result[3]
 	if texture == null:
 		texture = ImageTexture.create_from_image(image)
 	else:
@@ -63,7 +65,7 @@ func _work(latitude: float, longitude: float, height: float, haze: float) -> voi
 	_result = compute(_map.light_at, latitude, longitude, height, haze)
 
 
-## [Image (RF: cd/m2), straight up, light of the ground here]. light: Callable(latitude, longitude) -> nW/cm2/sr. height: km.
+## [Image (RF: cd/m2), straight up, light of the ground here, brightest]. light: Callable(latitude, longitude) -> nW/cm2/sr. height: km.
 static func compute(light: Callable, latitude: float, longitude: float, height: float, haze: float) -> Array:
 	var ratio := pow(FARTHEST_KM / NEAREST_KM, 1.0 / (RINGS - 1))
 	# Light that leaves each piece of a ring: cd / 1e6 (km2 of it, cd/m2)
@@ -110,7 +112,10 @@ static func compute(light: Callable, latitude: float, longitude: float, height: 
 	var top := 0.0
 	for view in ACROSS:
 		top += out[(UP - 1) * ACROSS + view] / ACROSS
-	return [Image.create_from_data(ACROSS, UP, false, Image.FORMAT_RF, out.to_byte_array()), top, around]
+	var most := 0.0
+	for value in out:
+		most = maxf(most, value)
+	return [Image.create_from_data(ACROSS, UP, false, Image.FORMAT_RF, out.to_byte_array()), top, around, most]
 
 
 ## Luminance (cd/m2 per 1e6 cd of a source) that the air along a view shows. The source is `distance` km away on the ground, `turn` beside the view.

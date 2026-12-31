@@ -156,7 +156,7 @@ const SurfaceShader := preload("res://addons/cesium_godot/atmosphere/surface_sha
 @export_group("Distant towns")
 ## The dome of light over towns, from the light that satellites see there (1 = physical, 0 = none).
 @export_range(0.0, 5.0) var town_glow := 1.0
-## Brightest it is drawn straight up (display units, 1 = white): the night's exposure is raised to keep the scene readable, and
+## Brightest it is drawn straight up (display units, 1 = white), and LOW_GLOW times that near the horizon: the night's exposure is raised to keep the scene readable, and
 ## would turn the sky over a city, and all that it lights, into dusk.
 @export_range(0.0, 1.0) var town_glow_max_display := 0.035
 ## Its colour (linear), that of the lamps of most towns.
@@ -167,6 +167,7 @@ const SurfaceShader := preload("res://addons/cesium_godot/atmosphere/surface_sha
 ## Groups of the city lights whose tiles name none.
 const STREET_LAMPS := "city/street_lamps"
 const WINDOWS := "city/windows"
+const LOW_GLOW := 6.0
 const MAX_AREAS := LightAreas.MOST
 
 ## Time of the flashing lights (s); NAN: UTC of this computer, so that images side by side flash together.
@@ -423,7 +424,7 @@ func _update_towns(exposure: float, extinction: float) -> void:
 	if town_glow > 0.0 and glow_of_towns.update(town_map, sky.observer_latitude, sky.observer_longitude, sky.observer_height / 1000.0, atmosphere.haze_extinction_km()):
 		atmosphere.town_glow_texture = glow_of_towns.texture
 		atmosphere.town_glow_color = town_glow_color
-		atmosphere.town_glow_strength = level * minf(town_glow, town_glow_max_display / maxf(glow_of_towns.zenith * exposure, 1e-9))
+		atmosphere.town_glow_strength = level * minf(town_glow, town_glow_max_display / maxf(maxf(glow_of_towns.zenith, glow_of_towns.brightest / LOW_GLOW) * exposure, 1e-9))
 		# Clouds and fog over a town are lit from below also where no lamps are loaded
 		_town_glow_here = glow_of_towns.here * TownGlow.CD_PER_UNIT * level
 	if far_towns:
