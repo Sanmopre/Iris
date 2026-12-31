@@ -311,7 +311,8 @@ func _find_land() -> void:
 func town_haze_extinction() -> float:
 	if town_haze <= 0.0 or precipitation != Precipitation.Type.NONE:
 		return 0.0
-	return town_haze * 3.912 / 28000.0 * (1.0 - 0.85 * smoothstep(2.0, 9.0, wind_speed))
+	return town_haze * 3.912 / 28000.0 * (1.0 - 0.85 * smoothstep(2.0, 9.0, wind_speed)) \
+			* (1.0 - smoothstep(0.1, 0.3, haze_extinction_km() + dust_extinction_km())) # in thick air it cannot be told apart
 
 
 ## What knows where the sun does not get to.

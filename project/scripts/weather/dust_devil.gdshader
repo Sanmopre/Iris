@@ -8,7 +8,7 @@ uniform float tall = 80.0;   // m
 uniform float radius = 4.0;  // of the column above its foot (m)
 uniform float seed = 0.0;
 uniform float turns = 1.0;   // which way round
-uniform vec3 dust : source_color = vec3(0.70, 0.55, 0.40);
+uniform vec3 dust : source_color = vec3(0.76, 0.68, 0.57);
 instance uniform float now = 0.0;
 instance uniform float opacity = 0.0;
 
@@ -38,19 +38,19 @@ void vertex() {
 	float speed = skirt ? 0.10 : mix(0.05, 0.09, m);
 	float h = fract(n + now * speed); // its height, again and again
 	float up = skirt ? 0.07 * h : pow(h, 1.25);
-	float around = skirt ? radius * (1.2 + 3.2 * h) : radius * (0.55 + 1.5 * up * up + 0.35 * (m - 0.5));
+	float around = skirt ? radius * (1.2 + 3.2 * h) : radius * (0.55 + 2.6 * up * up + 0.35 * (m - 0.5));
 	float angle = m * 6.2832 + turns * now * mix(9.0, 2.6, sqrt(up)) / (skirt ? 2.5 : 1.0) * 0.55;
 	vec3 at = vec3(cos(angle) * around, up * tall, sin(angle) * around);
 	// The column bends and sways
 	at.xz += vec2(sin(up * 2.6 + now * 0.35 + seed * 9.0), cos(up * 2.1 + now * 0.27 + seed * 5.0)) * tall * 0.07 * up;
-	float size = skirt ? radius * (0.9 + 1.6 * h) : radius * (0.75 + 1.5 * up + 0.4 * k);
+	float size = skirt ? radius * (0.9 + 1.6 * h) : radius * (0.8 + 2.4 * up + 0.4 * k);
 	vec3 centre = (MODELVIEW_MATRIX * vec4(at, 1.0)).xyz;
 	float turn = m * 6.2832 + now * (k - 0.5);
 	v_turn = vec2(cos(turn), sin(turn));
 	vec2 corner = VERTEX.xy * 2.0 * size;
 	VERTEX = centre + vec3(corner.x * v_turn.x - corner.y * v_turn.y, corner.x * v_turn.y + corner.y * v_turn.x, 0.0);
 	float shown = smoothstep(0.0, 0.08, h) * smoothstep(1.0, 0.6, h);
-	v_puff = vec4(up, n, size, shown * (skirt ? 0.30 : mix(0.42, 0.10, sqrt(up))));
+	v_puff = vec4(up, n, size, shown * (skirt ? 0.30 : mix(0.30, 0.07, sqrt(up))));
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }
 

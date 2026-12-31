@@ -768,10 +768,13 @@ void main() {
 						cloud += si;
 						white += int(c.layers[i].kind.x) == STORM ? si : 0.0;
 						sunlit += si;
-						vec3 around = mix(amb_bottom, amb_top, sqrt(clamp((altitude - band.x) / (band.y - band.x), 0.0, 1.0)));
+						float up_in = clamp((altitude - band.x) / (band.y - band.x), 0.0, 1.0);
+						vec3 around = mix(amb_bottom, amb_top, sqrt(up_in));
 						if (int(c.layers[i].kind.x) == STORM) {
-							// Sunlight that went through the thick cloud: its shaded sides and its anvil from below are grey, not sky blue
-							around = mix(around, vec3(dot(around, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.15, 1.13, 1.1), 0.75);
+							// Sunlight that went through the thick cloud: its shaded sides and its anvil from below are grey, not sky
+							// blue. What comes from the ground, the light of towns too, does not get far up.
+							vec3 grey = vec3(dot(amb_top, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.15, 1.13, 1.1);
+							around = mix(amb_bottom * exp(-7.0 * up_in), mix(amb_top, grey, 0.75), sqrt(up_in));
 						}
 						ambient += si * around;
 					}
