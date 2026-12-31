@@ -16,6 +16,7 @@ const CODES := {
 	"soil": Code.soil, "solar_panel": Code.glass, "steel": Code.steel, "stone": Code.rock, "stone_paving": Code.rock,
 	"terrain": Code.soil, "vegetation": Code.vegetationGeneric, "water": Code.water, "wetland": Code.mud,
 	"wire_mesh": Code.steel, "wood": Code.wood, "flame": Code.fire,
+	"falling_water": Code.water,
 }
 ## Ids that say "nothing in particular": no code, the answer is HatHotService.default_material.
 const UNNAMED: Array[String] = ["generic", "terrain"]

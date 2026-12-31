@@ -54,6 +54,7 @@ func build() -> void:
 	var lightning := IrisNodes.find(panel.get_tree(), &"Lightning") as Lightning
 	var dust_devils := IrisNodes.find(panel.get_tree(), &"DustDevils") as DustDevils
 	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
+	var inland := IrisNodes.find(panel.get_tree(), &"InlandWater") as InlandWater
 	var moving := IrisNodes.find(panel.get_tree(), &"TileMotion") as TileMotion
 	var smoke := IrisNodes.find(panel.get_tree(), &"ChimneySmoke") as ChimneySmoke
 	var glass := IrisNodes.find(panel.get_tree(), &"CameraGlass") as CameraGlass
@@ -168,6 +169,9 @@ func build() -> void:
 			if ocean.get("material") is ShaderMaterial:
 				ui.section(box, "Ocean shader")
 				ui.shader_parameters(box, ocean.get("material"))
+		if inland != null:
+			ui.section(box, "Rivers, lakes")
+			ui.properties(box, inland, ["breeze", "wave_strength", "gusts", "current", "wakes"])
 		if tileset != null and tileset.get("water_material") is ShaderMaterial:
 			ui.section(box, "Rivers, lakes (tileset water shader)")
 			ui.shader_parameters(box, tileset.get("water_material"))

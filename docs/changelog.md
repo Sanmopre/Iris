@@ -6,6 +6,12 @@ matching section below.
 
 ## Unreleased
 
+- **A real horizon**: new tilesets of the tileset generator go on for 200 km around their area, with mountains, coasts and the sea. The sea no
+  longer changes colour in a straight line where its tiles end.
+- **Rivers and lakes live**: wind ripples and gusts, a current that parts at bridge piers and rocks, and in new tilesets wet banks, reeds
+  and rocks along the shore. [Rivers, lakes and dams](features/world.md#rivers-lakes-and-dams)
+- **Calm harbours**: quays and moles stop the waves, and the water behind them is calm, for ships too. [Ocean](features/world.md#ocean)
+- **Dams let water out**: spillways with gates, falling water and intake towers in new tilesets; `dam_discharge` of `InlandWater` opens the gates.
 - **Rooms behind the windows**: buildings outside the detailed districts have windows that are set back in the wall, with rooms behind the glass
   that move as you pass. It needs a tileset made with the new façades. [Windows with rooms behind them](features/world.md#windows-with-rooms-behind-them)
 - **Thunderstorms**: the cloud type cumulonimbus is a real storm now, a tower with an anvil that drifts downwind, a dark base and

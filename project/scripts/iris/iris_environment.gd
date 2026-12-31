@@ -28,6 +28,7 @@ signal applied
 @export var ocean: Node
 @export var ground_weather: GroundWeather
 @export var plant_wind: PlantWind
+@export var inland_water: InlandWater
 ## A running clock is only set when it is off by more than this (seconds): updates arrive a little late.
 @export var time_tolerance := 0.5
 @export var verbose := true
@@ -183,6 +184,8 @@ func _apply_ground(ground: Array[SenObject], layers: Array[SenObject]) -> void:
 		_set_value(atmosphere, &"wind_direction", _comes_from(wind))
 		if plant_wind != null:
 			_set_value(plant_wind, &"breeze", 0.0) # no wind from the host is no wind in the trees
+		if inland_water != null:
+			_set_value(inland_water, &"breeze", 0.0)
 	var falls = _precipitation_of(ground)
 	if falls != null:
 		_set_value(atmosphere, &"precipitation", falls[0])
