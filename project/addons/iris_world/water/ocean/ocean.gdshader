@@ -339,6 +339,8 @@ void vertex() {
 		// Where the mesh and the tiles meet they overlap, and each ends behind the other: a surface that ends in front leaves
 		// a dark line (pixels it covers in the depth prepass and discards in the colour pass)
 		base += mesh_up * mix(-0.08, 0.08, beach.y > 0.1 ? 1.0 : smoothstep(1.5, 5.0, shore.x));
+		// and at its far edge well behind: there the tiles are coarse, and some decimetres higher or lower than the field says
+		base -= mesh_up * 0.5 * smoothstep(0.94 * mesh_radius, 0.99 * mesh_radius, r);
 		float fade = smoothstep(mesh_coast_fade.x, mesh_coast_fade.y, shore.x)
 				* (1.0 - smoothstep(0.6 * mesh_radius, 0.9 * mesh_radius, r)) * displacement_strength;
 		vec3 disp = vec3(0.0);
