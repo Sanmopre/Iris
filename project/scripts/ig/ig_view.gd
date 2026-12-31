@@ -5,7 +5,7 @@ extends Control
 ## IgViewManager gives it. All of the view is applied:
 ##
 ##   FreeView     position (lat, lon, alt: metres above the WGS84 ellipsoid) and orientation (yaw from north, pitch up,
-##                roll right side down, degrees).
+##                roll right side down, degrees). Carried on between the host's updates (HostCameraMotion).
 ##   AttachView   follows the entity named `entity` (Sen object name, or marking): situation is the position in the
 ##                entity frame (x forward, y right, z up, metres) and yaw / pitch / roll relative to the entity.
 ##   GimbalView   the mount follows the entity at `position` (entity frame), its axes the entity's; IrisGimbal turns
@@ -63,6 +63,10 @@ var slot := Rect2()
 var is_main := false
 ## "" when the view renders, else why not (shown in the view).
 var status := ""
+
+var _motion: HostCameraMotion # FreeView: between the host's updates
+var _given_lla := PackedFloat64Array([0.0, 0.0, 0.0]) # FreeView: as the host has it
+var _moved := false # the host has said something new about it
 
 var _image: TextureRect
 var _margin := 0 # pixels drawn beyond the screen on every side (channels)
@@ -198,8 +202,11 @@ func _apply(property: StringName, value: Variant) -> void:
 			if not v is Dictionary:
 				return
 			if kind == Kind.FREE:
+				_given_lla = PackedFloat64Array([float(v.get("lat", 0.0)), float(v.get("lon", 0.0)), float(v.get("alt", 0.0))])
+				_moved = true
 				camera.anchor = null
-				camera.set_lla(float(v.get("lat", 0.0)), float(v.get("lon", 0.0)), float(v.get("alt", 0.0)))
+				if not manager.smooth_free_views or _motion == null:
+					camera.set_lla(_given_lla[0], _given_lla[1], _given_lla[2])
 			else:
 				offset = Vector3(float(v.get("x", 0.0)), float(v.get("y", 0.0)), float(v.get("z", 0.0)))
 		&"orientation":
@@ -450,8 +457,7 @@ func update_placement(visible_now: bool) -> void:
 			camera.set_view(angles.x, angles.y, angles.z)
 	elif reason.is_empty():
 		camera.anchor = null
-		# Every frame: a gimbal (IrisGimbal) turns the camera from here
-		camera.set_view(angles.x, angles.y, angles.z)
+		_place_free()
 	if not reason.is_empty():
 		camera.anchor = null
 	if reason != status:
@@ -459,6 +465,34 @@ func update_placement(visible_now: bool) -> void:
 		_update_label()
 	set_rendering(visible_now and status.is_empty())
 	_place_glass(visible_now and status.is_empty())
+
+
+## A FreeView where the host has it in this frame.
+func _place_free() -> void:
+	if not manager.smooth_free_views:
+		if _motion != null: # switched off
+			_motion = null
+			camera.set_lla(_given_lla[0], _given_lla[1], _given_lla[2])
+		# Every frame: a gimbal (IrisGimbal) turns the camera from here
+		camera.set_view(angles.x, angles.y, angles.z)
+		return
+	var now := IrisTime.steady()
+	if _motion == null:
+		_motion = HostCameraMotion.new()
+		_moved = true
+	if _moved:
+		_moved = false
+		if manager.entity_manager != null:
+			_motion.configure(manager.entity_manager)
+		# Both properties in one frame are one update; Sen's age is in real seconds
+		var newest := &"position"
+		if sen_object.get_property_commit_time("orientation") > sen_object.get_property_commit_time("position"):
+			newest = &"orientation"
+		_motion.update(_given_lla, angles, sen_object.get_property_commit_time(newest),
+			sen_object.get_property_age(newest) * Engine.time_scale, now)
+	_motion.situation(now)
+	camera.set_lla(_motion.lla[0], _motion.lla[1], _motion.lla[2])
+	camera.set_view(_motion.angles.x, _motion.angles.y, _motion.angles.z)
 
 
 func _update_label() -> void:

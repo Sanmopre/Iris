@@ -20,6 +20,12 @@ All views derive from `iris.BaseView`; the class says where the camera is.
 Attached and gimbal views are placed in the same step as the entities, after their dead reckoning for the frame: the
 entity does not lag or jitter in its own view.
 
+A free view that the host moves goes on between two updates, with the speed measured over the last ones and the
+smoothing of the [dead reckoning](entities.md), so an aircraft it flies along with stands still in the picture. It is
+carried on from the third update on one course: a view set once, or cut to another place, is at once exactly where the
+host says. When the updates stop, it returns to the last place given. For a camera fixed to an entity, `AttachView` is
+still the better choice: it needs no updates. `IgViewManager.smooth_free_views` switches this off.
+
 ## Common fields (`iris.BaseView`)
 
 | Field | Behaviour |

@@ -6,6 +6,8 @@ matching section below.
 
 ## Unreleased
 
+- **Free views move smoothly**: a camera that the host moves itself (`iris.FreeView`) goes on between the host's updates, as entities do. An
+  aircraft it flew along with shook in the picture, by 3 to 4 m at 20 updates a second. [Host views](features/views.md)
 - **Thunderstorms**: the cloud type cumulonimbus is a real storm now, a tower with an anvil that drifts downwind, a dark base and
   slanted curtains of rain, seen from any side. Lightning lights the cloud from within and strikes the ground. From outside, the weather of one place
   looked like a box. [Thunderstorms](features/world.md#thunderstorms)
