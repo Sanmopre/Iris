@@ -180,7 +180,14 @@ const _GROUND_T_SIZE := 64
 const _GROUND_T_MIN_MU := -0.3
 var _star_flux_scale := 1.0
 ## The light of towns in the sky (NightLights): cd/m2 by azimuth and elevation, its colour and strength (0 = none).
-var town_glow_texture: Texture2D
+var town_glow_texture: Texture2D:
+	set(value):
+		if value == town_glow_texture:
+			return
+		town_glow_texture = value
+		# (only when it changes: set in every frame, an empty texture makes each frame wait for the graphics card)
+		if _sky_material != null:
+			_sky_material.set_shader_parameter(&"town_glow", value)
 var town_glow_color := Color.WHITE
 var town_glow_strength := 0.0
 var _galaxy := Astronomy.galaxy_axes()
@@ -212,6 +219,8 @@ func _ready() -> void:
 	_sky_material.set_shader_parameter(&"milky_way_map", load(MILKY_WAY))
 	_sky_material.set_shader_parameter(&"moon_map", load(MOON))
 	_sky_material.set_shader_parameter(&"moon_map_mean", MOON_MEAN)
+	if town_glow_texture != null:
+		_sky_material.set_shader_parameter(&"town_glow", town_glow_texture)
 	_active = true
 
 
@@ -417,7 +426,6 @@ func _process(delta: float) -> void:
 	m.set_shader_parameter(&"earthshine", minf(EARTHSHINE * moon_scale, most / 45.0 / moon_display) * pow(dark_side, 1.5))
 	m.set_shader_parameter(&"engine_to_moon", celestial_lights.moon_to_engine.transposed())
 	m.set_shader_parameter(&"engine_to_galaxy", (celestial_lights.j2000_to_engine * _galaxy).transposed())
-	m.set_shader_parameter(&"town_glow", town_glow_texture)
 	var towns := town_glow_strength / sun_illuminance_lux if town_glow_texture != null else 0.0
 	m.set_shader_parameter(&"town_glow_color", Vector3(town_glow_color.r, town_glow_color.g, town_glow_color.b) * towns)
 	m.set_shader_parameter(&"milky_way_intensity", milky_way_brightness * MILKY_WAY_LUMINANCE / sun_illuminance_lux)
