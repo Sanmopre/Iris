@@ -6,6 +6,8 @@ matching section below.
 
 ## Unreleased
 
+- **Animals**: sheep, goats, cattle and Iberian pigs graze on the pastures, pigeons walk on squares, storks nest on church towers, swifts fly on
+  summer evenings and gulls over harbours, where the tileset says they live. [Animals](features/animals.md)
 - **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
 - **Iris starts sooner**: the noise of the clouds and of still water is stored with Iris. It was made again at every start, which took several
   seconds before the first picture. The pictures are the same.

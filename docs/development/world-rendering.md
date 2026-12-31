@@ -162,6 +162,17 @@ rise and fall, leaves flutter, gusts travel through the streets and run over the
 
 Test: `test_plant_wind.gd` (its pictures need a window or xvfb).
 
+**Wildlife** (`tileset`, `georeference`, `atmosphere`, `clock`, `hat_hot_service`; `project/scripts/wildlife`) draws the [animals](../features/animals.md):
+
+- one group for each herd and for the birds of each place, with one multimesh per model and level of detail (7000, 1600 and 320 triangles);
+- a group's `place(time, sun, month)` works out where all its animals are from the time alone; near groups in every frame, others in every sixth;
+- the legs, necks and wings bend in the vertex shader (`animal_move.gdshaderinc`, four numbers per animal). The material's meta `ir_move`
+  names that file, so that the infrared twin of the material moves alike;
+- when a list is read, each herd plans its round: those in front leave first, and an animal waits or goes round where another one stands in its way;
+- animals within 70 m stand on the ground that is drawn, farther ones on the height of the list.
+
+Test: `test_wildlife.gd`.
+
 ### Places with a weather of their own
 
 `Atmosphere.areas` takes **WeatherArea** resources: a circle, an ellipse or a rectangle (`latitude`, `longitude`, `half_size`, `is_round`) with a

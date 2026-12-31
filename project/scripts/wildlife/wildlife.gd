@@ -27,8 +27,8 @@ const FEET := 70.0
 ## place; stride: swing of the legs (radians); step: length of a whole pace (m); hair: depth and size (1/m) of the coat.
 const KINDS := {
 	"sheep": {"coats": ["cbbfa4", "c2b498", "b7a688", "d2c8b2"], "walk": 0.55, "pause": 70.0, "stride": 0.42, "step": 0.75, "hair": 1.0, "grain": 42.0},
-	"goat": {"coats": ["6b3d22", "3a2a20", "a07a52", "5a4030"], "patches": 0.55, "walk": 0.7, "pause": 45.0, "stride": 0.42, "step": 0.8, "hair": 0.35, "grain": 90.0},
-	"cow": {"coats": ["6a3018", "1d1916", "a5733f", "26211e"], "patches": 0.5, "walk": 0.6, "pause": 110.0, "stride": 0.36, "step": 1.35, "hair": 0.12, "grain": 80.0},
+	"goat": {"coats": ["5c3a26", "3a2a20", "8a7052", "56412f"], "patches": 0.55, "walk": 0.7, "pause": 45.0, "stride": 0.42, "step": 0.8, "hair": 0.35, "grain": 90.0},
+	"cow": {"coats": ["57301e", "1d1916", "86684a", "26211e"], "patches": 0.5, "walk": 0.6, "pause": 110.0, "stride": 0.36, "step": 1.35, "hair": 0.12, "grain": 80.0},
 	"pig": {"coats": ["2f2926", "3a2e29", "28231f", "453229"], "walk": 0.6, "pause": 40.0, "stride": 0.4, "step": 0.6, "hair": 0.3, "grain": 110.0, "material": "skin"},
 	"gull": {"coats": ["ffffff", "ffffff", "ffffff", "ffffff"], "walk": 0.3, "stride": 0.4, "step": 0.2, "hair": 0.1, "grain": 160.0},
 	"pigeon": {"coats": ["9a9ca2", "7f848e", "5c6068", "a39a92"], "walk": 0.35, "stride": 0.5, "step": 0.14, "hair": 0.1, "grain": 220.0},
@@ -73,11 +73,14 @@ func get_stats() -> Dictionary:
 	return {"groups": _groups.size(), "drawn": _drawn}
 
 
-## The places of the groups: [{species, ref, latitude, longitude, height, animals}].
+## The places of the groups, the middle of their animals just now: [{species, ref, latitude, longitude, height, animals}].
 func places() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for g in _groups:
-		out.append({"species": g.species, "ref": g.ref, "latitude": g.lla[0], "longitude": g.lla[1], "height": g.lla[2], "animals": g.count})
+		_place(g)
+		var at := g.frame * g.middle
+		var lla := CesiumGeoreference.ecef_to_lla(g.ecef[0] + at.x, g.ecef[1] + at.y, g.ecef[2] + at.z)
+		out.append({"species": g.species, "ref": g.ref, "latitude": lla[0], "longitude": lla[1], "height": lla[2], "animals": g.count})
 	return out
 
 
@@ -91,6 +94,10 @@ func _load() -> void:
 			var list: Variant = await TilesetFiles.json(self, tileset.url.get_base_dir().path_join(str(file)))
 			if list is Dictionary:
 				add_list(list)
+	for g in _groups: # now, behind the loading screen, not when the first of them comes near
+		for kind: String in [g.species, g.species + "_flying"] + (["nest"] if g.species == "stork" else []):
+			if KINDS.has(kind):
+				model(kind)
 	is_loaded = true
 	loaded.emit()
 
@@ -112,9 +119,6 @@ func _process(_delta: float) -> void:
 		return
 	var camera := get_viewport().get_camera_3d()
 	var to_engine := georeference.get_tx_ecef_to_engine().basis
-	var time := IrisTime.now()
-	var sun := atmosphere.celestial_lights.sun_azimuth_elevation.y if atmosphere != null and atmosphere.celestial_lights != null else 45.0
-	var month := int(Time.get_datetime_dict_from_unix_time(int(clock.unix_time)).month) if clock != null else 6
 	var origin := PackedFloat64Array([georeference.get_ecef_x(), georeference.get_ecef_y(), georeference.get_ecef_z()])
 	for i in _groups.size():
 		var g := _groups[i]
@@ -131,11 +135,17 @@ func _process(_delta: float) -> void:
 		if away < NEAR or not g.placed or (_frame + i) % EVERY == 0:
 			g.eye = g.node.transform.affine_inverse() * camera.global_position
 			g.zoom = tan(deg_to_rad(camera.fov * 0.5)) / tan(deg_to_rad(30.0)) if camera.projection == Camera3D.PROJECTION_PERSPECTIVE else 1.0
-			g.begin()
-			g.place(time, sun, month)
-			g.end()
+			_place(g)
 			g.placed = true
 		_drawn += g.drawn
+
+
+func _place(g: Group) -> void:
+	var sun := atmosphere.celestial_lights.sun_azimuth_elevation.y if atmosphere != null and atmosphere.celestial_lights != null else 45.0
+	var month := int(Time.get_datetime_dict_from_unix_time(int(clock.unix_time)).month) if clock != null else 6
+	g.begin()
+	g.place(IrisTime.now(), sun, month)
+	g.end()
 
 
 ## The three levels of detail of a model, with the material of its kind.
@@ -217,6 +227,7 @@ class Group:
 	var zoom := 1.0
 	var placed := false
 	var drawn := 0
+	var middle := Vector3.ZERO # of the animals drawn
 	var _drawers := {} # kind -> [MultiMeshInstance3D per level]
 	var _buffers := {} # kind -> [PackedFloat32Array per level]
 
@@ -245,6 +256,7 @@ class Group:
 
 	func begin() -> void:
 		drawn = 0
+		middle = Vector3.ZERO
 		for kind: String in _buffers:
 			_buffers[kind] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
 
@@ -257,6 +269,7 @@ class Group:
 		_buffers[kind][level].append_array(PackedFloat32Array([basis.x.x, basis.y.x, basis.z.x, at.x, basis.x.y, basis.y.y, basis.z.y, at.y,
 				basis.x.z, basis.y.z, basis.z.z, at.z, custom.x, custom.y, custom.z, custom.w]))
 		drawn += 1
+		middle += (at - middle) / drawn
 
 	func end() -> void:
 		for kind: String in _buffers:
@@ -309,6 +322,9 @@ class Herd:
 	var _paths: Array[PackedVector3Array] = []
 	var _times: Array[PackedFloat32Array] = [] # when it arrives at each place and when it leaves it, there and back
 	var _probes: Array[GroundHeight] = []
+	var _bends: Array[PackedFloat32Array] = [] # and how far beside the straight line it goes to the next one (m)
+	var _round := 0.0 # there and back (s)
+	var _early := PackedFloat32Array() # how long before the last one each animal is back
 	var _feet := PackedFloat32Array()
 	var _look := {}
 	var _tall := 1.0
@@ -326,21 +342,83 @@ class Herd:
 				radius = maxf(radius, path[-1].length())
 			for k in range(path.size() - 2, 0, -1): # and back
 				path.append(path[k])
-			var times := PackedFloat32Array()
-			var t := 0.0
-			for k in path.size():
-				times.append(t)
-				t += float(_look.pause) * (0.6 + 0.8 * Wildlife.chance(k if k < path.size() / 2 + 1 else path.size() - k, 7)) # together...
-				t += (Wildlife.chance(i, k) - 0.5) * 14.0 # ... and yet not quite
-				times.append(t)
-				t += path[k].distance_to(path[(k + 1) % path.size()]) / float(_look.walk)
-			times.append(t)
 			_paths.append(path)
-			_times.append(times)
 			_probes.append(GroundHeight.new())
 			_probes[i].step = 1.2
 			_probes[i].above = 2.0
 		_feet.resize(count)
+		_plan()
+
+	## The herd leaves a place together, those in front first, so nobody runs into another; the next pause begins when all are there.
+	func _plan() -> void:
+		var walk := float(_look.walk)
+		var stops := _paths[0].size()
+		for i in count:
+			_times.append(PackedFloat32Array())
+			_bends.append(PackedFloat32Array())
+		var t := 0.0
+		for k in stops:
+			t += float(_look.pause) * (0.6 + 0.8 * Wildlife.chance(k, 7))
+			var way := Vector3.ZERO
+			for path in _paths:
+				way += path[(k + 1) % stops] - path[k]
+			way = way.normalized()
+			var front := range(count)
+			front.sort_custom(func(a: int, b: int) -> bool: return _paths[a][k].dot(way) > _paths[b][k].dot(way))
+			var first := _paths[front[0]][k].dot(way)
+			var gone: Array[int] = []
+			var own_bend := (Wildlife.chance(k, hash(ref)) - 0.5) * 3.0
+			var all_there := t
+			for i: int in front:
+				var leaves := t + (first - _paths[i][k].dot(way)) / walk * 0.5 + Wildlife.chance(i, k)
+				var takes := _paths[i][k].distance_to(_paths[i][(k + 1) % stops]) / walk
+				var bend := 0.0
+				for attempt in 24: # it waits, or goes round, while another one is in its way
+					bend = (own_bend if attempt < 4 else [1.3, -1.3, 2.6, -2.6, 4.0][attempt % 5] * _tall)
+					if not _meets(i, leaves, leaves + takes, bend, k, front, gone):
+						break
+					leaves += 1.0 if attempt < 4 or attempt % 5 == 4 else 0.0
+				gone.append(i)
+				_bends[i].append(bend)
+				_times[i].append(leaves)
+				_times[i].append(leaves + takes)
+				all_there = maxf(all_there, leaves + takes)
+			t = all_there
+		_round = t
+		for i in count: # count from when it arrived at its first place
+			_early.append(_round - _times[i][-1])
+			var times := PackedFloat32Array([0.0])
+			for at in _times[i]:
+				times.append(at + _early[i])
+			_times[i] = times
+
+	## Does an animal that goes from place k at these times, along this bend, come too near to another one: those that have gone already
+	## (gone) on their way or where they go, the others still where they graze?
+	func _meets(i: int, leaves: float, there: float, bend: float, k: int, all: Array, gone: Array[int]) -> bool:
+		var next := (k + 1) % _paths[i].size()
+		var from := _paths[i][k]
+		var to := _paths[i][next]
+		for j: int in all:
+			if j == i:
+				continue
+			var went := gone.has(j)
+			var before := from - _paths[j][k]
+			for n in range(1, 13):
+				var share := n / 12.0
+				var other := _paths[j][k]
+				if went:
+					var starts := _times[j][-2]
+					other = on_way(other, _paths[j][next], clampf((lerpf(leaves, there, share) - starts) / (_times[j][-1] - starts), 0.0, 1.0), _bends[j][-1])
+				var apart := on_way(from, to, share, bend) - other
+				if Geometry3D.get_closest_point_to_segment(Vector3.ZERO, before, apart).length() < _tall:
+					return true
+				before = apart
+		return false
+
+	## Where an animal is when it has done this share of its way; it goes a little to one side of the straight line (bend, m).
+	static func on_way(from: Vector3, to: Vector3, share: float, bend: float) -> Vector3:
+		var way := to - from
+		return from + way * share + Vector3(way.z, 0.0, -way.x).normalized() * sin(share * PI) * bend
 
 	func place(time: float, _sun: float, _month: int) -> void:
 		var walk := float(_look.walk)
@@ -351,9 +429,9 @@ class Herd:
 				continue
 			var path := _paths[i]
 			var times := _times[i]
-			var t := fmod(time + 40.0 + own * 9.0, times[-1])
+			var t := fmod(time + 40.0 + _early[i], _round)
 			var k := 0
-			while times[k * 2 + 2] <= t:
+			while k < path.size() - 1 and times[k * 2 + 2] <= t:
 				k += 1
 			var from := path[k]
 			var to := path[(k + 1) % path.size()]
@@ -369,8 +447,7 @@ class Herd:
 			var down := 0.0
 			if t >= leave: # on its way
 				var gone := (t - leave) * walk
-				at = from + out * clampf(gone / maxf(length, 0.01), 0.0, 1.0)
-				at += Vector3(ahead.z, 0.0, -ahead.x).normalized() * sin(clampf(gone / maxf(length, 0.01), 0.0, 1.0) * PI) * (own - 0.5) * minf(length * 0.18, 2.0)
+				at = on_way(from, to, clampf(gone / maxf(length, 0.01), 0.0, 1.0), _bends[i][k])
 				steps = gone * pace
 				walks = clampf(minf(gone, length - gone) / 0.4, 0.0, 1.0) if length > 0.5 else 0.0
 			else:
