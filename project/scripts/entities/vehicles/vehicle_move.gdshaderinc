@@ -14,6 +14,7 @@ instance uniform vec4 stance : instance_index(1) = vec4(0.0);     // heave (m), 
 instance uniform vec4 suspension : instance_index(2) = vec4(0.0); // of the first four wheels, up (m)
 instance uniform vec4 doors_a : instance_index(3) = vec4(0.0);    // 0 shut .. 1 open
 instance uniform vec4 doors_b : instance_index(4) = vec4(0.0);
+instance uniform float snowed : instance_index(7) = 0.0;          // snow on it (m)
 
 const int KIND_PAINT = 1;
 const int KIND_PLATE = 2;
@@ -71,4 +72,25 @@ void vehicle_move(inout vec3 p, inout vec3 n, int part) {
 		n = vehicle_turn(vehicle_turn(n, vec3(1.0, 0.0, 0.0), motion.z), vec3(0.0, 0.0, 1.0), motion.w);
 		p.y += 0.35 + stance.x;
 	}
+}
+
+// Snow on a surface of the vehicle: 0..1. rest: its place, up: how much it looks up, deep: the snow that lies on the vehicle (m)
+float vehicle_snow(vec3 p, float up, float deep) {
+	if (deep <= 0.0) {
+		return 0.0;
+	}
+	vec3 i = floor(p * 11.0);
+	vec3 f = fract(p * 11.0);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 a = fract(sin(vec4(0.0, 1.0, 57.0, 58.0) + dot(i, vec3(1.0, 57.0, 113.0))) * 43758.5);
+	vec4 b = fract(sin(vec4(113.0, 114.0, 170.0, 171.0) + dot(i, vec3(1.0, 57.0, 113.0))) * 43758.5);
+	vec4 c = mix(a, b, f.z);
+	float n = mix(mix(c.x, c.y, f.x), mix(c.z, c.w, f.x), f.y);
+	float lies = smoothstep(0.45, 0.78, up + (n - 0.5) * 0.22);
+	return smoothstep(0.0, 0.2, deep * lies / 0.012 - n * 0.9);
+}
+
+// ... which raises it (m)
+float vehicle_snow_height(float up, float deep) {
+	return max(deep - 0.006, 0.0) * smoothstep(0.35, 0.72, up);
 }

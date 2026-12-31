@@ -12,6 +12,7 @@ uniform vec2 body_size = vec2(4.5, 1.5); // length, height
 varying vec3 rest;
 varying vec3 rest_normal;
 varying flat int kind;
+varying float looks_up;
 
 void vertex() {
 	int part = int(UV2.x * 255.0 + 0.5);
@@ -19,6 +20,8 @@ void vertex() {
 	rest = VERTEX;
 	rest_normal = NORMAL;
 	vehicle_move(VERTEX, NORMAL, part);
+	looks_up = (part >= 8 && part < 24) || kind == KIND_INTERIOR || rest.y < 0.45 ? 0.0 : NORMAL.y;
+	VERTEX.y += vehicle_snow_height(looks_up, snowed);
 }
 
 float hash(vec3 p) {
@@ -127,6 +130,14 @@ void fragment() {
 		colour = mix(colour, soot, b);
 		rough = mix(rough, 0.95, b);
 		metal *= 1.0 - b;
+	}
+	float snow = vehicle_snow(rest, FRONT_FACING ? looks_up : 0.0, snowed);
+	if (snow > 0.0) {
+		colour = mix(colour, vec3(0.86, 0.875, 0.9), snow);
+		rough = mix(rough, 0.85, snow);
+		metal *= 1.0 - snow;
+		occlusion = mix(occlusion, 1.0, snow);
+		CLEARCOAT *= 1.0 - snow;
 	}
 	ALBEDO = colour;
 	METALLIC = metal;

@@ -1312,6 +1312,70 @@
       "oneOf": [ {"type": "null"}, { "$ref": "iris.FoV" } ]
     }
 ,
+    "iris.GlassKind": {
+      "$id": "iris.GlassKind",
+      "description": "What stands before a view",
+      "enum": [
+        "none",
+        "lens",
+        "windscreen"
+      ],
+      "x-enum": {
+        "none": 0,
+        "lens": 1,
+        "windscreen": 2
+      }
+    }
+,
+    "iris.WiperMode": {
+      "$id": "iris.WiperMode",
+      "description": "Wipers of a windscreen",
+      "enum": [
+        "automatic",
+        "off",
+        "intermittent",
+        "slow",
+        "fast"
+      ],
+      "x-enum": {
+        "automatic": 0,
+        "off": 1,
+        "intermittent": 2,
+        "slow": 3,
+        "fast": 4
+      }
+    }
+,
+    "iris.ViewGlass": {
+      "$id": "iris.ViewGlass",
+      "description": "The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "What it is",
+          "$ref": "iris.GlassKind"
+        },
+        "wipers": {
+          "description": "Wipers of a windscreen",
+          "$ref": "iris.WiperMode"
+        },
+        "ice": {
+          "description": "Ice grown in from the edges (0 = none, 1 = the whole glass)",
+          "$ref": "iris.Fraction"
+        },
+        "dirt": {
+          "description": "Dust and specks (0 = clean)",
+          "$ref": "iris.Fraction"
+        }
+      }
+    }
+,
+    "iris.MaybeViewGlass": {
+      "$id": "iris.MaybeViewGlass",
+      "description": "If not set, the lens of a camera, as set in Iris",
+      "oneOf": [ {"type": "null"}, { "$ref": "iris.ViewGlass" } ]
+    }
+,
     "iris.BaseView": {
       "$id": "iris.BaseView",
       "description": "Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.",
@@ -1355,6 +1419,15 @@
           "type": "string",
           "x-category": "dynamicRO",
           "x-transport-mode": "::sen::TransportMode::confirmed",
+          "x-checked-set": false,
+          "x-tags": [
+          ]
+        }
+        , "glass": {
+          "description": "Glass before the view, on which rain falls; not set: a lens. An infrared sensor has none",
+          "$ref": "iris.MaybeViewGlass",
+          "x-category": "dynamicRO",
+          "x-transport-mode": "::sen::TransportMode::multicast",
           "x-checked-set": false,
           "x-tags": [
           ]

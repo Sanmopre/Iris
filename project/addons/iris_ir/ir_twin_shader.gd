@@ -254,6 +254,9 @@ const SNOW := """
 
 ## The movement of trees and crops, the same as the visible materials' (PlantWind of the tile loader's addon).
 const WIND := "res://addons/iris_world/atmosphere/plant_wind_shaders.gd"
+## The movement of turbines, flags, wires (TileMotion), and the kinds that change a shape.
+const MOTION := "res://addons/iris_world/motion/tile_motion_shaders.gd"
+const MOTIONS := ["rotor", "yaw", "hang", "on_wire", "flag", "windsock"]
 
 static var _cache := {}
 
@@ -261,8 +264,11 @@ static var _cache := {}
 ## The twin shader for a cull mode ("cull_back", "cull_disabled", "cull_front") and alpha scissor or not.
 ## `move`: a shader include with the function vehicle_move(), for surfaces whose vertices the visible shader moves ("": none).
 ## `plant`: part of a plant that moves in the wind (0: not one, 1: wood, 2: leaves; meta "plant" of the loader's materials).
-static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0) -> Shader:
-	var key := "%s|%s|%s|%d" % [cull, alpha_scissor, move, plant]
+## `motion`: how a thing of the tiles moves by itself (meta "motion"); its uniform motion_values is the caller's.
+static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0, motion := "") -> Shader:
+	if not motion in MOTIONS:
+		motion = ""
+	var key := "%s|%s|%s|%d|%s" % [cull, alpha_scissor, move, plant, motion]
 	if not _cache.has(key):
 		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
 		code = code.replace("SCISSOR_LINE", "ALPHA = a;\n\tALPHA_SCISSOR_THRESHOLD = scissor;" if alpha_scissor else "")
@@ -275,6 +281,10 @@ static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0) -> S
 		if plant > 0 and ResourceLoader.exists(WIND):
 			load("res://addons/iris_world/atmosphere/plant_wind.gd").register_globals()
 			wind = (load(WIND) as GDScript).get_script_constant_map()
+		elif motion != "" and ResourceLoader.exists(MOTION):
+			load("res://addons/iris_world/motion/tile_motion.gd").register_globals()
+			var lines: RefCounted = load(MOTION).lines(motion)
+			wind = {"HEAD": lines.head, "LINES": lines.vertex}
 		code = code.replace("#include_wind", wind.HEAD).replace("WIND_LINES", wind.LINES.replace("LEAF", "1.0" if plant == 2 else "0.0"))
 		var s := Shader.new()
 		s.code = code
