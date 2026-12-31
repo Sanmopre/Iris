@@ -33,6 +33,8 @@ var moon_direction := Vector3.UP
 var eci_to_engine := Basis()
 ## Rotation from J2000 equatorial coordinates (star catalogues) to engine space (includes precession).
 var j2000_to_engine := Basis()
+## Rotation from the Moon's own axes (Astronomy.moon_axes) to engine space.
+var moon_to_engine := Basis()
 ## Apparent angular radius of the moon (radians), from its topocentric distance.
 var moon_angular_radius := 0.00452
 ## Topocentric azimuth (deg clockwise from north) / elevation (deg) at the origin.
@@ -71,6 +73,8 @@ func update_now() -> void:
 	var eci_to_ecef := Astronomy.eci_to_ecef_basis(jd)
 	eci_to_engine = ecef_to_engine * eci_to_ecef
 	j2000_to_engine = eci_to_engine * Astronomy.precession_basis(jd)
+
+	moon_to_engine = j2000_to_engine * Astronomy.moon_axes(jd)
 
 	# Sun: at infinity, the same direction for every observer
 	var sun := Astronomy.sun_position(jd)
