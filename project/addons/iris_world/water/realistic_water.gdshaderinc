@@ -401,7 +401,8 @@ void fragment() {
 	float rush = clamp(length(flow) - 1.0, 0.0, 1.0);
 	vec2 stream = river ? normalize(flow) : vec2(0.0);
 	float current = river ? flow_speed * (1.0 + 2.0 * rush) : 0.0;
-	float footprint = max(length(duv1), length(duv2)); // metres of water in a pixel, the longer way
+	// metres of water in a pixel: the mean of both ways, as the pictures are filtered along the longer one
+	float footprint = sqrt(length(duv1) * length(duv2));
 	float white = 0.0; // foam
 
 	// How steep: variance of the slopes for the wind at this place, shared by three sizes of waves
@@ -465,6 +466,15 @@ void fragment() {
 		white = max(white, blown.w);
 	}
 	NORMAL = normalize(NORMAL);
+	// The far side of a wave is not seen: what would turn away from the viewer lies along the line of sight instead (without this
+	// single waves mirror the horizon like chips of glass)
+	float level = clamp(dot(onorm, VIEW), 0.0, 1.0);
+	float faces = dot(NORMAL, VIEW);
+	float least_seen = 0.45 * level + 0.01;
+	if (front && faces < 2.0 * least_seen) {
+		float soft = faces < 0.0 ? least_seen : least_seen + faces * faces / (4.0 * least_seen);
+		NORMAL = normalize(NORMAL + VIEW * (soft - faces));
+	}
 	if (front) { // no wave mirrors the ground of the sky's picture: it would see more water there
 		vec3 mirrored = reflect(-VIEW, NORMAL);
 		float low = 0.04 - dot(mirrored, onorm);
@@ -474,7 +484,8 @@ void fragment() {
 	}
 
 	// Waves too small to see blur the mirror (alpha = ROUGHNESS^2 = sqrt(2 variance)); near the horizon the blur would reach under it
-	ROUGHNESS = clamp(sqrt(sqrt(2.0 * lost + 0.00001)), 0.05, 0.6);
+	ROUGHNESS = clamp(sqrt(sqrt(2.0 * lost + 0.00001)), 0.05, 0.42);
+	ROUGHNESS *= mix(0.4, 1.0, smoothstep(0.02, 0.4, level)); // from low above it, only the backs of the waves are seen: more mirror, the sky's brightness
 	ROUGHNESS = max(min(ROUGHNESS, sqrt(max(dot(reflect(-VIEW, NORMAL), onorm), 0.0) * 1.5)), 0.05);
 	METALLIC = 0.0;
 	ALBEDO = vec3(0.0);
