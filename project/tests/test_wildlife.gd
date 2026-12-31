@@ -23,6 +23,7 @@ func _run() -> void:
 	_check(w.is_loaded and w.get_stats().groups == 0, "a tileset without a list has no animals")
 	_test_models(w)
 	_test_herd(w)
+	_test_slope()
 	_test_birds(w)
 	w.queue_free()
 	print("[wildlife] %s" % ("PASS" if _failures.is_empty() else "FAIL: " + ", ".join(_failures)))
@@ -81,6 +82,14 @@ func _test_herd(w: Wildlife) -> void:
 	w.amount = 1.0
 	var place: Dictionary = w.places()[0]
 	_check(absf(place.latitude - LAT) < 0.001 and place.animals == 9, "places() finds them")
+
+
+func _test_slope() -> void:
+	var ground := Vector3(-0.3, 1.0, 0.2).normalized()
+	for turn in 8:
+		var stands := Wildlife.Herd._on_slope(Basis(Vector3.UP, turn * PI / 4.0), ground)
+		_check(absf(asin(stands.z.dot(ground))) < 0.05, "it leans with the slope, looking to %d degrees" % (turn * 45))
+		_check(absf(stands.x.dot(ground)) < 0.2, "and a little across it")
 
 
 func _test_birds(w: Wildlife) -> void:

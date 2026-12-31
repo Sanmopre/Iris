@@ -326,6 +326,7 @@ class Herd:
 	var _round := 0.0 # there and back (s)
 	var _early := PackedFloat32Array() # how long before the last one each animal is back
 	var _feet := PackedFloat32Array()
+	var _slopes := PackedVector3Array() # normals of the ground under them
 	var _look := {}
 	var _tall := 1.0
 
@@ -347,6 +348,8 @@ class Herd:
 			_probes[i].step = 1.2
 			_probes[i].above = 2.0
 		_feet.resize(count)
+		_slopes.resize(count)
+		_slopes.fill(Vector3.UP)
 		_plan()
 
 	## The herd leaves a place together, those in front first, so nobody runs into another; the next pause begins when all are there.
@@ -420,6 +423,13 @@ class Herd:
 		var way := to - from
 		return from + way * share + Vector3(way.z, 0.0, -way.x).normalized() * sin(share * PI) * bend
 
+	## All four feet on a slope: along it the animal leans with the ground, across it half as much (its legs bend). At most 35 degrees.
+	static func _on_slope(facing: Basis, normal: Vector3) -> Basis:
+		var up := maxf(normal.y, 0.3)
+		var along := clampf(atan2(normal.dot(facing.z), up), -0.6, 0.6)
+		var across := clampf(atan2(normal.dot(facing.x), up), -0.6, 0.6)
+		return facing * Basis(Vector3.RIGHT, along) * Basis(Vector3.BACK, -across * 0.5)
+
 	func place(time: float, _sun: float, _month: int) -> void:
 		var walk := float(_look.walk)
 		var pace := TAU / float(_look.step)
@@ -464,12 +474,13 @@ class Herd:
 				var look := fmod(here + own * 50.0, 38.0 + own * 30.0) # it looks up now and then
 				down *= 1.0 - smoothstep(0.0, 1.2, look) * smoothstep(8.0, 6.5, look) if own < 0.8 else 0.0
 				down *= 0.94 + 0.06 * sin(time * 2.6 + own * 40.0) # it tears the grass
-			if length > 0.5 and t >= leave: # up and down the slope
-				facing = facing * Basis(Vector3.RIGHT, atan2(out.y, Vector2(out.x, out.z).length()) * 0.8)
 			if at.distance_squared_to(eye) < FEET * FEET:
 				var foot := ground(_probes[i], at + Vector3.UP * _feet[i], 1.5)
 				if _probes[i].found:
 					_feet[i] = clampf(_feet[i] + foot * 0.25, -1.5, 1.5) if placed else _feet[i] + foot
+					var slope := node.transform.basis.inverse() * _probes[i].normal
+					_slopes[i] = _slopes[i].lerp(slope, 0.2 if placed else 1.0)
+			facing = _on_slope(facing, _slopes[i])
 			at.y += _feet[i]
 			var flick := pow(maxf(sin(time * 0.31 + own * 60.0), 0.0), 4.0) * sin(time * 6.5 + own * 20.0) # flies
 			var tail := roundf((flick * 0.5 + 0.5) * 62.0)
