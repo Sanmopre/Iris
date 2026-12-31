@@ -164,13 +164,18 @@ void main() {
 			vec3 pk = o + dir * dist;
 			vec3 up = normalize(pk);
 			vec3 n = up;
+			float mirrored = 0.0; // the share of its light that is the sky's reflection: that is not in the shade
 			if (v.shadow_settings.y > 0.0) {
-				n = normalize(mat3(v.cam_to_world) * (textureLod(normal_roughness, uv, 0.0).xyz * 2.0 - 1.0));
+				vec4 nr = textureLod(normal_roughness, uv, 0.0);
+				n = normalize(mat3(v.cam_to_world) * (nr.xyz * 2.0 - 1.0));
+				float rough = (nr.w > 0.5 ? 1.0 - nr.w : nr.w) * 255.0 / 127.0; // (Godot's encoding: over 0.5 is a moving thing)
+				// smooth and seen from low: the sea far away, or the shade of a cloud would lie on it like an island
+				mirrored = pow(1.0 - clamp(dot(n, -dir), 0.0, 1.0), 5.0) * smoothstep(0.6, 0.35, rough);
 			}
 			vec3 ts = transmittance_to_top(length(pk), dot(sun, up));
 			float e_sun = dot(ts, vec3(0.2126, 0.7152, 0.0722)) * max(dot(n, sun), 0.0);
 			float e_sky = p.ambient.x * (0.55 + 0.45 * dot(n, up)) + 1e-5;
-			c.rgb *= (e_sun * tc + e_sky) / (e_sun * has + e_sky);
+			c.rgb *= mix((e_sun * tc + e_sky) / (e_sun * has + e_sky), 1.0, mirrored);
 		}
 	}
 	vec3 span = fog_span(o, dir, dist);

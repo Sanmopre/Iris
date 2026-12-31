@@ -31,6 +31,8 @@ extends Node
 
 const JFA_SHADER := preload("shore_jfa.glsl")
 const HEIGHT_BIAS := 8.0
+## The first field waits no longer than this for tiles that are still coming (ms).
+const FIRST_WAIT_MS := 10000
 const EARTH_RADIUS := 6371000.0
 ## Colours of the coast lines in the mask (multiplied: a wall stays a wall where a beach touches it).
 const WALL := Color(0.0, 1.0, 1.0)
@@ -90,6 +92,8 @@ var _dirty := true
 var _last_build_ms := -100000
 var _pending_flood := false
 var _ready_field := false
+var _flooded_ms := -1 # the first field with sea in it was made
+var _waiting := true # tiles that count are not in it yet
 var _warned_no_physics := false
 var _orphan_tasks: Array[int] = []  # tasks of tiles that left before their job finished
 
@@ -334,12 +338,16 @@ func _process(_delta: float) -> void:
 		_pending_flood = false
 		_flood()
 		_read_back.clear()
-		_ready_field = true
-		material.set_shader_parameter(&"shore_enabled", true)
+		if _flooded_ms < 0 and not _tiles.is_empty():
+			_flooded_ms = Time.get_ticks_msec()
 	elif _ready_field and absf(angle_difference(deg_to_rad(wind_from), deg_to_rad(_lee_from))) > deg_to_rad(4.0):
 		_make_lee()
 	_update_tiles()
 	var now := Time.get_ticks_msec()
+	# The first field is shown once the sea around is in it: where it ends in the open sea, the wave mesh ends at a dashed line
+	if not _ready_field and _flooded_ms >= 0 and ((not _waiting and not _dirty and not _pending_flood) or now - _flooded_ms > FIRST_WAIT_MS):
+		_ready_field = true
+		material.set_shader_parameter(&"shore_enabled", true)
 	if now - _last_build_ms < min_rebuild_interval * 1000.0:
 		return
 	var origin := _origin()
@@ -382,15 +390,20 @@ func _update_tiles() -> void:
 			WorkerThreadPool.wait_for_task_completion(_orphan_tasks[i])
 			_orphan_tasks.remove_at(i)
 	var now := Time.get_ticks_msec()
+	_waiting = true
+	var running := false
 	for id in live:
 		if Time.get_ticks_usec() - start > budget_ms * 1000.0:
 			return
 		var tc: _TileCoast = _tiles.get(id)
 		if tc == null:
+			if _away(live[id]):
+				continue
 			tc = _make_tile(live[id])
 			_tiles[id] = tc
 		if tc.task_id >= 0:
 			if not WorkerThreadPool.is_task_completed(tc.task_id):
+				running = true
 				continue
 			WorkerThreadPool.wait_for_task_completion(tc.task_id)
 			tc.task_id = -1
@@ -401,6 +414,14 @@ func _update_tiles() -> void:
 		if tc.coast.size() != tc.coast_drawn:
 			_draw_tile(tc)
 			_dirty = true
+	_waiting = running
+
+
+## Whether a tile is too far away for the field. The sea around an area goes on for 200 km: its tiles would make those that
+## count wait, and until they are in, a line shows where the wave mesh ends at the near ones.
+func _away(tile: MeshInstance3D) -> bool:
+	var box := tile.global_transform * tile.get_aabb() # the engine's origin flies with the camera
+	return Vector3.ZERO.clamp(box.position, box.end).length() > extent
 
 
 ## Collects the open edges of a tile mesh (to be probed).
