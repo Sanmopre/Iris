@@ -22,7 +22,7 @@ const HEAD := """
 global uniform vec4 ground_detail;       // strength, relief, rock on steep ground, share of the relief that snow leaves
 global uniform mat4 ground_detail_frame; // world -> metres east, up and north of a place on the Earth, wrapped (WRAP)
 global uniform sampler2DArray ground_detail_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-global uniform sampler2DArray ground_detail_shape : filter_linear_mipmap_anisotropic, repeat_enable;
+global uniform sampler2DArray ground_detail_shape : filter_linear_mipmap, repeat_enable;
 uniform sampler2D ground_classes : filter_nearest, repeat_disable; // the land-cover map of the tile
 
 float gd_hash(vec2 p) {
@@ -62,6 +62,9 @@ GroundSample gd_layer(vec2 p, vec2 dx, vec2 dy, float layer) {
 	float i = floor(k);
 	vec2 o1 = sin(vec2(3.0, 7.0) * (i + layer)) * 0.5;
 	vec2 o2 = sin(vec2(3.0, 7.0) * (i + 1.0 + layer)) * 0.5;
+	if (k - i < 0.05 || k - i > 0.95) { // only one of them shows, whatever their heights
+		return gd_read(p / 2.0 + (k - i < 0.5 ? o1 : o2), dx / 2.0, dy / 2.0, layer);
+	}
 	GroundSample a = gd_read(p / 2.0 + o1, dx / 2.0, dy / 2.0, layer);
 	GroundSample b = gd_read(p / 2.0 + o2, dx / 2.0, dy / 2.0, layer);
 	return gd_mix(a, b, smoothstep(0.2, 0.8, k - i - 0.15 * (a.colour.a - b.colour.a)));
@@ -165,9 +168,12 @@ const FRAGMENT := """
 					vec2 gd_q = vec2(gd_p.x, -gd_p.z);
 					vec2 gd_qx = vec2(gd_dx.x, -gd_dx.z);
 					vec2 gd_qy = vec2(gd_dy.x, -gd_dy.z);
-					GroundSample gd_first = gd_layer(gd_q, gd_qx, gd_qy, gd_a);
-					GroundSample gd_second = gd_layer(gd_q, gd_qx, gd_qy, gd_b);
-					GroundSample gd_here = gd_blend(gd_first, gd_second, gd_share);
+					GroundSample gd_here;
+					if (gd_share < 0.18 || gd_share > 0.82) { // gd_blend would leave nothing of the other one
+						gd_here = gd_layer(gd_q, gd_qx, gd_qy, gd_share < 0.5 ? gd_a : gd_b);
+					} else {
+						gd_here = gd_blend(gd_layer(gd_q, gd_qx, gd_qy, gd_a), gd_layer(gd_q, gd_qx, gd_qy, gd_b), gd_share);
+					}
 					// The same scan eight times as large gives the middle distance its grain
 					vec4 gd_large = textureGrad(ground_detail_colour, vec3(gd_q / 16.0 + 0.37, gd_share > 0.5 ? gd_b : gd_a), gd_qx / 16.0, gd_qy / 16.0);
 					gd_here.colour.rgb *= mix(vec3(1.0), gd_large.rgb / 0.2140, 0.55);
