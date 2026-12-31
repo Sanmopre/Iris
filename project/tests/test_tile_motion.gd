@@ -83,8 +83,8 @@ func _test_pictures() -> void:
 	scene.add_child(tiles)
 	_thing(tiles, Vector3(-5, 0, 0), Vector3(1.7, 1.1, 0.02), Vector3(0.85, 0, 0), "flag", Vector4(1.7, 0, 0, 0))
 	_thing(tiles, Vector3(0, 0, 0), Vector3(0.4, 5.0, 0.2), Vector3(0, 2.5, 0), "rotor", Vector4(0, 16, 0, 0))
-	_thing(tiles, Vector3(5, 2, 0), Vector3(1, 1, 1), Vector3.ZERO, "signal", Vector4(0, 0, 0, 0), Color(0.3, 0, 0))
-	_thing(tiles, Vector3(5, -2, 0), Vector3(1, 1, 1), Vector3.ZERO, "signal", Vector4(2, 0, 0, 0), Color(0, 0.3, 0))
+	_thing(tiles, Vector3(7, 0, 0), Vector3(1, 1, 1), Vector3(0, 2, 0), "signal", Vector4(0, 0, 0, 0), Color(0.3, 0, 0))
+	_thing(tiles, Vector3(7, 0, 0), Vector3(1, 1, 1), Vector3(0, -2, 0), "signal", Vector4(2, 0, 0, 0), Color(0, 0.3, 0))
 	var air := Atmosphere.new() # (only its wind; it is not in the scene)
 	air.wind_speed = 9.0
 	air.wind_direction = 270.0 # from the west: to the right
@@ -115,9 +115,9 @@ func _test_pictures() -> void:
 	var lit := [0, 0, 0]
 	for i in 12:
 		motion.shared_time = 100.0 + i * Shaders.ROUND / 12.0
-		var now := await _picture()
-		var red := _brightest(now, Rect2(4, 1, 2, 2)) > 0.6
-		var green := _brightest(now, Rect2(4, -3, 2, 2)) > 0.6
+		var now := await _picture(12) # (the last pictures shine through for a while)
+		var red := _brightest(now, Rect2(6, 1, 2, 2)) > 0.6
+		var green := _brightest(now, Rect2(6, -3, 2, 2)) > 0.6
 		lit[0] += int(red)
 		lit[1] += int(green)
 		lit[2] += int(red and green)
