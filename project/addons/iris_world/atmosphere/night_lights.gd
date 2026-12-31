@@ -167,7 +167,7 @@ const SurfaceShader := preload("res://addons/cesium_godot/atmosphere/surface_sha
 ## Groups of the city lights whose tiles name none.
 const STREET_LAMPS := "city/street_lamps"
 const WINDOWS := "city/windows"
-const LOW_GLOW := 6.0
+const LOW_GLOW := 4.0
 const MAX_AREAS := LightAreas.MOST
 
 ## Time of the flashing lights (s); NAN: UTC of this computer, so that images side by side flash together.
