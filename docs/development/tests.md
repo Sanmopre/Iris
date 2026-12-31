@@ -43,6 +43,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_town_lights` | The map of the lights of towns, the dome of light over them, lights of distant towns, lamps that tiles carry as points |
 | `test_night_lamps`, `test_night_windows`, `test_flood_lights` | Lamps, windows and floodlights found in tiles that the tests make |
 | `test_noise` | The stored noise of the clouds and the water is what its recipes make |
+| `test_sky_weather` | Storms, lightning, dust devils, towns and the weather of an area; with a renderer also the clouds' shaders and the shade of a mountain |
 | `test_warm_up` | Every shader of the effects is on the list of what is made ready at the start |
 | `test_nodes` | The scene's parts found by class, and found again when they are replaced |
 | `test_together` | Features at the same time: infrared while the scene's origin moves, models that load late, infrared off and on, heights under a bridge, slow motion, entities found by name |

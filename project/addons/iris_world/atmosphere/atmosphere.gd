@@ -14,7 +14,9 @@ extends Node
 ## - Provides the light colours and intensities for CelestialLights.
 ## - Weather: rain, hail or snow particles around the cameras (a Precipitation child); visibility (haze in the
 ##   atmosphere's medium, so the sky, the sun's colour, the aerial perspective and the clouds' haze all follow it)
-##   and a fog layer with a base and a top (analytic, in the aerial perspective and the clouds).
+##   and a fog layer with a base and a top (analytic, in the aerial perspective and the clouds); desert dust, which colours
+##   the sky, the sun and the distance; mist in the valleys and the brown air over towns (drawn by VolumetricClouds).
+## - Sunbeams: mountains and clouds keep the sun's light from the air behind them (a SunShade child).
 ##
 ## Requires the CesiumGeoreference to use the local East-Up-South frame with the camera
 ## at the origin (GeoFlyCamera does this), so that "up" at the camera is +Y.
@@ -28,7 +30,7 @@ const MOON := "res://addons/iris_world/atmosphere/data/moon.jpg"
 const MOON_MEAN := 0.23
 const STAR_MAP_SIZE := Vector2i(4096, 2048)
 ## Floats in the parameter buffer (Params in atmosphere_lut_shaders.gd).
-const PARAMETER_FLOATS := 40
+const PARAMETER_FLOATS := 48
 ## Illuminance of a magnitude-0 star outside the atmosphere (lux).
 const V0_STAR_LUX := 2.54e-6
 ## Luminance (cd/m2) of the white of the Milky Way's map: its brightest clouds, about 21 mag/arcsec2.
@@ -103,6 +105,18 @@ const TWILIGHT_LOG_LUX := [[-18.0, -3.3], [-15.0, -3.0], [-12.0, -2.1], [-10.0, 
 ## Maximum ray-march steps per pixel.
 @export_range(4, 64) var aerial_perspective_max_steps := 16
 
+@export_group("Sunbeams")
+## The shade of clouds and mountains in the air: beams of light between clouds, dark valleys at sunrise (0 = the air is lit
+## evenly, 1 = as in reality).
+@export_range(0.0, 1.0) var sunbeams := 1.0
+## Mountains shade the air and the land beyond the sun's shadow map (6 km); 0 = off.
+@export_range(0.0, 1.0) var mountain_shade := 1.0
+## Beams between houses and trees around the camera, in haze, dust and mist (0 = off, 1 = as in reality).
+@export_range(0.0, 2.0) var street_beams := 1.0
+## Steps through the shaded air for each texel, and the texels of the picture for each of them (2 = half resolution).
+@export_range(8, 64) var sunbeam_steps := 20
+@export_range(1, 4) var sunbeam_divider := 2
+
 @export_group("Weather")
 ## Precipitation shown around the cameras (particles only: the ground is not affected).
 @export var precipitation := Precipitation.Type.NONE
@@ -126,6 +140,15 @@ const TWILIGHT_LOG_LUX := [[-18.0, -3.3], [-15.0, -3.0], [-12.0, -2.1], [-10.0, 
 ## Base and top of the fog layer (m above the ellipsoid). Ground fog: a base at or below the ground.
 @export_range(-500.0, 10000.0, 1.0, "suffix:m") var fog_base := 0.0
 @export_range(-500.0, 10000.0, 1.0, "suffix:m") var fog_top := 800.0
+## Visibility (m) in desert dust near the ground (0 = none): calima, which turns the sky yellow to orange. Thick dust: 3000.
+@export_range(0.0, 100000.0, 10.0, "suffix:m") var dust_visibility := 0.0
+## Top of the dust (m above the ellipsoid).
+@export_range(0.0, 10000.0, 10.0, "suffix:m") var dust_top := 3000.0
+## Visibility (m) in the mist that lies in the valleys (0 = none), and how deep it is there (m).
+@export_range(0.0, 5000.0, 1.0, "suffix:m") var valley_fog_visibility := 0.0
+@export_range(5.0, 1000.0, 1.0, "suffix:m") var valley_fog_depth := 90.0
+## The brown air over large towns on calm days (0 = clean, 1 = a bad day). Wind and rain clear it.
+@export_range(0.0, 2.0) var town_haze := 0.4
 ## Relative humidity at the ground (%; 0 = as the rest of the weather suggests: 60 in clear air, more in haze, rain, fog and clouds)
 ## and temperature there (Celsius): when aircraft make vapour.
 @export_range(0.0, 100.0, 1.0, "suffix:%") var humidity := 0.0
@@ -180,12 +203,24 @@ const _GROUND_T_SIZE := 64
 const _GROUND_T_MIN_MU := -0.3
 var _star_flux_scale := 1.0
 ## The light of towns in the sky (NightLights): cd/m2 by azimuth and elevation, its colour and strength (0 = none).
-var town_glow_texture: Texture2D
+var town_glow_texture: Texture2D:
+	set(value):
+		if value == town_glow_texture:
+			return
+		town_glow_texture = value
+		# (only when it changes: set in every frame, an empty texture makes each frame wait for the graphics card)
+		if _sky_material != null:
+			_sky_material.set_shader_parameter(&"town_glow", value)
 var town_glow_color := Color.WHITE
 var town_glow_strength := 0.0
 var _galaxy := Astronomy.galaxy_axes()
 var _precipitation: Precipitation
-var _haze_key := Vector4.INF
+## Off on slow graphics cards (IrisGlobalSettings).
+var street_beams_allowed := true
+var _haze_key := []
+var _sun_shade: SunShade
+## The towns around the camera, for the air over them.
+var towns := IrisTowns.new()
 
 
 func _ready() -> void:
@@ -200,6 +235,9 @@ func _ready() -> void:
 	if celestial_lights != null:
 		_precipitation.georeference = celestial_lights.georeference
 	add_child(_precipitation)
+	_sun_shade = SunShade.new()
+	if celestial_lights != null:
+		_sun_shade.georeference = celestial_lights.georeference
 	_update_weather()
 	_rd = RenderingServer.get_rendering_device()
 	if _rd == null:
@@ -207,11 +245,17 @@ func _ready() -> void:
 		print_verbose("Atmosphere: no RenderingDevice (headless or Compatibility renderer), sky disabled")
 		return
 	_setup_sky_material()
+	add_child(_sun_shade)
+	_find_land.call_deferred()
+	if _aerial_perspective != null:
+		_aerial_perspective.sun_shade = _sun_shade
 	RenderingServer.call_on_render_thread(_create_gpu_resources)
 	_sky_material.set_shader_parameter(&"star_map", _build_star_map())
 	_sky_material.set_shader_parameter(&"milky_way_map", load(MILKY_WAY))
 	_sky_material.set_shader_parameter(&"moon_map", load(MOON))
 	_sky_material.set_shader_parameter(&"moon_map_mean", MOON_MEAN)
+	if town_glow_texture != null:
+		_sky_material.set_shader_parameter(&"town_glow", town_glow_texture)
 	_active = true
 
 
@@ -258,9 +302,51 @@ func get_gpu_resources() -> Dictionary:
 	}
 
 
+## Godot's volumetric fog scatters far less of the sun's light than it takes away; with this the lit air is as bright as the haze
+## of the sky (compared by eye, visibility 3500 m).
+const STREET_SUN := 25.0
+var _ground := NAN # under the camera (m, ellipsoid), when it was looked for
+var _ground_looked_ms := -100000
+
+
 ## The aerial perspective effect on the compositor (null without a RenderingDevice).
 func get_aerial_perspective_effect() -> AerialPerspectiveEffect:
 	return _aerial_perspective
+
+
+func _find_land() -> void:
+	if celestial_lights == null or celestial_lights.georeference == null:
+		return
+	for child in celestial_lights.georeference.get_children():
+		if child is Cesium3DTileset:
+			_sun_shade.tileset = child
+			return
+
+
+## Extinction (1/m) of the brown air over a large town now: wind carries it off, rain washes it out.
+func town_haze_extinction() -> float:
+	if town_haze <= 0.0 or precipitation != Precipitation.Type.NONE:
+		return 0.0
+	return town_haze * 3.912 / 28000.0 * (1.0 - 0.85 * smoothstep(2.0, 9.0, wind_speed)) \
+			* (1.0 - smoothstep(0.1, 0.3, haze_extinction_km() + dust_extinction_km())) # in thick air it cannot be told apart
+
+
+## What knows where the sun does not get to.
+func get_sun_shade() -> SunShade:
+	return _sun_shade
+
+
+var _cloud_map: Texture2D
+
+
+## The clouds around the camera for the light of the surroundings and for reflections, from VolumetricClouds (null: none).
+func set_cloud_map(texture: Texture2D, map_strength: float) -> void:
+	if _sky_material == null:
+		return
+	if texture != _cloud_map: # (only when it changes: see town_glow_texture)
+		_cloud_map = texture
+		_sky_material.set_shader_parameter(&"cloud_map", texture)
+	_sky_material.set_shader_parameter(&"cloud_map_strength", map_strength if texture != null else 0.0)
 
 
 ## Light energy (display units) for an illuminance in lux, with the current exposure.
@@ -317,6 +403,11 @@ func haze_extinction_km() -> float:
 	return maxf(3.912 / (visibility / 1000.0) - air.y, 0.0)
 
 
+## Extinction (1/km) of the desert dust near the ground.
+func dust_extinction_km() -> float:
+	return 3.912 / (dust_visibility / 1000.0) if dust_visibility > 0.0 else 0.0
+
+
 ## Extinction (1/km) of the fog layer (0 = none).
 func fog_extinction_km() -> float:
 	if fog_visibility <= 0.0 or fog_top <= fog_base:
@@ -341,8 +432,10 @@ func fog_light_transmittance(r_km: float) -> float:
 
 func _update_weather() -> void:
 	parameters.haze = Vector4(haze_extinction_km(), haze_top / 1000.0, 1000.0 / maxf(haze_fade, 1.0), 0.9)
+	parameters.dust = Vector3(dust_extinction_km(), dust_top / 1000.0, 1000.0 / 600.0)
 	if _aerial_perspective != null:
 		_aerial_perspective.fog = fog_extinction_km() > 0.0
+	_update_street_beams()
 	if _precipitation == null:
 		return
 	_precipitation.type = precipitation
@@ -351,6 +444,53 @@ func _update_weather() -> void:
 	_precipitation.wind_from_deg = wind_direction
 	_precipitation.particle_scale = precipitation_particle_scale
 	_precipitation.local = precipitation_at if not areas.is_empty() else Callable()
+
+
+## Light shafts between houses: Godot's own volumetric fog sees the sun's shadow map. It is there only while the air
+## is thick enough to show them, and only near the camera; beyond, SunShade takes over.
+func _update_street_beams() -> void:
+	if world_environment == null or world_environment.environment == null:
+		return
+	var env := world_environment.environment
+	var here := haze_extinction_km() + dust_extinction_km()
+	# Only down in the streets: from the air the haze is drawn by the sky's tables alone, and the mist in the valleys by
+	# VolumetricClouds
+	var low := _low_down() if here > 0.15 else 0.0
+	if precipitation == Precipitation.Type.NONE and here > 0.15 and low > 0.0:
+		here = minf(here, 4.0) * low
+	else:
+		here = 0.0
+	var on := street_beams > 0.0 and here > 0.0 and street_beams_allowed
+	if env.volumetric_fog_enabled != on:
+		env.volumetric_fog_enabled = on
+	if not on:
+		return
+	env.volumetric_fog_density = here / 1000.0 * street_beams
+	if celestial_lights != null and celestial_lights.sun_light != null:
+		celestial_lights.sun_light.light_volumetric_fog_energy = STREET_SUN
+	env.volumetric_fog_length = 256.0
+	env.volumetric_fog_detail_spread = 1.6
+	env.volumetric_fog_anisotropy = 0.75
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_gi_inject = 0.0
+	env.volumetric_fog_sky_affect = 1.0
+	var dusty := dust_extinction_km() / maxf(here, 0.001)
+	env.volumetric_fog_albedo = Color(0.95, 0.95, 0.95).lerp(Color(parameters.dust_albedo.x, parameters.dust_albedo.y,
+			parameters.dust_albedo.z), clampf(dusty, 0.0, 1.0))
+
+
+## 1 with the camera close to the ground, 0 from 200 m above it. The ground is looked for again at times: the camera itself
+## knows it only while it is flown by hand.
+func _low_down() -> float:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or not (&"terrain_height" in cam and cam.has_method(&"terrain_height_now")):
+		return 1.0
+	var now := Time.get_ticks_msec()
+	if now - _ground_looked_ms > 1000:
+		_ground_looked_ms = now
+		_ground = cam.call(&"terrain_height_now") if is_nan(cam.get(&"terrain_height")) or not cam.get(&"fly_controls") \
+				else cam.get(&"terrain_height")
+	return 0.0 if is_nan(_ground) else 1.0 - smoothstep(60.0, 200.0, float(cam.get(&"height")) - _ground)
 
 
 func _process(delta: float) -> void:
@@ -365,8 +505,8 @@ func _process(delta: float) -> void:
 		_luts_dirty = true
 		_ground_t_table.clear()
 	camera_radius_km = bottom_radius_km + maxf(height_km, 0.002)
-	# The haze is in the transmittance and multiple-scattering LUTs
-	var haze_key := parameters.haze
+	# The haze and the dust are in the transmittance and multiple-scattering LUTs
+	var haze_key := [parameters.haze, parameters.dust, parameters.dust_albedo]
 	if haze_key != _haze_key:
 		_haze_key = haze_key
 		_luts_dirty = true
@@ -417,7 +557,6 @@ func _process(delta: float) -> void:
 	m.set_shader_parameter(&"earthshine", minf(EARTHSHINE * moon_scale, most / 45.0 / moon_display) * pow(dark_side, 1.5))
 	m.set_shader_parameter(&"engine_to_moon", celestial_lights.moon_to_engine.transposed())
 	m.set_shader_parameter(&"engine_to_galaxy", (celestial_lights.j2000_to_engine * _galaxy).transposed())
-	m.set_shader_parameter(&"town_glow", town_glow_texture)
 	var towns := town_glow_strength / sun_illuminance_lux if town_glow_texture != null else 0.0
 	m.set_shader_parameter(&"town_glow_color", Vector3(town_glow_color.r, town_glow_color.g, town_glow_color.b) * towns)
 	m.set_shader_parameter(&"milky_way_intensity", milky_way_brightness * MILKY_WAY_LUMINANCE / sun_illuminance_lux)
@@ -435,6 +574,15 @@ func _process(delta: float) -> void:
 		_aerial_perspective.strength = aerial_perspective_strength
 		_aerial_perspective.max_steps = aerial_perspective_max_steps
 		_aerial_perspective.camera_radius_km = camera_radius_km
+		_aerial_perspective.shade_steps = sunbeam_steps
+		_aerial_perspective.shade_divider = sunbeam_divider
+		var sun_light := celestial_lights.sun_light
+		if sun_light != null:
+			_aerial_perspective.shadow_map_end = Vector2(sun_light.directional_shadow_fade_start, 1.0) * sun_light.directional_shadow_max_distance
+	_sun_shade.sun_direction = sun
+	_sun_shade.beams = sunbeams
+	_sun_shade.mountains = mountain_shade
+	_sun_shade.enabled = sunbeams > 0.0 or mountain_shade > 0.0 or valley_fog_visibility > 0.0
 
 
 func _set_medium_parameters(m: ShaderMaterial) -> void:
@@ -450,6 +598,8 @@ func _set_medium_parameters(m: ShaderMaterial) -> void:
 	m.set_shader_parameter(&"ozone_half_width", p.ozone_half_width_km)
 	m.set_shader_parameter(&"ground_albedo", p.ground_albedo)
 	m.set_shader_parameter(&"haze", p.haze)
+	m.set_shader_parameter(&"dust", p.dust)
+	m.set_shader_parameter(&"dust_albedo", p.dust_albedo)
 	m.set_shader_parameter(&"overcast", clampf(1.0 - cloud_sun_transmittance, 0.0, 1.0))
 
 
@@ -605,7 +755,7 @@ func _setup_sky_material() -> void:
 	env.ambient_light_energy = ambient_scale
 	env.ambient_light_sky_contribution = 1.0
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	# Godot's fog would double-count the atmosphere
+	# Godot's fog would double-count the atmosphere (but see _update_street_beams)
 	env.fog_enabled = false
 	env.volumetric_fog_enabled = false
 	# Aerial perspective as a compositor effect on the environment
@@ -633,6 +783,8 @@ func _pack_parameters(light_zenith_cos: float) -> PackedByteArray:
 		p.haze.x, p.haze.y, p.haze.z, p.haze.w,
 		fog_ext, fog_base / 1000.0, fog_top / 1000.0, ground_glow_luminance / sun_illuminance_lux,
 		maxf(_sky_irradiance_sun, 0.0) if _sky_irradiance_sun >= 0.0 else 0.1, maxf(_sky_irradiance_moon, 0.0), 0.0, 0.0,
+		p.dust.x, p.dust.y, p.dust.z, 0.0,
+		p.dust_albedo.x, p.dust_albedo.y, p.dust_albedo.z, 0.0,
 	])
 	return values.to_byte_array()
 

@@ -30,13 +30,16 @@ layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
 	                 // w luminance of the lit ground under the fog and clouds (city glow, per unit sun illuminance)
 	vec4 ambient;    // x horizontal irradiance of the sunlit sky, y of the moonlit sky (per unit illuminance of the
 	                 // light)
+	vec4 dust;       // desert dust: x extinction below its top (1/km, 0 = none), y top (km above the bottom radius), z 1 /
+	                 // scale height above it (1/km)
+	vec4 dust_albedo; // xyz its single-scattering albedo: it takes the blue out of the light
 } p;
 
 struct Medium {
 	vec3 scattering;
 	vec3 extinction;
 	vec3 rayleigh_scattering;
-	float mie_scattering;
+	vec3 mie_scattering; // aerosols, haze and dust
 };
 
 Medium sample_medium(float r) {
@@ -48,9 +51,11 @@ Medium sample_medium(float r) {
 	// Haze (visibility): uniform below its top, thinning out above it
 	float haze = p.haze.x * exp(-max(h - p.haze.y, 0.0) * p.haze.z);
 	m.rayleigh_scattering = p.rayleigh.xyz * dr;
-	m.mie_scattering = p.mie.x * dm + haze * p.haze.w;
-	m.scattering = m.rayleigh_scattering + vec3(m.mie_scattering);
-	m.extinction = m.scattering + vec3(p.mie.y * dm + haze * (1.0 - p.haze.w)) + p.ozone.xyz * doz;
+	float dust = p.dust.x * exp(-max(h - p.dust.y, 0.0) * p.dust.z);
+	m.mie_scattering = vec3(p.mie.x * dm + haze * p.haze.w) + dust * p.dust_albedo.xyz;
+	m.scattering = m.rayleigh_scattering + m.mie_scattering;
+	m.extinction = m.scattering + vec3(p.mie.y * dm + haze * (1.0 - p.haze.w)) + dust * (vec3(1.0) - p.dust_albedo.xyz)
+			+ p.ozone.xyz * doz;
 	return m;
 }
 
@@ -141,15 +146,20 @@ vec3 integrate(vec3 o, vec3 d, vec3 sun, int steps, bool add_ground, bool unifor
 		return vec3(0.0);
 	}
 	float t_max = t_bottom >= 0.0 ? t_bottom : t_top;
-	float dt = t_max / float(steps);
 	float cos_theta = dot(sun, d);
 	float phase_r = uniform_phase ? 1.0 / (4.0 * PI) : rayleigh_phase(cos_theta);
 	float phase_m = uniform_phase ? 1.0 / (4.0 * PI) : cornette_shanks_phase(p.mie.z, cos_theta);
 
 	vec3 L = vec3(0.0);
 	vec3 throughput = vec3(1.0);
+	float t0 = 0.0;
 	for (int i = 0; i < steps; i++) {
-		float t = (float(i) + 0.3) * dt;
+		// Short steps near the eye: in dust and thick haze all that is seen is there
+		float t1 = float(i + 1) / float(steps);
+		t1 *= t1 * t_max;
+		float dt = t1 - t0;
+		float t = t0 + 0.4 * dt;
+		t0 = t1;
 		vec3 P = o + t * d;
 		float pr = length(P);
 		vec3 up = P / pr;
@@ -158,7 +168,7 @@ vec3 integrate(vec3 o, vec3 d, vec3 sun, int steps, bool add_ground, bool unifor
 		vec3 sample_t = exp(-m.extinction * dt);
 		vec3 t_sun = transmittance_to_top(pr, mu_s);
 		float shadow = ray_sphere(P, sun, p.radii.x) >= 0.0 ? 0.0 : 1.0;
-		vec3 phase_scattering = m.rayleigh_scattering * phase_r + vec3(m.mie_scattering * phase_m);
+		vec3 phase_scattering = m.rayleigh_scattering * phase_r + m.mie_scattering * phase_m;
 		vec3 ms = vec3(0.0);
 #ifdef USE_MULTISCATTERING
 		ms = multiscattering(pr, mu_s);
@@ -186,7 +196,7 @@ const AERIAL_SEGMENT := """
 vec3 light_scattering(vec3 P, float pr, vec3 up, vec3 light, float phase_r, float phase_m, Medium m) {
 	float mu_s = dot(light, up);
 	float shadow = ray_sphere(P, light, p.radii.x) >= 0.0 ? 0.0 : 1.0;
-	vec3 phase_scattering = m.rayleigh_scattering * phase_r + vec3(m.mie_scattering * phase_m);
+	vec3 phase_scattering = m.rayleigh_scattering * phase_r + m.mie_scattering * phase_m;
 	return shadow * transmittance_to_top(pr, mu_s) * phase_scattering + multiscattering(pr, mu_s) * m.scattering;
 }
 
