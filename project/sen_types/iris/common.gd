@@ -508,10 +508,12 @@ class DeadReckoningConfiguration extends SenStruct:
 	var orientationConvergenceTimeMilliseconds: int = 0
 	## Damping of the smoothed orientation
 	var orientationDamping: float = 0.0
-	## Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris'
+	## Extrapolate from the instant the producer committed the data, not from when Iris read it: an uneven network then does not show. The producer's clock need not be Iris': Iris measures the difference (the fastest update counts as not delayed)
 	var useCommitTimeAsOrigin: bool = false
 	## Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero
 	var algorithm: SenCommon.SpatialAlgorithm = SenCommon.SpatialAlgorithm.drStatic
+	## A moving entity whose producer says nothing about it for this long stays where it was then, and counts in IrisStatus.entities.stale (ms). 0: never, it moves on as its last update says
+	var maxUpdateAgeMilliseconds: int = 0
 
 	static func from_dict(d: Dictionary) -> DeadReckoningConfiguration:
 		var s := DeadReckoningConfiguration.new()
@@ -535,10 +537,12 @@ class DeadReckoningConfiguration extends SenStruct:
 			s.useCommitTimeAsOrigin = d["useCommitTimeAsOrigin"]
 		if d.has("algorithm"):
 			s.algorithm = d["algorithm"]
+		if d.has("maxUpdateAgeMilliseconds"):
+			s.maxUpdateAgeMilliseconds = d["maxUpdateAgeMilliseconds"]
 		return s
 
 	func to_dict() -> Dictionary:
-		return {"smoothing": _plain(smoothing), "maxDistance": _plain(maxDistance), "maxDeltaTimeMilliseconds": _plain(maxDeltaTimeMilliseconds), "smoothingIntervalMilliseconds": _plain(smoothingIntervalMilliseconds), "positionConvergenceTimeMilliseconds": _plain(positionConvergenceTimeMilliseconds), "positionDamping": _plain(positionDamping), "orientationConvergenceTimeMilliseconds": _plain(orientationConvergenceTimeMilliseconds), "orientationDamping": _plain(orientationDamping), "useCommitTimeAsOrigin": _plain(useCommitTimeAsOrigin), "algorithm": _plain(algorithm)}
+		return {"smoothing": _plain(smoothing), "maxDistance": _plain(maxDistance), "maxDeltaTimeMilliseconds": _plain(maxDeltaTimeMilliseconds), "smoothingIntervalMilliseconds": _plain(smoothingIntervalMilliseconds), "positionConvergenceTimeMilliseconds": _plain(positionConvergenceTimeMilliseconds), "positionDamping": _plain(positionDamping), "orientationConvergenceTimeMilliseconds": _plain(orientationConvergenceTimeMilliseconds), "orientationDamping": _plain(orientationDamping), "useCommitTimeAsOrigin": _plain(useCommitTimeAsOrigin), "algorithm": _plain(algorithm), "maxUpdateAgeMilliseconds": _plain(maxUpdateAgeMilliseconds)}
 
 ## DIS entity types shown with one model of Iris
 class EntityMapping extends SenStruct:

@@ -46,6 +46,18 @@ Every response object says in `answered` which moment it holds for: `igFrame` (I
 entities it moves. Iris gives back the number it had last
 received, so the host knows for which of its positions the answer holds. Without such an object `hostFrame` is not set.
 
+Persistent requests are answered after the entities have taken their place for the frame (`IrisOrder.REQUESTS`), so an answer that
+names an entity holds for where that entity is drawn in the frame of `igFrame`, not for where it was a frame before. A new request
+is answered at once and again in its first frame.
+
+### How much time requests may take
+
+Answering runs on the thread that draws. `IgRequestManager.standing_budget_msec` (4 ms, 0: no limit) is the time the persistent
+requests get in a frame: those that waited longest come first, and what does not fit is answered in the next frames. One-time requests
+are always answered at once. Iris says how it keeps up in `IrisStatus.requests`: `standing` (how many persistent requests there are),
+`late` (how many were due and not answered in the last frame), `lateFrames` (how many frames the oldest of them waits) and
+`worstLateFrames`. A host that sees `late` stay above 0 asks more than fits: a longer `updatePeriod` or fewer requests bring it back.
+
 ## Request types
 
 Requests are **geodetic** (a latitude, longitude and height) or **entity** requests (the point under an entity,
@@ -92,8 +104,30 @@ Iris answers with the nearest `ig_interface.Material`, in extended HAT/HOT answe
 | Wetland | `mud` |
 | Lamps, solar panels | `glass` |
 | Sea, rivers, lakes | `water` |
+| Olive groves, vineyards, orchards, arable land | `soil` |
+| Flames (gas flares) | `fire` |
 | Terrain whose class is not known | `soil` |
-| Something the tileset does not name | `unknown` (`HatHotService.default_material`) |
+| Something the tileset does not name, or names "generic" | `unknown` (`HatHotService.default_material`) |
+
+The list of ids belongs to the tileset generator (`contract/surface_materials.json` there). A tileset brings its own land-cover
+classes (`landcover_classes.json`) and list of materials (`materials.json`) next to its `tileset.json`, and Iris reads them when it
+opens the tileset: the classes replace the built-in ones, and a material without a code in Iris is named in a warning at the start
+(`IrisConfig: warning: the tileset names surface materials ...`) and answered as `unknown`. The build of Iris compares its codes
+with the generator's list (`test_tileset_format`), and loads the tileset that the generator built from real data that day
+(`tools/ci/real_tileset.sh`).
+
+### The format of a tileset
+
+The generator writes a format number into every `tileset.json` (`asset.extras.digital_twin.format`, described in its
+`contract/tileset.md`) and raises it when a program written for the old number would show a new tileset wrongly. Iris knows
+`IrisTilesetFormat.KNOWN` (1), prints the number at the start (`IrisConfig: tileset format 1 (tiler 0.2.0)`) and warns about a higher
+one. A tileset from before the number is shown as it is.
+
+### Heights over a ship
+
+HAT/HOT sees the deck of a ship that Iris floats (`HatHotService.ship_decks`, on): over a `rpr.SurfaceVessel` within 600 m the answer
+is the deck where Iris draws it, with the waves, not the sea or the ground under it. So a host can ask where the deck is before it
+sets a helicopter down. See [ships](ships.md).
 
 The debug panel's **Buildings** page shows the tileset's own name of the surface in the centre of the view.
 

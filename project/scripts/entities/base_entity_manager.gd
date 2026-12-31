@@ -14,7 +14,9 @@ extends Node3D
 ## so a GeoViewCamera attached to an entity sees this frame's position, not last frame's: no lag
 ## and no jitter in its view; without GeoViews, at process priority 60). Between updates each entity
 ## is dead-reckoned with the algorithm its RPR spatial names (static, FPW, RVW, FVB...) and
-## smoothed, with SenDeadReckoner (a GDScript port of Sen's sen::util::DeadReckoner).
+## smoothed: in C++ by sen-gdscript's SenEntityStates (Sen's own sen::util, with the time the host
+## committed each update), or by SenDeadReckoner, the GDScript port of it, where the extension has no
+## SenEntityStates or `native_dead_reckoning` is off.
 ##
 ## Signals let other scripts react per class (e.g. a ground-vehicle effect, an aircraft HUD).
 ##
@@ -229,6 +231,15 @@ enum ShipControl { HOST, WAVES, HOST_AND_WAVES }
 @export var max_distance := 100000.0
 ## Longest step of the smoothed solution, seconds (Sen default 0.02).
 @export var smoothing_interval := 0.02
+## Dead reckoning, smoothing and placing in C++ (SenEntityStates of sen-gdscript). Off, or where the extension has none: in
+## GDScript (SenDeadReckoner), stamped with the frame an update is seen in. Read when the node gets ready.
+@export var native_dead_reckoning := true
+## An update counts from the instant its host committed it, not from when it got here: an uneven network no longer shows as an
+## entity that wobbles. The host's clock need not be ours: its difference is measured. With `native_dead_reckoning` only.
+@export var use_commit_time := true
+## A moving entity whose host says nothing about it for so many seconds stays where it was then, and counts as stale
+## (get_entity_stats()). 0: never, it moves on as its last update says. With `native_dead_reckoning` only.
+@export var max_update_age := 0.0
 
 @export_group("Camera")
 ## Camera moved next to an entity by focus().
@@ -254,6 +265,12 @@ var _following := false # the situations come from the main computer (follow())
 var _given_ids := PackedInt64Array()
 var _given_values := PackedFloat64Array()
 var _given_motions := PackedFloat32Array()
+var _given_grounds := PackedVector3Array()
+var _carriers: Array[ShipDriver] = [] # ships that Iris shows elsewhere than the host has them, this frame
+var _on_deck := {} # ShipDriver -> entities near enough to stand on it
+var _deck_turn := 0
+var _states: RefCounted # SenEntityStates: dead reckoning in C++ (null: in GDScript, each entity's reckoner)
+var _stale := 0
 
 
 func _init() -> void:
@@ -262,6 +279,11 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(GeoViews.PLACERS)
+	if native_dead_reckoning and ClassDB.class_exists(&"SenEntityStates"):
+		_states = ClassDB.instantiate(&"SenEntityStates")
+		_configure_states()
+	elif native_dead_reckoning and verbose:
+		print("[BaseEntityManager] this sen-gdscript has no SenEntityStates: dead reckoning in GDScript")
 	var light := EntityLight.new()
 	light.name = "EntityLight"
 	add_child(light)
@@ -319,8 +341,26 @@ func remove_object(obj: SenObject) -> void:
 
 ## Applies the dead-reckoning settings to every entity shown (after changing them).
 func apply_dead_reckoning() -> void:
+	_configure_states()
 	for id in _entities:
 		_configure((_entities[id] as SenEntity).reckoner)
+
+
+## Whether the entities are dead-reckoned in C++ (SenEntityStates).
+func is_native() -> bool:
+	return _states != null
+
+
+## What the updates of the hosts are like: {native, entities, stale: entities whose host says nothing (max_update_age), updates,
+## repeats, timed_updates, mean_delay_ms and max_delay_ms: how much later than the fastest update the updates came}. Without
+## native dead reckoning only the first three.
+func get_entity_stats() -> Dictionary:
+	var stats := {"native": _states != null, "entities": _entities.size(), "stale": _stale}
+	if _states != null:
+		stats.merge(_states.get_stats(), true)
+		stats["native"] = true
+		stats["entities"] = _entities.size()
+	return stats
 
 
 ## The model of a DIS entity type ("kind:domain:country:category:subcategory:specific:extra"), "" if not mapped. A type of a country
@@ -476,13 +516,107 @@ func advance_entities() -> void:
 		IrisProfiler.end()
 		return
 	var now := IrisTime.steady()
+	if _states != null:
+		_advance_native(now)
+		IrisProfiler.end()
+		return
+	_carriers.clear()
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
 		if entity.has_spatial:
 			entity.advance(now)
 			if is_instance_valid(entity.behaviour):
 				entity.behaviour.situate(now)
+				if entity.behaviour.host_pose != null and entity.behaviour is ShipDriver:
+					_carriers.append(entity.behaviour as ShipDriver)
+	_carry(PackedInt64Array())
 	IrisProfiler.end()
+
+
+## The same in C++: one call for all of them, then what each shows is copied to it for the scripts that read it.
+func _advance_native(now: float) -> void:
+	_states.begin_frame(now, Engine.time_scale)
+	_states.advance(now)
+	var ids: PackedInt64Array = _states.get_ids()
+	var values: PackedFloat64Array = _states.get_values()
+	var flags: PackedByteArray = _states.get_flags()
+	_stale = 0
+	_carriers.clear()
+	for i in ids.size():
+		var flag := flags[i]
+		if flag == 0:
+			continue
+		var entity: SenEntity = _entities.get(ids[i])
+		if entity == null:
+			continue
+		var at := i * 6
+		var ecef := entity.ecef
+		ecef[0] = values[at]
+		ecef[1] = values[at + 1]
+		ecef[2] = values[at + 2]
+		entity.orientation = Vector3(values[at + 3], values[at + 4], values[at + 5])
+		entity.has_spatial = true
+		entity.stale = flag & 2 != 0
+		if entity.stale:
+			_stale += 1
+		var behaviour := entity.behaviour
+		if behaviour != null and is_instance_valid(behaviour):
+			behaviour.situate(now)
+			if behaviour.moves_entity:
+				_states.set_shown(i, ecef[0], ecef[1], ecef[2], entity.orientation.x, entity.orientation.y, entity.orientation.z)
+				if behaviour.host_pose != null and behaviour is ShipDriver:
+					_carriers.append(behaviour as ShipDriver)
+	_carry(ids)
+
+
+## What the host has put on the deck of a ship goes along with the ship where Iris shows it elsewhere than the host has it (on the
+## waves: higher or lower, rolled and pitched): a helicopter on a frigate would else hang in the air or sink into the deck. All of
+## the ship's own movement for what stands on the deck, less for what is above it, none from 3 m (ShipDriver.deck_share).
+func _carry(ids: PackedInt64Array) -> void:
+	if _carriers.is_empty():
+		if not _on_deck.is_empty():
+			_on_deck.clear()
+		return
+	# Who is near which ship is looked up for one ship per frame: it changes slowly
+	_deck_turn += 1
+	var due := _carriers[_deck_turn % _carriers.size()]
+	for ship in _on_deck.keys():
+		if not is_instance_valid(ship) or not ship in _carriers:
+			_on_deck.erase(ship)
+	for ship in _carriers:
+		if ship == due or not _on_deck.has(ship):
+			var near: Array[SenEntity] = []
+			var reach := ship.hull.area.size.length() * 0.5 + maxf(absf(ship.hull.area.get_center().x), absf(ship.hull.area.get_center().y)) + 60.0
+			var at := ship.host_pose.ecef
+			for id in _entities:
+				var entity: SenEntity = _entities[id]
+				if entity.has_spatial and absf(entity.ecef[0] - at[0]) < reach and absf(entity.ecef[1] - at[1]) < reach \
+						and absf(entity.ecef[2] - at[2]) < reach and not entity.behaviour is ShipDriver:
+					near.append(entity)
+			_on_deck[ship] = near
+		var from := ship.host_pose
+		var to := CollisionService.Pose.new(ship.entity.ecef, CollisionService.axes_of(ship.entity))
+		var footprint := ship.hull.area.grow(1.0)
+		for entity: SenEntity in _on_deck[ship]:
+			if not is_instance_valid(entity) or not entity.has_spatial:
+				continue
+			var local := from.basis.transposed() * CollisionService.between(from.ecef, entity.ecef) # right, up, back
+			if not footprint.has_point(Vector2(local.x, -local.z)) or local.y < ship.hull.waterline - ship.hull.draft - 1.0:
+				continue
+			var share := ship.deck_share(entity, local)
+			if share <= 0.0:
+				continue
+			var there := to.point(local)
+			var turn := Quaternion.IDENTITY.slerp((to.basis * from.basis.transposed()).get_rotation_quaternion(), share)
+			var axes := entity.body_axes_ecef()
+			for i in 3:
+				entity.ecef[i] = lerpf(entity.ecef[i], there[i], share)
+			entity.orientation = SenDeadReckoner.euler_from_quat(Basis(turn * axes[0], turn * axes[1], turn * axes[2]).get_rotation_quaternion())
+			if _states != null:
+				var index := ids.find(entity.sen_object.id) if entity.sen_object != null else -1
+				if index >= 0:
+					_states.set_shown(index, entity.ecef[0], entity.ecef[1], entity.ecef[2], entity.orientation.x, entity.orientation.y,
+						entity.orientation.z)
 
 
 ## The situation of every entity as shown this frame, for other computers that show the same scene: {ids: Sen object ids (the
@@ -517,6 +651,12 @@ func get_situations() -> Dictionary:
 			if is_instance_valid(behaviour):
 				motions[i] = behaviour.shared_motion()
 		out["motions"] = motions
+		var grounds := PackedVector3Array()
+		grounds.resize(n)
+		for i in n:
+			var behaviour := (_entities[ids[i]] as SenEntity).behaviour
+			grounds[i] = behaviour.shared_ground() if is_instance_valid(behaviour) else Vector3(NAN, 0.0, 0.0)
+		out["grounds"] = grounds
 	return out
 
 
@@ -527,6 +667,7 @@ func follow(situations: Dictionary) -> void:
 	_given_ids = situations.ids
 	_given_values = situations.values
 	_given_motions = situations.get("motions", PackedFloat32Array())
+	_given_grounds = situations.get("grounds", PackedVector3Array())
 
 
 ## Back to this computer's own dead reckoning.
@@ -536,10 +677,11 @@ func stop_following() -> void:
 	_following = false
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
-		entity.has_spatial = entity.reckoner.has_spatial()
+		entity.has_spatial = entity.has_update()
 		entity.visible = entity.visible and entity.has_spatial
 		if is_instance_valid(entity.behaviour):
 			entity.behaviour.follow_motion(NAN)
+			entity.behaviour.follow_ground(Vector3(NAN, 0.0, 0.0))
 
 
 ## Entities of the main computer that this one does not know: it has not found them on Sen.
@@ -564,6 +706,8 @@ func _show_given() -> void:
 			entity.show_situation(_given_values, i * 6)
 			if i < _given_motions.size() and is_instance_valid(entity.behaviour):
 				entity.behaviour.follow_motion(_given_motions[i])
+			if i < _given_grounds.size() and is_instance_valid(entity.behaviour):
+				entity.behaviour.follow_ground(_given_grounds[i])
 	for id in _entities:
 		var entity: SenEntity = _entities[id]
 		if not entity.has_spatial:
@@ -604,6 +748,8 @@ func _on_object_added(obj: SenObject) -> void:
 	entity.model = _choose_model(entity)
 	_configure(entity.reckoner)
 	entity.reckoner.stops = entity.is_sen_class("rpr.GroundVehicle")
+	if _states != null:
+		entity.states = _states
 	entity.name = "%s_%d" % [entity.get_sen_class().get_slice(".", 1), obj.id]
 	_set_visual(entity, visuals.create(lineage, entity.model))
 	if show_labels and not EntityVisuals.lineage_matches(lineage, unlabelled_classes):
@@ -617,9 +763,16 @@ func _on_object_added(obj: SenObject) -> void:
 	_by_name.clear()
 	_attach_effects(entity)
 	_attach_behaviour(entity)
-	entity.set_spatial(obj.get_property("spatial"))
-	# BaseEntity.spatial_changed: the same signal for every class of the hierarchy
-	proxy.spatial_changed.connect(entity.set_spatial)
+	if _states != null:
+		# From here on the updates of `spatial` go straight into the states, in C++: no Dictionary, no signal
+		_states.begin_frame(IrisTime.steady(), Engine.time_scale) # what it says now counts as said now
+		_states.track(obj, entity)
+		_states.set_stops(obj.id, entity.reckoner.stops)
+		entity.has_spatial = _states.has_spatial(obj.id)
+	else:
+		entity.set_spatial(obj.get_property("spatial"))
+		# BaseEntity.spatial_changed: the same signal for every class of the hierarchy
+		proxy.spatial_changed.connect(entity.set_spatial)
 	if verbose:
 		print("[BaseEntityManager] + %s (%s, id %d%s)" % [entity.display_name, entity.get_sen_class(), obj.id,
 			", model " + entity.model if not entity.model.is_empty() else ""])
@@ -635,6 +788,8 @@ func _on_object_removed(obj: SenObject) -> void:
 		return
 	_entities.erase(obj.id)
 	_by_name.clear()
+	if _states != null:
+		_states.untrack(obj.id)
 	if verbose:
 		print("[BaseEntityManager] - %s (%s, id %d)" % [entity.display_name, entity.get_sen_class(), obj.id])
 	entity_removed.emit(entity)
@@ -665,7 +820,15 @@ func place_on_origin() -> void:
 	var oy := georeference.get_ecef_y()
 	var oz := georeference.get_ecef_z()
 	advance_entities()
-	for id in _entities:
+	if _states != null and not _following:
+		_states.place(ox, oy, oz, ecef_to_engine)
+		if show_labels:
+			for id in _entities:
+				var entity: SenEntity = _entities[id]
+				if entity.label != null and entity.has_spatial and entity.label.visible:
+					var up := (ecef_to_engine * Vector3(entity.ecef[0], entity.ecef[1], entity.ecef[2])).normalized()
+					entity.label.position = entity.global_basis.transposed() * (up * entity.label_height)
+	for id in (_entities if _states == null or _following else {}):
 		var entity: SenEntity = _entities[id]
 		if not entity.has_spatial:
 			continue
@@ -693,6 +856,23 @@ func place_on_origin() -> void:
 		IrisProfiler.end()
 		WaterWash.show(get_tree(), georeference)
 		IrisProfiler.end()
+
+
+func _configure_states() -> void:
+	if _states == null:
+		return
+	_states.smoothing = smoothing
+	_states.position_convergence_time = position_convergence_time
+	_states.position_damping = position_damping
+	_states.orientation_convergence_time = orientation_convergence_time
+	_states.orientation_damping = orientation_damping
+	_states.unrated_orientation_convergence_time = unrated_orientation_convergence_time
+	_states.unrated_orientation_damping = unrated_orientation_damping
+	_states.max_delta_time = max_delta_time
+	_states.max_distance = max_distance
+	_states.smoothing_interval = smoothing_interval
+	_states.use_commit_time = use_commit_time
+	_states.max_age = max_update_age
 
 
 func _configure(reckoner: SenDeadReckoner) -> void:

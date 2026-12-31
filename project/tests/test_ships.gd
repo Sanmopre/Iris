@@ -165,6 +165,78 @@ func _spatial(speed := 0.0, east := 0.0) -> Dictionary:
 		"angularVelocity": {"xAngularVelocity": 0.0, "yAngularVelocity": 0.0, "zAngularVelocity": 0.0}}}
 
 
+## Someone whom the host has put on the deck: the ship is 0.9 m lower than the host has it, rolled and pitched by the sea.
+func _check_deck(ship: SenEntity, driver: ShipDriver, water: HatHotService) -> void:
+	print("== on its deck")
+	water.entity_manager = _manager
+	var told: Dictionary = _spatial().value
+	var host := CollisionService.Pose.new(PackedFloat64Array([told.worldLocation.x, told.worldLocation.y, told.worldLocation.z]),
+		_axes(Vector3(told.orientation.psi, told.orientation.theta, told.orientation.phi)))
+	# The deck amidships, from the model
+	var deck := {}
+	var along := 0.0
+	for z in [0.0, 2.0, -2.0, 4.0, -4.0]:
+		deck = ModelRays.hit(ship, Vector3(0, 30, z), Vector3(0, driver.hull.waterline - 1.0, z))
+		along = z
+		if not deck.is_empty():
+			break
+	check(not deck.is_empty(), "the trawler has a deck")
+	if deck.is_empty():
+		return
+	var spot := Vector3(0, float(deck.position.y), along)
+	var feet := host.point(spot)
+	var person := SenRprPhysicalV20.HumanBase.new("sailor")
+	var human := {"entityKind": 3, "domain": 1, "countryCode": 0, "category": 0, "subcategory": 0, "specific": 0, "extra": 0}
+	person.publish(BUS, {"entityType": human, "alternateEntityType": human,
+		"spatial": {"key": 0, "type": "", "value": {"isFrozen": false, "worldLocation": {"x": feet[0], "y": feet[1], "z": feet[2]},
+			"orientation": told.orientation}},
+		"entityIdentifier": {"federateIdentifier": {"siteID": 1, "applicationID": 1}, "entityNumber": 2}})
+	check(await until(func(): return _manager.find_entity("sailor") != null), "a sailor whom the host has put on it")
+	var sailor := _manager.find_entity("sailor")
+	if sailor == null:
+		return
+	await pass_time(1.5)
+	var shown := CollisionService.Pose.new(ship.ecef, CollisionService.axes_of(ship))
+	var wanted := shown.point(spot)
+	var off := CollisionService.between(wanted, sailor.ecef).length()
+	var left := CollisionService.between(feet, sailor.ecef).length()
+	check(off < 0.03 and left > 0.3, "stands on the deck as it is shown, %.2f m from where the host has him (%.3f m off the deck)" % [left, off])
+	var mast: Vector3 = CollisionService.axes_of(sailor).y
+	check(mast.angle_to(shown.basis.y) < deg_to_rad(0.2), "and leans with the ship (%.2f degrees off)" % rad_to_deg(mast.angle_to(shown.basis.y)))
+	var height := water.query_entity("sailor")
+	check(height.valid and absf(float(height.hat)) < 0.05, "his height above the ground counts from the deck (%.2f m)" % float(height.hat if height.valid else NAN))
+	water.ship_decks = false
+	var sea := water.query_entity("sailor")
+	check(sea.valid and float(sea.hat) > 0.5, "with ship_decks off from the sea floor of the test (%.2f m)" % float(sea.hat if sea.valid else NAN))
+	water.ship_decks = true
+	# Above the deck: a helicopter that hovers 10 m over it is not the ship's to move
+	var high := host.point(spot + Vector3(0, 10, 0))
+	person.spatial = {"key": 0, "type": "", "value": {"isFrozen": false, "worldLocation": {"x": high[0], "y": high[1], "z": high[2]},
+		"orientation": told.orientation}}
+	await pass_time(1.5)
+	check(CollisionService.between(high, sailor.ecef).length() < 0.01, "10 m above the deck he is where the host has him")
+	_manager.ship_height = HOST
+	_manager.ship_rotation = HOST
+	person.spatial = {"key": 0, "type": "", "value": {"isFrozen": false, "worldLocation": {"x": feet[0], "y": feet[1], "z": feet[2]},
+		"orientation": told.orientation}}
+	await pass_time(3.0)
+	check(CollisionService.between(feet, sailor.ecef).length() < 0.01 and driver.host_pose == null, "a ship as the host has it carries nothing off")
+	_manager.ship_height = WAVES
+	_manager.ship_rotation = WAVES
+	person.unpublish()
+	await until(func(): return _manager.find_entity("sailor") == null)
+	await pass_time(3.0)
+
+
+## The frame of an entity (right, up, back) from its RPR angles.
+static func _axes(o: Vector3) -> Basis:
+	var e := SenEntity.new()
+	e.orientation = o
+	var axes := CollisionService.axes_of(e)
+	e.free()
+	return axes
+
+
 func _check_sen() -> void:
 	print("== a ship over Sen")
 	var sen := root.get_node_or_null(^"Sen") as SenClient
@@ -238,6 +310,7 @@ func _check_sen() -> void:
 	check(absf(wrapf(rad_to_deg(driver._heading) - HEADING, -180.0, 180.0)) < 0.2, "and its heading (%.1f)" % rad_to_deg(driver._heading))
 	check(absf(lla[2] + driver.hull.waterline - ORIGIN.z - state.height) < 0.02, "the entity itself is there: labels, cameras and other computers follow")
 	var own_roll: float = state.roll
+	await _check_deck(entity, driver, water)
 
 	_manager.ship_height = HOST
 	await pass_time(3.0)
@@ -261,7 +334,7 @@ func _check_sen() -> void:
 	_manager.ship_buoyancy = 1.0
 
 	ship.spatial = _spatial(0.0, 1500.0)
-	await until(func(): return absf(entity.reckoner.has_spatial() as int - 1) < 1 and driver.get_state().water_level == driver.get_state().water_level, 2.0)
+	await until(func(): return entity.has_update() and driver.get_state().water_level == driver.get_state().water_level, 2.0)
 	await pass_time(2.0)
 	state = driver.get_state()
 	check(absf(state.height - 0.6) < 0.3 and absf(state.speed) < 0.5, "put somewhere else it lies on the water there (%.2f m, %.1f m/s)" % [state.height, state.speed])

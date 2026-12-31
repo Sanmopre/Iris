@@ -241,6 +241,8 @@ func _over_sen(world: Node3D) -> void:
 	await _until(func(): return height.answered.hostFrame == null)
 	check(height.answered.hostFrame == null, "  gone with the host's object")
 
+	await _standing(requests)
+
 	# One-off, as a host calls them
 	var managers := sen.open("SELECT ig_interface.RequestManager FROM %s" % BUS)
 	await _until(func(): return managers.size() == 1)
@@ -288,3 +290,97 @@ static func _ball(radius: float, material: Material) -> MeshInstance3D:
 	sphere.material = material
 	out.mesh = sphere
 	return out
+
+
+## Looks at the standing answers right after they are given, in the same frame.
+class AfterRequests extends Node:
+	var requests: IgRequestManager
+	var entity: SenEntity
+	var worst := 0.0
+	var answers := 0
+
+	func _init() -> void:
+		process_priority = IrisOrder.REQUESTS + 1
+
+	func _process(_delta: float) -> void:
+		for id in requests._persistent:
+			var p: Dictionary = requests._persistent[id]
+			if p.entity != "climber" or p.object == null or entity == null or not entity.has_spatial:
+				continue
+			var r: Variant = p.object.sen_local.get_property(&"response")
+			if r is Dictionary and r.get("valid", false) and r.get("hat") != null:
+				worst = maxf(worst, absf(float(r.hat) + float(r.hot) - entity.get_lla()[2]))
+				answers += 1
+
+
+## The standing answers hold for the frame that is drawn, and share a time per frame.
+func _standing(requests: IgRequestManager) -> void:
+	print("== standing requests keep up")
+	check(requests.process_priority > manager.process_priority, "they are answered after the entities have this frame's places")
+	var lat := deg_to_rad(LAT)
+	var lon := deg_to_rad(LON)
+	var up := Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
+	var at := CesiumGeoreference.lla_to_ecef(LAT, LON, 500.0)
+	var type := {"entityKind": 1, "domain": 2, "countryCode": 999, "category": 1, "subcategory": 1, "specific": 1, "extra": 0}
+	var jet := SenRprPhysicalV20.AircraftBase.new("climber")
+	jet.publish(BUS, {"entityType": type, "alternateEntityType": type,
+		"spatial": {"key": 1, "type": "", "value": {"isFrozen": false, "worldLocation": {"x": at[0], "y": at[1], "z": at[2]},
+			"orientation": {"psi": 0.0, "theta": 0.0, "phi": 0.0},
+			"velocityVector": {"xVelocity": up.x * 300.0, "yVelocity": up.y * 300.0, "zVelocity": up.z * 300.0}}},
+		"entityIdentifier": {"federateIdentifier": {"siteID": 1, "applicationID": 1}, "entityNumber": 77}})
+	await _until(func(): return manager.find_entity("climber") != null and manager.find_entity("climber").has_spatial)
+	var asked := SenTerrainRequests.PersistentHatHotRequestBase.new("climb_height")
+	asked.sen_local.set_property(&"request", {"key": 1, "type": "ig_interface.EntityHatHotRequest",
+		"value": {"entityName": "climber", "offset": {"x": 0.0, "y": 0.0, "z": 0.0}, "type": 2, "modelPoints": null}})
+	asked.updatePeriod = 1
+	asked.publish(BUS)
+	var probe := AfterRequests.new()
+	probe.requests = requests
+	probe.entity = manager.find_entity("climber")
+	root.add_child(probe)
+	await _until(func(): return probe.answers > 20)
+	check(probe.answers > 20 and probe.worst < 0.001, "an aircraft that climbs at 300 m/s: its height is answered for the frame that is drawn (%.4f m off in %d answers)" % [probe.worst, probe.answers])
+	probe.queue_free()
+	asked.unpublish()
+	jet.unpublish()
+
+	# More than fits in the time of a frame: 40 heights, and time for about one
+	var many: Array = []
+	for i in 40:
+		var r := SenTerrainRequests.PersistentHatHotRequestBase.new("many_%d" % i)
+		r.sen_local.set_property(&"request", {"key": 0, "type": "ig_interface.GeodeticHatHotRequest",
+			"value": {"source": {"lat": LAT + i * 1e-5, "lon": LON, "alt": 150.0}, "type": 2, "heightReference": 0}})
+		r.updatePeriod = 1
+		r.publish(BUS)
+		many.append(r)
+	await _until(func(): return requests.get_request_stats().standing >= 42)
+	await _frames(5)
+	requests.get_request_stats(true)
+	requests.standing_budget_msec = 0.001
+	var since: int = requests.get_request_stats().answers
+	var frames := 30
+	await _frames(frames)
+	var stats := requests.get_request_stats()
+	var per_frame := float(stats.answers - since) / frames
+	check(stats.late > 30 and per_frame < 3.0, "with time for one, the others wait: %d late, %.1f answers a frame" % [stats.late, per_frame])
+	check(stats.late_frames > 10 and stats.worst_late_frames >= stats.late_frames, "and Iris says how late (%d frames)" % stats.late_frames)
+	var oldest := 1 << 30
+	var frame := Engine.get_process_frames()
+	for id in requests._persistent:
+		var p: Dictionary = requests._persistent[id]
+		if p.object != null:
+			oldest = mini(oldest, int(p.object.sen_local.get_property(&"answered").igFrame))
+	await _frames(60)
+	var still_old := 0
+	for id in requests._persistent:
+		var p: Dictionary = requests._persistent[id]
+		if p.object != null and int(p.object.sen_local.get_property(&"answered").igFrame) <= frame:
+			still_old += 1
+	check(still_old == 0, "each gets its turn: none waits for ever (%d not answered in 60 frames)" % still_old)
+	requests.standing_budget_msec = 0.0
+	await _frames(3)
+	check(requests.get_request_stats().late == 0, "without a limit all are answered in every frame")
+	requests.standing_budget_msec = 4.0
+	for r in many:
+		r.unpublish()
+	await _until(func(): return requests.get_request_stats().standing <= 2)

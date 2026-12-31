@@ -208,7 +208,7 @@ func _update_shared() -> void:
 	_time = now
 	_next_update = now + step # for when the clock is its own again
 	for i in cascades.size():
-		cascades[i].time = 120.0 + PI * i + now - delta # update() adds the delta
+		cascades[i].time = fposmod(120.0 + PI * i + now - delta, WaveGenerator.TIME_PERIOD) # update() adds the delta
 	generator.update(delta, cascades)
 
 

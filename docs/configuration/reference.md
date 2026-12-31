@@ -402,8 +402,9 @@ How Iris moves the entities between updates: extrapolation (dead reckoning) and 
 | **positionDamping** | [iris.Damping](#irisdamping) Damping of the smoothed position |
 | **orientationConvergenceTimeMilliseconds** | [iris.MillisecondsU64](#irismillisecondsu64) Time the smoothed orientation takes to reach the updated one (ms) |
 | **orientationDamping** | [iris.Damping](#irisdamping) Damping of the smoothed orientation |
-| **useCommitTimeAsOrigin** | [bool](#bool) Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris' |
+| **useCommitTimeAsOrigin** | [bool](#bool) Extrapolate from the instant the producer committed the data, not from when Iris read it: an uneven network then does not show. The producer's clock need not be Iris': Iris measures the difference (the fastest update counts as not delayed) |
 | **algorithm** | [iris.SpatialAlgorithm](#irisspatialalgorithm) Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero |
+| **maxUpdateAgeMilliseconds** | [iris.MillisecondsU64](#irismillisecondsu64) A moving entity whose producer says nothing about it for this long stays where it was then, and counts in IrisStatus.entities.stale (ms). 0: never, it moves on as its last update says |
 
 ### iris.EntityMapping
 

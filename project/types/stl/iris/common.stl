@@ -233,8 +233,9 @@ struct DeadReckoningConfiguration
   positionDamping                        : Damping,          // Damping of the smoothed position
   orientationConvergenceTimeMilliseconds : MillisecondsU64,  // Time the smoothed orientation takes to reach the updated one (ms)
   orientationDamping                     : Damping,          // Damping of the smoothed orientation
-  useCommitTimeAsOrigin                  : bool,             // Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris'
-  algorithm                              : SpatialAlgorithm  // Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero
+  useCommitTimeAsOrigin                  : bool,             // Extrapolate from the instant the producer committed the data, not from when Iris read it: an uneven network then does not show. The producer's clock need not be Iris': Iris measures the difference (the fastest update counts as not delayed)
+  algorithm                              : SpatialAlgorithm, // Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero
+  maxUpdateAgeMilliseconds               : MillisecondsU64   // A moving entity whose producer says nothing about it for this long stays where it was then, and counts in IrisStatus.entities.stale (ms). 0: never, it moves on as its last update says
 }
 
 // DIS entity types shown with one model of Iris

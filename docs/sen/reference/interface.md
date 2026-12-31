@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.8, generated"
+!!! note "Interface 1.9, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -72,7 +72,7 @@
         | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")                    | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")                | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")| [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")|
         | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")                    | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")        | [MemoryStatus](#irismemorystatus "Use of one kind of memory")        | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")|
         | [GPUInfo](#irisgpuinfo "Graphics adapter")                     | [CPUInfo](#iriscpuinfo "Processor")                 | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")          | [EngineInfo](#irisengineinfo "Frame timing")|
-        | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
+        | [EntityInfo](#irisentityinfo "The entities Iris shows and how their updates come")                  | [RequestInfo](#irisrequestinfo "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them")             | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
 
 
 
@@ -532,6 +532,8 @@ How Iris runs. Published by Iris on its publish bus as \\"status\\", updated twi
 | **gpu** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.GPUInfo](#irisgpuinfo) Graphics adapter |
 | **cpu** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.CPUInfo](#iriscpuinfo) Processor and its use |
 | **engine** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.EngineInfo](#irisengineinfo) Frame timing |
+| **entities** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.EntityInfo](#irisentityinfo) Entities and their updates |
+| **requests** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.RequestInfo](#irisrequestinfo) Standing requests of the host |
 
 ### iris.VideoStream
 
@@ -1085,8 +1087,9 @@ How Iris moves the entities between updates: extrapolation (dead reckoning) and 
 | **positionDamping** | [iris.Damping](#irisdamping) Damping of the smoothed position |
 | **orientationConvergenceTimeMilliseconds** | [iris.MillisecondsU64](#irismillisecondsu64) Time the smoothed orientation takes to reach the updated one (ms) |
 | **orientationDamping** | [iris.Damping](#irisdamping) Damping of the smoothed orientation |
-| **useCommitTimeAsOrigin** | [bool](#bool) Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris' |
+| **useCommitTimeAsOrigin** | [bool](#bool) Extrapolate from the instant the producer committed the data, not from when Iris read it: an uneven network then does not show. The producer's clock need not be Iris': Iris measures the difference (the fastest update counts as not delayed) |
 | **algorithm** | [iris.SpatialAlgorithm](#irisspatialalgorithm) Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero |
+| **maxUpdateAgeMilliseconds** | [iris.MillisecondsU64](#irismillisecondsu64) A moving entity whose producer says nothing about it for this long stays where it was then, and counts in IrisStatus.entities.stale (ms). 0: never, it moves on as its last update says |
 
 ### iris.EntityMapping
 
@@ -1537,6 +1540,29 @@ Frame timing
 | **targetFramesPerSecond** | [u16](#u16) Rate Iris holds: maxFPS, or the display's refresh rate with vsync, the lower of the two (0 = none) |
 | **lateFrames** | [u64](#u64) Frames since Iris started that took longer than 1.5 target periods (a missed frame); 0 without a target |
 | **longestFrameTime** | [iris.Milliseconds](#irismilliseconds) Longest frame since the previous status update (milliseconds) |
+
+### iris.EntityInfo
+
+The entities Iris shows and how their updates come
+
+| Field     | Description |
+| :-------- | :---------- |
+| **shown** | [u32](#u32) Entities shown |
+| **stale** | [u32](#u32) Moving entities whose producer has said nothing for DeadReckoningConfiguration.maxUpdateAgeMilliseconds: they stand still (0 while that is 0) |
+| **updates** | [u64](#u64) Updates of position since Iris started |
+| **meanUpdateDelay** | [iris.Milliseconds](#irismilliseconds) How much later than the fastest update the updates came, on average: the unevenness of the network and of the producer (milliseconds; 0 without useCommitTimeAsOrigin) |
+| **maxUpdateDelay** | [iris.Milliseconds](#irismilliseconds) The most that one came later (milliseconds) |
+
+### iris.RequestInfo
+
+The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them
+
+| Field     | Description |
+| :-------- | :---------- |
+| **standing** | [u32](#u32) Standing requests answered now |
+| **late** | [u32](#u32) Those that were due in the last frame and wait for the next: more work than the time Iris gives them per frame |
+| **lateFrames** | [u32](#u32) Frames that the longest waiting one is late now |
+| **worstLateFrames** | [u32](#u32) The most that one was late since the previous status update |
 
 ### iris.VideoStreamStatus
 

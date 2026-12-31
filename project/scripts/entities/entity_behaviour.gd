@@ -11,6 +11,10 @@ extends Node3D
 ## The entity, with `visual` (the model shown), `proxy` and `sen_object`; its global_transform is this frame's.
 var entity: SenEntity
 var manager: BaseEntityManager
+## situate() changes `entity.ecef` or `entity.orientation` (a ship on the water): the manager then places what it left there.
+var moves_entity := false
+## Where the host has the entity in this frame, when situate() moved it: what stands on it goes along (a ship's deck). Else null.
+var host_pose: CollisionService.Pose
 
 ## This frame, the same for every entity: the clock (IrisTime.steady()), the time since the last frame, and the free camera.
 static var now := 0.0
@@ -102,6 +106,17 @@ func shared_motion() -> float:
 
 
 func follow_motion(_value: float) -> void:
+	pass
+
+
+## What it found of the ground under it (ground vehicles: lift and the two slopes; people: lift, and whether they stand on it), for
+## the same reason: each computer probes the ground as its time allows, so two of them would set the same entity at heights that
+## differ for some frames. x is NAN where there is nothing to share. The others get it in follow_ground().
+func shared_ground() -> Vector3:
+	return Vector3(NAN, 0.0, 0.0)
+
+
+func follow_ground(_value: Vector3) -> void:
 	pass
 
 

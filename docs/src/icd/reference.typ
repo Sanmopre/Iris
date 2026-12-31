@@ -2,14 +2,14 @@
 
 = Model overview
 
-#prose("242 types in 2 packages. 29 classes in 21 independent hierarchies.")
+#prose("244 types in 2 packages. 29 classes in 21 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
   ([#h(0pt)#"ig_interface"], [97], [14], [29], [7], [3], [13], [16], [15]),
-  ([#h(0pt)#"iris"], [145], [15], [49], [16], [1], [10], [43], [11]),
+  ([#h(0pt)#"iris"], [147], [15], [51], [16], [1], [10], [43], [11]),
 )
 
 *Class hierarchy across all packages*
@@ -1100,7 +1100,7 @@
 
 = #"iris"
 
-#prose[145 types.]
+#prose[147 types.]
 
 #section("Object classes", "classes")
 
@@ -1299,6 +1299,8 @@
   [#mono("gpu")], link(<t-iris-GPUInfo>)[#"GPUInfo"], [RO D C], "Graphics adapter",
   [#mono("cpu")], link(<t-iris-CPUInfo>)[#"CPUInfo"], [RO D C], "Processor and its use",
   [#mono("engine")], link(<t-iris-EngineInfo>)[#"Engine​Info"], [RO D BE], "Frame timing",
+  [#mono("entities")], link(<t-iris-EntityInfo>)[#"Entity​Info"], [RO D BE], "Entities and their updates",
+  [#mono("requests")], link(<t-iris-RequestInfo>)[#"Request​Info"], [RO D BE], "Standing requests of the host",
 )
 
 ==== #"VideoStream" #chip("classes", "class") <t-iris-VideoStream>
@@ -1342,6 +1344,7 @@
   (link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections", <t-iris-DeadReckoningConfiguration>),
   (link(<t-iris-ElectroOpticFeedback>)[#"Electro​Optic​Feedback"], "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)", <t-iris-ElectroOpticFeedback>),
   (link(<t-iris-EngineInfo>)[#"Engine​Info"], "Frame timing", <t-iris-EngineInfo>),
+  (link(<t-iris-EntityInfo>)[#"Entity​Info"], "The entities Iris shows and how their updates come", <t-iris-EntityInfo>),
   (link(<t-iris-EntityListElement>)[#"Entity​List​Element"], "An entity Iris shows", <t-iris-EntityListElement>),
   (link(<t-iris-EntityMapping>)[#"Entity​Mapping"], "DIS entity types shown with one model of Iris", <t-iris-EntityMapping>),
   (link(<t-iris-EoStages>)[#"Eo​Stages"], "The EO camera's pipeline stages, each one on or off", <t-iris-EoStages>),
@@ -1373,6 +1376,7 @@
   (link(<t-iris-MemoryInfo>)[#"Memory​Info"], "Memory of the machine and of Iris", <t-iris-MemoryInfo>),
   (link(<t-iris-MemoryStatus>)[#"Memory​Status"], "Use of one kind of memory", <t-iris-MemoryStatus>),
   (link(<t-iris-Orientation>)[#"Orientation"], "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame", <t-iris-Orientation>),
+  (link(<t-iris-RequestInfo>)[#"Request​Info"], "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them", <t-iris-RequestInfo>),
   (link(<t-iris-ResolutionConfiguration>)[#"Resolution​Configuration"], "Window settings", <t-iris-ResolutionConfiguration>),
   (link(<t-iris-ScalabilityConfiguration>)[#"Scalability​Configuration"], "Quality of each rendering feature", <t-iris-ScalabilityConfiguration>),
   (link(<t-iris-ScreenPosition>)[#"Screen​Position"], "Position of a rectangle's top left corner on the screen", <t-iris-ScreenPosition>),
@@ -1475,8 +1479,9 @@
   [#mono("position​Damping")], link(<t-iris-Damping>)[#"Damping"], "Damping of the smoothed position",
   [#mono("orientation​Convergence​Time​Milliseconds")], link(<t-iris-MillisecondsU64>)[#"Milliseconds​U64"], "Time the smoothed orientation takes to reach the updated one (ms)",
   [#mono("orientation​Damping")], link(<t-iris-Damping>)[#"Damping"], "Damping of the smoothed orientation",
-  [#mono("use​Commit​Time​As​Origin")], link(<t-bool>)[#"bool"], "Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris'",
+  [#mono("use​Commit​Time​As​Origin")], link(<t-bool>)[#"bool"], "Extrapolate from the instant the producer committed the data, not from when Iris read it: an uneven network then does not show. The producer's clock need not be Iris': Iris measures the difference (the fastest update counts as not delayed)",
   [#mono("algorithm")], link(<t-iris-SpatialAlgorithm>)[#"Spatial​Algorithm"], "Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero",
+  [#mono("max​Update​Age​Milliseconds")], link(<t-iris-MillisecondsU64>)[#"Milliseconds​U64"], "A moving entity whose producer says nothing about it for this long stays where it was then, and counts in IrisStatus.entities.stale (ms). 0: never, it moves on as its last update says",
 )
 #facts[Named by #link(<t-iris-IrisControl>)[#"Iris​Control"].]
 
@@ -1502,6 +1507,19 @@
   [#mono("target​Frames​Per​Second")], link(<t-u16>)[#"u16"], "Rate Iris holds: maxFPS, or the display's refresh rate with vsync, the lower of the two (0 = none)",
   [#mono("late​Frames")], link(<t-u64>)[#"u64"], "Frames since Iris started that took longer than 1.5 target periods (a missed frame); 0 without a target",
   [#mono("longest​Frame​Time")], link(<t-iris-Milliseconds>)[#"Milliseconds"], "Longest frame since the previous status update (milliseconds)",
+)
+#facts[Named by #link(<t-iris-IrisStatus>)[#"Iris​Status"].]
+
+==== #"EntityInfo" #chip("structures", "structure") <t-iris-EntityInfo>
+#prose("The entities Iris shows and how their updates come")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("shown")], link(<t-u32>)[#"u32"], "Entities shown",
+  [#mono("stale")], link(<t-u32>)[#"u32"], "Moving entities whose producer has said nothing for DeadReckoningConfiguration.maxUpdateAgeMilliseconds: they stand still (0 while that is 0)",
+  [#mono("updates")], link(<t-u64>)[#"u64"], "Updates of position since Iris started",
+  [#mono("mean​Update​Delay")], link(<t-iris-Milliseconds>)[#"Milliseconds"], "How much later than the fastest update the updates came, on average: the unevenness of the network and of the producer (milliseconds; 0 without useCommitTimeAsOrigin)",
+  [#mono("max​Update​Delay")], link(<t-iris-Milliseconds>)[#"Milliseconds"], "The most that one came later (milliseconds)",
 )
 #facts[Named by #link(<t-iris-IrisStatus>)[#"Iris​Status"].]
 
@@ -1897,6 +1915,18 @@
   [#mono("roll")], link(<t-iris-RollDeg>)[#"Roll​Deg"], "Turn about the new forward axis (degrees, positive right side down)",
 )
 #facts[Named by #link(<t-iris-FreeView>)[#"Free​View"], #link(<t-iris-Situation>)[#"Situation"].]
+
+==== #"RequestInfo" #chip("structures", "structure") <t-iris-RequestInfo>
+#prose("The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("standing")], link(<t-u32>)[#"u32"], "Standing requests answered now",
+  [#mono("late")], link(<t-u32>)[#"u32"], "Those that were due in the last frame and wait for the next: more work than the time Iris gives them per frame",
+  [#mono("late​Frames")], link(<t-u32>)[#"u32"], "Frames that the longest waiting one is late now",
+  [#mono("worst​Late​Frames")], link(<t-u32>)[#"u32"], "The most that one was late since the previous status update",
+)
+#facts[Named by #link(<t-iris-IrisStatus>)[#"Iris​Status"].]
 
 ==== #"ResolutionConfiguration" #chip("structures", "structure") <t-iris-ResolutionConfiguration>
 #prose("Window settings")
@@ -2503,7 +2533,7 @@
 ==== #"Milliseconds" #chip("quantities", "quantity") <t-iris-Milliseconds>
 #prose("Duration (milliseconds, >= 0)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"ms"$)\> #"Milliseconds"#";"#text(fill: luma(140), "// min 0")]
-#facts[Named by #link(<t-iris-ChannelInfo>)[#"Channel​Info"], #link(<t-iris-EngineInfo>)[#"Engine​Info"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-IrStatus>)[#"Ir​Status"], #link(<t-iris-ThreadTime>)[#"Thread​Time"], #link(<t-iris-VideoStreamStatus>)[#"Video​Stream​Status"].]
+#facts[Named by #link(<t-iris-ChannelInfo>)[#"Channel​Info"], #link(<t-iris-EngineInfo>)[#"Engine​Info"], #link(<t-iris-EntityInfo>)[#"Entity​Info"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-IrStatus>)[#"Ir​Status"], #link(<t-iris-ThreadTime>)[#"Thread​Time"], #link(<t-iris-VideoStreamStatus>)[#"Video​Stream​Status"].]
 
 ==== #"MillisecondsU64" #chip("quantities", "quantity") <t-iris-MillisecondsU64>
 #prose("Duration (whole milliseconds)")
@@ -2777,6 +2807,7 @@
   (link(<t-iris-ElevationDeg>)[#"iris.​Elevation​Deg"], <t-iris-ElevationDeg>),
   (link(<t-iris-EngineInfo>)[#"iris.​Engine​Info"], <t-iris-EngineInfo>),
   (link(<t-iris-EntityExtension>)[#"iris.​Entity​Extension"], <t-iris-EntityExtension>),
+  (link(<t-iris-EntityInfo>)[#"iris.​Entity​Info"], <t-iris-EntityInfo>),
   (link(<t-iris-EntityList>)[#"iris.​Entity​List"], <t-iris-EntityList>),
   (link(<t-iris-EntityListElement>)[#"iris.​Entity​List​Element"], <t-iris-EntityListElement>),
   (link(<t-iris-EntityMapping>)[#"iris.​Entity​Mapping"], <t-iris-EntityMapping>),
@@ -2862,6 +2893,7 @@
   (link(<t-iris-PitchDeg>)[#"iris.​Pitch​Deg"], <t-iris-PitchDeg>),
   (link(<t-iris-PixelLength>)[#"iris.​Pixel​Length"], <t-iris-PixelLength>),
   (link(<t-iris-PixelPosition>)[#"iris.​Pixel​Position"], <t-iris-PixelPosition>),
+  (link(<t-iris-RequestInfo>)[#"iris.​Request​Info"], <t-iris-RequestInfo>),
   (link(<t-iris-ResolutionConfiguration>)[#"iris.​Resolution​Configuration"], <t-iris-ResolutionConfiguration>),
   (link(<t-iris-RollDeg>)[#"iris.​Roll​Deg"], <t-iris-RollDeg>),
   (link(<t-iris-ScalabilityConfiguration>)[#"iris.​Scalability​Configuration"], <t-iris-ScalabilityConfiguration>),

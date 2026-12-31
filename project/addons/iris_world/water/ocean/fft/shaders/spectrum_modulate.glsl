@@ -62,7 +62,10 @@ void main() {
 
 	// --- WAVE SPECTRUM MODULATION ---
 	vec4 h0 = imageLoad(spectrum, id); // xy=h0(k), zw=conj(h0(-k))
-	float dispersion = dispersion_relation(k) * time;
+	// Every wave turns a whole number of times in TIME_PERIOD seconds (its frequency moves by less than 0.001 rad/s for it), so that
+	// `time` can start again there without a jump: as a 32 bit number it would lose the phase of the short waves within hours
+	const float BASE_FREQUENCY = 2.0 * PI / 3600.0; // (WaveGenerator.TIME_PERIOD)
+	float dispersion = round(dispersion_relation(k) / BASE_FREQUENCY) * BASE_FREQUENCY * time;
 	vec2 modulation = exp_complex(dispersion);
 	// Note: h respects the complex conjugation property
 	vec2 h = mul_complex(h0.xy, modulation) + mul_complex(h0.zw, conj_complex(modulation));

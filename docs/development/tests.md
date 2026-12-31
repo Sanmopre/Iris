@@ -11,6 +11,8 @@ models folder, and fails on a failed check or a script error. CI runs:
 | Test | What it checks |
 |---|---|
 | `test_dead_reckoner` | `SenDeadReckoner`, the port of Sen's dead reckoner |
+| `test_entity_time` | Entities in C++ (`SenEntityStates` of sen-gdscript) against the GDScript path: the same places for every algorithm, an uneven network (place by the host's commit time), a host that goes silent, the cost of 1000 entities in both |
+| `test_tileset_format` | The format number, land-cover classes and materials of a tileset; with `IRIS_SURFACE_CONTRACT` (the build fetches it) that Iris has a code for every material the tileset generator can write |
 | `test_quit_dialog` | Esc opens the quit dialog and resumes, Enter and the Quit button quit, Esc leaving a panel field does not open it |
 | `test_debug_panel` | The pages are built, F3 and the key left of 1 toggle the panel (also with a field focused), the × and Debug buttons, an editor change reaches its node |
 | `test_iris_interface` | Iris' Sen objects, acting as a host: every object and configuration value, status, extensions, an F-18 in `availableEntities` with its model, a view laid out by `viewports`, every method and its errors, remote sets of every writable property |
@@ -62,6 +64,11 @@ Several tests do more when they can render:
 | `test_ir_bands` | Two infrared cameras with different bands at once: each keeps its own picture, hot parts are brighter than what is behind them. A software renderer is enough |
 | `test_warm_up` | Shows explosions, flames, smoke, a person, a car and a ship for the first time and counts the pipelines that were still missing: none. A software renderer is enough |
 | `test_effects` | `-- <screenshots dir> <utc>`: runs the effects demo and saves screenshots |
+| `test_sea_time` | The waves across the restart of their time (after an hour): they move on as in any other moment. A software renderer is enough; without a graphics driver it does nothing |
+
+`tools/ci/real_tileset.sh` is the test across the seam to the tileset generator: it fetches the district that the generator's own
+checks built from real data and lets the exported Iris load it (format, materials, tiles, streets). The build runs it on Linux, also
+every night.
 
 Tests that need the local tileset (and some a replay): `test_ig_interface`, `test_camera_terrain`,
 `test_ocean`, `test_airport_lights`, `test_flares` (run `tests\replay_a400.bat` first).

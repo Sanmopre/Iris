@@ -967,12 +967,16 @@
           "$ref": "iris.Damping"
         },
         "useCommitTimeAsOrigin": {
-          "description": "Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris'",
+          "description": "Extrapolate from the instant the producer committed the data, not from when Iris read it: an uneven network then does not show. The producer's clock need not be Iris': Iris measures the difference (the fastest update counts as not delayed)",
           "type": "boolean"
         },
         "algorithm": {
           "description": "Algorithm for entities whose data carries none (a Situation); RPR entities use their Spatial's. Fields the algorithm does not use stay at zero",
           "$ref": "iris.SpatialAlgorithm"
+        },
+        "maxUpdateAgeMilliseconds": {
+          "description": "A moving entity whose producer says nothing about it for this long stays where it was then, and counts in IrisStatus.entities.stale (ms). 0: never, it moves on as its last update says",
+          "$ref": "iris.MillisecondsU64"
         }
       }
     }

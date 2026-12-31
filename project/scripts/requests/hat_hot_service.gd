@@ -43,6 +43,9 @@ enum Source { AUTO, TILES, LAYER }
 ## A surface up to this far above a point (m) still counts as the one below it: a wheel stands in the road by a few
 ## centimetres, and an entity on a slope or on coarse tiles by more.
 @export var headroom := 2.0
+## Over a ship the heights count from its deck (the first surface of its model under the point), as Iris shows the ship: on the
+## waves that is not where the host has it. The entity that asks is never its own ground. Off: the sea under the ship.
+@export var ship_decks := true
 ## ... down to this one.
 @export var ray_bottom := -500.0
 @export_flags_3d_physics var collision_mask := 0xFFFFFFFF
@@ -151,7 +154,7 @@ func query_entity(entity_name: String, offset := Vector3.ZERO, type: int = Reque
 		return HatHotResult.invalid("entity '%s' has no position yet" % entity_name)
 	var e := entity_point_ecef(entity, offset)
 	var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
-	return _query(lla[0], lla[1], lla[2], type, "%s %s" % [entity_name, offset])
+	return _query(lla[0], lla[1], lla[2], type, "%s %s" % [entity_name, offset], entity)
 
 
 ## One result per model point ({name, x, y, z} dictionaries, as ig_interface.HatHotModelPoint), for
@@ -203,10 +206,57 @@ static func entity_point_ecef(entity: SenEntity, offset: Vector3) -> PackedFloat
 # -------------------------------------------------------------------------------------------------
 # Implementation
 
-func _query(lat: float, lon: float, alt: float, type: int, key := "") -> HatHotResult:
+func _query(lat: float, lon: float, alt: float, type: int, key := "", asking: SenEntity = null) -> HatHotResult:
 	var r := _query_terrain(lat, lon, alt, type)
+	if ship_decks and entity_manager != null:
+		_look_for_deck(r, lat, lon, alt, type, asking)
 	queried.emit(key if not key.is_empty() else "%.7f %.7f %.2f" % [lat, lon, alt], r)
 	return r
+
+
+var _ships: Array[SenEntity] = []
+var _ships_frame := -1
+
+## A ship under the point: its deck in place of the water (or of nothing, far out at sea).
+func _look_for_deck(r: HatHotResult, lat: float, lon: float, alt: float, type: int, asking: SenEntity) -> void:
+	var frame := Engine.get_process_frames()
+	if frame != _ships_frame:
+		_ships_frame = frame
+		_ships = entity_manager.get_entities("rpr.SurfaceVessel")
+	if _ships.is_empty():
+		return
+	var from := CesiumGeoreference.lla_to_ecef(lat, lon, alt + headroom)
+	var down := _down(lat, lon)
+	var dir := Vector3(down[0], down[1], down[2])
+	var reach := alt + headroom - (r.terrain_lla[2] if r.valid else ray_bottom)
+	var hits: Array[Dictionary] = []
+	for ship in _ships:
+		if ship == asking or not is_instance_valid(ship) or not ship.has_spatial or absf(ship.ecef[0] - from[0]) > 600.0 \
+				or absf(ship.ecef[1] - from[1]) > 600.0 or absf(ship.ecef[2] - from[2]) > 600.0:
+			continue
+		line_of_sight._cross(ship, from, dir, 0.0, reach, LineOfSightService.Options.new(), hits)
+	if hits.is_empty():
+		return
+	hits.sort_custom(func(a, b): return a.range < b.range)
+	var hit := hits[0]
+	var e: PackedFloat64Array = hit.ecef
+	var deck := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
+	r.valid = true
+	r.error = ""
+	r.query_lla = PackedFloat64Array([lat, lon, alt])
+	r.terrain_lla = deck
+	r.terrain_ecef = e
+	r.hit_node = null
+	if type == RequestType.hat or type == RequestType.extended:
+		r.hat = alt - deck[2]
+	if type == RequestType.hot or type == RequestType.extended:
+		r.hot = deck[2]
+		r.hot_sea_level = deck[2] - Geoid.height(deck[0], deck[1])
+	if type == RequestType.extended:
+		var n := _normal_az_el(hit.normal, deck[0], deck[1])
+		r.normal_azimuth = n.x
+		r.normal_elevation = n.y
+		r.material = int(hit.material)
 
 
 func _query_terrain(lat: float, lon: float, alt: float, type: int) -> HatHotResult:

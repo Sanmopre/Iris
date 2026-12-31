@@ -30,7 +30,7 @@ var _standing: Dictionary[int, Standing] = {} # Sen object id
 
 
 func _init() -> void:
-	process_priority = IrisOrder.ON_ENTITIES
+	process_priority = IrisOrder.REQUESTS
 
 
 func _ready() -> void:

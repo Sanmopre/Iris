@@ -88,7 +88,7 @@ How `globalConfiguration` maps to Godot (`scripts/iris/iris_global_settings.gd`)
 (`screenPercentage` = 3D scale); scalability levels map to shadow atlas and soft-shadow quality, SSAO, SSIL, anisotropic
 filtering, MSAA (`cinematic` anti-aliasing) and the 3D Tiles maximum screen-space error (view distance). `epic` is the
 project's own settings. Not applied: `overallQuality`, `visualEffectQuality`, `foliageQuality`,
-`shadingQuality`; `useCommitTimeAsOrigin` and `algorithm` of the dead-reckoning configuration (each RPR spatial
+`shadingQuality`; `algorithm` of the dead-reckoning configuration (each RPR spatial
 carries its own algorithm).
 
 ## Sen interface
@@ -375,3 +375,9 @@ and sensors, persistent HAT/HOT requests, line of sight, HAT/HOT and line of sig
 Open decisions: IG control/status in the shared `ig_interface` or an Iris-only package; Windows first or Linux too
 for the first release. Models need a licence that allows the intended use; Iris never
 bundles them.
+
+## Licence
+
+Iris is under the [Apache License 2.0](LICENSE). Whoever passes it on, changed or not, keeps the [NOTICE](NOTICE) with it,
+which names its author. The work of others that Iris uses keeps its own licences (`licenses/` in a release,
+`project/models/CREDITS.md` for the models).

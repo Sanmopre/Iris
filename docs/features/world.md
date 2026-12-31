@@ -211,6 +211,9 @@ the open sea reaches: quays, piers, moles, rocks and harbour basins have no surf
 edges and builds the distances to the coast and to the beaches in an 8 km square around the camera.
 Rivers and lakes keep the tileset's own water material.
 
+Iris can run for days: the waves repeat after an hour (every wave turns a whole number of times in it), and the time the wave
+shaders count with starts again there without a jump, so its 32 bit number never loses the phase of the short waves.
+
 ## Runway and warning lights
 
 The lamps of the tileset (glTF `extras`: `light`) stay points of light at any distance, and behave as the real ones do:

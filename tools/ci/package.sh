@@ -19,6 +19,8 @@ echo "$VERSION" > "$STAGE/version.txt"  # for the reports of the performance tes
 cp -r "$ROOT/project/config" "$STAGE/config"
 cp "${SEN_RELEASE_DIR}/LICENSE.txt" "$STAGE/licenses/sen.LICENSE.txt"
 [ -d "${SEN_RELEASE_DIR}/foss_licenses/C++ (Conan)" ] && cp -r "${SEN_RELEASE_DIR}/foss_licenses/C++ (Conan)" "$STAGE/licenses/sen-third-party"
+cp "$ROOT/LICENSE" "$STAGE/licenses/iris.LICENSE.txt"
+cp "$ROOT/NOTICE" "$STAGE/licenses/iris.NOTICE.txt"
 cp "$ROOT/submodules/sen_gdscript/LICENSE" "$STAGE/licenses/sen-gdscript.LICENSE.txt"
 cp "$ROOT/submodules/sen_gdscript/extern/godot-cpp/LICENSE.md" "$STAGE/licenses/godot-cpp.LICENSE.md"
 cp "$ROOT/submodules/godot_twin/LICENSE.txt" "$STAGE/licenses/godot_twin.LICENSE.txt"

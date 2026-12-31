@@ -137,6 +137,14 @@ func _on_node_added(node: Node) -> void:
 		node.disk_cache_megabytes = tileset_cache_megabytes
 		node.disk_cache_check_hours = tileset_cache_check_hours
 		node.url = tileset_url
+		if tileset_url != IrisTilesetFormat.last.get("url", ""):
+			var said := IrisTilesetFormat.look_at(tileset_url)
+			if not tileset_url.is_empty():
+				print("IrisConfig: tileset format %s%s" % [str(said.format) if said.format > 0 else "not given",
+						" (%s)" % said.generator if said.generator != "" else ""])
+			for warning in said.warnings:
+				print("IrisConfig: warning: " + warning)
+				push_warning("IrisConfig: " + warning)
 		if tileset_url.is_empty():
 			# No terrain: the cameras would ask a tileset without a url to load every frame
 			node.visible = false

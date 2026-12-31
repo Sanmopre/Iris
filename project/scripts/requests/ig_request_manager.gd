@@ -53,6 +53,10 @@ const RESPONSE_SUFFIX := "_response"
 ## class -> Array of {name, x, y, z} (metres in the body frame: x right, y forward, z up). Empty: none.
 @export var contact_points: Dictionary[String, Array] = {}
 @export var verbose := true
+## Milliseconds per frame for the standing requests (heights and lines of sight together). Those that do not fit wait for the
+## next frame, the longest waiting first, so a host that asks for a thousand answers per frame gets them late instead of making
+## every frame long; get_request_stats() and IrisStatus.requests tell how late. 0: no limit.
+@export_range(0.0, 50.0, 0.1) var standing_budget_msec := 4.0
 
 ## Emitted when the RequestManager is on the bus (or could not be published).
 signal ready_on_bus
@@ -74,6 +78,16 @@ var _changed := {} # ids of standing requests that the host changed since the la
 var _los := {}
 ## The hosts' ig_interface.HostFrame objects (one is expected; of several the last one that came counts).
 var _host_frames: Array[SenObject] = []
+var _late := 0 # standing requests that were due this frame and wait for the next
+var _late_frames := 0 # the longest that one of them waits now, frames
+var _worst_late_frames := 0 # since the last get_request_stats(true)
+var _answers := 0 # standing answers since Iris started
+
+
+func _init() -> void:
+	# After the entities have this frame's places (ENTITIES, and GeoViews before it): an answer about an entity holds for the
+	# frame that is drawn, not for the one before
+	process_priority = IrisOrder.REQUESTS
 
 
 func _ready() -> void:
@@ -143,20 +157,54 @@ func _process(_delta: float) -> void:
 		if _persistent.has(id):
 			_apply_request(_persistent[id])
 	_changed.clear()
+	# Those that are due, the longest due first
+	var due: Array = []
 	for id in _persistent:
 		var p: Dictionary = _persistent[id]
 		if p.object != null and frame >= p.next_frame:
-			p.next_frame = frame + p.period
-			IrisProfiler.begin(&"Requests: standing heights")
-			_update_persistent(p)
-			IrisProfiler.end()
+			due.append(p)
 	for id in _los:
 		var l: Dictionary = _los[id]
 		if l.object != null and frame >= l.next_frame:
-			l.next_frame = frame + l.period
+			due.append(l)
+	if due.is_empty():
+		_late = 0
+		_late_frames = 0
+		return
+	var limited := standing_budget_msec > 0.0 and due.size() > 1
+	if limited:
+		due.sort_custom(func(a, b): return a.next_frame < b.next_frame)
+	var start := Time.get_ticks_usec()
+	var budget := int(standing_budget_msec * 1000.0)
+	var done := 0
+	for r: Dictionary in due:
+		if limited and done > 0 and Time.get_ticks_usec() - start >= budget:
+			break
+		done += 1
+		# The period counts from when it was due, so a late answer does not make the next one later still: but never due in the past
+		r.next_frame = maxi(r.next_frame + r.period, frame + 1) if r.next_frame > 0 else frame + r.period
+		if r.has("request"):
+			IrisProfiler.begin(&"Requests: standing heights")
+			_update_persistent(r)
+		else:
 			IrisProfiler.begin(&"Requests: standing lines of sight")
-			_update_los(l)
-			IrisProfiler.end()
+			_update_los(r)
+		IrisProfiler.end()
+	_answers += done
+	_late = due.size() - done
+	_late_frames = frame - int(due[done].next_frame) + 1 if _late > 0 else 0
+	_worst_late_frames = maxi(_worst_late_frames, _late_frames)
+
+
+## How the standing requests are kept up with: {standing: how many there are, late: those that were due in the last frame and
+## wait (standing_budget_msec), late_frames: the longest that one waits now, worst_late_frames: the longest since the last call
+## with `reset`, answers: standing answers since Iris started}.
+func get_request_stats(reset := false) -> Dictionary:
+	var stats := {"standing": _persistent.size() + _los.size(), "late": _late, "late_frames": _late_frames,
+		"worst_late_frames": _worst_late_frames, "answers": _answers}
+	if reset:
+		_worst_late_frames = _late_frames
+	return stats
 
 
 # -------------------------------------------------------------------------------------------------
@@ -233,6 +281,8 @@ func _on_object_added(obj: SenObject) -> void:
 	_persistent[id] = p
 	obj.property_changed.connect(_on_request_changed.bind(id))
 	_apply_request(p)
+	# The first answer went out with the object, before the entities moved in this frame: the next one comes in this frame too
+	p.next_frame = 0
 
 
 func _on_object_removed(obj: SenObject) -> void:
@@ -356,7 +406,7 @@ func _add_los(obj: SenObject) -> void:
 		push_error("IgRequestManager: cannot publish %s on %s (error %d)" % [response_name, responses_bus, err])
 		l.object = null
 		return
-	l.next_frame = Engine.get_process_frames() + l.period
+	l.next_frame = 0 # (as for the heights: again in this frame, after the entities moved)
 	if verbose:
 		print("[IgRequestManager] persistent line of sight %s: %s on %s every %d frames" % [request_name, response_name, responses_bus, l.period])
 

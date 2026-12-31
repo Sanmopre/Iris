@@ -47,9 +47,18 @@ var _turning := 0.0 # rad/s to starboard
 var _last_at := PackedFloat64Array()
 var _last_heading := NAN
 var _last_time := -1.0
+# host_pose: where the host has the ship in this frame, when Iris shows it elsewhere (higher, rolled, pitched): what stands on its
+# deck goes along (BaseEntityManager._carry). Null when the ship is shown as the host says.
+var _decks := {} # entity's Sen id -> [where it was asked (the ship's frame), the deck's height there (NAN: none), its own underside, when]
+
 var _spray: ShipSpray
 var _bow_depth: Array[float] = [NAN, NAN] # how deep the bow is in the water at port and starboard (m)
 var _bow_time := -1.0
+
+
+func start() -> void:
+	super.start()
+	moves_entity = true
 
 
 func visual_changed() -> void:
@@ -120,6 +129,31 @@ func _find_hull() -> void:
 
 ## This frame's situation came from the host: height and rotation as the settings say.
 func situate(time: float) -> void:
+	var at := entity.ecef.duplicate()
+	var heading := entity.orientation
+	var axes := CollisionService.axes_of(entity)
+	_float(time)
+	host_pose = CollisionService.Pose.new(at, axes) if hull != null and (entity.orientation != heading or entity.ecef != at) else null
+
+
+## How much of the ship's own movement something on its deck takes over, 0..1: all of it when it stands on the deck (or lies deeper,
+## in a hangar), none from 3 m above it. `local`: where the host has it, in the ship's frame as the host has the ship (right, up, back).
+func deck_share(other: SenEntity, local: Vector3) -> float:
+	var id := other.sen_object.id if other.sen_object != null else other.get_instance_id()
+	var known: Array = _decks.get(id, [])
+	if known.is_empty() or now - float(known[3]) > 1.0 or Vector2(local.x - known[0].x, local.z - known[0].z).length_squared() > 1.0:
+		var hit := ModelRays.hit(entity, Vector3(local.x, local.y + 1.0, local.z), Vector3(local.x, hull.waterline - 1.0, local.z))
+		var bounds := manager.get_entity_bounds(other)
+		known = [local, float(hit.position.y) if not hit.is_empty() else NAN, bounds.position.y if bounds.size != Vector3.ZERO else 0.0, now]
+		if _decks.size() > 256:
+			_decks.clear()
+		_decks[id] = known
+	if is_nan(known[1]):
+		return 0.0
+	return 1.0 - smoothstep(0.5, 3.0, local.y + float(known[2]) - float(known[1]))
+
+
+func _float(time: float) -> void:
 	_find_hull()
 	if motion == null:
 		return
