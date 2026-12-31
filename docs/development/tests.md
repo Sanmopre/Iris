@@ -41,6 +41,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_astronomy`, `test_eye_adaptation` | Sun, moon and stars against known positions; the brightness does not flicker with slow frames |
 | `test_ground_cover`, `test_seasons` | Where grass, bushes and stones stand, and that they stay there; the calendar, which trees lose their leaves, the monthly pictures of a tileset. The pictures of the first need a window (or xvfb) |
 | `test_plant_wind`, `test_ground_weather`, `test_bounced_light` | Plants in the wind; wet and white ground, places with a weather of their own; bounced light. Their pictures need a window (or xvfb), CI tests the rest |
+| `test_town_lights` | The map of the lights of towns, the dome of light over them, lights of distant towns, lamps that tiles carry as points |
 | `test_night_lamps`, `test_night_windows`, `test_flood_lights` | Lamps, windows and floodlights found in tiles that the tests make |
 | `test_noise` | The stored noise of the clouds and the water is what its recipes make |
 | `test_warm_up` | Every shader of the effects is on the list of what is made ready at the start |

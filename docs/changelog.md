@@ -11,6 +11,12 @@ matching section below.
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`
   sets how much there is. [Grass, bushes and stones](features/world.md#grass-bushes-and-stones)
 - **Seasons**: meadows, crops and broad-leaved trees follow the date of the simulation. [Seasons](features/world.md#seasons)
+- **Cities at night from the air**: every street lamp lights the ground under it, not only the 48 nearest ones, and each street has its own colour
+  of light. Shop windows and signs shine until the shops close. Towns go on beyond the loaded terrain as lights up to the horizon, with a dome of light
+  over them. New tilesets of the tileset generator have a lamp on every street of a town and the shops; with older ones the lamps they have are used.
+  [Night](features/world.md#night)
+- **Milky Way and a real Moon**: the Milky Way from the Gaia satellite's map, and the Moon from NASA's, with its true tilt, phase and earthshine.
+  New credits: `addons/iris_world/atmosphere/data/CREDITS.md`.
 - **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
 - **Iris starts sooner**: the noise of the clouds and of still water is stored with Iris. It was made again at every start, which took several
   seconds before the first picture. The pictures are the same.
