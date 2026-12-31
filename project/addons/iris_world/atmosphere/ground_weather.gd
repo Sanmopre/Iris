@@ -29,6 +29,10 @@ const PUDDLE_MM := 3.0
 ## Fresh snow is ten times as deep as its water.
 const SNOW_PER_WATER := 10.0
 const DEEPEST_SNOW := 0.5
+## Per surface material, the most snow that stays on it (m); what is not here: all.
+const MOST_SNOW := {"vegetation": 0.035, "skin": 0.01, "clothing": 0.01, "light": 0.02, "glass": 0.03}
+## The same for the wood of trees.
+const MOST_SNOW_ON_BOUGHS := 0.05
 ## Per surface material: how much snow stays on it, puddles, film of water, share of holes that the map sees in it.
 const KINDS := {
 	"": [1.0, 0.5, 1.0, 0.0],
@@ -62,6 +66,12 @@ const KINDS := {
 ## Depth of the snow on level ground (m).
 @export_range(0.0, 0.5, 0.001, "suffix:m") var snow_depth := 0.0
 
+@export_group("Thickness")
+## The snow raises what it lies on by its depth: edges on roofs, kerbs and walls. Off: it is only a colour.
+@export var thick_snow := true
+## Wheels and feet leave tracks in the snow (press_snow).
+@export var tracks := true
+
 @export_group("Course")
 ## The rain and snow of the Atmosphere change the values above; off: they stay as they are set.
 @export var automatic := true
@@ -89,7 +99,11 @@ var map_updates := 0
 ## the puddles are then the same on all of them. NAN: a clock of its own.
 var shared_time := NAN
 
+## The snow that has fallen since the start (m): new snow fills the tracks.
+var fallen := 0.0
+
 var _tile_materials: TileMaterials
+var _tracks: SnowTracks
 var _rd: RenderingDevice
 var _viewport: SubViewport
 var _eye: Camera3D
@@ -125,6 +139,8 @@ func _ready() -> void:
 		return
 	register_globals()
 	_make_camera()
+	_tracks = SnowTracks.new()
+	add_child(_tracks)
 	RenderingServer.call_on_render_thread(_create_gpu_resources)
 	RenderingServer.force_sync()
 	TileNodes.follow(self, tileset, _show_from_above)
@@ -138,7 +154,9 @@ func _exit_tree() -> void:
 		_tile_materials.leave(self)
 	_tile_materials = null
 	RenderingServer.global_shader_parameter_set(&"ground_weather", Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set(&"ground_weather_snow", Vector4.ZERO)
 	RenderingServer.global_shader_parameter_set(&"ground_weather_map", _nothing.get_rid())
+	RenderingServer.global_shader_parameter_set(&"ground_weather_tracks", _nothing.get_rid())
 	RenderingServer.call_on_render_thread(_free_gpu_resources)
 
 
@@ -262,6 +280,7 @@ func _process(delta: float) -> void:
 	if _tile_materials == null:
 		return
 	_update_map(delta)
+	_update_tracks()
 	_publish()
 	_tell_bounced_light()
 
@@ -302,6 +321,8 @@ func _advance_store(store: Object, seconds: float, rain: float, snow: float, win
 	if atmosphere != null and atmosphere.celestial_lights != null:
 		sun = clampf(atmosphere.celestial_lights.sun_direction.y * 2.0, 0.0, 1.0) * atmosphere.cloud_sun_share
 	var depth: float = store.snow_depth
+	if store == self:
+		fallen += snow * hours * SNOW_PER_WATER / 1000.0
 	if snow > 0.0:
 		store.snow_depth = minf(depth + snow * hours * SNOW_PER_WATER / 1000.0, DEEPEST_SNOW)
 	else:
@@ -392,6 +413,48 @@ func material_patched(m: BaseMaterial3D) -> void:
 		surface = "vegetation"
 	var k: Array = KINDS.get(surface, KINDS[""])
 	RenderingServer.material_set_param(m.get_rid(), &"ground_weather_kind", Vector4(k[0], k[1], k[2], k[3]))
+	var most: float = MOST_SNOW.get(surface, 1.0)
+	if int(m.get_meta(&"plant", 0)) == 1:
+		most = MOST_SNOW_ON_BOUGHS
+	RenderingServer.material_set_param(m.get_rid(), &"ground_weather_most", most)
+
+
+# --- Tracks in the snow ---------------------------------------------------------------------
+
+## Whether something that moves over the ground here leaves a track.
+func takes_tracks() -> bool:
+	return _tracks != null and enabled and tracks and (snow_depth > 0.003 or _areas().any(func(a): return a.snow_depth > 0.003))
+
+
+## Presses the snow down along a line from `from` to `to` (engine axes, on the ground), `width` wide (m). `shoe`: a footprint.
+func press_snow(from: Vector3, to: Vector3, width: float, shoe := false) -> void:
+	if not takes_tracks():
+		return
+	var to_earth := _turn().inverse()
+	var here := _ecef()
+	var middle := to_earth * ((from + to) * 0.5)
+	var way := to_earth * (to - from)
+	# (a little longer, so that the pieces of a track join)
+	_tracks.add(PackedFloat64Array([here[0] + middle.x, here[1] + middle.y, here[2] + middle.z]), way.normalized(),
+			way.length() * (1.0 if shoe else 1.08), width, shoe, fallen)
+
+
+func _update_tracks() -> void:
+	if not _tracks.is_empty() and is_dry():
+		_tracks.clear()
+	var eye := _camera()
+	var there := false
+	if takes_tracks() and eye != null and not _tracks.is_empty():
+		var to_earth := _turn().inverse()
+		var here := _ecef()
+		var at := to_earth * eye.global_position
+		there = _tracks.update(PackedFloat64Array([here[0] + at.x, here[1] + at.y, here[2] + at.z]), to_earth, fallen)
+	RenderingServer.global_shader_parameter_set(&"ground_weather_snow", Vector4(1.0 if thick_snow else 0.0, 1.0 if there else 0.0, 0.0, 0.0))
+	if there:
+		var scale := Basis.from_scale(Vector3(1.0 / SnowTracks.METRES, 1.0, 1.0 / SnowTracks.METRES))
+		RenderingServer.global_shader_parameter_set(&"ground_weather_tracks_frame", Projection(
+				Transform3D(scale, Vector3(0.5, 0.0, 0.5)) * _place_in_engine(_tracks.place()).affine_inverse()))
+		RenderingServer.global_shader_parameter_set(&"ground_weather_tracks", _tracks.picture())
 
 
 # --- The map of what is under the open sky --------------------------------------------------

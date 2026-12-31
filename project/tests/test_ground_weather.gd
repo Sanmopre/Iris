@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_areas()
 	if RenderingServer.get_rendering_device() != null:
 		await _test_street()
+		await _test_thick_snow()
 	else:
 		print("[weather] no RenderingDevice: no pictures")
 	print("[weather] %s" % ("PASS" if _failures.is_empty() else "FAIL: " + ", ".join(_failures)))
@@ -164,6 +165,76 @@ func _test_street() -> void:
 	_check(absf(_at(off, road) - _at(dry, road)) < 0.01, "switched off: as in dry weather")
 	scene.queue_free()
 	await process_frame
+
+
+## A wall seen from the side gets higher by the snow on it, and a wheel leaves its track in the snow.
+func _test_thick_snow() -> void:
+	var scene := Node3D.new()
+	root.add_child(scene)
+	var world := WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.background_mode = Environment.BG_COLOR
+	world.environment.background_color = Color.BLACK
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color.WHITE
+	scene.add_child(world)
+	var tiles := Node3D.new()
+	scene.add_child(tiles)
+	_box(tiles, Vector3(6, 2, 2), Vector3(0, 1, 0), "stone")
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 16.0
+	camera.position = Vector3(0, 4, 20)
+	scene.add_child(camera)
+	var weather := GroundWeather.new()
+	weather.camera = camera
+	weather.tileset = tiles
+	weather.automatic = false
+	weather.tracks = true
+	scene.add_child(weather)
+	for i in 5:
+		await process_frame
+	var bare := _top(await _picture())
+	weather.snow_depth = 0.4
+	var snowed := _top(await _picture())
+	weather.thick_snow = false
+	var flat := _top(await _picture())
+	_check(absf(bare - 2.0) < 0.06 and absf(snowed - bare - 0.4) < 0.12, "40 cm of snow lie on a wall (its top at %.2f m, before %.2f)" % [snowed, bare])
+	_check(absf(flat - bare) < 0.06, "without thickness it is only white (%.2f)" % flat)
+	# Tracks, from above
+	weather.thick_snow = true
+	weather.snow_depth = 0.1
+	camera.position = Vector3(6, 12, 0)
+	camera.rotation_degrees = Vector3(-90, 0, 0)
+	_box(tiles, Vector3(40, 1, 40), Vector3(0, -0.5, 0), "asphalt")
+	for i in 5:
+		await process_frame
+	var fresh := await _picture()
+	for i in 20:
+		weather.press_snow(Vector3(8, 0, i - 10), Vector3(8, 0, i - 9), 0.6)
+	var driven := await _picture()
+	_check(_at(driven, Vector2(8, 0)) < _at(fresh, Vector2(8, 0)) - 0.02, "a wheel leaves a track (%.2f, before %.2f)" % [_at(driven, Vector2(8, 0)), _at(fresh, Vector2(8, 0))])
+	_check(absf(_at(driven, Vector2(11, 0)) - _at(fresh, Vector2(11, 0))) < 0.01, "and nothing beside it")
+	weather.fallen += SnowTracks.FILLS * 1.1
+	var filled := await _picture()
+	_check(absf(_at(filled, Vector2(8, 0)) - _at(fresh, Vector2(8, 0))) < 0.01, "new snow fills it")
+	weather.press_snow(Vector3(8, 0, -1), Vector3(8, 0, 1), 0.6)
+	weather.snow_depth = 0.0
+	await _picture()
+	weather.snow_depth = 0.1
+	var again := await _picture()
+	_check(absf(_at(again, Vector2(8, 0)) - _at(fresh, Vector2(8, 0))) < 0.01, "and with the snow the tracks go")
+	scene.queue_free()
+	await process_frame
+
+
+## How high (m) the picture of the wall reaches in its middle; the camera is 4 m high.
+func _top(picture: Image) -> float:
+	var scale := picture.get_height() / 16.0
+	for y in picture.get_height():
+		if picture.get_pixel(picture.get_width() / 2, y).get_luminance() > 0.15:
+			return 4.0 + (picture.get_height() * 0.5 - y) / scale
+	return 0.0
 
 
 func _picture() -> Image:

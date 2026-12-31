@@ -39,7 +39,10 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_crash_report` | A marker of a run that is gone becomes a crash zip (report with the backtrace, that run's log, its configuration, Sen minidumps of its time); running processes and this run are left alone; the ten newest reports kept |
 | `test_klv` | The KLV metadata: values of MISB ST 0601's own examples, the packet's layout and checksum, true and relative angles for attached, free and off-axis cameras, the ground points on known terrain |
 | `test_astronomy`, `test_eye_adaptation` | Sun, moon and stars against known positions; the brightness does not flicker with slow frames |
-| `test_plant_wind`, `test_ground_weather`, `test_bounced_light` | Plants in the wind; wet and white ground, places with a weather of their own; bounced light. Their pictures need a window (or xvfb), CI tests the rest |
+| `test_plant_wind`, `test_ground_weather`, `test_bounced_light` | Plants in the wind; wet and white ground, snow with thickness and tracks, places with a weather of their own; bounced light. Their pictures need a window (or xvfb), CI tests the rest |
+| `test_tile_motion` | Turbines, flags and traffic lights: speeds, looking into the wind, the same way at any frame rate, code for every kind of motion. In a window, pictures: they move with the wind, red and green take turns, the same instant is the same picture |
+| `test_chimney_smoke` | The mouths of chimneys in a tile, which homes smoke, how plumes rise, plumes that come and go with their tiles |
+| `test_camera_glass` | Rain on the lens or windscreen: wetting, drying, airflow, wipers, what a host sets. In a window, pictures: drops, wiped arcs, ice, dirt, and no change at all where the glass is dry and clean |
 | `test_birds` | The birds: models and levels of detail, flocks that feed, fly and land without meeting each other or a roof, the V, seasons, random flocks that suit the place and are the same on every computer |
 | `test_town_lights` | The map of the lights of towns, the dome of light over them, lights of distant towns, lamps that tiles carry as points |
 | `test_night_lamps`, `test_night_windows`, `test_flood_lights` | Lamps, windows and floodlights found in tiles that the tests make |

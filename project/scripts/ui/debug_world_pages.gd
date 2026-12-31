@@ -53,6 +53,9 @@ func build() -> void:
 	var lightning := IrisNodes.find(panel.get_tree(), &"Lightning") as Lightning
 	var dust_devils := IrisNodes.find(panel.get_tree(), &"DustDevils") as DustDevils
 	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
+	var moving := IrisNodes.find(panel.get_tree(), &"TileMotion") as TileMotion
+	var smoke := IrisNodes.find(panel.get_tree(), &"ChimneySmoke") as ChimneySmoke
+	var glass := IrisNodes.find(panel.get_tree(), &"CameraGlass") as CameraGlass
 	var birds := IrisNodes.find(panel.get_tree(), &"Birds") as Birds
 	var box: VBoxContainer
 
@@ -65,9 +68,18 @@ func build() -> void:
 			if plants != null:
 				ui.section(box, "Trees and crops in the wind")
 				ui.properties(box, plants, ["breeze", "strength", "enabled"])
+			if moving != null:
+				ui.section(box, "Turbines, flags, wires and traffic lights")
+				ui.properties(box, moving, ["breeze", "turbine_speed", "traffic_lights", "enabled"])
+			if smoke != null:
+				ui.section(box, "Smoke and steam")
+				ui.properties(box, smoke, ["strength", "homes", "enabled"])
 			if ground != null:
 				ui.section(box, "Wet and white ground")
-				ui.properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "speed", "thaw", "enabled"])
+				ui.properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "speed", "thaw", "thick_snow", "tracks", "enabled"])
+			if glass != null:
+				ui.section(box, "Glass before the camera")
+				ui.properties(box, glass, ["kind", "automatic", "wetness", "wipers", "ice", "dirt", "fixed_airspeed", "enabled"])
 			ui.section(box, "Visibility and fog")
 			ui.properties(box, atmosphere, ["visibility", "haze_top", "fog_visibility", "fog_base", "fog_top",
 					"valley_fog_visibility", "valley_fog_depth", "dust_visibility", "dust_top", "town_haze"])
