@@ -192,8 +192,6 @@ var glow_of_towns := TownGlow.new()
 var towns := FarTowns.new(self)
 var town_map: TownMap # null until its pictures are read
 var _tile_materials: TileMaterials
-var _map_task := -1
-var _opening: TownMap
 
 # Luminance (cd/m2) of the ground around the camera: from the lamps there, and from the map of towns
 var _glow := 0.0
@@ -221,9 +219,6 @@ func _exit_tree() -> void:
 	pools.leave()
 	glow_of_towns.finish()
 	towns.finish()
-	if _map_task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_map_task)
-		_map_task = -1
 	if is_instance_valid(_tile_materials):
 		_tile_materials.leave(self)
 	_tile_materials = null
@@ -412,14 +407,7 @@ func _update_towns(exposure: float, extinction: float) -> void:
 		towns.update(null, 0.0, 0.0)
 		return
 	if town_map == null:
-		if _map_task < 0:
-			var map := TownMap.new()
-			_map_task = WorkerThreadPool.add_task(func() -> void: map.open(), false, "Map of the lights of towns")
-			_opening = map
-		elif WorkerThreadPool.is_task_completed(_map_task):
-			WorkerThreadPool.wait_for_task_completion(_map_task)
-			_map_task = -1
-			town_map = _opening
+		town_map = atmosphere.towns.get_map()
 		return
 	if town_glow > 0.0 and glow_of_towns.update(town_map, sky.observer_latitude, sky.observer_longitude, sky.observer_height / 1000.0, atmosphere.haze_extinction_km()):
 		atmosphere.town_glow_texture = glow_of_towns.texture

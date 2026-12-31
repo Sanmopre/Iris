@@ -9,6 +9,9 @@ extends Node
 ##   netn.WaterSurface             seaState: the wind that raised the sea (Ocean)
 ##   netn.TroposphereLayer         a layer with `cloud` is a cloud layer; one with a haze of the fog kind is the fog layer
 ##
+## Haze of the kinds dust and sand is desert dust in the air (Atmosphere.dust_visibility): the sky turns yellow to orange.
+## A layer of cumulonimbus is made of storms, with lightning (Lightning).
+##
 ## Conditions with a geoReference are the weather of one place (WeatherArea): the ones with the same geoReference make one
 ## area, and what they tell counts there instead of what the others tell for the whole scene. Several conditions of the
 ## scene, or of one area, are put together as NETN-METOC says: the average wind, the worst kind of precipitation with the average intensity, the shortest
@@ -45,6 +48,10 @@ const PRECIPITATION := [
 ]
 const FOG := [SenNetnMetoc.HazeTypeEnum32.fog, SenNetnMetoc.HazeTypeEnum32.iceFog, SenNetnMetoc.HazeTypeEnum32.steamFog,
 	SenNetnMetoc.HazeTypeEnum32.mist]
+## Desert dust, and what the light of other hazes of one place looks like (WeatherArea.haze_colour).
+const DUST := [SenNetnMetoc.HazeTypeEnum32.dust, SenNetnMetoc.HazeTypeEnum32.sand]
+const HAZE_COLOURS := {SenNetnMetoc.HazeTypeEnum32.dust: Vector3(0.95, 0.80, 0.56), SenNetnMetoc.HazeTypeEnum32.sand: Vector3(0.95, 0.78, 0.52),
+	SenNetnMetoc.HazeTypeEnum32.smoke: Vector3(0.62, 0.60, 0.58), SenNetnMetoc.HazeTypeEnum32.volcanicAsh: Vector3(0.55, 0.53, 0.51)}
 ## GroundWeather's film of water and puddles for each netn.SurfaceMoistureEnum16: dry, wet, flooded, heavily flooded.
 const MOISTURE: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0.25), Vector2(1, 0.7), Vector2(1, 1)]
 ## The thinnest layer of clouds (m).
@@ -159,7 +166,7 @@ func _apply_weather() -> void:
 	if not conditions.is_empty():
 		var ground := _ground_of(conditions)
 		var layers := _layers_of(conditions)
-		_apply_ground(ground)
+		_apply_ground(ground, layers)
 		_apply_surface(ground)
 		_apply_fog(ground, layers)
 		_apply_clouds(ground, layers)
@@ -168,7 +175,7 @@ func _apply_weather() -> void:
 	applied.emit()
 
 
-func _apply_ground(ground: Array[SenObject]) -> void:
+func _apply_ground(ground: Array[SenObject], layers: Array[SenObject]) -> void:
 	if atmosphere == null:
 		return
 	var wind = _wind_of(ground)
@@ -186,6 +193,9 @@ func _apply_ground(ground: Array[SenObject]) -> void:
 	var visibility = _visibility_of(ground)
 	if visibility != null:
 		_set_value(atmosphere, &"visibility", visibility)
+	var dust := _dust_of(ground, layers)
+	for property in dust:
+		_set_value(atmosphere, property, dust[property])
 	var humidities := _values(ground, &"humidity")
 	if not humidities.is_empty():
 		_set_value(atmosphere, &"humidity", clampf(_average(humidities), 1.0, 100.0))
@@ -276,6 +286,13 @@ func _fill_area(area: WeatherArea, conditions: Array[SenObject]) -> void:
 	area.precipitation_intensity = falls[1] if falls != null else 0.0
 	var visibility = _visibility_of(ground)
 	area.visibility = visibility if visibility != null else 0.0
+	area.haze_colour = Vector3.ONE
+	for o in ground:
+		var haze = o.get_property(&"haze")
+		if haze != null and HAZE_COLOURS.has(int(haze.type)):
+			area.haze_colour = HAZE_COLOURS[int(haze.type)]
+			if area.visibility <= 0.0 or int(haze.type) in DUST:
+				area.visibility = _dust_visibility(o)
 	area.own_clouds = _tells_clouds(layers)
 	var own: Array[CloudLayer] = []
 	if area.own_clouds:
@@ -384,9 +401,44 @@ static func _visibility_of(ground: Array[SenObject]) -> Variant:
 	var ranges := []
 	for o in ground:
 		var visibility = o.get_property(&"visibilityRange")
-		if visibility != null and not _is_fog(o):
+		if visibility != null and not _is_fog(o) and not _is_dust(o):
 			ranges.append(float(visibility))
 	return clampf(ranges.min(), 0.0, 100000.0) if not ranges.is_empty() else null
+
+
+## The dust_* properties of Atmosphere that these conditions tell: those of the densest dust.
+static func _dust_of(ground: Array[SenObject], layers: Array[SenObject]) -> Dictionary:
+	var out := {}
+	for o in ground + layers:
+		var haze = o.get_property(&"haze")
+		if haze == null:
+			continue
+		if not out.has(&"dust_visibility"):
+			out[&"dust_visibility"] = 0.0
+		if not int(haze.type) in DUST:
+			continue
+		var there := _dust_visibility(o)
+		if out[&"dust_visibility"] > 0.0 and out[&"dust_visibility"] <= there:
+			continue
+		out[&"dust_visibility"] = there
+		var layer = o.get_property(&"layer") if o in layers else null
+		if layer != null:
+			out[&"dust_top"] = clampf(float(layer.base) + float(layer.thickness), 100.0, 10000.0)
+	return out
+
+
+## Visibility in dust (m): visibilityRange, or else from the dust in the air (kg/m3; it takes some 0.6 m2 of light per gram), or 5 km.
+static func _dust_visibility(condition: SenObject) -> float:
+	var told = condition.get_property(&"visibilityRange")
+	if told != null and float(told) > 0.0:
+		return clampf(float(told), 50.0, 100000.0)
+	var grams := float(condition.get_property(&"haze").density) * 1000.0 # per m3
+	return clampf(3.912 / (0.6 * grams), 50.0, 100000.0) if grams > 0.0 else 5000.0
+
+
+static func _is_dust(condition: SenObject) -> bool:
+	var haze = condition.get_property(&"haze")
+	return haze != null and int(haze.type) in DUST
 
 
 ## The fixed_* properties of GroundWeather and of WeatherArea that these conditions tell.
@@ -509,6 +561,8 @@ static func cloud_type(netn_type: int) -> int:
 		SenNetnMetoc.CloudTypeEnum32.altostratus, SenNetnMetoc.CloudTypeEnum32.nimbostratus, \
 		SenNetnMetoc.CloudTypeEnum32.stratus:
 			return CloudLayer.Type.STRATUS
+		SenNetnMetoc.CloudTypeEnum32.cumulonimbus:
+			return CloudLayer.Type.CUMULONIMBUS
 	return CloudLayer.Type.CUMULUS
 
 

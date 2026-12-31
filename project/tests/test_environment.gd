@@ -129,6 +129,16 @@ func run() -> void:
 	land.unpublish()
 	check(await until(func(): return near(ground.fixed_snow_depth, -1.0) and ground.wetness > 0.0), "without it the weather goes on")
 
+	print("== dust")
+	var dust := SenNetnMetoc.WeatherBase.new("calima")
+	dust.haze = {"type": Haze.dust, "density": 0.0}
+	dust.visibilityRange = 4000.0
+	check(dust.publish(BUS, id()) == OK, "dust published")
+	check(await until(func(): return near(air.dust_visibility, 4000.0)), "one sees 4 km in the dust")
+	check(near(air.visibility, 9000.0), "and the haze stays at 9 km")
+	dust.unpublish()
+	check(await until(func(): return near(air.dust_visibility, 0.0)), "the dust is gone")
+
 	print("== clouds and fog")
 	var fog := SenNetnMetoc.TroposphereLayerBase.new("fog")
 	fog.layer = {"base": 100.0, "thickness": 200.0}
@@ -194,12 +204,12 @@ func run() -> void:
 	around.uniqueId = id().uniqueId
 	var tower := SenNetnMetoc.TroposphereLayerBase.new("storm_clouds")
 	tower.layer = {"base": 1000.0, "thickness": 8000.0}
-	tower.cloud = {"type": Cloud.cumulus, "coverage": 95.0, "density": 0.0}
+	tower.cloud = {"type": Cloud.cumulonimbus, "coverage": 95.0, "density": 0.0}
 	check(tower.publish(BUS, around) == OK, "and netn.TroposphereLayer of the same")
 	check(await until(func(): return air.areas.size() == 2 and air.areas.any(func(a): return a.own_clouds and a.precipitation == Precipitation.Type.RAIN)), "both make one area")
 	var storm: WeatherArea = air.areas.filter(func(a): return near(a.latitude, 42.0))[0]
 	check(storm.is_round and near(storm.half_size.x, 20000.0) and near(storm.edge, 4000.0), "20 km around, with a soft border")
-	check(storm.clouds.size() == 1 and near(storm.clouds[0].base, 1000.0) and near(storm.clouds[0].top, 9000.0), "its cloud from 1000 to 9000 m")
+	check(storm.clouds.size() == 1 and storm.clouds[0].type == CloudLayer.Type.CUMULONIMBUS and near(storm.clouds[0].base, 1000.0) and near(storm.clouds[0].top, 9000.0), "its cumulonimbus from 1000 to 9000 m")
 	check(near(storm.fixed_snow_depth, 0.12), "12 cm of snow (%.2f)" % storm.fixed_snow_depth)
 	var inside: Dictionary = air.precipitation_at(42.0, 1.0, 500.0)
 	check(inside.type == Precipitation.Type.RAIN and near(inside.wind_speed, 20.0), "it rains inside, with the wind of the storm")
