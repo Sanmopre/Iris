@@ -42,6 +42,9 @@ const SHARED := {
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
 	"InlandWater": {"not": ["wakes"]}, # rivers and lakes
+	"TileMotion": {"not": [], "also": ["turned", "facing"]}, # turbines, flags, wires, fountains, traffic lights
+	"ChimneySmoke": {"not": ["most"]},
+	"CameraGlass": {"not": [], "also": ["run_down", "blown", "airspeed", "host_glass"]}, # rain on the lens or windscreen
 	"Lightning": {"not": []}, # its flashes follow from the storms and the time
 	"DustDevils": {"not": []},
 	"CelestialLights": {"not": []},
@@ -82,6 +85,8 @@ var following := false
 var _ground_weather: GroundWeather # where the scene has one
 var _plant_wind: PlantWind
 var _inland_water: InlandWater
+var _glass: CameraGlass
+var _tile_motion: TileMotion
 var _control: IrisSenControl
 var _shared := {} # "Atmosphere.visibility" -> [node, property]
 var _drawn := true # this frame's barrier was passed
@@ -148,6 +153,8 @@ func _ready() -> void:
 	_ground_weather = IrisNodes.find(get_tree(), "GroundWeather") as GroundWeather
 	_plant_wind = IrisNodes.find(get_tree(), "PlantWind") as PlantWind
 	_inland_water = IrisNodes.find(get_tree(), "InlandWater") as InlandWater
+	_glass = IrisNodes.find(get_tree(), "CameraGlass") as CameraGlass
+	_tile_motion = IrisNodes.find(get_tree(), "TileMotion") as TileMotion
 	_control = IrisNodes.find(get_tree(), "IrisSenControl") as IrisSenControl
 	for node_name in SHARED:
 		var node := IrisNodes.find(get_tree(), node_name)
@@ -766,6 +773,10 @@ func _set_water_time(time: float) -> void:
 		_plant_wind.shared_time = time
 	if _inland_water != null:
 		_inland_water.shared_time = time
+	if _glass != null:
+		_glass.shared_time = time # drops and wipers
+	if _tile_motion != null:
+		_tile_motion.shared_time = time # flags, wires, fountains, traffic lights
 
 
 # --- Sen --------------------------------------------------------------------------------------------------------------

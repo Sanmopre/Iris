@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.9, generated"
+!!! note "Interface 1.10, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -69,10 +69,10 @@
         | [GimbalAngles](#irisgimbalangles "Function angles: holds pan and tilt relative to the mount")                | [GimbalAzimuthElevation](#irisgimbalazimuthelevation "Function azimuthElevation: holds a direction in space")  | [GimbalRates](#irisgimbalrates "Function rates: slews at pan and tilt rates (clamped to the configuration's); 0, 0 holds the line of sight")         | [GimbalStow](#irisgimbalstow "Function stow: parks at the configuration's stow angles")|
         | [GimbalLookAtGround](#irisgimballookatground "Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it")          | [GimbalScan](#irisgimbalscan "Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`")              | [GimbalRelease](#irisgimbalrelease "Function release: no demand; the gimbal stops driving and the camera points along the mount")       | [GimbalJoystick](#irisgimbaljoystick "Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).")|
         | [GimbalStatus](#irisgimbalstatus "Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)")                | [GimbalFeedback](#irisgimbalfeedback "What Iris makes of a GimbalView (published by Iris in ViewFeedback)")          | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")                | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")|
-        | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")                    | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")                | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")| [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")|
-        | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")                    | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")        | [MemoryStatus](#irismemorystatus "Use of one kind of memory")        | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")|
-        | [GPUInfo](#irisgpuinfo "Graphics adapter")                     | [CPUInfo](#iriscpuinfo "Processor")                 | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")          | [EngineInfo](#irisengineinfo "Frame timing")|
-        | [EntityInfo](#irisentityinfo "The entities Iris shows and how their updates come")                  | [RequestInfo](#irisrequestinfo "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them")             | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
+        | [ViewGlass](#irisviewglass "The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity")                   | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")                | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")            | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")|
+        | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")                    | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")                | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")    | [MemoryStatus](#irismemorystatus "Use of one kind of memory")|
+        | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")                  | [GPUInfo](#irisgpuinfo "Graphics adapter")                 | [CPUInfo](#iriscpuinfo "Processor")             | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")|
+        | [EngineInfo](#irisengineinfo "Frame timing")                  | [EntityInfo](#irisentityinfo "The entities Iris shows and how their updates come")              | [RequestInfo](#irisrequestinfo "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them")         | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
 
 
 
@@ -147,10 +147,11 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [BuildingState](#irisbuildingstate "Condition of a building")   | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")    | [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")|
-        | [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")| [ChannelState](#irischannelstate "How far a computer of a scene shown on several is with the others")        | [GimbalMode](#irisgimbalmode "What the gimbal is doing")          | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")|
-        | [MirrorMode](#irismirrormode "Mirroring of a view's image")      | [EoGainMode](#iriseogainmode "Gain control of an EO camera")          | [IrGainMode](#irisirgainmode "Gain control of an IR camera")          | [IrPalette](#irisirpalette "Colour palette of the IR image")|
-        | [IrDisplay](#irisirdisplay "What the IR image shows")       | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")| [VideoCodec](#irisvideocodec "Video codec of a stream")          | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
+        | [BuildingState](#irisbuildingstate "Condition of a building")   | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")|
+        | [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")| [ChannelState](#irischannelstate "How far a computer of a scene shown on several is with the others")    | [GimbalMode](#irisgimbalmode "What the gimbal is doing")          | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")|
+        | [MirrorMode](#irismirrormode "Mirroring of a view's image")      | [GlassKind](#irisglasskind "What stands before a view")       | [WiperMode](#iriswipermode "Wipers of a windscreen")           | [EoGainMode](#iriseogainmode "Gain control of an EO camera")|
+        | [IrGainMode](#irisirgainmode "Gain control of an IR camera")      | [IrPalette](#irisirpalette "Colour palette of the IR image")       | [IrDisplay](#irisirdisplay "What the IR image shows")           | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")|
+        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
 
 
 
@@ -317,6 +318,7 @@ Base View object. Interface from which AttachView, FreeView and GimbalView inher
 | **clip** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeClip](#irismaybeclip) Near and far planes; not set: Iris' own |
 | **mirror** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MirrorMode](#irismirrormode) Mirroring of the image |
 | **sensorObject** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image |
+| **glass** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeViewGlass](#irismaybeviewglass) Glass before the view, on which rain falls; not set: a lens. An infrared sensor has none |
 
 ### iris.GimbalView
 
@@ -1364,6 +1366,17 @@ Field of view as the angle of each edge of the frustum from the view axis (left 
 | **right** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the right edge from the view axis (degrees, positive right) |
 | **top** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the top edge from the view axis (degrees, positive up) |
 | **bottom** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the bottom edge from the view axis (degrees, positive up) |
+
+### iris.ViewGlass
+
+The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity
+
+| Field     | Description |
+| :-------- | :---------- |
+| **kind** | [iris.GlassKind](#irisglasskind) What it is |
+| **wipers** | [iris.WiperMode](#iriswipermode) Wipers of a windscreen |
+| **ice** | [iris.Fraction](#irisfraction) Ice grown in from the edges (0 = none, 1 = the whole glass) |
+| **dirt** | [iris.Fraction](#irisfraction) Dust and specks (0 = clean) |
 
 ### iris.EoStages
 
@@ -2810,6 +2823,32 @@ Representation: [u8](#u8)
 | vertical | 2 Flipped top to bottom|
 | horizontalAndVertical | 3 Flipped both ways (turned half a turn)|
 
+### iris.GlassKind
+
+What stands before a view
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| none | 0 Nothing: no rain reaches the image|
+| lens | 1 The front lens of a camera: it turns with the view|
+| windscreen | 2 A windscreen fixed to the entity (AttachView, GimbalView), with two wipers: the view turns behind it|
+
+### iris.WiperMode
+
+Wipers of a windscreen
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| automatic | 0 As fast as the rain needs|
+| off | 1 At rest|
+| intermittent | 2 A sweep every 5 s|
+| slow | 3 44 sweeps a minute|
+| fast | 4 70 sweeps a minute|
+
 ### iris.EoGainMode
 
 Gain control of an EO camera
@@ -3260,6 +3299,12 @@ Optional Type: [iris.Clip](#irisclip)
 If not set, the sensor's field of view (the focal length of an ElectroOpticSensor, the optics of an InfraredSensor), else Iris' default vertical field of view
 
 Optional Type: [iris.FoV](#irisfov)
+
+### iris.MaybeViewGlass
+
+If not set, the lens of a camera, as set in Iris
+
+Optional Type: [iris.ViewGlass](#irisviewglass)
 
 ### iris.MaybeEoStages
 

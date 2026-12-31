@@ -180,6 +180,11 @@ camera's ECEF displacement, so the floating origin does not drag them.
 - its lines go into the shader behind each StandardMaterial3D through **TileMaterials**, which BouncedLight uses as well. A node with the four methods
   described there can add its own.
 
+- **thick snow** (`thick_snow`): the vertices of what looks up go up by the depth, and those of its edges with them; the fragment shades the rim. The
+  meta `plant` and `MOST_SNOW` say what carries less. Vehicles have the same in `vehicle_move.gdshaderinc` (`snowed`);
+- **tracks** (`tracks`): whoever moves over the ground calls `press_snow(from, to, width, shoe)`. **SnowTracks** keeps the newest 6144 marks with their
+  places on the Earth and draws those within 32 m of the camera into a picture from above (3 cm a pixel), which the same lines read.
+
 Test: `test_ground_weather.gd` in `project/tests` (needs a window or xvfb).
 
 **PlantWind** (`atmosphere`, `georeference`, `tileset`) moves the trees and crops of the tiles in the Atmosphere's wind: trunks lean and swing, boughs
@@ -194,6 +199,26 @@ rise and fall, leaves flutter, gusts travel through the streets and run over the
 - not moved: the pictures of trees from about 170 m on, hedges and potted plants. Rays, line of sight and collision shapes know the plants at rest.
 
 Test: `test_plant_wind.gd` (its pictures need a window or xvfb).
+
+**TileMotion** (`atmosphere`, `tileset`) moves what the tileset marks with `extras.motion`: turbines, flags, windsocks, wires, washing, fountains and traffic
+lights.
+
+- The loader keeps the word and its numbers as metas `motion` and `motion_values` of the material. The lines for each word are in
+  `motion/tile_motion_shaders.gd`; TileMaterials puts them behind the StandardMaterial3D, and `ir_twin_shader.gd` behind the infrared twin;
+- it uses the gusts and the noise of PlantWind, so a flag and the tree beside it feel the same gust;
+- all of it is a function of `shared_time`, but for how far the rotors have turned (`turned`) and where they look (`facing`), which follow a changing
+  wind and are sent to the other computers;
+- a new word needs its lines there, its reach in `TileMotion.REACH` (else it vanishes at the edge of the view) and the tileset generator's
+  `docs/guide/moving.md`.
+
+Tests: `test_tile_motion.gd` and, for the smoke, `test_chimney_smoke.gd`. **ChimneySmoke** (`scripts/entities/effects`) finds the discs marked `smoke`
+and `steam` in the tiles and draws a plume over each: one box whose shader follows the ray through a volume of billows. The plume rises after
+Briggs (height with the time to the power of 2/3).
+
+**CameraGlass** (`atmosphere`, `georeference`, `camera`) is the rain on the lens or windscreen: one compositor effect before the meter of EyeAdaptation, for all
+views that have a glass (`glasses`: render target -> numbers). Drops sit in the cells of three grids, whose
+numbers come from the cell, the time and two ways (`run_down`, `blown`), so channels draw the same ones. A windscreen's drops are fixed to the axes of the anchor. A dry and
+clean lens switches the effect off. Test: `test_camera_glass.gd`.
 
 ### Places with a weather of their own
 

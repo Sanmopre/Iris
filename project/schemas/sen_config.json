@@ -9731,6 +9731,14 @@
       "x-tags": [],
       "x-transport-mode": "::sen::TransportMode::multicast"
     },
+    "glass": {
+      "$ref": "iris.MaybeViewGlass",
+      "description": "Glass before the view, on which rain falls; not set: a lens. An infrared sensor has none",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
     "mirror": {
       "$ref": "iris.MirrorMode",
       "description": "Mirroring of the image",
@@ -11809,6 +11817,21 @@
     }
   ]
 },
+"iris.GlassKind":
+{
+  "$id": "iris.GlassKind",
+  "description": "What stands before a view",
+  "enum": [
+    "none",
+    "lens",
+    "windscreen"
+  ],
+  "x-enum": {
+    "lens": 1,
+    "none": 0,
+    "windscreen": 2
+  }
+},
 "iris.GlobalConfiguration":
 {
   "$id": "iris.GlobalConfiguration",
@@ -12824,6 +12847,19 @@
     }
   ]
 },
+"iris.MaybeViewGlass":
+{
+  "$id": "iris.MaybeViewGlass",
+  "description": "If not set, the lens of a camera, as set in Iris",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "iris.ViewGlass"
+    }
+  ]
+},
 "iris.MemoryInfo":
 {
   "$id": "iris.MemoryInfo",
@@ -13619,6 +13655,30 @@
   "x-is-interface": false,
   "x-methods": []
 },
+"iris.ViewGlass":
+{
+  "$id": "iris.ViewGlass",
+  "description": "The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity",
+  "properties": {
+    "dirt": {
+      "$ref": "iris.Fraction",
+      "description": "Dust and specks (0 = clean)"
+    },
+    "ice": {
+      "$ref": "iris.Fraction",
+      "description": "Ice grown in from the edges (0 = none, 1 = the whole glass)"
+    },
+    "kind": {
+      "$ref": "iris.GlassKind",
+      "description": "What it is"
+    },
+    "wipers": {
+      "$ref": "iris.WiperMode",
+      "description": "Wipers of a windscreen"
+    }
+  },
+  "type": "object"
+},
 "iris.Viewport":
 {
   "$id": "iris.Viewport",
@@ -13647,6 +13707,25 @@
     "$ref": "iris.Viewport"
   },
   "type": "array"
+},
+"iris.WiperMode":
+{
+  "$id": "iris.WiperMode",
+  "description": "Wipers of a windscreen",
+  "enum": [
+    "automatic",
+    "off",
+    "intermittent",
+    "slow",
+    "fast"
+  ],
+  "x-enum": {
+    "automatic": 0,
+    "fast": 4,
+    "intermittent": 2,
+    "off": 1,
+    "slow": 3
+  }
 },
 "iris.YawDeg":
 {
