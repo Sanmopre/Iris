@@ -136,6 +136,7 @@ func run() -> void:
 	model.queue_free()
 
 	await _check_sen(registry)
+	await _check_airliner()
 	await _check_f18()
 	_finish()
 
@@ -242,6 +243,62 @@ func _check_f18() -> void:
 	var wheel_rest: Vector3 = (rest[wheel] as Transform3D).origin
 	check(await until(func(): return skeleton.get_bone_global_pose(wheel).origin.y - wheel_rest.y > 0.9, 5.0),
 		"LandingGear Position 0: the main wheels rise (%.2f m)" % (skeleton.get_bone_global_pose(wheel).origin.y - wheel_rest.y))
+	model.queue_free()
+
+
+## Iris' own airliner: everything its descriptor names is there and moves the right way; the gear takes its time.
+func _check_airliner() -> void:
+	print("== airliner")
+	var registry := IrisModelRegistry.new()
+	registry.threaded = false
+	registry.verbose = false
+	registry.scan("res://models")
+	check(registry.request("airliner"), "airliner loaded (%s)" % registry.get_error("airliner"))
+	var model := registry.instantiate("airliner")
+	if model == null:
+		return
+	root.add_child(model)
+	var driver := IrisModelRegistry.get_driver(model)
+	var again := ArticulationDriver.new()
+	var problems := again.setup(registry.get_definition("airliner"), driver.scene)
+	again.free()
+	check(problems.is_empty(), "every node and animation of the descriptor is in the model (%s)" % ", ".join(problems))
+	var node := func(node_name: String) -> Node3D: return driver.scene.find_child(node_name, true, false) as Node3D
+	var wheel: Node3D = node.call("Wheel_Main_L1")
+	var ground := -3.72
+	check(absf(wheel.global_position.y - 0.585 - ground) < 0.01, "the wheels stand 3.72 m below the reference point (%.3f)" % (wheel.global_position.y - 0.585))
+	# A point on the trailing edge of a surface, behind its hinge
+	var edge := func(surface: String) -> Vector3:
+		var n: Node3D = node.call(surface)
+		var at: Vector3 = n.get_meta(&"edge") if n.has_meta(&"edge") else n.global_transform.affine_inverse() * (n.global_position + Vector3.BACK)
+		n.set_meta(&"edge", at)
+		return n.global_transform * at
+	for c: Array in [["Aileron_L", 1120, ELEVATION, 0.3, Vector3.DOWN], ["Aileron_R", 1152, ELEVATION, 0.3, Vector3.DOWN],
+			["Elevator_L", 1408, ELEVATION, 0.2, Vector3.DOWN], ["Elevator_R", 1440, ELEVATION, 0.2, Vector3.DOWN],
+			["Rudder", RUDDER, AZIMUTH, 0.3, Vector3.RIGHT], ["Spoiler_L3", 3136, POSITION, 1.0, Vector3.UP], ["Spoiler_R3", 3136, POSITION, 1.0, Vector3.UP]]:
+		driver.set_parameters([])
+		await until(func(): return not driver.is_processing())
+		var before: Vector3 = edge.call(c[0])
+		driver.set_value(c[1], c[2], c[3])
+		await until(func(): return not driver.is_processing())
+		var moved: Vector3 = edge.call(c[0]) - before
+		check(moved.dot(c[4]) > 0.15, "%s: its rear edge moves %s (%s)" % [c[0], c[4], moved])
+	# Clips do not hold each other's parts: flaps, slats and gear at the same time
+	var flap: Vector3 = node.call("Flap_Outer_R").position
+	var slat: Vector3 = node.call("Slats_L").position
+	driver.set_parameters([_part(1088, POSITION, 1.0), _part(1536, POSITION, 1.0)])
+	driver._process(20.0)
+	check(node.call("Flap_Outer_R").position.z - flap.z > 0.2 and slat.distance_to(node.call("Slats_L").position) > 0.05, "the right flaps and the left slats are out")
+	driver.set_parameters([])
+	driver._process(20.0)
+	check(node.call("Flap_Outer_R").position.is_equal_approx(flap), "and in again")
+	# Landing gear: 11 s at a steady speed, the doors closed at both ends
+	var low := wheel.global_position
+	driver.set_parameters([_part(LANDING_GEAR, POSITION, 0.0)])
+	driver._process(3.3)
+	check(absf(driver.get_values()[10] - 0.7) < 0.02, "after 3.3 s of 11 the gear is at 0.7 of its way (%.2f)" % driver.get_values()[10])
+	driver._process(8.0)
+	check(wheel.global_position.y - low.y > 1.2 and absf(wheel.global_position.x) < absf(low.x) - 1.5, "gear up: the main wheels are in the belly (%s)" % wheel.global_position)
 	model.queue_free()
 
 

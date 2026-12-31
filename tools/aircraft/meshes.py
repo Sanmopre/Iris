@@ -6,6 +6,8 @@ import io
 import json
 import struct
 
+from pathlib import Path
+
 import numpy as np
 
 SMOOTH = np.cos(np.radians(38))  # faces that meet flatter than this are shaded as one
@@ -305,8 +307,10 @@ def write_glb(path, parts, materials, pictures, generator):
                 a['samplers'].append({'input': t, 'output': acc(np.array(v), kind), 'interpolation': 'LINEAR'})
                 a['channels'].append({'sampler': len(a['samplers']) - 1, 'target': {'node': where[p.name], 'path': path_}})
     for name in names:
-        data, mime = pictures[name]
-        images.append({'name': name, 'mimeType': mime, 'bufferView': view(data)})
+        data, mime = pictures[name]  # beside the model, so that Godot can compress each in its own way
+        file = f"{Path(path).stem}_{name}.{'jpg' if mime == 'image/jpeg' else 'png'}"
+        (Path(path).parent / file).write_bytes(data)
+        images.append({'name': name, 'uri': file})
     doc = {'asset': {'version': '2.0', 'generator': generator}, 'scene': 0,
            'scenes': [{'nodes': [i for i, p in enumerate(parts) if p.parent is None]}], 'nodes': nodes, 'meshes': meshes, 'materials': mats,
            'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}

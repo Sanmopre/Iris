@@ -14,6 +14,8 @@ import skins
 from airframe import BELLY, BODY, FIN, TAIL, WING, ZC
 from meshes import Part, picture, spin, unit, write_glb
 
+MIDDLE = 17.0  # the reference point, metres behind the nose (ZC above the ground)
+TIPS = {}  # the ends of the wings, where threads of vapour start
 GAP = .004  # half a joint between two parts
 ROOT = Part("Airframe")
 PARTS = [ROOT]
@@ -156,13 +158,13 @@ def body():
             blind[:, 1] = np.sign(c[1]) * np.maximum(up, up.min() + (up.max() - up.min()) * (.35, .6, .8)[k])
             pane(ROOT, "airliner_trim", blind, -.022, 1)
     for h in panes:
-        rim(ROOT, "airliner_seal", h, .002, -.035)
+        rim(ROOT, "airliner_seal", h, .004, -.035)
         pane(ROOT, "airliner_glass", h, -.010, 5)
-        g = h.mean(0) + (h - h.mean(0)) * 1.0
+        g = h.mean(0) + (h - h.mean(0)) * .985
         m = (h - h.mean(0)) * [1, 1 / f.K]  # the black seal round the pane, on the skin
         o = h + (m / np.linalg.norm(m, axis=1, keepdims=True) * .022) * [1, f.K]
         P = np.stack([np.vstack([g, g[:1]]), np.vstack([o, o[:1]])])
-        A = BODY.at(P[..., 0], P[..., 1], .0025)
+        A = BODY.at(P[..., 0], P[..., 1], np.array([[.004], [.003]]))
         n = np.cross(A[1, 0] - A[0, 0], A[0, 1] - A[0, 0])
         ROOT.grid("airliner_seal", A, flip=n @ BODY.normal(*h[0]) < 0)
     # tail pipe of the auxiliary power unit
@@ -375,6 +377,9 @@ def wing(side):
             else:
                 rows = np.stack([A, A2, W.off(ps, x + .02, W.half(ps, x + .02) - .03, side), W.off(ps, x - .010, 0, side), W.skin(ps, -np.sqrt(f.flap_low(ps)), side)], 1)
             ruled(ROOT, "airliner_inner", rows, (0, -1, .2))
+    # a second skin just inside: where pieces of the outer one meet, no light shines through
+    for sign, x0 in ((1, .19), (-1, .10)):
+        strip(ROOT, mat, W, np.linspace(f.SLOT[3] + .02, f.TIP, 50), x0, .57, 14, sign, side, uv, -.010)
     for a, b in f.SLATS:
         for p, k in ((a, 1), (b, -1)):
             rib(W, p, 0.0008, f.SLAT_U, side, k)
@@ -521,6 +526,7 @@ def sharklet(side):
         rings.append(np.stack([side * (x - h * np.sin(a)), -(le + r ** 2 * c), z + h * np.cos(a)], 1))
         uvs.append(f._area(f.AREA_FIN, .02 + .16 * r ** 2, np.full(len(rs), .04 + .22 * (1 - t))) if along > .5 else f._area(f.AREA_FIN, .02 + .16 * r ** 2, np.full(len(rs), .04 + .22 * (1 - t))))
     R = np.array(rings)
+    TIPS[side] = R[-1].mean(0) - [0, .25, 0]
     ROOT.loft("airliner_tail", R, (False, True), uv=np.concatenate([np.array(uvs), np.array(uvs)[:, :1]], 1))
 
 
@@ -1151,7 +1157,7 @@ def details():
     for s, z0 in ((13.9, 0), (25.6, 0)):  # drain masts
         z = float(BELLY.bot(s) if s < 20 else BODY.bot(s))
         to.plate("airliner_steel", [(.0, -s, z + .02), (.0, -s - .13, z + .02), (.0, -s - .21, z - .16), (.0, -s - .14, z - .16)], .02, .004)
-    cushion(to, "airliner_lamp", (0, -f.L - .0, float(BODY.top(f.L)) + .03), (.06, .08, .05))
+    cushion(to, "airliner_lamp", (0, -f.L - .0, float(BODY.top(f.L)) + .03 - ZC), (.06, .08, .05))
 
 
 MODEL = """# Written by tools/aircraft/make_airliner.py
@@ -1171,13 +1177,13 @@ articulations:
   - {{ part: RightStabilatorStabilatorNumber2, metric: Elevation, node: Elevator_R, frame: local, axis: [1, 0, 0], min: -0.52, max: 0.30, smoothing: 0.15 }}
   - {{ part: Rudder, metric: Azimuth, node: Rudder, frame: local, axis: [1, 0, 0], min: -0.52, max: 0.52, smoothing: 0.15 }}
   # 0 in, 1 full
-  - {{ part: LeftFlap, metric: Position, animation: Flaps_L, smoothing: 4.0 }}
-  - {{ part: RightFlap, metric: Position, animation: Flaps_R, smoothing: 4.0 }}
-  - {{ part: LeftLeadingEdgeFlapSlat, metric: Position, animation: Slats_L, smoothing: 4.0 }}
-  - {{ part: RightLeadingEdgeFlapSlat, metric: Position, animation: Slats_R, smoothing: 4.0 }}
-  - {{ part: SpeedBrake, metric: Position, motion: rotate, nodes: [Spoiler_L1, Spoiler_L2, Spoiler_L3, Spoiler_L4, Spoiler_L5, Spoiler_R1, Spoiler_R2, Spoiler_R3, Spoiler_R4, Spoiler_R5], frame: local, axis: [1, 0, 0], scale: -0.87, min: -0.87, max: 0, smoothing: 0.6 }}
+  - {{ part: LeftFlap, metric: Position, animation: Flaps_L, travel: 14 }}
+  - {{ part: RightFlap, metric: Position, animation: Flaps_R, travel: 14 }}
+  - {{ part: LeftLeadingEdgeFlapSlat, metric: Position, animation: Slats_L, travel: 9 }}
+  - {{ part: RightLeadingEdgeFlapSlat, metric: Position, animation: Slats_R, travel: 9 }}
+  - {{ part: SpeedBrake, metric: Position, motion: rotate, nodes: [Spoiler_L1, Spoiler_L2, Spoiler_L3, Spoiler_L4, Spoiler_L5, Spoiler_R1, Spoiler_R2, Spoiler_R3, Spoiler_R4, Spoiler_R5], frame: local, axis: [1, 0, 0], scale: -0.87, min: -0.87, max: 0, travel: 1.2 }}
   # 0 up, 1 down: doors, legs, stays and doors again, in that order
-  - {{ part: LandingGear, metric: Position, animation: Gear, default: 1.0, smoothing: 6.0 }}
+  - {{ part: LandingGear, metric: Position, animation: Gear, default: 1.0, travel: 11 }}
   - {{ part: LandingGearNose, metric: Azimuth, node: Nose_Steering, frame: local, axis: [0, 1, 0], min: -1.3, max: 1.3, smoothing: 0.3 }}
   - {{ part: LandingGear, metric: Rotation, motion: rotate, nodes: [Wheel_Main_L1, Wheel_Main_L2, Wheel_Main_R1, Wheel_Main_R2], frame: local, axis: [-1, 0, 0] }}
   - {{ part: LandingGearNose, metric: Rotation, motion: rotate, nodes: [Wheel_Nose_1, Wheel_Nose_2], frame: local, axis: [-1, 0, 0] }}
@@ -1185,18 +1191,19 @@ rotors:
   - {{ kind: other, node: Fan_L, axis: [0, 0, -1], rpm: 3000, spin_up: 25, hub: 0.28 }}
   - {{ kind: other, node: Fan_R, axis: [0, 0, -1], rpm: 3000, spin_up: 25, hub: 0.28 }}
 effects:
-  - {{ kind: exhaust, position: [-5.75, 1.83, 15.95], size: 0.46 }}
-  - {{ kind: exhaust, position: [5.75, 1.83, 15.95], size: 0.46 }}
-  - {{ kind: vortex, position: [-17.8, 6.2, 22.8], size: 0.12 }}
-  - {{ kind: vortex, position: [17.8, 6.2, 22.8], size: 0.12 }}
-  - {{ kind: wheel_spray, position: [-3.8, 0.1, 17.9], size: 1.4 }}
-  - {{ kind: wheel_spray, position: [3.8, 0.1, 17.9], size: 1.4 }}
+  - {{ kind: exhaust, position: [-5.75, -1.890, -1.05], size: 0.46 }}
+  - {{ kind: exhaust, position: [5.75, -1.890, -1.05], size: 0.46 }}
+  - {{ kind: vortex, position: [{vl}], size: 0.12 }}
+  - {{ kind: vortex, position: [{vr}], size: 0.12 }}
+  - {{ kind: wheel_spray, position: [-3.8, -3.620, 0.90], size: 1.4 }}
+  - {{ kind: wheel_spray, position: [3.8, -3.620, 0.90], size: 1.4 }}
+# Points below: metres from the reference point
 lights:
   - {{ kind: navigation_left, position: [{tl}] }}
   - {{ kind: navigation_right, position: [{tr}] }}
-  - {{ kind: navigation_tail, position: [0, {tailz}, 37.66] }}
-  - {{ kind: beacon, position: [0, {b1}, 15.6] }}
-  - {{ kind: beacon, position: [0, {b2}, 16.2] }}
+  - {{ kind: navigation_tail, position: [0, {tailz}, 20.66] }}
+  - {{ kind: beacon, position: [0, {b1}, -1.40] }}
+  - {{ kind: beacon, position: [0, {b2}, -0.80] }}
   - {{ kind: strobe, position: [{sl}] }}
   - {{ kind: strobe, position: [{sr}] }}
   - {{ kind: landing, position: [{ll}] }}
@@ -1220,19 +1227,23 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("models", type=Path)
     ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--descriptor", action="store_true", help="only model.yaml")
     a = ap.parse_args()
     out = a.models / "airliner"
     out.mkdir(parents=True, exist_ok=True)
     build()
-    mats, pics = skins.make(1024 if a.draft else 4096)
-    n = write_glb(out / "airliner.glb", PARTS, mats, pics, "Iris tools/aircraft/make_airliner.py")
+    if a.descriptor:
+        n = 0
+    else:
+        mats, pics = skins.make(1024 if a.draft else 4096)
+        n = write_glb(out / "airliner.glb", PARTS, mats, pics, "Iris tools/aircraft/make_airliner.py")
 
     def at(v, d=(0, 0, 0)):
         v = np.asarray(v, float) + d
-        return "%.3f, %.3f, %.3f" % (v[0], v[2], -v[1])
+        return "%.3f, %.3f, %.3f" % (v[0], v[2] - ZC, -v[1] - MIDDLE)
     (out / "model.yaml").write_text(MODEL.format(
-        oy="%.2f" % 17.0, oz="%.2f" % ZC, tl=at(WING.skin(16.52, 0, -1), (-.06, .06, 0)), tr=at(WING.skin(16.52, 0, 1), (.06, .06, 0)),
-        tailz="%.3f" % (float(BODY.top(f.L)) + .03), b1="%.3f" % (float(BODY.top(15.6)) + .12), b2="%.3f" % (float(BELLY.bot(16.2)) - .12),
+        oy="%.2f" % MIDDLE, vl=at(TIPS[-1]), vr=at(TIPS[1]), oz="%.2f" % ZC, tl=at(WING.skin(16.52, 0, -1), (-.06, .06, 0)), tr=at(WING.skin(16.52, 0, 1), (.06, .06, 0)),
+        tailz="%.3f" % (float(BODY.top(f.L)) + .03 - ZC), b1="%.3f" % (float(BODY.top(15.6)) + .12 - ZC), b2="%.3f" % (float(BELLY.bot(16.2)) - .12 - ZC),
         sl=at(WING.skin(16.52, 1, -1), (-.05, -.06, 0)), sr=at(WING.skin(16.52, 1, 1), (.05, -.06, 0)),
         ll=at(WING.skin(2.65, .06, -1), (0, .05, 0)), lr=at(WING.skin(2.65, .06, 1), (0, .05, 0))))
     print(f"{n} triangles, {(out / 'airliner.glb').stat().st_size / 1e6:.1f} MB, {len(PARTS)} parts")

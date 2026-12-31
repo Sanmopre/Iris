@@ -97,7 +97,8 @@ Each articulation binds one (part, metric) pair of the entity's `articulatedPara
 | `axis`, `frame` | by metric, `parent` | Axis of the motion in the target's `parent` frame, its own (`local`) axes, or the glTF scene's (`model`) axes. Defaults: Azimuth about up, Elevation about right, Rotation about forward; X/Y/Z along forward/right/down |
 | `scale`, `offset`, `min`, `max` | 1, 0, none | `value = clamp(sen_value × scale + offset, min, max)` (radians for angles) |
 | `default` | 0 | Value while the entity publishes nothing for the pair |
-| `smoothing` | 0 | Seconds to reach a new value |
+| `smoothing` | 0 | Seconds to reach a new value: fast at first, then slower |
+| `travel` | 0 | Seconds from `min` to `max` at a steady speed, as a motor moves landing gear and flaps. It replaces `smoothing` |
 
 The `ArticulationDriver` (child `Articulations` of the model) listens to the entity's `articulatedParametersArray`
 and rebuilds the pose only when a value changes.
