@@ -294,14 +294,14 @@ def closed_surface(name, foil, side, a, b, front, uv, mat, axis_up=False):
     rows = []
     for q in np.linspace(90, -90, 9):  # the round nose
         rows.append(foil.off(ps, g(ps) - rad * np.cos(np.radians(q)) / foil.c(ps), rad * np.sin(np.radians(q)), side))
-    ruled(to, "airliner_metal", np.stack(rows, 1), (0, 1, 0))
+    ruled(to, "airliner_seal", np.stack(rows, 1), (0, 1, 0))
     tail_edge(to, mat, foil, ps, side)
     for p, k in ((ps[0], -1), (ps[-1], 1)):
         r = np.linspace(0, 1, 7)
         x = g(p) + (1 - g(p)) * r
         nose = [foil.off(p, g(p) - foil.half(p, g(p)) * np.cos(np.radians(q)) / foil.c(p), foil.half(p, g(p)) * np.sin(np.radians(q)), side) for q in np.linspace(-70, 70, 5)]
         out = np.vstack([nose, [foil.off(p, v, foil.half(p, v), side) for v in x], [foil.off(p, v, -foil.half(p, v), side) for v in x[::-1]]])
-        to.cap("airliner_metal", out, (0, 0, k) if foil.up else (side * k, 0, 0))
+        to.cap("airliner_inner", out, (0, 0, k) if foil.up else (side * k, 0, 0))
     # the hollow it turns in
     back = spans(a, b)
     rad = foil.half(back, g(back)) + .012
