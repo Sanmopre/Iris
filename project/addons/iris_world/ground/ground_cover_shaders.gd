@@ -352,7 +352,9 @@ void fragment() {
 #ifdef ROCK
 	// The shape and the grain of the scan in the colour of the ground there: granite, limestone, slate
 	vec4 c = texture(gc_picture, UV);
-	vec3 stone = pow(ground / max(l, 0.02), vec3(1.35)) * mix(clamp(l, 0.08, 0.5), 0.24, 0.25); // (a bit more colour: most of what is seen of it lies in blue shade)
+	vec3 hue = ground / max(l, 0.02);
+	hue = mix(pow(hue, vec3(1.35)), vec3(1.05, 1.0, 0.92), smoothstep(-0.05, 0.2, hue.b - hue.r)); // (the shade in the photo is blue, rock is not)
+	vec3 stone = hue * mix(clamp(l, 0.08, 0.5), 0.24, 0.25);
 	ALBEDO = clamp(c.rgb / 0.2140 * stone * mix(0.8, 1.15, own.z), 0.0, 0.85);
 	NORMAL_MAP = texture(gc_relief, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.2;
