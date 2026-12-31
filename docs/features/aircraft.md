@@ -4,7 +4,7 @@ Iris comes with an airliner of its own: a twin jet for 180 passengers, 37.6 m lo
 devices and the landing gear as parts that move. A host shows it with an `rpr.Aircraft` of a civilian DIS type and moves its parts with the
 `articulatedParametersArray`.
 
-![The airliner on its approach, flaps and landing gear down](../images/airliner-approach.jpg)
+![The airliner on its approach: flaps out, landing gear down, its doors about to close](../images/airliner-approach.jpg)
 
 | DIS type | Model |
 |---|---|
@@ -43,3 +43,5 @@ the nose wheel stay open while it is down. The fans turn while the engines run (
 
 Behind the glass of the cockpit are seats, sidesticks, the pedestal, the overhead panel and screens that glow at night. The cabin is not
 modelled: its windows are dark.
+
+![The cockpit behind its glass](../images/airliner-cockpit.jpg)
