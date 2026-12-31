@@ -171,7 +171,7 @@ func _foot(flash: Dictionary) -> Vector3:
 static func channel(rng: RandomNumberGenerator, to: Vector3) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var main := _path(rng, Vector3.ZERO, to, 7, 0.17)
+	var main := _path(rng, Vector3.ZERO, to, 6, 0.2)
 	_ribbon(st, main, 1.0, 1.0)
 	var long := to.length()
 	for i in rng.randi_range(7, 13):
@@ -197,7 +197,7 @@ static func _path(rng: RandomNumberGenerator, from: Vector3, to: Vector3, times:
 			var d := way[i + 1] - way[i]
 			var off := Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.6
 			finer.append(way[i])
-			finer.append((way[i] + way[i + 1]) * 0.5 + (off - d.normalized() * off.dot(d.normalized())) * d.length() * jag)
+			finer.append((way[i] + way[i + 1]) * 0.5 + (off - d.normalized() * off.dot(d.normalized())) * d.length() * jag * pow(0.86, n))
 		finer.append(way[-1])
 		way = finer
 	return way

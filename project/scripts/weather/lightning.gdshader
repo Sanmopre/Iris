@@ -1,5 +1,5 @@
 shader_type spatial;
-// The channel of a lightning stroke (Lightning): ribbons turned to the camera, at least a pixel wide, with a glow around them.
+// The channel of a lightning stroke (Lightning): ribbons turned to the camera, at least two pixels wide, with a glow around them.
 // NORMAL: the way of the channel, UV.x: side of the ribbon, UV.y: its strength (branches are fainter).
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, skip_vertex_transform, shadows_disabled;
 
@@ -16,10 +16,10 @@ void vertex() {
 	float far = length(at);
 	float pixel = far * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
 	float wide = 6.0 * sqrt(UV.y);
-	float drawn = max(wide, pixel * 1.3) * 5.0; // the core is a fifth of the ribbon
+	float drawn = max(wide, pixel * 2.2) * 5.0; // the core is a fifth of the ribbon
 	VERTEX = at + side * UV.x * drawn * 0.5;
 	NORMAL = vec3(0.0, 0.0, 1.0);
-	v_light = luminance * UV.y * min(wide / max(pixel * 1.3, 1e-3), 1.0) * exp(-air * far);
+	v_light = luminance * UV.y * min(wide / max(pixel * 2.2, 1e-3), 1.0) * exp(-air * far);
 }
 
 void fragment() {
