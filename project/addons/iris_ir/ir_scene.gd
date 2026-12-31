@@ -428,7 +428,10 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	if src != null and src.has_meta(&"ir_ignore"):
 		scissor = true
 		threshold = 2.0 # glare: nothing of it is drawn
-	m.shader = IRTwinShader.twin(cull, scissor, move, int(src.get_meta(&"plant", 0)) if src != null else 0)
+	m.shader = IRTwinShader.twin(cull, scissor, move, int(src.get_meta(&"plant", 0)) if src != null else 0,
+			str(src.get_meta(&"motion", "")) if src != null else "")
+	if src != null and src.has_meta(&"motion_values"):
+		m.set_shader_parameter(&"motion_values", src.get_meta(&"motion_values"))
 	if not move.is_empty():
 		for uniform in m.shader.get_shader_uniform_list():
 			var value = (src as ShaderMaterial).get_shader_parameter(uniform.name)

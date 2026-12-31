@@ -52,6 +52,13 @@ const P_DOORS_A := &"doors_a"
 const P_DOORS_B := &"doors_b"
 const P_PAINT := &"paint"
 const P_MARKS := &"marks"
+const P_SNOWED := &"snowed"
+## Wheels leave tracks in the snow nearer than this (m), in pieces so long.
+const TRACKS := 150.0
+const TRACK_PIECE := 0.45
+## The deepest snow that stays on a vehicle (m); on the way it is blown off, half of it in so many metres at speed.
+const MOST_SNOW := 0.14
+const SNOW_LOST_IN := 900.0
 
 var model: VehicleModel
 var speed := 0.0 # m/s, forwards +
@@ -105,6 +112,10 @@ var _paint := Vector4(0.5, 0.5, 0.5, 0.0)
 var _plate := Vector2i.ZERO
 var _display := 0
 var _marks := Vector4i.ZERO
+var _snow := -1.0 # on the vehicle (m); below 0: not known yet
+var _snow_lies := 0.0 # on the ground, when it was last looked at (m)
+var _track_from: Array[Vector3] = [] # where the last piece of each wheel's track ended (relative to the vehicle's place then)
+var _track_ecef := PackedFloat64Array()
 var _twins: Array[Node3D] = [null, null] # of the infrared camera
 
 
@@ -178,6 +189,7 @@ func place() -> void:
 	_move(dt)
 	_follow_ground(dt)
 	_spring(dt)
+	_lie_in_snow(dt)
 	_light(dt)
 	if _doors_moving:
 		_move_doors(dt)
@@ -231,6 +243,43 @@ func _move(dt: float) -> void:
 		bend = clampf(bend + (-speed * sin(bend) / model.tail_length - yaw_rate) * dt, -0.8, 0.8)
 		if _contact != null and distance < VehicleModel.FAR * 1.2:
 			_contact.set_instance_shader_parameter(&"bend", bend)
+
+
+## Snow on the vehicle, and the tracks of its wheels.
+func _lie_in_snow(dt: float) -> void:
+	var weather := IrisNodes.find(get_tree(), &"GroundWeather") as GroundWeather
+	if weather == null or not weather.enabled or (weather.is_dry() and _snow <= 0.0):
+		_snow = -1.0
+		_track_ecef.clear()
+		return
+	var lla := entity.get_lla()
+	var lies := weather.ground_at(lla[0], lla[1]).z
+	if _snow < 0.0:
+		_snow = minf(lies, MOST_SNOW) * (1.0 if absf(speed) < 1.0 else 0.4)
+	else:
+		_snow += maxf(lies - _snow_lies, 0.0)
+		_snow *= exp(-absf(speed) * dt / SNOW_LOST_IN * smoothstep(3.0, 14.0, absf(speed)))
+		_snow = clampf(_snow, 0.0, minf(MOST_SNOW, lies * 1.5))
+	_snow_lies = lies
+	if distance > TRACKS or not _grounded or model.wheels.size() < 4 or not weather.takes_tracks():
+		_track_ecef.clear()
+		return
+	var here := entity.ecef
+	var pose := entity.global_transform
+	var now: Array[Vector3] = []
+	for wheel in model.wheels:
+		now.append(pose * Vector3(-wheel.pivot.x, 0.0, -wheel.pivot.z) - pose.origin)
+	if _track_ecef.size() == 3:
+		var gone := to_engine * Vector3(here[0] - _track_ecef[0], here[1] - _track_ecef[1], here[2] - _track_ecef[2])
+		if gone.length() < TRACK_PIECE:
+			return
+		if gone.length() < 12.0 and _track_from.size() == now.size():
+			for i in now.size():
+				# The front wheels run in the tracks of the rear ones, but in curves
+				if not model.wheels[i].steers or absf(steering) > 0.02:
+					weather.press_snow(pose.origin - gone + _track_from[i], pose.origin + now[i], clampf(model.wheels[i].radius * 0.62, 0.16, 0.32))
+	_track_from = now
+	_track_ecef = PackedFloat64Array([here[0], here[1], here[2]])
 
 
 ## The body on its springs, near the camera; further away it is not seen.
@@ -466,6 +515,7 @@ func _show_all(mesh: int) -> void:
 		_give(mesh, P_DOORS_B, Vector4(_ease(4), _ease(5), _ease(6), _ease(7)))
 	_marks = Vector4i(_plate.x, _plate.y, _display, lamps)
 	_give(mesh, P_MARKS, _marks)
+	_give(mesh, P_SNOWED, snappedf(maxf(_snow, 0.0), 0.001))
 
 
 func _ease(door: int) -> float:

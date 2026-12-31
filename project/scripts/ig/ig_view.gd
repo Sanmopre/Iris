@@ -20,6 +20,7 @@ extends Control
 ##   sensorObject the Sen name of a sensor object (IgViewManager.find_sensor): an iris.ElectroOpticSensor makes the
 ##                image an EO camera's (IrisEo, IrisEoSen applies its settings), an iris.InfraredSensor a thermal
 ##                camera's (IrisIr and IrisIrSen).
+##   glass        what stands before the view, for the rain to fall on (CameraGlass): a lens, a windscreen, or nothing.
 ##
 ## A view without a host object (setup_channel) is this computer's part of a scene shown on several (IrisChannels): it sees
 ## from the manager's eye (IgViewManager.get_eye), turned by `angles`, through `fov`.
@@ -51,6 +52,7 @@ var angles := Vector3.ZERO # AttachView: yaw, pitch, roll relative to the entity
 var fov = null # Dictionary or null
 var clip = null # Dictionary or null
 var mirror := 0
+var glass := {} # kind, wipers, ice, dirt (CameraGlass); {}: as set there
 ## Sen name of the sensor object, and the object once found (null while missing)
 var sensor_name := ""
 var sensor_object: SenObject
@@ -157,6 +159,8 @@ func _build() -> void:
 
 func _exit_tree() -> void:
 	_set_sensor(null)
+	if kind != Kind.NONE and manager.is_inside_tree():
+		_place_glass(false)
 
 
 func _on_property_changed(property: StringName, value: Variant) -> void:
@@ -178,6 +182,8 @@ func _apply(property: StringName, value: Variant) -> void:
 			mirror = int(v)
 		&"sensorObject":
 			sensor_name = str(v)
+		&"glass":
+			glass = _glass_settings(v)
 		&"entity":
 			if str(v) != entity_name:
 				entity_name = str(v)
@@ -200,6 +206,36 @@ func _apply(property: StringName, value: Variant) -> void:
 			if v is Dictionary and kind == Kind.FREE:
 				angles = Vector3(float(v.get("yaw", 0.0)), float(v.get("pitch", 0.0)), float(v.get("roll", 0.0)))
 				camera.set_view(angles.x, angles.y, angles.z)
+
+
+## An iris.ViewGlass as CameraGlass has it.
+static func _glass_settings(v: Variant) -> Dictionary:
+	if not v is Dictionary:
+		return {}
+	const WIPERS := [CameraGlass.Wipers.AUTOMATIC, CameraGlass.Wipers.OFF, CameraGlass.Wipers.INTERMITTENT, CameraGlass.Wipers.SLOW,
+			CameraGlass.Wipers.FAST] # iris.WiperMode
+	return {"kind": clampi(int(v.get("kind", 0)), 0, 2) as CameraGlass.Kind, "wipers": WIPERS[clampi(int(v.get("wipers", 0)), 0, 4)],
+			"ice": clampf(float(v.get("ice", 0.0)), 0.0, 1.0), "dirt": clampf(float(v.get("dirt", 0.0)), 0.0, 1.0)}
+
+
+## Tells CameraGlass about this view: its own glass, or a part of the main image's.
+func _place_glass(drawn: bool) -> void:
+	var node := IrisNodes.find(manager.get_tree(), &"CameraGlass") as CameraGlass
+	if node == null:
+		return
+	if not drawn or sensor_kind == Sensor.IR:
+		node.leave(viewport, camera)
+	elif kind == Kind.CHANNEL:
+		var eye := manager.get_eye() as Camera3D
+		node.show_main_on(viewport, null, CameraGlass.body_of(eye))
+	elif is_main and sensor_kind == Sensor.NONE:
+		node.host_glass = glass
+		node.show_main_on(viewport, camera, entity)
+	else:
+		var settings := glass
+		if settings.is_empty() and sensor_kind != Sensor.NONE:
+			settings = {"kind": CameraGlass.Kind.LENS} # a sensor looks through its own lens, not through the windscreen
+		node.show_on(viewport, camera, settings, entity)
 
 
 static func _dict(v: Variant) -> Dictionary:
@@ -422,6 +458,7 @@ func update_placement(visible_now: bool) -> void:
 		status = reason
 		_update_label()
 	set_rendering(visible_now and status.is_empty())
+	_place_glass(visible_now and status.is_empty())
 
 
 func _update_label() -> void:
