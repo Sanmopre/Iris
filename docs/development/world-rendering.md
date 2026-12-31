@@ -123,7 +123,7 @@ pass only; the light of the surroundings comes from the same cubemap and greys w
 `LOOK_UP` has the functions for shaders (`light_past_ground`, `light_past_clouds`), `add_uniforms()` their four bindings. The aerial perspective stays as it is,
 evenly lit; a pass at half the resolution (`SHADED`) follows each ray in 20 steps and adds up the light that is *missing* there, and the full picture
 takes it out, from neighbours at the same distance. `VALLEYS` makes a map of the lowest ground within 1.3 km for the mist.
-Light shafts between houses need finer shadows: near the camera, in haze, Godot's volumetric fog draws them from the sun's shadow map.
+Light shafts between houses need finer shadows: near the camera, in haze and less than 200 m above the ground, Godot's volumetric fog draws them from the sun's shadow map.
 
 ## Night lights
 

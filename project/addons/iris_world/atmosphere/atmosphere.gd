@@ -437,10 +437,14 @@ func _update_street_beams() -> void:
 		return
 	var env := world_environment.environment
 	var here := haze_extinction_km() + dust_extinction_km()
-	if valley_fog_visibility > 0.0:
-		here += 3.912 / (valley_fog_visibility / 1000.0) * 0.1
-	if precipitation == Precipitation.Type.NONE and here > 0.15:
-		here = minf(here, 4.0)
+	# Only down in the streets: from the air the haze is drawn by the sky's tables alone, and the mist in the valleys by
+	# VolumetricClouds
+	var cam := get_viewport().get_camera_3d()
+	var low := 1.0
+	if cam != null and &"terrain_height" in cam and &"height" in cam and not is_nan(cam.get(&"terrain_height")):
+		low = 1.0 - smoothstep(60.0, 200.0, float(cam.get(&"height")) - float(cam.get(&"terrain_height")))
+	if precipitation == Precipitation.Type.NONE and here > 0.15 and low > 0.0:
+		here = minf(here, 4.0) * low
 	else:
 		here = 0.0
 	var on := street_beams > 0.0 and here > 0.0 and street_beams_allowed
