@@ -234,6 +234,19 @@ views that have a glass (`glasses`: render target -> numbers). Drops sit in the 
 numbers come from the cell, the time and two ways (`run_down`, `blown`), so channels draw the same ones. A windscreen's drops are fixed to the axes of the anchor. A dry and
 clean lens switches the effect off. Test: `test_camera_glass.gd`.
 
+**Birds** (`tileset`, `georeference`, `atmosphere`, `clock`, `hat_hot_service`; `project/scripts/birds`) draws the [birds](../features/birds.md):
+
+- one `BirdGroup` for each flock, with one multimesh per model and level of detail (about 6000, 2400 and 280 triangles); what the kinds of
+  flocks do is in `BirdFlocks`;
+- a group's `place(time, sun, month)` works out where all its birds are from the time alone. The leader's way is worked out once per frame,
+  each bird finds its own place on it. Near groups are placed in every frame, others in every third;
+- random flocks belong to squares of the globe (320 m, and 2.4 km for those that cross the sky): the square's number decides which there are,
+  `BirdSurvey` finds out with terrain queries what is there, at most 0.9 ms per frame;
+- wings, legs and necks move in the vertex shader (`bird_move.gdshaderinc`, four numbers per bird). The material's meta `ir_move`
+  names that file, so that the infrared twin of the material moves alike.
+
+Test: `test_birds.gd`.
+
 ### Places with a weather of their own
 
 `Atmosphere.areas` takes **WeatherArea** resources: a circle, an ellipse or a rectangle (`latitude`, `longitude`, `half_size`, `is_round`) with a

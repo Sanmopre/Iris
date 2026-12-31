@@ -83,6 +83,7 @@ nav:
       - Rotors and propellers: features/rotors.md
       - Vapour and shock waves: features/vapour.md
       - People: features/people.md
+      - Birds: features/birds.md
       - Effects: features/effects.md
       - Host views: features/views.md
       - Several computers: features/multi-channel.md

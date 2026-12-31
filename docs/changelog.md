@@ -6,6 +6,8 @@ matching section below.
 
 ## Unreleased
 
+- **Birds**, wherever the camera is: pigeons, sparrows, starlings and magpies that feed, take off and land together, gulls, swifts and storks,
+  and geese and cranes that cross the sky in a V. The setting `random_birds` switches them on and off. [Birds](features/birds.md)
 - **Free views move smoothly**: a camera that the host moves itself (`iris.FreeView`) goes on between the host's updates, as entities do. An
   aircraft it flew along with shook in the picture, by 3 to 4 m at 20 updates a second. [Host views](features/views.md)
 - **A real horizon**: new tilesets of the tileset generator go on for 200 km around their area, with mountains, coasts and the sea. The sea no

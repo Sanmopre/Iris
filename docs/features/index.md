@@ -16,6 +16,7 @@
 | [Sensors](sensors.md) | Night vision and infrared images | |
 | [EO camera](eo-camera.md) | A physically based electro-optical camera model on any camera | |
 | [Video streaming](streaming.md) | The window, the free camera and the views as live video or recordings | The `godot_streaming` module |
+| [Birds](birds.md) | Flocks on squares and lawns, gulls, storks, swifts, geese and cranes in a V, wherever the camera is | |
 | [Collision detection](collisions.md) | Segments and volumes of the host's vehicles against terrain, models and each other, as CIGI defines it, reported over Sen | |
 | [Terrain queries](terrain-queries.md) | HAT/HOT and line-of-sight answers to the host's `RequestManager` calls and persistent requests, drawn in debug mode | A tileset |
 | [Buildings](buildings.md) | The single buildings of detailed districts: which one it is, and damaged or collapsed versions switched by the host, by explosions or by hand | A tileset with detailed districts |

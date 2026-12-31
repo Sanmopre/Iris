@@ -46,6 +46,7 @@ const SHARED := {
 	"TileMotion": {"not": [], "also": ["turned", "facing"]}, # turbines, flags, wires, fountains, traffic lights
 	"ChimneySmoke": {"not": ["most"]},
 	"CameraGlass": {"not": [], "also": ["run_down", "blown", "airspeed", "host_glass"]}, # rain on the lens or windscreen
+	"Birds": {"not": []},
 	"Lightning": {"not": []}, # its flashes follow from the storms and the time
 	"DustDevils": {"not": []},
 	"CelestialLights": {"not": []},

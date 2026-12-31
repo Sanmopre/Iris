@@ -89,3 +89,7 @@ The names of makers and models only say which vehicle a model shows. The makers 
 `people/rifle.glb`, `pistol.glb`, `torch.glb`, `parachute.glb`: made for Iris by `tools/people/make_gear.py`.
 
 The licence of Microsoft Rocketbox is MIT, copyright 2020 Microsoft: [Microsoft-Rocketbox](licenses/Microsoft-Rocketbox.txt).
+
+## Birds
+
+`birds/*`: made for Iris by `tools/birds/make_birds.py`.
