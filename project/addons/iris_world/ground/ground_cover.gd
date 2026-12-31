@@ -26,8 +26,8 @@ const MODELS := "res://addons/iris_world/ground/models/"
 ## this thin; without grass around, the project's own value counts.
 const CONTACT_THICKNESS := "rendering/lights_and_shadows/contact_shadow/surface_thickness"
 const THIN := 0.001
-## So many tufts between 9 and 22 m away make a meadow.
-const MEADOW := 1500.0
+## So many tufts between 9 and 22 m away are enough grass for that.
+const MEADOW := 250.0
 
 const GRASSY := {5: 1.0, 2: 1.0, 4: 0.75, 3: 0.4, 6: 0.12, 7: 0.55, 9: 0.35, 12: 0.4, 13: 0.15, 14: 0.55, 0: 0.4}
 
@@ -46,10 +46,10 @@ var KINDS := {
 		"defines": {"PICTURE": "vec3(0.86, 0.96, 0.8)", "BENDS": "-1.0", "LEAFY": "0.3", "SEASONAL": "smoothstep(0.35, 0.8, season_grass.w > 0.0 ? season_grass.y : 0.8)"},
 		"likes": Vector4(0, 0, -1, 0.7), "groups": Vector4(8, 0.85, 0, 0.12), "slopes": Vector4(-2, -1, 0.7, 0.9),
 		"fall": 28.0, "size": Vector4(1.0, 2.0, 0.5, 0.02), "tall": 0.42, "quality": 0.4},
-	"poppy": _flower("poppy", 16.0, 260, 11.0),
-	"daisy": _flower("daisy", 4.0, 420, 23.0),
-	"crown": _flower("crown", 8.0, 260, 37.0),
-	"spike": _flower("spike", 16.0, 200, 53.0),
+	"poppy": _flower("poppy", 16.0, 420, 11.0),
+	"daisy": _flower("daisy", 4.0, 900, 23.0),
+	"crown": _flower("crown", 8.0, 420, 37.0),
+	"spike": _flower("spike", 16.0, 320, 53.0),
 	"thistle": {
 		"levels": [["thistle", 36.0]], "cell": 16.0, "each": 26,
 		"share": {5: 1.0, 4: 0.8, 2: 0.3, 7: 0.4, 6: 0.15, 14: 0.4, 0: 0.4, 9: 0.2},
@@ -158,7 +158,7 @@ static func _flower(name: String, group: float, count: int, seed: float) -> Dict
 	return {"levels": [[name, 32.0]], "cell": 16.0, "each": count, "share": {5: 1.0, 2: 0.7, 4: 0.6, 3: 0.12, 6: 0.18, 7: 0.35, 12: 0.8, 13: 0.4, 14: 0.8, 0: 0.4, 9: 0.15},
 		"defines": {"PAINTED": "tint * mix(0.85, 1.15, own.z)", "BENDS": "-1.0", "LEAFY": "0.3",
 			"SEASONAL": "step(own.z * 0.95 + 0.04, season_grass.w > 0.0 ? season_grass.z : 0.15)"},
-		"likes": Vector4(0, 0, -1, 0), "groups": Vector4(group, 1.0, 0, 0.03), "fall": 16.0, "size": Vector4(0.8, 1.3, 0.4, 0.0), "tall": tall, "quality": 0.4, "seed": seed, "needs": "flowers"}
+		"likes": Vector4(0, 0, -1, 0), "groups": Vector4(group, 0.93, 0, 0.1), "fall": 18.0, "size": Vector4(0.8, 1.3, 0.4, 0.0), "tall": tall, "quality": 0.4, "seed": seed, "needs": "flowers"}
 
 
 static func _bush(mesh: String, card: int, wide: float, picture: String, seed: float, size: float) -> Dictionary:

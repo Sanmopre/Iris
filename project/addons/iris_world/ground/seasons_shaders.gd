@@ -48,7 +48,7 @@ vec3 season_ground(vec3 c, int kind, float green, float pale, float patches, vec
 	float sum = c.r + c.g + c.b + 0.004;
 	// What can turn green: dry growth is yellow, rock and paving have no colour. Dark green is a tree, which has its own seasons
 	float warm = smoothstep(0.05, 0.16, (c.r - c.b) / sum) * (1.0 - pale);
-	float tree = green * (1.0 - smoothstep(0.035, 0.075, l));
+	float tree = green * (1.0 - smoothstep(0.03, 0.12, l));
 	float grows = clamp(max(warm, green), 0.0, 1.0) * (1.0 - tree);
 	float want = season_grass.x;
 	float gold = 1.0;
@@ -75,7 +75,7 @@ vec3 season_ground(vec3 c, int kind, float green, float pale, float patches, vec
 	}
 	want = clamp(want + (patches - 0.5) * 0.5 * want * (1.0 - want) * 4.0 * 0.6, 0.0, 1.0);
 	vec3 lush = vec3(0.62, 1.16, 0.26) * mix(l, 0.105, 0.45);
-	vec3 straw = vec3(1.30, 0.99, 0.52) * mix(l, 0.27, 0.35 * gold);
+	vec3 straw = vec3(1.30, 0.99, 0.52) * min(mix(l, 0.27, 0.35 * gold), l * 1.6 + 0.01); // (what lies in shade in the photo stays dark)
 	vec3 earth = vec3(1.38, 0.93, 0.60) * mix(l, 0.13, 0.55);
 	vec3 now = mix(mix(straw, earth, bare), lush, want);
 	// A photo that already shows it keeps its own colour

@@ -7,7 +7,7 @@ const SeasonShaders := preload("seasons_shaders.gd")
 ## Period of the ground's coordinates (m): every size it is used in divides this.
 const WRAP := 1024.0
 ## The camera of GroundCover that looks down sees this layer: the terrain then draws what grows on it, not itself.
-const MAP_LAYER := 1 << 27
+const MAP_LAYER := 1 << 21 # (above the 20 of the editor, below those of the infrared cameras)
 ## Tiles of the texture arrays, in the order of tools/ground/make_ground_textures.py.
 enum { LAWN, DRY_GRASS, SOIL, WEEDS, GRIT, STONES, NEEDLES, LEAVES, SAND, ROCK, CLIFF, PEBBLES }
 
@@ -116,8 +116,9 @@ const FRAGMENT := """
 		float gd_pixel = max(length(gd_dx), length(gd_dy));
 		vec3 gd_n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
 		// The true slope: the mesh is rounded, its triangles are not
-		vec3 gd_face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
-		gd_face = mat3(INV_VIEW_MATRIX) * gd_face;
+		vec3 gd_face = cross(dFdy(VERTEX), dFdx(VERTEX));
+		float gd_size = dot(gd_face, gd_face);
+		gd_face = gd_size > 1e-24 ? mat3(INV_VIEW_MATRIX) * gd_face / sqrt(gd_size) : gd_n;
 		gd_face *= sign(gd_face.y + 1e-5);
 		float gd_level = gd_face.y;
 

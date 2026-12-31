@@ -322,7 +322,7 @@ void vertex() {
 	vec3 at = root + arm;
 	vec3 n = mat3(MODEL_MATRIX) * NORMAL;
 #ifdef BENDS
-	float tall = gc_tall * grown.y * length(MODEL_MATRIX[1].xyz);
+	float tall = max(gc_tall * grown.y * length(MODEL_MATRIX[1].xyz), 0.02); // (0: not there in this season)
 	float high = max(arm.y, 0.0);
 	float laid;
 	vec3 push = rotor_wind(root, high, own, laid);
@@ -352,7 +352,7 @@ void fragment() {
 #ifdef ROCK
 	// The shape and the grain of the scan in the colour of the ground there: granite, limestone, slate
 	vec4 c = texture(gc_picture, UV);
-	vec3 stone = mix(vec3(1.0), ground / max(l, 0.02), 0.75) * mix(clamp(l, 0.1, 0.5), 0.27, 0.3);
+	vec3 stone = pow(ground / max(l, 0.02), vec3(1.35)) * mix(clamp(l, 0.08, 0.5), 0.24, 0.25); // (a bit more colour: most of what is seen of it lies in blue shade)
 	ALBEDO = clamp(c.rgb / 0.2140 * stone * mix(0.8, 1.15, own.z), 0.0, 0.85);
 	NORMAL_MAP = texture(gc_relief, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.2;
@@ -375,8 +375,8 @@ void fragment() {
 #endif
 #ifdef GRASS
 	float dry = clamp((ground.r - ground.g) / max(l, 0.02) * 3.0 + 0.45, 0.0, 1.0);
-	vec3 blade = ground * mix(vec3(1.0), mix(vec3(0.95, 1.12, 0.8), vec3(1.22, 1.08, 0.8), max(dry, step(0.8, own.z))), 0.8);
-	ALBEDO = blade * mix(0.6, 1.45, sqrt(up_plant)) * mix(0.8, 1.25, own.y);
+	vec3 blade = ground * mix(vec3(1.0), mix(vec3(0.95, 1.12, 0.8), vec3(1.38, 1.22, 0.86), max(dry, step(0.8, own.z))), 0.8);
+	ALBEDO = blade * mix(0.6, 1.45, sqrt(clamp(up_plant, 0.0, 1.0))) * mix(0.8, 1.25, own.y);
 	BACKLIGHT = ALBEDO * 0.55;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;

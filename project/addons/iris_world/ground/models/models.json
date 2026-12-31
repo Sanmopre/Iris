@@ -2,57 +2,57 @@
  "boulder_a": {
   "picture": "namaqualand_boulder_03",
   "size": [
-   2.399,
-   1.458,
-   3.049
+   2.403,
+   1.452,
+   3.087
   ]
  },
  "boulder_b": {
   "picture": "namaqualand_boulder_04",
   "size": [
-   2.531,
-   1.854,
-   2.506
+   2.523,
+   1.853,
+   2.498
   ]
  },
  "boulder_c": {
   "picture": "boulder_01",
   "size": [
-   1.275,
-   1.01,
-   1.838
+   1.241,
+   0.971,
+   1.794
   ]
  },
  "stone_a": {
   "picture": "namaqualand_rocks_01",
   "size": [
-   0.217,
-   0.136,
-   0.212
+   0.209,
+   0.14,
+   0.2
   ]
  },
  "stone_d": {
   "picture": "namaqualand_rocks_01",
   "size": [
-   0.191,
-   0.116,
-   0.148
+   0.188,
+   0.107,
+   0.153
   ]
  },
  "ledge_a": {
   "picture": "namaqualand_cliff_01",
   "size": [
    8.271,
-   4.908,
-   4.42
+   4.892,
+   4.436
   ]
  },
  "ledge_c": {
   "picture": "rock_face_01",
   "size": [
    4.933,
-   3.597,
-   3.801
+   3.585,
+   3.83
   ]
  },
  "bush_a": {

@@ -125,6 +125,8 @@ def reduced(source, name: str, triangles: int):
     o.name = o.data.name = name
     bpy.context.scene.collection.objects.link(o)
     bpy.context.view_layer.objects.active = o
+    if name.startswith(("boulder", "stone", "ledge")):       # glTF cuts a mesh along its seams, and a cut mesh cannot be made simpler
+        o.modifiers.new("w", "WELD").merge_threshold = 1e-4
     o.modifiers.new("t", "TRIANGULATE")
     bpy.context.view_layer.update()
     count = len(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons)
