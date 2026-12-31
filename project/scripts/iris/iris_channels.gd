@@ -41,6 +41,7 @@ const SHARED := {
 	"NightLights": {"not": ["lamp_lights"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
+	"InlandWater": {"not": ["wakes"]}, # rivers and lakes
 	"CelestialLights": {"not": []},
 	"GasFlares": {"not": []},
 	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card
@@ -78,6 +79,7 @@ var following := false
 
 var _ground_weather: GroundWeather # where the scene has one
 var _plant_wind: PlantWind
+var _inland_water: InlandWater
 var _control: IrisSenControl
 var _shared := {} # "Atmosphere.visibility" -> [node, property]
 var _drawn := true # this frame's barrier was passed
@@ -143,6 +145,7 @@ func _ready() -> void:
 	frame_lock = settings.frame_lock
 	_ground_weather = IrisNodes.find(get_tree(), "GroundWeather") as GroundWeather
 	_plant_wind = IrisNodes.find(get_tree(), "PlantWind") as PlantWind
+	_inland_water = IrisNodes.find(get_tree(), "InlandWater") as InlandWater
 	_control = IrisNodes.find(get_tree(), "IrisSenControl") as IrisSenControl
 	for node_name in SHARED:
 		var node := IrisNodes.find(get_tree(), node_name)
@@ -759,8 +762,8 @@ func _set_water_time(time: float) -> void:
 		_ground_weather.shared_time = time # the rings of raindrops in the puddles
 	if _plant_wind != null:
 		_plant_wind.shared_time = time
-	if ocean.tileset != null and ocean.tileset.water_material is ShaderMaterial:
-		(ocean.tileset.water_material as ShaderMaterial).set_shader_parameter(&"shared_time", Ocean.shader_time(time))
+	if _inland_water != null:
+		_inland_water.shared_time = time
 
 
 # --- Sen --------------------------------------------------------------------------------------------------------------

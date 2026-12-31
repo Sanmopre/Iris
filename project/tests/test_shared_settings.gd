@@ -29,6 +29,7 @@ const OWN_SETTINGS := {
 		"orientation_damping", "unrated_orientation_convergence_time", "unrated_orientation_damping", "max_delta_time",
 		"max_distance", "native_dead_reckoning", "use_commit_time", "max_update_age", # the places of the entities are sent
 	],
+	"InlandWater": ["wakes"], # how much this computer draws
 	"BouncedLight": ["enabled", "reflections", "volume_distance", "sun_step", "blend_seconds"],
 }
 

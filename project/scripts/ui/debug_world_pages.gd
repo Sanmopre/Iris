@@ -51,6 +51,7 @@ func build() -> void:
 	var bounced := IrisNodes.find(panel.get_tree(), &"BouncedLight") as BouncedLight
 	var ground := IrisNodes.find(panel.get_tree(), &"GroundWeather") as GroundWeather
 	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
+	var inland := IrisNodes.find(panel.get_tree(), &"InlandWater") as InlandWater
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -140,6 +141,9 @@ func build() -> void:
 			if ocean.get("material") is ShaderMaterial:
 				ui.section(box, "Ocean shader")
 				ui.shader_parameters(box, ocean.get("material"))
+		if inland != null:
+			ui.section(box, "Rivers, lakes")
+			ui.properties(box, inland, ["breeze", "wave_strength", "gusts", "current", "wakes"])
 		if tileset != null and tileset.get("water_material") is ShaderMaterial:
 			ui.section(box, "Rivers, lakes (tileset water shader)")
 			ui.shader_parameters(box, tileset.get("water_material"))

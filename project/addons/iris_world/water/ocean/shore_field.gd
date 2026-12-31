@@ -17,6 +17,10 @@ extends Node
 ## moles and in front of walls (`shore_surf`: the surf). Unloaded tiles thus
 ## never make false coasts: they just have no surf until they load.
 ##
+## What stands in the sea and lets no wave through (the feature property `solid_outline` of the tiles: quays, moles) is drawn as land over
+## the sea, which passes under it. A last pass gives the lee: how much of the wind's waves arrives (`shore_lee`), so that the water
+## behind moles and in harbours is calm. It follows the wind (`wind_from`).
+##
 ## Each tile is processed once, in its own east/north frame (cached MeshInstance2D), and placed in the field with a
 ## Transform2D. The field is redrawn when the camera has moved `recenter_distance` from its centre or the coastline
 ## changed (a redraw keeps the centre, a move snaps to the grid's pixels, so the distances never jump; the shader
@@ -60,6 +64,8 @@ const BEACH := Color(0.6, 1.0, 1.0)
 ## A direction counts as open sea with this much water in it (m).
 @export var open_sea_fetch := 1000.0
 
+## Direction the wind blows from (degrees, clockwise from north): the lee is on the other side. Set by Ocean.
+var wind_from := 250.0
 ## Sea tiles (MeshInstance3D) to use; kept by Ocean.
 var sea_tiles: Array[MeshInstance3D] = []
 
@@ -96,10 +102,15 @@ var _seeds: Array[RID] = []
 var _distance: RID
 var _surf: RID
 var _surf_blur: RID
+var _lee: RID
 var _sets: Array[RID] = []
 var _mask_rd := RID()
 var _distance_texture: Texture2DRD
 var _surf_texture: Texture2DRD
+var _lee_texture: Texture2DRD
+var _lee_from := NAN # the wind the lee was made for
+var _solids := {} # tile instance id -> _TileCoast: the outlines of what stands in the sea
+var _solid_material: ShaderMaterial
 var _read_back := {}  # texture -> its content on the processor, until the next field (for tests and tools)
 
 
@@ -151,6 +162,16 @@ void fragment() { COLOR = vec4(1.0, 0.0, UV.x - height_ref + %.1f, 1.0); }
 	# Coast lines multiply: red 0 (= coast; a beach: between 0 and 0.5, WALL and BEACH), green and blue (sea and its height) kept
 	_coast_material = CanvasItemMaterial.new()
 	_coast_material.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+	# What stands in the sea: like land
+	var solid_shader := Shader.new()
+	solid_shader.code = "shader_type canvas_item;\nrender_mode unshaded, blend_disabled;\nvoid fragment() { COLOR = vec4(1.0); }"
+	_solid_material = ShaderMaterial.new()
+	_solid_material.shader = solid_shader
+	if tileset:
+		tileset.tile_shown.connect(_on_tile_shown)
+		tileset.tile_hidden.connect(_on_tile_hidden)
+		for tile in tileset.get_children():
+			_on_tile_shown(tile)
 	var bg := ColorRect.new()
 	bg.color = Color.WHITE
 	bg.size = Vector2(size, size)
@@ -172,13 +193,16 @@ func _exit_tree() -> void:
 		material.set_shader_parameter(&"shore_enabled", false)
 		material.set_shader_parameter(&"shore_distance", null)
 		material.set_shader_parameter(&"shore_surf", null)
+		material.set_shader_parameter(&"shore_lee", null)
 	if _distance_texture:
 		_distance_texture.texture_rd_rid = RID()
 	if _surf_texture:
 		_surf_texture.texture_rd_rid = RID()
+	if _lee_texture:
+		_lee_texture.texture_rd_rid = RID()
 	if _rd == null:
 		return
-	for rid in _sets + _seeds + [_distance, _surf, _surf_blur, _pipeline, _shader, _sampler]:
+	for rid in _sets + _seeds + [_distance, _surf, _surf_blur, _lee, _pipeline, _shader, _sampler]:
 		if rid.is_valid():
 			_rd.free_rid(rid)
 	_sets.clear()
@@ -239,6 +263,11 @@ func get_distance_rid() -> RID:
 	return _distance
 
 
+## The lee (0..1), over the same square.
+func get_lee_rid() -> RID:
+	return _lee
+
+
 func uv_at(ecef: PackedFloat64Array) -> Vector2:
 	var d := Vector3(ecef[0] - _field_center[0], ecef[1] - _field_center[1], ecef[2] - _field_center[2])
 	return Vector2(d.dot(_field_east), -d.dot(_field_north)) / extent + Vector2(0.5, 0.5)
@@ -265,6 +294,12 @@ func surf_at_ecef(ecef: PackedFloat64Array) -> Vector2:
 	var data := _content(_surf)
 	var at := (px.y * size + px.x) * 4
 	return Vector2(data.decode_half(at), data.decode_half(at + 2))
+
+
+## The share (0..1) of the wind's waves that arrives at an ECEF point, read back from the GPU (slow: for tests and tools).
+func lee_at_ecef(ecef: PackedFloat64Array) -> float:
+	var px := _pixel_at_ecef(ecef)
+	return _content(_lee).decode_half((px.y / 4 * (size / 4) + px.x / 4) * 2) if px.x >= 0 else NAN
 
 
 func _field_at_ecef(ecef: PackedFloat64Array, channel: int) -> float:
@@ -301,6 +336,8 @@ func _process(_delta: float) -> void:
 		_read_back.clear()
 		_ready_field = true
 		material.set_shader_parameter(&"shore_enabled", true)
+	elif _ready_field and absf(angle_difference(deg_to_rad(wind_from), deg_to_rad(_lee_from))) > deg_to_rad(4.0):
+		_make_lee()
 	_update_tiles()
 	var now := Time.get_ticks_msec()
 	if now - _last_build_ms < min_rebuild_interval * 1000.0:
@@ -376,12 +413,12 @@ func _make_tile(tile: MeshInstance3D) -> _TileCoast:
 	tc.up = frame[2]
 	tc.node = MeshInstance2D.new()
 	tc.node.material = _coast_material
-	tc.node.z_index = 1  # coast lines over every tile's sea
+	tc.node.z_index = 2  # coast lines over every tile's sea, and over what stands in it
 	_viewport.add_child(tc.node)
 	tc.fill = MeshInstance2D.new()
 	tc.fill.material = _fill_material
 	tc.fill.use_parent_material = false
-	tc.fill.z_index = -1
+	tc.fill.z_index = -2
 	tc.node.add_child(tc.fill)
 	if tile.mesh == null or tile.mesh.get_surface_count() == 0:
 		return tc
@@ -648,6 +685,69 @@ func _draw_tile(tc: _TileCoast) -> void:
 	tc.node.mesh = mesh
 
 
+# --- What stands in the sea: quays and moles -----------------------------------------------------
+
+func _on_tile_shown(tile: Node) -> void:
+	if not tile.has_method(&"get_structural_metadata") or tile.get_table_count() == 0:
+		return
+	var metadata: Dictionary = tile.get_structural_metadata()
+	if not metadata.has("solid_outline"):
+		return
+	var rows: Variant = metadata["solid_outline"].get_value()
+	var rings := []
+	for row in (rows if rows is Array or rows is PackedStringArray else [rows]):
+		var n := str(row).split_floats(" ", false) if row != null else PackedFloat64Array()
+		if n.size() >= 6:
+			rings.append(n)
+	if rings.is_empty() or _solids.has(tile.get_instance_id()):
+		return
+	var tc := _TileCoast.new()
+	tc.origin = GeoViewCamera.lla_to_ecef(rings[0][1], rings[0][0], 0.0)
+	var frame := _enu_at(tc.origin)
+	tc.east = frame[0]
+	tc.north = frame[1]
+	tc.up = frame[2]
+	tc.node = MeshInstance2D.new()
+	tc.node.material = _coast_material
+	tc.node.z_index = 2
+	_viewport.add_child(tc.node)
+	var body := PackedVector2Array()
+	for n: PackedFloat64Array in rings:
+		var ring := PackedVector2Array()
+		for i in range(0, n.size() - 1, 2):
+			var e := GeoViewCamera.lla_to_ecef(n[i + 1], n[i], 0.0)
+			var d := Vector3(e[0] - tc.origin[0], e[1] - tc.origin[1], e[2] - tc.origin[2])
+			ring.append(Vector2(d.dot(tc.east), d.dot(tc.north)))
+		if ring.size() > 3 and ring[0].distance_to(ring[-1]) < 0.3:
+			ring.remove_at(ring.size() - 1)
+		for i in Geometry2D.triangulate_polygon(ring):
+			body.append(ring[i])
+		for i in ring.size():
+			tc.coast.append_array([ring[i], ring[(i + 1) % ring.size()]])
+			tc.beach.append(0)
+	_draw_tile(tc)
+	if not body.is_empty():
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = body
+		tc.fill = MeshInstance2D.new()
+		tc.fill.mesh = ArrayMesh.new()
+		(tc.fill.mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		tc.fill.material = _solid_material
+		tc.fill.z_index = -1 # over every tile's sea, under the lines of the coast
+		tc.node.add_child(tc.fill)
+	_solids[tile.get_instance_id()] = tc
+	_dirty = true
+
+
+func _on_tile_hidden(tile: Node) -> void:
+	var tc: _TileCoast = _solids.get(tile.get_instance_id())
+	if tc != null:
+		tc.node.queue_free()
+		_solids.erase(tile.get_instance_id())
+		_dirty = true
+
+
 # -------------------------------------------------------------------------------------------------
 # Field
 
@@ -662,8 +762,7 @@ func _build_mask(center: PackedFloat64Array) -> void:
 	var scale := size / extent
 	var half := size * 0.5
 	# Tile frame -> field pixels (tangent planes a few km apart: affine to well under a pixel)
-	for id in _tiles:
-		var tc: _TileCoast = _tiles[id]
+	for tc: _TileCoast in _tiles.values() + _solids.values():
 		var off := Vector3(tc.origin[0] - center[0], tc.origin[1] - center[1], tc.origin[2] - center[2])
 		tc.node.transform = Transform2D(
 				Vector2(tc.east.dot(_east_ecef), -tc.east.dot(_north_ecef)) * scale,
@@ -759,7 +858,14 @@ func _init_compute() -> void:
 	_surf_blur = _rd.texture_create(dfmt, RDTextureView.new())
 	_surf_texture = Texture2DRD.new()
 	_surf_texture.texture_rd_rid = _surf
+	dfmt.width = size / 4
+	dfmt.height = size / 4
+	dfmt.format = RenderingDevice.DATA_FORMAT_R16_SFLOAT
+	_lee = _rd.texture_create(dfmt, RDTextureView.new())
+	_lee_texture = Texture2DRD.new()
+	_lee_texture.texture_rd_rid = _lee
 	if material:
+		material.set_shader_parameter(&"shore_lee", _lee_texture)
 		material.set_shader_parameter(&"shore_distance", _distance_texture)
 		material.set_shader_parameter(&"shore_surf", _surf_texture)
 
@@ -795,7 +901,11 @@ func _make_sets(mask_rd: RID) -> void:
 		blur.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE
 		blur.binding = 5
 		blur.add_id(_surf_blur)
-		_sets.append(_rd.uniform_set_create([mask, s_in, s_out, dist, surf, blur], _shader, 0))
+		var lee := RDUniform.new()
+		lee.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE
+		lee.binding = 6
+		lee.add_id(_lee)
+		_sets.append(_rd.uniform_set_create([mask, s_in, s_out, dist, surf, blur, lee], _shader, 0))
 
 
 func _flood() -> void:
@@ -822,10 +932,22 @@ func _flood() -> void:
 		_rd.compute_list_add_barrier(cl)
 		_dispatch(cl, current, mode, 0, px_size, groups)
 	_rd.compute_list_end()
+	_make_lee()
 	# the material samples the new field from this frame on, in the mask's frame
 	_field_center = _center_ecef
 	_field_east = _east_ecef
 	_field_north = _north_ecef
+
+
+func _make_lee() -> void:
+	_lee_from = wind_from
+	_read_back.erase(_lee)
+	if _sets.is_empty():
+		return
+	var cl := _rd.compute_list_begin()
+	_rd.compute_list_bind_compute_pipeline(cl, _pipeline)
+	_dispatch(cl, 0, 6, roundi(deg_to_rad(90.0 - wind_from) * 1e4), extent / size, ceili(size / 64.0))
+	_rd.compute_list_end()
 
 
 func _dispatch(cl: int, set_index: int, mode: int, step: int, px_size: float, groups: int) -> void:
