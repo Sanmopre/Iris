@@ -1206,8 +1206,8 @@ lights:
   - {{ kind: beacon, position: [0, {b2}, 16.20] }}
   - {{ kind: strobe, position: [{sl}] }}
   - {{ kind: strobe, position: [{sr}] }}
-  - {{ kind: landing, position: [{ll}] }}
-  - {{ kind: landing, position: [{lr}] }}
+  - {{ kind: landing, position: [{ll}], direction: [-0.20, -0.08, -0.977] }}  # outwards: past the nose
+  - {{ kind: landing, position: [{lr}], direction: [0.20, -0.08, -0.977] }}
 """
 
 

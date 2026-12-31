@@ -44,5 +44,5 @@ lights:
   - { kind: beacon, position: [0, 1.200, 16.20] }
   - { kind: strobe, position: [-16.570, 3.964, 21.970] }
   - { kind: strobe, position: [16.570, 3.964, 21.970] }
-  - { kind: landing, position: [-2.650, 2.750, 12.783] }
-  - { kind: landing, position: [2.650, 2.750, 12.783] }
+  - { kind: landing, position: [-2.650, 2.750, 12.783], direction: [-0.20, -0.08, -0.977] }  # outwards: past the nose
+  - { kind: landing, position: [2.650, 2.750, 12.783], direction: [0.20, -0.08, -0.977] }
