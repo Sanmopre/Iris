@@ -64,6 +64,22 @@ func _initialize() -> void:
 	_near("Precession RA (theta Persei, 2028)", fposmod(rad_to_deg(atan2(p.y, p.x)), 360.0), 41.547214, 0.0005)
 	_near("Precession Dec (theta Persei, 2028)", rad_to_deg(asin(p.z)), 49.348483, 0.0005)
 
+	# --- Axes of the Moon: its near side looks at the Earth, but for its rocking of up to 8 degrees; they turn with it ---
+	var worst := 0.0
+	for day in 60:
+		var jd := 2461000.5 + day
+		var m := Astronomy.moon_position(jd)
+		var to_earth: Vector3 = -(Astronomy.precession_basis(jd).inverse() * (m.eci as Vector3)).normalized()
+		var axes := Astronomy.moon_axes(jd)
+		worst = maxf(worst, rad_to_deg(axes.x.angle_to(to_earth)))
+		if not is_equal_approx(axes.determinant(), 1.0):
+			_near("Moon axes are a rotation", axes.determinant(), 1.0, 1e-4)
+	_near("Near side of the Moon looks at the Earth (degrees off, at most)", worst, 7.0, 2.0)
+	# --- Axes of the galaxy: Sirius is at l = 227.23, b = -8.89 ---
+	var sirius := Astronomy.galaxy_axes().inverse() * Astronomy.radec_to_vector(101.2872, -16.7161)
+	_near("Galactic longitude of Sirius", fposmod(rad_to_deg(atan2(sirius.y, sirius.x)), 360.0), 227.23, 0.05)
+	_near("Galactic latitude of Sirius", rad_to_deg(asin(sirius.z)), -8.89, 0.05)
+
 	# --- Frames: a star at RA = local sidereal time, Dec 0, is due south at 90 - latitude ---
 	var jd_frame := Astronomy.julian_date_from_unix(Time.get_unix_time_from_datetime_string("2026-06-22T00:30:00"))
 	var lst := Astronomy.gmst_deg(jd_frame) + (-2.935)
