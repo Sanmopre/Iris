@@ -51,6 +51,7 @@ func build() -> void:
 	var bounced := IrisNodes.find(panel.get_tree(), &"BouncedLight") as BouncedLight
 	var ground := IrisNodes.find(panel.get_tree(), &"GroundWeather") as GroundWeather
 	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
+	var wildlife := IrisNodes.find(panel.get_tree(), &"Wildlife") as Wildlife
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -131,6 +132,11 @@ func build() -> void:
 				clouds.reset_history())
 		if "extra_layers" in clouds:
 			_cloud_layers(box, clouds)
+
+	if wildlife != null:
+		box = panel.begin_page("Animals")
+		ui.info(box, "Of this tileset", func(): return "%d herds and flocks, %d animals drawn" % [wildlife.get_stats().groups, wildlife.get_stats().drawn])
+		ui.properties(box, wildlife, ["enabled", "amount", "reach"])
 
 	if ocean != null or tileset != null:
 		box = panel.begin_page("Water")

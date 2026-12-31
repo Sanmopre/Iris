@@ -259,7 +259,8 @@ static var _cache := {}
 
 
 ## The twin shader for a cull mode ("cull_back", "cull_disabled", "cull_front") and alpha scissor or not.
-## `move`: a shader include with the function vehicle_move(), for surfaces whose vertices the visible shader moves ("": none).
+## `move`: a shader include with the function vehicle_move(), or with IR_MOVE defined as the call that moves VERTEX and NORMAL, for surfaces
+## whose vertices the visible shader moves ("": none).
 ## `plant`: part of a plant that moves in the wind (0: not one, 1: wood, 2: leaves; meta "plant" of the loader's materials).
 static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0) -> Shader:
 	var key := "%s|%s|%s|%d" % [cull, alpha_scissor, move, plant]
@@ -267,7 +268,7 @@ static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0) -> S
 		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
 		code = code.replace("SCISSOR_LINE", "ALPHA = a;\n\tALPHA_SCISSOR_THRESHOLD = scissor;" if alpha_scissor else "")
 		code = code.replace("#include_move", '#include "%s"' % move if not move.is_empty() else "")
-		code = code.replace("MOVE_LINE", "vehicle_move(VERTEX, NORMAL, int(UV2.x * 255.0 + 0.5));" if not move.is_empty() else "")
+		code = code.replace("MOVE_LINE", "#ifdef IR_MOVE\n\tIR_MOVE;\n#else\n\tvehicle_move(VERTEX, NORMAL, int(UV2.x * 255.0 + 0.5));\n#endif" if not move.is_empty() else "")
 		var weather := has_weather()
 		code = code.replace("#include_weather", (load(WEATHER) as GDScript).get_script_constant_map().HEAD if weather else "")
 		code = code.replace("SNOW_LINES", SNOW if weather else "")
