@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Crosses the seam between the tileset generator and Iris: fetches the newest tileset that spain_tileset_generator's own
-# checks built from real data on its main version (a district of Madrid, the artifact "workspace-latina"), and lets Iris
+# checks built from real data on its main version (a district of Madrid, the artifact "tileset-latina"), and lets Iris
 # load it without a window: the format number and the surface materials must be ones this Iris knows, tiles must load and
 # the speed test must find its streets in them. A renamed property or a new format shows here within a day, not when
 # somebody looks at a picture.
@@ -20,10 +20,10 @@ REPO="${IRIS_TILESET_REPO:-Sanmopre/spain_tileset_generator}"
 WORK="$(mktemp -d)"
 TILESET="${IRIS_REAL_TILESET:-}"
 if [ -z "$TILESET" ]; then
-  ID="$(gh api "repos/$REPO/actions/artifacts?name=workspace-latina&per_page=30" \
+  ID="$(gh api "repos/$REPO/actions/artifacts?name=tileset-latina&per_page=30" \
     --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main")][0].id' 2> /dev/null)"
   if [ -z "$ID" ] || [ "$ID" = null ]; then
-    echo "::warning::no tileset of $REPO to fetch (no artifact workspace-latina of main): not checked"
+    echo "::warning::no tileset of $REPO to fetch (no artifact tileset-latina of main yet): not checked"
     exit 0
   fi
   if ! gh api "repos/$REPO/actions/artifacts/$ID/zip" > "$WORK/ws.zip" 2> "$WORK/fetch.log" || ! unzip -q "$WORK/ws.zip" -d "$WORK/ws"; then
@@ -31,7 +31,7 @@ if [ -z "$TILESET" ]; then
     echo "::warning::the tileset of $REPO (artifact $ID) could not be fetched: not checked"
     exit 0
   fi
-  TILESET="$(find "$WORK/ws" -path '*tiles/world/tileset.json' | head -1)"
+  TILESET="$(find "$WORK/ws" -path '*world/tileset.json' | head -1)"
   [ -n "$TILESET" ] || TILESET="$(find "$WORK/ws" -name tileset.json | awk '{ print length($0), $0 }' | sort -n | head -1 | cut -d' ' -f2-)"
   echo "tileset of $REPO, artifact $ID: $TILESET"
 fi

@@ -438,7 +438,12 @@ func _sen_scenario(what: String, view: Dictionary, count: int) -> Dictionary:
 	await _wait_loaded()
 	_clock_ages.clear()
 	var before := await _ask({"do": "sent"})
+	var manager: BaseEntityManager = _main.get_node("BaseEntityManager")
+	var taken_before: Dictionary = manager.get_entity_stats()
+	var from := Time.get_ticks_usec()
 	var s := await _scenario("sen", what, view)
+	var seconds := (Time.get_ticks_usec() - from) / 1e6
+	var taken: Dictionary = manager.get_entity_stats()
 	var after := await _ask({"do": "sent"})
 	var row := {"scenario": s.id, "aircraft": count, "frame_ms": s.frame.mean_ms, "updates_sent_per_s": 0.0}
 	if after.has("updates") and before.has("updates"):
@@ -446,6 +451,11 @@ func _sen_scenario(what: String, view: Dictionary, count: int) -> Dictionary:
 	var updates := _zone(s, "Sen: entity updates")
 	row["updates_per_s"] = updates.calls * 1000.0 / maxf(s.profile.frame_ms, 0.001)
 	row["update_us"] = s.profile.scale * updates.ms * 1000.0 / maxf(updates.calls, 0.001) if updates.calls > 0.0 else 0.0
+	if taken.get("native", false) and taken.has("updates"):
+		# Updates are taken in C++ (SenEntityStates), outside the scripts the profiler sees: it counts them itself, and says
+		# how long after the host committed them they arrived
+		row["updates_per_s"] = (float(taken.updates) - float(taken_before.get("updates", 0))) / maxf(seconds, 0.001)
+		row["update_delay_ms"] = {"mean": taken.get("mean_delay_ms", 0.0), "worst": taken.get("max_delay_ms", 0.0)}
 	row["sen_ms"] = s.profile.scale * s.profile.parts.get("Sen", 0.0)
 	row["entities_ms"] = s.profile.scale * s.profile.parts.get("Entities", 0.0)
 	row["requests_ms"] = s.profile.scale * s.profile.parts.get("Requests", 0.0)

@@ -250,7 +250,7 @@ func _one_call(command: Dictionary, state: Dictionary) -> void:
 
 
 static func _height_request(p: Array) -> Dictionary:
-	return {"type": "ig_interface.GeodeticHatHotRequest", "value": {"source": {"lat": p[0], "lon": p[1], "alt": p[2]}, "type": 2}}
+	return {"type": "ig_interface.GeodeticHatHotRequest", "value": {"source": {"lat": p[0], "lon": p[1], "alt": p[2]}, "type": 2, "heightReference": null}}
 
 
 static func _source(p: Array) -> Dictionary:
