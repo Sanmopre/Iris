@@ -12,6 +12,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 |---|---|
 | `test_dead_reckoner` | `SenDeadReckoner`, the port of Sen's dead reckoner |
 | `test_entity_time` | Entities in C++ (`SenEntityStates` of sen-gdscript) against the GDScript path: the same places for every algorithm, an uneven network (place by the host's commit time), a host that goes silent, the cost of 1000 entities in both |
+| `test_free_view_motion` | A camera that the host moves (`HostCameraMotion`): it keeps its distance to an aircraft it flies along with, straight and in a turn, over an uneven network; cuts are exact at once; it stands where the updates stop |
 | `test_tileset_format` | The format number, land-cover classes and materials of a tileset; with `IRIS_SURFACE_CONTRACT` (the build fetches it) that Iris has a code for every material the tileset generator can write |
 | `test_quit_dialog` | Esc opens the quit dialog and resumes, Enter and the Quit button quit, Esc leaving a panel field does not open it |
 | `test_debug_panel` | The pages are built, F3 and the key left of 1 toggle the panel (also with a field focused), the × and Debug buttons, an editor change reaches its node |
@@ -44,6 +45,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_tile_motion` | Turbines, flags and traffic lights: speeds, looking into the wind, the same way at any frame rate, code for every kind of motion. In a window, pictures: they move with the wind, red and green take turns, the same instant is the same picture |
 | `test_chimney_smoke` | The mouths of chimneys in a tile, which homes smoke, how plumes rise, plumes that come and go with their tiles |
 | `test_camera_glass` | Rain on the lens or windscreen: wetting, drying, airflow, wipers, what a host sets. In a window, pictures: drops, wiped arcs, ice, dirt, and no change at all where the glass is dry and clean |
+| `test_birds` | The birds: models and levels of detail, flocks that feed, fly and land without meeting each other or a roof, the V, seasons, random flocks that suit the place and are the same on every computer |
 | `test_town_lights` | The map of the lights of towns, the dome of light over them, lights of distant towns, lamps that tiles carry as points |
 | `test_night_lamps`, `test_night_windows`, `test_flood_lights` | Lamps, windows and floodlights found in tiles that the tests make |
 | `test_facade_rooms` | Depth in the walls and rooms behind painted windows: which materials get them, what the picture shows near and far (needs a window or xvfb) |

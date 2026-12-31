@@ -11,6 +11,11 @@ The full texts of the licences are in the folder [licenses](licenses/).
 `ship_pictures`: Iris' own work, drawn by the program in `tools/ships` with the ship models of
 [spain_tileset_generator](https://github.com/Sanmopre/spain_tileset_generator). No other authors, under the licence of Iris itself.
 
+## Airliner
+
+`airliner`: Iris' own work, drawn by the program in `tools/aircraft`. No other authors, under the licence of Iris itself. Its airline and its
+registration do not exist.
+
 ## Cars, vans and lorries: OpenX Assets
 
 - Source: [OpenX Assets](https://github.com/vevalabs/openx-assets), release 20261015, copyright 2025 Dogan Ulus. Each vehicle is based on
@@ -84,3 +89,7 @@ The names of makers and models only say which vehicle a model shows. The makers 
 `people/rifle.glb`, `pistol.glb`, `torch.glb`, `parachute.glb`: made for Iris by `tools/people/make_gear.py`.
 
 The licence of Microsoft Rocketbox is MIT, copyright 2020 Microsoft: [Microsoft-Rocketbox](licenses/Microsoft-Rocketbox.txt).
+
+## Birds
+
+`birds/*`: made for Iris by `tools/birds/make_birds.py`.

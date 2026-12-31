@@ -61,6 +61,7 @@ func build() -> void:
 	var moving := IrisNodes.find(panel.get_tree(), &"TileMotion") as TileMotion
 	var smoke := IrisNodes.find(panel.get_tree(), &"ChimneySmoke") as ChimneySmoke
 	var glass := IrisNodes.find(panel.get_tree(), &"CameraGlass") as CameraGlass
+	var birds := IrisNodes.find(panel.get_tree(), &"Birds") as Birds
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -172,6 +173,11 @@ func build() -> void:
 				clouds.reset_history())
 		if "extra_layers" in clouds:
 			_cloud_layers(box, clouds)
+
+	if birds != null:
+		box = panel.begin_page("Birds")
+		ui.info(box, "Around here", func(): return "%d flocks (%d random), %d birds drawn" % [birds.get_stats().groups, birds.get_stats().random, birds.get_stats().drawn])
+		ui.properties(box, birds, ["enabled", "random_birds", "amount", "reach"])
 
 	if ocean != null or tileset != null:
 		box = panel.begin_page("Water")

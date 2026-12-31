@@ -53,6 +53,9 @@ signal views_placed
 @export var recenter_distance := 2000.0
 ## Show the view's name in the main window too.
 @export var show_main_label := true
+## Views that the host moves itself (iris.FreeView) go on between its updates, as the entities do: an aircraft that they fly along
+## with stands still in the picture. Off: they are where the last update has them, and jump from one to the next.
+@export var smooth_free_views := true
 @export var verbose := true
 
 @export_group("Insets")

@@ -11,6 +11,10 @@ matching section below.
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`
   sets how much there is. [Grass, bushes and stones](features/world.md#grass-bushes-and-stones)
 - **Seasons**: meadows, crops and broad-leaved trees follow the date of the simulation. [Seasons](features/world.md#seasons)
+- **Birds**, wherever the camera is: pigeons, sparrows, starlings and magpies that feed, take off and land together, gulls, swifts and storks,
+  and geese and cranes that cross the sky in a V. The setting `random_birds` switches them on and off. [Birds](features/birds.md)
+- **Free views move smoothly**: a camera that the host moves itself (`iris.FreeView`) goes on between the host's updates, as entities do. An
+  aircraft it flew along with shook in the picture, by 3 to 4 m at 20 updates a second. [Host views](features/views.md)
 - **A real horizon**: new tilesets of the tileset generator go on for 200 km around their area, with mountains, coasts and the sea. The sea no
   longer changes colour in a straight line where its tiles end.
 - **Rivers and lakes live**: wind ripples and gusts, a current that parts at bridge piers and rocks, and in new tilesets wet banks, reeds
@@ -37,6 +41,10 @@ matching section below.
 - **Milky Way and a real Moon**: the Milky Way from the Gaia satellite's map, and the Moon from NASA's, with its true tilt, phase and earthshine.
   New credits: `addons/iris_world/atmosphere/data/CREDITS.md`.
 - **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
+- **An airliner of Iris' own**: a twin jet with slats, flaps, spoilers, ailerons, elevators, rudder, and landing gear that folds away behind
+  its doors. The host moves all of it with RPR articulated parameters. [Aircraft](features/aircraft.md)
+- **Parts that a motor moves**: `travel` in a model's descriptor gives a part a steady speed, for landing gear and flaps.
+  [Articulated parts](features/models.md#articulated-parts)
 - **Iris starts sooner**: the noise of the clouds and of still water is stored with Iris. It was made again at every start, which took several
   seconds before the first picture. The pictures are the same.
 - **No stall at the first explosion**: while Iris loads, the graphics card gets ready for explosions, smoke, flames, spray, vapour, rain, people,

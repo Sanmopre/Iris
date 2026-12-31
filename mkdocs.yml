@@ -78,10 +78,12 @@ nav:
       - Entities and dead reckoning: features/entities.md
       - Cars, vans, lorries and buses: features/vehicles.md
       - External 3D models: features/models.md
+      - Aircraft: features/aircraft.md
       - Ships on the water: features/ships.md
       - Rotors and propellers: features/rotors.md
       - Vapour and shock waves: features/vapour.md
       - People: features/people.md
+      - Birds: features/birds.md
       - Effects: features/effects.md
       - Host views: features/views.md
       - Several computers: features/multi-channel.md

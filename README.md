@@ -167,7 +167,7 @@ twice in one process (Iris never does).
 
 ## External models
 
-Iris comes with road vehicles, people and ships (docs/features/vehicles.md, people.md, ships.md; rotors and propellers of your own models: rotors.md; authors and licences: project/models/CREDITS.md). Other entities whose DIS type maps to a model get it from glTF files next to a YAML descriptor, in
+Iris comes with an airliner, road vehicles, people, ships and birds (docs/features/aircraft.md, vehicles.md, people.md, ships.md, birds.md; rotors and propellers of your own models: rotors.md; authors and licences: project/models/CREDITS.md). Other entities whose DIS type maps to a model get it from glTF files next to a YAML descriptor, in
 the folder `modelsPath` points at; everything else keeps the built-in visuals (flares for expendables, cubes by class).
 
 ```
