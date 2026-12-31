@@ -127,7 +127,7 @@ spray: [Rotors and propellers](rotors.md).
 | `wheel_spray` | Spray behind the wheels of ground vehicles and aircraft on wet ground (`size`: width, metres) |
 | `wake` | The [trail](ships.md#the-trail) a ship leaves on the sea (`size`: the waterline beam, metres) |
 
-Where: `node`, `bone`, or `position` (`[x, y, z]` in the model frame after `transform`); `direction` (default: the
+Where: `node`, `bone`, or `position` (`[x, y, z]` in the axes and units of the glb: `transform` moves it with the model); `direction` (default: the
 node's −Z), `offset` (metres along the direction), `size`. Without `effects`, Iris puts an exhaust at the tail of
 aircraft and munitions, smoke and fire at the centre, dust and spray at the rear bottom of vehicles (spray below the middle of aircraft) and, on surface vessels, a wake at the centre (beam: a sixth
 of the length).

@@ -267,6 +267,20 @@ func _check_airliner() -> void:
 	var wheel: Node3D = node.call("Wheel_Main_L1")
 	var ground := -3.72
 	check(absf(wheel.global_position.y - 0.585 - ground) < 0.01, "the wheels stand 3.72 m below the reference point (%.3f)" % (wheel.global_position.y - 0.585))
+	# Lamps and effects are on the aircraft, where EntityEffects puts them
+	var airliner := registry.get_definition("airliner")
+	var body := EntityVisuals.bounds(model, Transform3D.IDENTITY).grow(0.3)
+	var off := PackedStringArray()
+	for point in airliner.effects + airliner.lights:
+		if not body.has_point(airliner.placement() * point.position):
+			off.append(point.kind)
+		if point.kind == "navigation_left":
+			var lamp: Vector3 = airliner.placement() * point.position
+			check(lamp.x < -16.0 and lamp.y > -1.0 and lamp.y < 1.5, "the red lamp is at the left wing tip (%.1v)" % lamp)
+		if point.kind == "beacon":
+			var lamp: Vector3 = airliner.placement() * point.position
+			check(absf(absf(lamp.y) - 2.35) < 0.3, "a beacon on the skin, above or below (%.1f m)" % lamp.y)
+	check(off.is_empty(), "every lamp and effect is on the aircraft (%s)" % ", ".join(off))
 	# A point on the trailing edge of a surface, behind its hinge
 	var edge := func(surface: String) -> Vector3:
 		var n: Node3D = node.call(surface)

@@ -28,21 +28,21 @@ articulations:
 rotors:
   - { kind: other, node: Fan_L, axis: [0, 0, -1], rpm: 3000, spin_up: 25, hub: 0.28 }
   - { kind: other, node: Fan_R, axis: [0, 0, -1], rpm: 3000, spin_up: 25, hub: 0.28 }
+# Places of effects and lamps: metres in the axes of the glb, whose origin is on the ground under the nose
 effects:
-  - { kind: exhaust, position: [-5.75, -1.890, -1.05], size: 0.46 }
-  - { kind: exhaust, position: [5.75, -1.890, -1.05], size: 0.46 }
-  - { kind: vortex, position: [-17.646, 2.623, 6.572], size: 0.12 }
-  - { kind: vortex, position: [17.646, 2.623, 6.572], size: 0.12 }
-  - { kind: wheel_spray, position: [-3.8, -3.620, 0.90], size: 1.4 }
-  - { kind: wheel_spray, position: [3.8, -3.620, 0.90], size: 1.4 }
-# Points below: metres from the reference point
+  - { kind: exhaust, position: [-5.75, 1.830, 15.95], size: 0.46 }
+  - { kind: exhaust, position: [5.75, 1.830, 15.95], size: 0.46 }
+  - { kind: vortex, position: [-17.646, 6.343, 23.572], size: 0.12 }
+  - { kind: vortex, position: [17.646, 6.343, 23.572], size: 0.12 }
+  - { kind: wheel_spray, position: [-3.8, 0.100, 17.90], size: 1.4 }
+  - { kind: wheel_spray, position: [3.8, 0.100, 17.90], size: 1.4 }
 lights:
-  - { kind: navigation_left, position: [-16.580, 0.233, 3.129] }
-  - { kind: navigation_right, position: [16.580, 0.233, 3.129] }
-  - { kind: navigation_tail, position: [0, 1.430, 20.66] }
-  - { kind: beacon, position: [0, 2.190, -1.40] }
-  - { kind: beacon, position: [0, -2.520, -0.80] }
-  - { kind: strobe, position: [-16.570, 0.244, 4.970] }
-  - { kind: strobe, position: [16.570, 0.244, 4.970] }
-  - { kind: landing, position: [-2.650, -0.970, -4.217] }
-  - { kind: landing, position: [2.650, -0.970, -4.217] }
+  - { kind: navigation_left, position: [-16.580, 3.953, 20.129] }
+  - { kind: navigation_right, position: [16.580, 3.953, 20.129] }
+  - { kind: navigation_tail, position: [0, 5.150, 37.66] }
+  - { kind: beacon, position: [0, 5.910, 15.60] }
+  - { kind: beacon, position: [0, 1.200, 16.20] }
+  - { kind: strobe, position: [-16.570, 3.964, 21.970] }
+  - { kind: strobe, position: [16.570, 3.964, 21.970] }
+  - { kind: landing, position: [-2.650, 2.750, 12.783] }
+  - { kind: landing, position: [2.650, 2.750, 12.783] }

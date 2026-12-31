@@ -1157,7 +1157,7 @@ def details():
     for s, z0 in ((13.9, 0), (25.6, 0)):  # drain masts
         z = float(BELLY.bot(s) if s < 20 else BODY.bot(s))
         to.plate("airliner_steel", [(.0, -s, z + .02), (.0, -s - .13, z + .02), (.0, -s - .21, z - .16), (.0, -s - .14, z - .16)], .02, .004)
-    cushion(to, "airliner_lamp", (0, -f.L - .0, float(BODY.top(f.L)) + .03 - ZC), (.06, .08, .05))
+    cushion(to, "airliner_lamp", (0, -f.L - .0, float(BODY.top(f.L)) + .03), (.06, .08, .05))
 
 
 MODEL = """# Written by tools/aircraft/make_airliner.py
@@ -1190,20 +1190,20 @@ articulations:
 rotors:
   - {{ kind: other, node: Fan_L, axis: [0, 0, -1], rpm: 3000, spin_up: 25, hub: 0.28 }}
   - {{ kind: other, node: Fan_R, axis: [0, 0, -1], rpm: 3000, spin_up: 25, hub: 0.28 }}
+# Places of effects and lamps: metres in the axes of the glb, whose origin is on the ground under the nose
 effects:
-  - {{ kind: exhaust, position: [-5.75, -1.890, -1.05], size: 0.46 }}
-  - {{ kind: exhaust, position: [5.75, -1.890, -1.05], size: 0.46 }}
+  - {{ kind: exhaust, position: [-5.75, 1.830, 15.95], size: 0.46 }}
+  - {{ kind: exhaust, position: [5.75, 1.830, 15.95], size: 0.46 }}
   - {{ kind: vortex, position: [{vl}], size: 0.12 }}
   - {{ kind: vortex, position: [{vr}], size: 0.12 }}
-  - {{ kind: wheel_spray, position: [-3.8, -3.620, 0.90], size: 1.4 }}
-  - {{ kind: wheel_spray, position: [3.8, -3.620, 0.90], size: 1.4 }}
-# Points below: metres from the reference point
+  - {{ kind: wheel_spray, position: [-3.8, 0.100, 17.90], size: 1.4 }}
+  - {{ kind: wheel_spray, position: [3.8, 0.100, 17.90], size: 1.4 }}
 lights:
   - {{ kind: navigation_left, position: [{tl}] }}
   - {{ kind: navigation_right, position: [{tr}] }}
-  - {{ kind: navigation_tail, position: [0, {tailz}, 20.66] }}
-  - {{ kind: beacon, position: [0, {b1}, -1.40] }}
-  - {{ kind: beacon, position: [0, {b2}, -0.80] }}
+  - {{ kind: navigation_tail, position: [0, {tailz}, 37.66] }}
+  - {{ kind: beacon, position: [0, {b1}, 15.60] }}
+  - {{ kind: beacon, position: [0, {b2}, 16.20] }}
   - {{ kind: strobe, position: [{sl}] }}
   - {{ kind: strobe, position: [{sr}] }}
   - {{ kind: landing, position: [{ll}] }}
@@ -1240,10 +1240,10 @@ def main():
 
     def at(v, d=(0, 0, 0)):
         v = np.asarray(v, float) + d
-        return "%.3f, %.3f, %.3f" % (v[0], v[2] - ZC, -v[1] - MIDDLE)
+        return "%.3f, %.3f, %.3f" % (v[0], v[2], -v[1])
     (out / "model.yaml").write_text(MODEL.format(
         oy="%.2f" % MIDDLE, vl=at(TIPS[-1]), vr=at(TIPS[1]), oz="%.2f" % ZC, tl=at(WING.skin(16.52, 0, -1), (-.06, .06, 0)), tr=at(WING.skin(16.52, 0, 1), (.06, .06, 0)),
-        tailz="%.3f" % (float(BODY.top(f.L)) + .03 - ZC), b1="%.3f" % (float(BODY.top(15.6)) + .12 - ZC), b2="%.3f" % (float(BELLY.bot(16.2)) - .12 - ZC),
+        tailz="%.3f" % (float(BODY.top(f.L)) + .03), b1="%.3f" % (float(BODY.top(15.6)) + .12), b2="%.3f" % (float(BELLY.bot(16.2)) - .12),
         sl=at(WING.skin(16.52, 1, -1), (-.05, -.06, 0)), sr=at(WING.skin(16.52, 1, 1), (.05, -.06, 0)),
         ll=at(WING.skin(2.65, .06, -1), (0, .05, 0)), lr=at(WING.skin(2.65, .06, 1), (0, .05, 0))))
     print(f"{n} triangles, {(out / 'airliner.glb').stat().st_size / 1e6:.1f} MB, {len(PARTS)} parts")
