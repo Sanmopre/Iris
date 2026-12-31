@@ -269,6 +269,11 @@ func _random_flocks(camera: Camera3D) -> void:
 func _fill(id: Vector3i, lat: float, lon: float, near: float) -> bool:
 	if not _cell_surveys.has(id):
 		var here := hat_hot_service.query_quietly(lat, lon, near)
+		for k in 24 if id.z == 1 and not here.valid else 0: # a small tileset, or its edge: a flock crosses it all the same
+			var at := Vector2((k % 5 - 2) * 0.2, (k / 5 - 2) * 0.2) * SKY_CELL / 111320.0
+			here = hat_hot_service.query_quietly(lat + at.y, lon + at.x / cos(deg_to_rad(lat)), near)
+			if here.valid:
+				break
 		var probe := BirdGroup.new(self, "none", "survey_%d_%d_%d" % [id.x, id.y, id.z], lat, lon, float(here.hot) if here.valid else 0.0)
 		_cell_surveys[id] = [probe, BirdSurvey.new(probe, 7, CELL / 6.0) if here.valid else null, Time.get_ticks_msec() + 4000, here.hot]
 		return false
