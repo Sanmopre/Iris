@@ -12,6 +12,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 |---|---|
 | `test_dead_reckoner` | `SenDeadReckoner`, the port of Sen's dead reckoner |
 | `test_entity_time` | Entities in C++ (`SenEntityStates` of sen-gdscript) against the GDScript path: the same places for every algorithm, an uneven network (place by the host's commit time), a host that goes silent, the cost of 1000 entities in both |
+| `test_free_view_motion` | A camera that the host moves (`HostCameraMotion`): it keeps its distance to an aircraft it flies along with, straight and in a turn, over an uneven network; cuts are exact at once; it stands where the updates stop |
 | `test_tileset_format` | The format number, land-cover classes and materials of a tileset; with `IRIS_SURFACE_CONTRACT` (the build fetches it) that Iris has a code for every material the tileset generator can write |
 | `test_quit_dialog` | Esc opens the quit dialog and resumes, Enter and the Quit button quit, Esc leaving a panel field does not open it |
 | `test_debug_panel` | The pages are built, F3 and the key left of 1 toggle the panel (also with a field focused), the × and Debug buttons, an editor change reaches its node |
