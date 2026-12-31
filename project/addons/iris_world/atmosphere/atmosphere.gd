@@ -295,7 +295,9 @@ func get_gpu_resources() -> Dictionary:
 
 ## Godot's volumetric fog scatters far less of the sun's light than it takes away; with this the lit air is as bright as the haze
 ## of the sky (compared by eye, visibility 3500 m).
-const STREET_SUN := 60.0
+const STREET_SUN := 25.0
+var _ground := NAN # under the camera (m, ellipsoid), when it was looked for
+var _ground_looked_ms := -100000
 
 
 ## The aerial perspective effect on the compositor (null without a RenderingDevice).
@@ -439,10 +441,7 @@ func _update_street_beams() -> void:
 	var here := haze_extinction_km() + dust_extinction_km()
 	# Only down in the streets: from the air the haze is drawn by the sky's tables alone, and the mist in the valleys by
 	# VolumetricClouds
-	var cam := get_viewport().get_camera_3d()
-	var low := 1.0
-	if cam != null and &"terrain_height" in cam and &"height" in cam and not is_nan(cam.get(&"terrain_height")):
-		low = 1.0 - smoothstep(60.0, 200.0, float(cam.get(&"height")) - float(cam.get(&"terrain_height")))
+	var low := _low_down() if here > 0.15 else 0.0
 	if precipitation == Precipitation.Type.NONE and here > 0.15 and low > 0.0:
 		here = minf(here, 4.0) * low
 	else:
@@ -464,6 +463,20 @@ func _update_street_beams() -> void:
 	var dusty := dust_extinction_km() / maxf(here, 0.001)
 	env.volumetric_fog_albedo = Color(0.95, 0.95, 0.95).lerp(Color(parameters.dust_albedo.x, parameters.dust_albedo.y,
 			parameters.dust_albedo.z), clampf(dusty, 0.0, 1.0))
+
+
+## 1 with the camera close to the ground, 0 from 200 m above it. The ground is looked for again at times: the camera itself
+## knows it only while it is flown by hand.
+func _low_down() -> float:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or not (&"terrain_height" in cam and cam.has_method(&"terrain_height_now")):
+		return 1.0
+	var now := Time.get_ticks_msec()
+	if now - _ground_looked_ms > 1000:
+		_ground_looked_ms = now
+		_ground = cam.call(&"terrain_height_now") if is_nan(cam.get(&"terrain_height")) or not cam.get(&"fly_controls") \
+				else cam.get(&"terrain_height")
+	return 0.0 if is_nan(_ground) else 1.0 - smoothstep(60.0, 200.0, float(cam.get(&"height")) - _ground)
 
 
 func _process(delta: float) -> void:
