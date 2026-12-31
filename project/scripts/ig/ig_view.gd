@@ -66,7 +66,6 @@ var status := ""
 
 var _motion: HostCameraMotion # FreeView: between the host's updates
 var _given_lla := PackedFloat64Array([0.0, 0.0, 0.0]) # FreeView: as the host has it
-var _moved := false # the host has said something new about it
 
 var _image: TextureRect
 var _margin := 0 # pixels drawn beyond the screen on every side (channels)
@@ -203,16 +202,18 @@ func _apply(property: StringName, value: Variant) -> void:
 				return
 			if kind == Kind.FREE:
 				_given_lla = PackedFloat64Array([float(v.get("lat", 0.0)), float(v.get("lon", 0.0)), float(v.get("alt", 0.0))])
-				_moved = true
 				camera.anchor = null
-				if not manager.smooth_free_views or _motion == null:
+				if _motion == null:
 					camera.set_lla(_given_lla[0], _given_lla[1], _given_lla[2])
+				_take_free(property)
 			else:
 				offset = Vector3(float(v.get("x", 0.0)), float(v.get("y", 0.0)), float(v.get("z", 0.0)))
 		&"orientation":
 			if v is Dictionary and kind == Kind.FREE:
 				angles = Vector3(float(v.get("yaw", 0.0)), float(v.get("pitch", 0.0)), float(v.get("roll", 0.0)))
-				camera.set_view(angles.x, angles.y, angles.z)
+				if _motion == null:
+					camera.set_view(angles.x, angles.y, angles.z)
+				_take_free(property)
 
 
 ## An iris.ViewGlass as CameraGlass has it.
@@ -467,6 +468,18 @@ func update_placement(visible_now: bool) -> void:
 	_place_glass(visible_now and status.is_empty())
 
 
+## An update of a FreeView's place. Each one counts, also when several come in one frame; Sen's age is in real seconds.
+func _take_free(property: StringName) -> void:
+	if not manager.smooth_free_views:
+		return
+	if _motion == null:
+		_motion = HostCameraMotion.new()
+	if manager.entity_manager != null:
+		_motion.configure(manager.entity_manager)
+	_motion.update(_given_lla, angles, sen_object.get_property_commit_time(property),
+		sen_object.get_property_age(property) * Engine.time_scale, IrisTime.steady())
+
+
 ## A FreeView where the host has it in this frame.
 func _place_free() -> void:
 	if not manager.smooth_free_views:
@@ -476,21 +489,9 @@ func _place_free() -> void:
 		# Every frame: a gimbal (IrisGimbal) turns the camera from here
 		camera.set_view(angles.x, angles.y, angles.z)
 		return
-	var now := IrisTime.steady()
-	if _motion == null:
-		_motion = HostCameraMotion.new()
-		_moved = true
-	if _moved:
-		_moved = false
-		if manager.entity_manager != null:
-			_motion.configure(manager.entity_manager)
-		# Both properties in one frame are one update; Sen's age is in real seconds
-		var newest := &"position"
-		if sen_object.get_property_commit_time("orientation") > sen_object.get_property_commit_time("position"):
-			newest = &"orientation"
-		_motion.update(_given_lla, angles, sen_object.get_property_commit_time(newest),
-			sen_object.get_property_age(newest) * Engine.time_scale, now)
-	_motion.situation(now)
+	if _motion == null: # switched on
+		_take_free(&"position")
+	_motion.situation(IrisTime.steady())
 	camera.set_lla(_motion.lla[0], _motion.lla[1], _motion.lla[2])
 	camera.set_view(_motion.angles.x, _motion.angles.y, _motion.angles.z)
 

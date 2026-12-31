@@ -1,12 +1,13 @@
 extends SceneTree
-## Test of cameras that the host moves itself (HostCameraMotion, docs/features/views.md), without Sen:
+## Test of cameras that the host moves itself (HostCameraMotion, docs/features/views.md):
 ##   godot --headless --path project -s res://tests/test_free_view_motion.gd
 ##
 ##   - it flies along with an aircraft (dead-reckoned from the same updates) and keeps its distance, straight and in a turn, over an
 ##     uneven network;
 ##   - set once or cut to another place, it is there at once, exactly;
 ##   - when the updates stop, it stands where the last one has it;
-##   - it turns the shorter way round.
+##   - it turns the shorter way round;
+##   - through Sen: an iris.FreeView published here moves, turns on the spot, is cut, and follows the switch.
 
 const LAT := 37.4
 const LON := -5.9
@@ -33,6 +34,7 @@ func run() -> void:
 	_cuts()
 	_stops()
 	_turns_round()
+	await _through_sen()
 	print("== %s" % ("PASS" if _failures == 0 else "%d FAILURES" % _failures))
 	quit(1 if _failures > 0 else 0)
 
@@ -159,3 +161,68 @@ func _turns_round() -> void:
 		if i > 80: # the start has faded
 			worst = maxf(worst, absf(wrapf(camera.angles.x - 340.0 - 20.0 * (t - 1.0), -180.0, 180.0)))
 	check(worst < 0.1, "20 degrees/s from 340 to 20: within %.3f degrees" % worst)
+
+
+func _through_sen() -> void:
+	print("== an iris.FreeView over Sen")
+	var georeference := CesiumGeoreference.new()
+	root.add_child(georeference)
+	var geo := GeoCamera.new()
+	geo.georeference = georeference
+	root.add_child(geo)
+	var entities := BaseEntityManager.new()
+	entities.georeference = georeference
+	entities.bus = "test.freeviewentities"
+	entities.verbose = false
+	root.add_child(entities)
+	var views := IgViewManager.new()
+	views.entity_manager = entities
+	views.geo_camera = geo
+	views.bus = "test.freeview"
+	views.verbose = false
+	root.add_child(views)
+	var host := SenView.FreeViewBase.new("free")
+	var place := func(lon: float): return {"lat": LAT, "lon": lon, "alt": 600.0}
+	var look := func(yaw: float): return {"yaw": yaw, "pitch": -5.0, "roll": 0.0}
+	host.publish("test.freeview", {"position": place.call(LON), "orientation": look.call(90.0)})
+	if not await _until(func(): return views.get_view("free") != null and views.get_view("free").status.is_empty()):
+		check(false, "the view is there")
+		return
+	var view := views.get_view("free")
+	var is_at := func(lon: float, yaw: float): return absf(view.camera.get_lla()[1] - lon) < 1e-8 and absf(wrapf(view.camera.heading - yaw, -180.0, 180.0)) < 1e-3
+	check(await _until(func(): return is_at.call(LON, 90.0)), "published: it is where the host has it")
+	host.sen_local.set_property("orientation", look.call(-160.0))
+	check(await _until(func(): return is_at.call(LON, -160.0)), "only turned: it looks there")
+	host.sen_local.set_property("position", place.call(LON + 0.01))
+	check(await _until(func(): return is_at.call(LON + 0.01, -160.0)), "only moved: it is there")
+	var start := Time.get_ticks_msec()
+	var sent := 0
+	while Time.get_ticks_msec() - start < 1000: # 20 updates a second
+		if Time.get_ticks_msec() - start >= sent * 50:
+			sent += 1
+			host.sen_local.set_property("position", place.call(LON + sent * 0.00005))
+			host.sen_local.set_property("orientation", look.call(-160.0 + sent))
+		await process_frame
+	check(view._motion.is_moving(), "moved 20 times a second: it is carried on")
+	var last_lon := LON + sent * 0.00005
+	var last_yaw := -160.0 + sent
+	check(await _until(func(): return is_at.call(last_lon, last_yaw)), "stopped: it ends where the host left it")
+	views.smooth_free_views = false
+	host.sen_local.set_property("position", place.call(LON))
+	host.sen_local.set_property("orientation", look.call(10.0))
+	check(await _until(func(): return is_at.call(LON, 10.0)) and view._motion == null, "switched off: the last update as it is")
+	views.smooth_free_views = true
+	check(await _until(func(): return view._motion != null and is_at.call(LON, 10.0)), "switched on again: still there")
+	host.unpublish()
+	for node: Node in [views, entities, geo, georeference]:
+		node.queue_free()
+	await process_frame
+
+
+func _until(condition: Callable) -> bool:
+	var start := Time.get_ticks_msec()
+	while not condition.call():
+		if Time.get_ticks_msec() - start > 8000:
+			return false
+		await process_frame
+	return true
