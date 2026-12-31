@@ -440,6 +440,9 @@ vec3 rainbow(float cos_light) {
 	return exp(-first * first) * 0.3 + exp(-second * second) * 0.055 + 0.02 * smoothstep(41.5, 38.0, angle);
 }
 
+// Longest step (m) through the haze of towns.
+#define HAZE_STEP 2500.0
+
 // Length of a step (m) through a veil of this extinction (1/m).
 float veil_step(float extinction) {
 	return clamp(0.25 / max(extinction, 1e-6), 0.2 * c.march.x, c.march.y);
@@ -741,9 +744,13 @@ void main() {
 				vec3 sunlit = vec3(0.0); // the share of sigma that the sun lights: falling rain is dull, dust has a colour
 				float white = 0.0; // the share of storms: so thick that light goes to and fro in them until they shine like snow
 				float drops = 0.0; // the share that makes a rainbow
+				float gap = HAZE_STEP; // to the next height with something other than the thin haze of towns (m)
 				vec3 ambient = vec3(0.0);
 				for (int i = 0; i < count; i++) {
 					vec4 band = c.layers[i].band;
+					if (int(c.layers[i].kind.x) != VEIL || c.layers[i].kind.w >= 0.0) {
+						gap = min(gap, max(max(band.x - altitude, altitude - band.y), 0.0));
+					}
 					if (altitude <= band.x || altitude >= band.y) {
 						continue;
 					}
@@ -779,6 +786,8 @@ void main() {
 						ambient += si * around;
 					}
 				}
+				// The haze of towns alone is thin and even: long steps, up to where a cloud may begin
+				step_len = max(step_len, gap * mix(0.6, 1.0, dither));
 				if (sigma > 0.0) {
 					first_hit = min(first_hit, t);
 					vec3 up = oc / length(oc);
@@ -789,7 +798,7 @@ void main() {
 					if (ray_sphere(oc * 0.001, sun, p.radii.x) < 0.0) {
 						vec3 e_sun = transmittance_to_top(r_km, dot(sun, up)) * p.sun_color.xyz;
 						if (dot(e_sun, e_sun) > 1e-12) {
-							float od = light_optical_depth(oc, P, sun, lod);
+							float od = light_optical_depth(oc, P, sun, gap > 0.0 ? 0.0 : lod);
 							e_sun *= light_past_ground(P, 0.0);
 							S += e_sun * (scattered_light(od, cos_sun) * powder * sunlit + white * 0.11 * exp(-0.12 * od)) / sigma;
 							if (drops > 0.0) {

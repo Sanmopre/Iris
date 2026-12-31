@@ -293,6 +293,11 @@ func get_gpu_resources() -> Dictionary:
 	}
 
 
+## Godot's volumetric fog scatters far less of the sun's light than it takes away; with this the lit air is as bright as the haze
+## of the sky (compared by eye, visibility 3500 m).
+const STREET_SUN := 60.0
+
+
 ## The aerial perspective effect on the compositor (null without a RenderingDevice).
 func get_aerial_perspective_effect() -> AerialPerspectiveEffect:
 	return _aerial_perspective
@@ -444,6 +449,8 @@ func _update_street_beams() -> void:
 	if not on:
 		return
 	env.volumetric_fog_density = here / 1000.0 * street_beams
+	if celestial_lights != null and celestial_lights.sun_light != null:
+		celestial_lights.sun_light.light_volumetric_fog_energy = STREET_SUN
 	env.volumetric_fog_length = 256.0
 	env.volumetric_fog_detail_spread = 1.6
 	env.volumetric_fog_anisotropy = 0.75
