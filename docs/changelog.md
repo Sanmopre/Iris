@@ -6,6 +6,12 @@ matching section below.
 
 ## Unreleased
 
+- **A real horizon**: new tilesets of the tileset generator go on for 200 km around their area, with mountains, coasts and the sea. The sea no
+  longer changes colour in a straight line where its tiles end.
+- **Rivers and lakes live**: wind ripples and gusts, a current that parts at bridge piers and rocks, and in new tilesets wet banks, reeds
+  and rocks along the shore. [Rivers, lakes and dams](features/world.md#rivers-lakes-and-dams)
+- **Calm harbours**: quays and moles stop the waves, and the water behind them is calm, for ships too. [Ocean](features/world.md#ocean)
+- **Dams let water out**: spillways with gates, falling water and intake towers in new tilesets; `dam_discharge` of `InlandWater` opens the gates.
 - **Cities at night from the air**: every street lamp lights the ground under it, not only the 48 nearest ones, and each street has its own colour
   of light. Shop windows and signs shine until the shops close. Towns go on beyond the loaded terrain as lights up to the horizon, with a dome of light
   over them. New tilesets of the tileset generator have a lamp on every street of a town and the shops; with older ones the lamps they have are used.
