@@ -14,6 +14,8 @@ var _sprite_materials := {} # light group -> ShaderMaterial
 var _lights: Array[SpotLight3D] = []
 var _lamp_of_light: Array = [] # of each light: [MultiMeshInstance3D, local Transform3D, key, brightness 0..1] or [] (unused)
 var _root: Node3D
+## World positions of the lamps that have a real light now.
+var real := PackedVector3Array()
 
 
 func _init(night: NightLights) -> void:
@@ -99,7 +101,7 @@ func add(batch: MultiMeshInstance3D) -> void:
 		batch.remove_child(old)
 		old.queue_free()
 	batch.add_child(_sprites(positions, instances.get_aabb(), group))
-	_batches[batch.get_instance_id()] = {"node": batch, "positions": positions, "lights": lights, "group": group}
+	_batches[batch.get_instance_id()] = {"node": batch, "positions": positions, "lights": lights, "group": group, "height": found[0]}
 	count += positions.size()
 	batch.tree_exiting.connect(_remove.bind(batch.get_instance_id()), CONNECT_ONE_SHOT)
 
@@ -139,7 +141,7 @@ func near(point: Vector3, radius: float, limit: int) -> Array:
 	for id in _batches:
 		var b: Dictionary = _batches[id]
 		var node: MultiMeshInstance3D = b.node
-		var group_level := _night.light_level(b.group)
+		var group_level := _night.light_level(b.group) if not _is_point(b) else 0.0
 		if group_level <= 0.0 or not node.is_visible_in_tree():
 			continue
 		var xf := node.global_transform
@@ -152,11 +154,32 @@ func near(point: Vector3, radius: float, limit: int) -> Array:
 			if d2 < r2:
 				var level := group_level * _night.area_level(p)
 				if level > 0.0:
-					found.append([d2, p, node, b.lights[i], level])
+					found.append([d2, p, node, b.lights[i], level, null, b.height])
+	if not _night.points.is_empty():
+		found.append_array(_night.points.near(point, minf(radius, _night.lamp_light_range * 6.0)))
 	found.sort_custom(func(a, b): return a[0] < b[0])
 	if found.size() > limit:
 		found.resize(limit)
 	return found
+
+
+## Whether the lamps of a batch are points of light too (LightPoints), which then have the sprites, the pools and the real lights.
+func _is_point(b: Dictionary) -> bool:
+	return b.group == NightLights.STREET_LAMPS and not _night.points.is_empty()
+
+
+## The lamps for LightPools: [world position, height above the street, brightness 0..1].
+func loose() -> Array:
+	var out := []
+	for id in _batches:
+		var b: Dictionary = _batches[id]
+		var level := _night.light_level(b.group)
+		if _is_point(b) or level <= 0.0 or not (b.node as Node3D).is_visible_in_tree():
+			continue
+		var xf: Transform3D = b.node.global_transform
+		for p: Vector3 in b.positions:
+			out.append([xf * p, b.height, level])
+	return out
 
 
 ## Gives the lights to the lamps nearest the camera (a few times a second).
@@ -179,7 +202,8 @@ func choose(camera: Vector3) -> void:
 	# Lamps that keep their light keep the same one (no light jumps between lamps)
 	var waiting := {} # key -> lamp
 	for lamp in lamps:
-		waiting["%d:%s" % [lamp[2].get_instance_id(), (lamp[3] as Transform3D).origin]] = [lamp[2], lamp[3], "", lamp[4]]
+		waiting["%d:%s" % [lamp[2].get_instance_id(), (lamp[3] as Transform3D).origin]] = [lamp[2], lamp[3], "", lamp[4], lamp[5], lamp[6]]
+	real = PackedVector3Array(lamps.map(func(lamp: Array) -> Vector3: return lamp[1]))
 	var free_lights: Array[int] = []
 	for j in _lights.size():
 		var key: String = _lamp_of_light[j][2] if _lamp_of_light[j] != null and not _lamp_of_light[j].is_empty() else ""
@@ -194,12 +218,17 @@ func choose(camera: Vector3) -> void:
 		var j: int = free_lights.pop_front()
 		_lamp_of_light[j] = waiting[key]
 		_lamp_of_light[j][2] = key
-	for light in _lights:
+	for j in _lights.size():
+		var light := _lights[j]
 		light.spot_range = _night.lamp_light_range
 		light.spot_angle = _night.lamp_light_angle
 		light.spot_attenuation = 2.0 # inverse square
 		light.spot_angle_attenuation = 0.6
 		light.light_color = _night.lamp_color
+		if not _lamp_of_light[j].is_empty() and _lamp_of_light[j][4] != null:
+			light.light_color = (_lamp_of_light[j][4] as Color).linear_to_srgb()
+			light.spot_range = clampf(_lamp_of_light[j][5] * 5.0, 15.0, 60.0)
+			light.spot_angle = 80.0
 
 
 ## Every frame: each light at its lamp, which moves with its tile (the floating origin shifts the world under the
@@ -213,10 +242,14 @@ func update(exposure: float, extinction: float) -> void:
 		light.visible = not lamp.is_empty() and is_instance_valid(lamp[0]) and (lamp[0] as Node3D).is_visible_in_tree()
 		if light.visible:
 			light.global_transform = (lamp[0] as Node3D).global_transform * (lamp[1] as Transform3D)
-			light.light_energy = energy * lamp[3]
+			light.light_energy = (energy if lamp[4] == null else _night.pool_light(exposure) * lamp[5] * lamp[5]) * lamp[3]
 	# A sprite of sprite_size stands for the lamp: its brightness at the core, at most lamp_max_display
 	var size := _night.sprite_size
 	var glare := minf(PI * _night.lamp_intensity / (size * size * 0.25) * exposure, _night.lamp_max_display) * _night.night
+	for id in _batches: # the points of light have sprites of their own
+		var sprites: Node3D = _batches[id].node.get_node_or_null(^"LampSprites")
+		if sprites != null:
+			sprites.visible = not _is_point(_batches[id])
 	for group in _sprite_materials:
 		var m: ShaderMaterial = _sprite_materials[group]
 		m.set_shader_parameter(&"color", Vector3(_night.lamp_color.r, _night.lamp_color.g, _night.lamp_color.b))

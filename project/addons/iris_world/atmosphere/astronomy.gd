@@ -246,6 +246,37 @@ static func azimuth_elevation(dir_ecef: Vector3, lat_deg: float, lon_deg: float)
 	return Vector2(fposmod(az, 360.0), rad_to_deg(asin(clampf(d.dot(up), -1.0, 1.0))))
 
 
+## Axes of the Moon in J2000 equatorial coordinates: X to the middle of its near side, Z to its north pole (IAU report
+## on cartographic coordinates, 2009). Seen from the Earth it rocks by up to 8 degrees, which comes with it.
+static func moon_axes(jd_utc: float) -> Basis:
+	var d := jd_utc + DELTA_T / 86400.0 - J2000
+	var t := d / 36525.0
+	var e := [0.0] # E1 .. E13, radians
+	for terms in [[125.045, -0.0529921], [250.089, -0.1059842], [260.008, 13.0120009], [176.625, 13.3407154], [357.529, 0.9856003],
+			[311.589, 26.4057084], [134.963, 13.0649930], [276.617, 0.3287146], [34.226, 1.7484877], [15.134, -0.1589763],
+			[119.743, 0.0036096], [239.961, 0.1643573], [25.053, 12.9590088]]:
+		e.append(deg_to_rad(fposmod(terms[0] + terms[1] * d, 360.0)))
+	var ra := 269.9949 + 0.0031 * t - 3.8787 * sin(e[1]) - 0.1204 * sin(e[2]) + 0.0700 * sin(e[3]) - 0.0172 * sin(e[4]) \
+			+ 0.0072 * sin(e[6]) - 0.0052 * sin(e[10]) + 0.0043 * sin(e[13])
+	var dec := 66.5392 + 0.0130 * t + 1.5419 * cos(e[1]) + 0.0239 * cos(e[2]) - 0.0278 * cos(e[3]) + 0.0068 * cos(e[4]) \
+			- 0.0029 * cos(e[6]) + 0.0009 * cos(e[7]) + 0.0008 * cos(e[10]) - 0.0009 * cos(e[13])
+	var w := 38.3213 + 13.17635815 * d - 1.4e-12 * d * d + 3.5610 * sin(e[1]) + 0.1208 * sin(e[2]) - 0.0642 * sin(e[3]) \
+			+ 0.0158 * sin(e[4]) + 0.0252 * sin(e[5]) - 0.0066 * sin(e[6]) - 0.0047 * sin(e[7]) - 0.0046 * sin(e[8]) \
+			+ 0.0028 * sin(e[9]) + 0.0052 * sin(e[10]) + 0.0040 * sin(e[11]) + 0.0019 * sin(e[12]) - 0.0044 * sin(e[13])
+	var pole := radec_to_vector(ra, dec)
+	var node := radec_to_vector(ra + 90.0, 0.0) # where its equator crosses the Earth's
+	var angle := deg_to_rad(fposmod(w, 360.0))
+	var x := node * cos(angle) + pole.cross(node) * sin(angle)
+	return Basis(x, pole.cross(x), pole)
+
+
+## Axes of the galaxy in J2000 equatorial coordinates: X to its centre, Z to its north pole.
+static func galaxy_axes() -> Basis:
+	var centre := radec_to_vector(266.40499, -28.93617)
+	var pole := radec_to_vector(192.85948, 27.12825)
+	return Basis(centre, pole.cross(centre), pole).orthonormalized()
+
+
 ## Precesses a J2000 equatorial unit vector to the mean equator and equinox of date (Meeus 21.2-21.4).
 static func precess_from_j2000(v: Vector3, jd_utc: float) -> Vector3:
 	var t := centuries_tt(jd_utc)
