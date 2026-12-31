@@ -35,6 +35,8 @@ matching section below.
   [Night](features/world.md#night)
 - **Milky Way and a real Moon**: the Milky Way from the Gaia satellite's map, and the Moon from NASA's, with its true tilt, phase and earthshine.
   New credits: `addons/iris_world/atmosphere/data/CREDITS.md`.
+- **No more white flashes in detailed towns**: single spots of buildings flashed white for one frame. They came from triangles without width in the
+  tiles; the tile loader repairs them as it loads, so tilesets do not have to be made again.
 - **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
 - **An airliner of Iris' own**: a twin jet with slats, flaps, spoilers, ailerons, elevators, rudder, and landing gear that folds away behind
   its doors. The host moves all of it with RPR articulated parameters. [Aircraft](features/aircraft.md)
