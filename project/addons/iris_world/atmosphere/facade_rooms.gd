@@ -29,7 +29,7 @@ const SurfaceShader := preload("res://addons/cesium_godot/atmosphere/surface_sha
 		room_distance = value
 		_give()
 ## How bright the rooms are by day, compared with the wall outside.
-@export_range(0.0, 1.0, 0.01) var room_brightness := 0.32:
+@export_range(0.0, 1.0, 0.01) var room_brightness := 0.5:
 	set(value):
 		room_brightness = value
 		_give()

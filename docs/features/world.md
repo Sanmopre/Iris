@@ -184,7 +184,7 @@ The node `FacadeRooms` does it, on the debug panel's **Light** page:
 |---|---|---|
 | `relief_distance` | 90 m | Up to here windows are set back in the wall |
 | `room_distance` | 260 m | Up to here there are rooms; farther away the glass is dark |
-| `room_brightness` | 0.32 | How bright the rooms are by day, compared with the wall outside |
+| `room_brightness` | 0.5 | How bright the rooms are by day, compared with the wall outside |
 | `steps` | 14 | More is sharper and slower |
 | `enabled` | on | |
 

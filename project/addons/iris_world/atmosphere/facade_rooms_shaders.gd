@@ -61,7 +61,12 @@ vec3 facade_room(vec3 from, vec3 way, vec3 room, vec3 id, float kind) {
 		}
 		c *= 0.8;
 	} else {
-		c *= 0.62;
+		c *= 0.7;
+		if (!office && at.y > 1.2 && at.y < 1.9 && fract((at.z + h * 2.0) / 1.5) < 0.4) { // pictures on the side walls
+			c = mix(vec3(0.10, 0.12, 0.14), vec3(0.45, 0.32, 0.2), facade_hash(id + floor((at.z + h * 2.0) / 1.5) + 9.0));
+		} else if (at.y < 0.1) {
+			c = vec3(0.6); // the skirting board
+		}
 	}
 	// furniture: two pieces, from the floor up
 	for (int i = 0; i < 2; i++) {
@@ -85,8 +90,22 @@ vec3 facade_room(vec3 from, vec3 way, vec3 room, vec3 id, float kind) {
 		}
 	}
 	// daylight comes in through the window and gets less towards the back
-	float light = 0.75 * exp(-at.z * 0.42) + 0.10;
-	return c * light;
+	float light = 0.80 * exp(-at.z * 0.38) + 0.12;
+	c *= light;
+	// curtains drawn to the sides, a hand's breadth behind the glass; the daylight falls on them
+	float cloth = facade_hash(id + 71.0);
+	if (!office && cloth < 0.5) {
+		vec3 hang = from + way * (0.12 / way.z);
+		float side_ = room.x * mix(0.30, 0.42, fract(cloth * 7.0)); // from the middle of the room outwards: free
+		float off = abs(hang.x - room.x * 0.5);
+		float free = room.x * 0.5 - side_;
+		if (off > free) {
+			float fold = 0.82 + 0.18 * sin(hang.x * 46.0 + 2.0 * sin(hang.x * 13.0));
+			vec3 dye = cloth < 0.28 ? vec3(0.80, 0.78, 0.72) : cloth < 0.38 ? vec3(0.55, 0.42, 0.28) : cloth < 0.44 ? vec3(0.38, 0.46, 0.42) : vec3(0.50, 0.20, 0.17);
+			c = dye * fold * 1.1;
+		}
+	}
+	return c;
 }
 """
 
