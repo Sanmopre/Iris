@@ -241,7 +241,7 @@ vec3 moon_luminance(vec3 d) {
 	vec3 p = engine_to_moon * n;
 	vec2 uv = vec2(atan(p.y, p.x) / PI * 0.9 + 0.5, 0.5 - asin(clamp(p.z, -1.0, 1.0)) / PI);
 	// Pixels of the map in a pixel of the screen, by hand: the edge of the disk has no usable derivatives
-	float lod = max(log2(wide * float(textureSize(moon_map, 0).y) / PI), 0.0);
+	float lod = max(log2(max(wide, 1e-6) * float(textureSize(moon_map, 0).y) / PI), 0.0);
 	float ground = textureLod(moon_map, uv, lod).r / moon_map_mean;
 	return (vec3(1.0, 0.97, 0.92) * lit * moon_scale + vec3(0.75, 0.87, 1.0) * earthshine * mu) * moon_albedo * ground / PI * edge;
 }

@@ -91,7 +91,7 @@ const TWILIGHT_LOG_LUX := [[-18.0, -3.3], [-15.0, -3.0], [-12.0, -2.1], [-10.0, 
 @export var moon_scale := 1.0
 ## Brightest the Moon is drawn (display units, 1 = white): the night's exposure is raised to keep the ground readable, and
 ## would turn the Moon into a white spot. Its dark side in the light of the Earth gets a small part of it.
-@export var moon_max_display := 1.6
+@export var moon_max_display := 1.6 # (by night; more in a bright sky)
 ## Radiance cubemap size for ambient light and reflections.
 @export var radiance_size := Sky.RADIANCE_SIZE_256
 ## Height (km above the ellipsoid) at which sunlight and moonlight are evaluated for the
@@ -511,10 +511,12 @@ func _process(delta: float) -> void:
 	m.set_shader_parameter(&"moon_angular_radius", celestial_lights.moon_angular_radius)
 	# (what the sky's shader makes of a full moon: luminance_scale * albedo / PI)
 	var moon_display := luminance_scale * 0.12 / PI
-	m.set_shader_parameter(&"moon_scale", minf(moon_scale, moon_max_display / moon_display))
+	# (the bright sky of dusk would hide a Moon that is held back as at night)
+	var most := moon_max_display * lerpf(1.0, 60.0, smoothstep(-13.0, -5.0, celestial_lights.sun_azimuth_elevation.y))
+	m.set_shader_parameter(&"moon_scale", minf(moon_scale, most / moon_display))
 	# The Earth is full when the Moon is new
 	var dark_side := 1.0 - float(celestial_lights.moon_phase.get("illuminated_fraction", 0.0))
-	m.set_shader_parameter(&"earthshine", minf(EARTHSHINE * moon_scale, moon_max_display / 45.0 / moon_display) * pow(dark_side, 1.5))
+	m.set_shader_parameter(&"earthshine", minf(EARTHSHINE * moon_scale, most / 45.0 / moon_display) * pow(dark_side, 1.5))
 	m.set_shader_parameter(&"engine_to_moon", celestial_lights.moon_to_engine.transposed())
 	m.set_shader_parameter(&"engine_to_galaxy", (celestial_lights.j2000_to_engine * _galaxy).transposed())
 	m.set_shader_parameter(&"town_glow", town_glow_texture)
