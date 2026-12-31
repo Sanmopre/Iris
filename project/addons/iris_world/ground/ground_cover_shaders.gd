@@ -155,7 +155,9 @@ void main() {
 	vec3 here = (k.lattice * vec4(k.eye.xyz, 1.0)).xyz;
 	vec2 off = at - here.xz;
 	vec3 root = k.eye.xyz + vec3(off.x, 0.0, -off.y);
-	if (length(off) > k.reach.w) {
+	// The farther away, the fewer: most candidates end here, before anything is looked up
+	float rank = (n + 0.5) / k.more.y;
+	if (length(off) > k.reach.w || rank >= min(1.0, k.reach.y / max(length(off), 0.1)) * k.eye.w) {
 		return;
 	}
 	at = mod(at, 1024.0);
@@ -203,8 +205,7 @@ void main() {
 		float g = noise(at / k.groups.x, 1024.0 / k.groups.x) * 0.65 + noise(at / k.groups.x * 4.0 + 17.0, 4096.0 / k.groups.x) * 0.35;
 		want *= mix(1.0, min(smoothstep(0.5, 0.62, g) + k.groups.w, 1.0), k.groups.y);
 	}
-	// The farther away, the fewer; the last ones shrink before they go
-	float rank = (n + 0.5) / k.more.y;
+	// The last ones shrink before they go
 	float left = want * min(1.0, k.reach.y / max(away, 0.1)) * k.eye.w;
 	float there = smoothstep(0.0, 0.12, (left - rank) / max(left, 0.02)) * (1.0 - smoothstep(k.reach.x * 0.8, k.reach.x, away));
 	if (there <= 0.02) {

@@ -45,6 +45,8 @@ const UPDATE_DISTANCES := [30.0, 70.0, 150.0, 300.0, 600.0]
 ## Seconds between the poses of a person no camera sees, and how near to the edge of the view (m) counts as seen: their shadow.
 const UNSEEN := 0.125
 const UNSEEN_MARGIN := 15.0
+## Footprints in the snow are made nearer than this (m).
+const PRINTS_DISTANCE := 60.0
 ## Each foot finds its own ground nearer than this (m).
 const FEET_DISTANCE := 45.0
 ## Beyond this in one frame the person was put elsewhere (m).
@@ -68,6 +70,7 @@ var _before_since := -100.0
 var _changed := -100.0
 var _landed := -100.0
 var _phase := 0.0 # of the steps, 0..1
+var _printed := -1 # half of the round of the last footprint
 var _given_phase := NAN
 var _velocity := Vector3.ZERO # engine axes, smoothed
 var _speed := 0.0 # along the ground, m/s
@@ -200,6 +203,25 @@ func place() -> void:
 	var passed := clampf(now - _posed_at, 0.0, 1.0)
 	_posed_at = now
 	_pose(up, distance, passed)
+	if distance < PRINTS_DISTANCE:
+		_leave_prints()
+
+
+## Footprints in the snow: twice in a round of the steps, where the foot is that the person stands on then.
+func _leave_prints() -> void:
+	var half := int(_phase * 2.0)
+	if half == _printed or not _grounded or not _steps():
+		return
+	_printed = half
+	var weather := IrisNodes.find(get_tree(), &"GroundWeather") as GroundWeather
+	if weather == null or not weather.takes_tracks():
+		return
+	var to_world := animator.skeleton.global_transform
+	var left := animator.pose("L Foot").origin
+	var right := animator.pose("R Foot").origin
+	var at := to_world * (left if left.y < right.y else right)
+	var ahead := _facing.rotated(_up(), _aside)
+	weather.press_snow(at - ahead * 0.09, at + ahead * 0.21, 0.115, true)
 
 
 ## The local vertical, in engine axes.

@@ -50,10 +50,15 @@ func build() -> void:
 	var night := IrisNodes.find(panel.get_tree(), &"NightLights") as NightLights
 	var bounced := IrisNodes.find(panel.get_tree(), &"BouncedLight") as BouncedLight
 	var ground := IrisNodes.find(panel.get_tree(), &"GroundWeather") as GroundWeather
+	var lightning := IrisNodes.find(panel.get_tree(), &"Lightning") as Lightning
+	var dust_devils := IrisNodes.find(panel.get_tree(), &"DustDevils") as DustDevils
 	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
 	var seasons := IrisNodes.find(panel.get_tree(), &"Seasons") as Seasons
 	var close_up := IrisNodes.find(panel.get_tree(), &"GroundDetail") as GroundDetail
 	var cover := IrisNodes.find(panel.get_tree(), &"GroundCover") as GroundCover
+	var moving := IrisNodes.find(panel.get_tree(), &"TileMotion") as TileMotion
+	var smoke := IrisNodes.find(panel.get_tree(), &"ChimneySmoke") as ChimneySmoke
+	var glass := IrisNodes.find(panel.get_tree(), &"CameraGlass") as CameraGlass
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -65,9 +70,15 @@ func build() -> void:
 			if plants != null:
 				ui.section(box, "Trees and crops in the wind")
 				ui.properties(box, plants, ["breeze", "strength", "enabled"])
+			if moving != null:
+				ui.section(box, "Turbines, flags, wires and traffic lights")
+				ui.properties(box, moving, ["breeze", "turbine_speed", "traffic_lights", "enabled"])
+			if smoke != null:
+				ui.section(box, "Smoke and steam")
+				ui.properties(box, smoke, ["strength", "homes", "enabled"])
 			if ground != null:
 				ui.section(box, "Wet and white ground")
-				ui.properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "speed", "thaw", "enabled"])
+				ui.properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "speed", "thaw", "thick_snow", "tracks", "enabled"])
 			if seasons != null:
 				ui.section(box, "Seasons")
 				ui.properties(box, seasons, ["fixed_day", "strength", "enabled"])
@@ -77,12 +88,25 @@ func build() -> void:
 			if cover != null:
 				ui.section(box, "Grass, bushes and stones")
 				ui.properties(box, cover, ["detail", "shadows", "enabled"])
+			if glass != null:
+				ui.section(box, "Glass before the camera")
+				ui.properties(box, glass, ["kind", "automatic", "wetness", "wipers", "ice", "dirt", "fixed_airspeed", "enabled"])
 			ui.section(box, "Visibility and fog")
-			ui.properties(box, atmosphere, ["visibility", "haze_top", "fog_visibility", "fog_base", "fog_top"])
+			ui.properties(box, atmosphere, ["visibility", "haze_top", "fog_visibility", "fog_base", "fog_top",
+					"valley_fog_visibility", "valley_fog_depth", "dust_visibility", "dust_top", "town_haze"])
+			ui.section(box, "Sunbeams")
+			ui.properties(box, atmosphere, ["sunbeams", "mountain_shade", "street_beams"])
 		if clouds != null:
 			ui.section(box, "Clouds")
 			ui.properties(box, clouds, ["cloud_type", "coverage", "density", "cloud_floor", "cloud_ceiling", "wind",
-					"cirrus_opacity", "shadow_strength"])
+					"cirrus_opacity", "shadow_strength", "halo", "rainbow"])
+			ui.buttons(box, [["Storm ahead", func(): _storm_ahead(atmosphere)], ["No storm", func(): atmosphere.areas.clear()]])
+		if lightning != null:
+			ui.section(box, "Lightning")
+			ui.properties(box, lightning, ["flashes_per_minute", "ground_share", "brightness"])
+		if dust_devils != null:
+			ui.section(box, "Dust devils")
+			ui.properties(box, dust_devils, ["amount", "warm", "most_wind"])
 		if ocean != null:
 			ui.section(box, "Sea")
 			ui.properties(box, ocean, ["sea_wind", "wind_from", "whitecap"])
@@ -190,6 +214,24 @@ func _switch_lights(night: NightLights, group: String) -> void:
 		night.set_light_group(group, level)
 
 
+## A thunderstorm with heavy rain 35 km in front of the camera.
+func _storm_ahead(atmosphere: Atmosphere) -> void:
+	var camera := IrisNodes.find(panel.get_tree(), &"GeoCamera") as GeoCamera
+	if camera == null or atmosphere == null:
+		return
+	var way := deg_to_rad(float(camera.get("heading")))
+	var area := WeatherArea.new()
+	area.latitude = float(camera.get("latitude")) + cos(way) * 35000.0 / WeatherArea.METRES_PER_DEGREE
+	area.longitude = float(camera.get("longitude")) + sin(way) * 35000.0 / (WeatherArea.METRES_PER_DEGREE * cos(deg_to_rad(area.latitude)))
+	area.half_size = Vector2(9000.0, 9000.0)
+	area.own_clouds = true
+	area.clouds = [CloudLayer.make(CloudLayer.Type.CUMULONIMBUS, CloudLayer.Amount.OVERCAST, 1800.0, 12500.0)]
+	area.precipitation = Precipitation.Type.RAIN
+	area.precipitation_intensity = 0.8
+	area.rain_top = 2100.0
+	atmosphere.areas.append(area)
+
+
 ## VolumetricClouds.extra_layers: an editor per layer, buttons to add and remove layers.
 func _cloud_layers(box: VBoxContainer, clouds: VolumetricClouds) -> void:
 	ui.section(box, "More layers")
@@ -215,6 +257,7 @@ func _cloud_layers(box: VBoxContainer, clouds: VolumetricClouds) -> void:
 		["Add stratocumulus", func(): add.call(CloudLayer.Type.STRATOCUMULUS, CloudLayer.Amount.BROKEN, 1200.0, 1700.0)],
 		["Add cumulus", func(): add.call(CloudLayer.Type.CUMULUS, CloudLayer.Amount.SCATTERED, 2500.0, 4500.0)],
 		["Add stratus", func(): add.call(CloudLayer.Type.STRATUS, CloudLayer.Amount.OVERCAST, 600.0, 900.0)],
+		["Add cumulonimbus", func(): add.call(CloudLayer.Type.CUMULONIMBUS, CloudLayer.Amount.SCATTERED, 1800.0, 12500.0)],
 		["Add cirrus", func(): add.call(CloudLayer.Type.CIRRUS, CloudLayer.Amount.SCATTERED, 9000.0, 9500.0)],
 		["Remove last", func():
 			var layers: Array = clouds.get("extra_layers")

@@ -32,10 +32,10 @@ const MOST_ON_THEIR_WAY := 2
 ## The nodes whose exported properties are the same on every computer, without those that are about the computer's speed or
 ## the node's own business; "only" instead: just these. "also": properties that are not exported.
 const SHARED := {
-	"Atmosphere": {"not": ["precipitation_particle_scale", "radiance_size", "aerial_perspective_max_steps"],
+	"Atmosphere": {"not": ["precipitation_particle_scale", "radiance_size", "aerial_perspective_max_steps", "sunbeam_steps", "sunbeam_divider"],
 		"also": ["exposure", "cloud_sun_share", "cloud_sun_nearness"]},
 	"VolumetricClouds": {"not": ["resolution_divider", "shadow_map_size", "max_steps", "min_step", "max_step", "shadow_steps",
-		"step_growth_distance", "accumulation"]},
+		"step_growth_distance", "accumulation", "reflection_size", "reflection_frames", "far_shadow_extent"]},
 	"Ocean": {"not": ["sea_osm_id", "map_size", "wave_mesh", "mesh_radius", "mesh_spacing", "mesh_resolution", "mesh_max_height",
 		"shore_waves", "wakes", "ship_waves", "ship_wave_resolution"]},
 	"NightLights": {"not": ["lamp_lights", "pool_map_size"]},
@@ -43,6 +43,11 @@ const SHARED := {
 	"PlantWind": {"not": []}, # trees and crops in the wind
 	"Seasons": {"not": []},
 	"GroundDetail": {"not": ["enabled"]}, # with GroundCover: foliageQuality of each computer
+	"TileMotion": {"not": [], "also": ["turned", "facing"]}, # turbines, flags, wires, fountains, traffic lights
+	"ChimneySmoke": {"not": ["most"]},
+	"CameraGlass": {"not": [], "also": ["run_down", "blown", "airspeed", "host_glass"]}, # rain on the lens or windscreen
+	"Lightning": {"not": []}, # its flashes follow from the storms and the time
+	"DustDevils": {"not": []},
 	"CelestialLights": {"not": []},
 	"GasFlares": {"not": []},
 	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card
@@ -80,6 +85,8 @@ var following := false
 
 var _ground_weather: GroundWeather # where the scene has one
 var _plant_wind: PlantWind
+var _glass: CameraGlass
+var _tile_motion: TileMotion
 var _control: IrisSenControl
 var _shared := {} # "Atmosphere.visibility" -> [node, property]
 var _drawn := true # this frame's barrier was passed
@@ -145,6 +152,8 @@ func _ready() -> void:
 	frame_lock = settings.frame_lock
 	_ground_weather = IrisNodes.find(get_tree(), "GroundWeather") as GroundWeather
 	_plant_wind = IrisNodes.find(get_tree(), "PlantWind") as PlantWind
+	_glass = IrisNodes.find(get_tree(), "CameraGlass") as CameraGlass
+	_tile_motion = IrisNodes.find(get_tree(), "TileMotion") as TileMotion
 	_control = IrisNodes.find(get_tree(), "IrisSenControl") as IrisSenControl
 	for node_name in SHARED:
 		var node := IrisNodes.find(get_tree(), node_name)
@@ -761,6 +770,10 @@ func _set_water_time(time: float) -> void:
 		_ground_weather.shared_time = time # the rings of raindrops in the puddles
 	if _plant_wind != null:
 		_plant_wind.shared_time = time
+	if _glass != null:
+		_glass.shared_time = time # drops and wipers
+	if _tile_motion != null:
+		_tile_motion.shared_time = time # flags, wires, fountains, traffic lights
 	if ocean.tileset != null and ocean.tileset.water_material is ShaderMaterial:
 		(ocean.tileset.water_material as ShaderMaterial).set_shader_parameter(&"shared_time", Ocean.shader_time(time))
 

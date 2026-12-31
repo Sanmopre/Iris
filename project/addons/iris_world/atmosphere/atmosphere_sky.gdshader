@@ -60,7 +60,14 @@ uniform float ozone_center = 25.0;
 uniform float ozone_half_width = 15.0;
 uniform vec3 ground_albedo = vec3(0.3);
 uniform vec4 haze = vec4(0.0);
-uniform float overcast = 0.0; // cloud cover over the camera (0..1): greys the ambient light // x extinction (1/km) below y (km), z 1 / scale height above it, w albedo
+// x extinction (1/km) below y (km), z 1 / scale height above it; w albedo of the haze
+uniform vec3 dust = vec3(0.0);
+uniform vec3 dust_albedo = vec3(1.0);
+uniform float overcast = 0.0; // cloud cover over the camera (0..1): greys the ambient light where there is no cloud_map
+// The clouds around the camera for the light of the surroundings and for reflections (VolumetricClouds): rgb their light
+// (display units), a how much of the sky they hide. u: all around from +x to +z, v: upwards from the horizon, denser there.
+uniform sampler2D cloud_map : filter_linear, repeat_enable;
+uniform float cloud_map_strength = 0.0; // 0: there is none
 // Blend from the LUT to the ray march between these heights below the top (km)
 uniform float space_blend_start = 10.0;
 uniform float space_blend_end = 2.0;
@@ -189,12 +196,14 @@ vec3 march_light(vec3 o, vec3 d, vec3 light, out vec3 throughput) {
 		float doz = max(0.0, 1.0 - abs(h - ozone_center) / ozone_half_width);
 		float hz = haze.x * exp(-max(h - haze.y, 0.0) * haze.z);
 		vec3 rs = rayleigh_scattering * dr;
-		float ms = mie_scattering * dm + hz * haze.w;
-		vec3 scat = rs + vec3(ms);
-		vec3 ext = max(scat + vec3(mie_absorption * dm + hz * (1.0 - haze.w)) + ozone_absorption * doz, vec3(1e-9));
+		float du = dust.x * exp(-max(h - dust.y, 0.0) * dust.z);
+		vec3 ms = vec3(mie_scattering * dm + hz * haze.w) + du * dust_albedo;
+		vec3 scat = rs + ms;
+		vec3 ext = max(scat + vec3(mie_absorption * dm + hz * (1.0 - haze.w)) + du * (vec3(1.0) - dust_albedo)
+				+ ozone_absorption * doz, vec3(1e-9));
 		float mu_s = dot(light, P / pr);
 		float shadow = ray_sphere(P, light, bottom_radius) >= 0.0 ? 0.0 : 1.0;
-		vec3 S = shadow * textureLod(transmittance_lut, transmittance_uv(pr, mu_s), 0.0).rgb * (rs * pr_ + vec3(ms * pm_))
+		vec3 S = shadow * textureLod(transmittance_lut, transmittance_uv(pr, mu_s), 0.0).rgb * (rs * pr_ + ms * pm_)
 				+ multiscattering(pr, mu_s) * scat;
 		vec3 st = exp(-ext * dt);
 		L += throughput * (S - S * st) / ext;
@@ -305,11 +314,22 @@ void sky() {
 		// Brightness is stored as rgb * a^4 (8-bit friendly)
 		color += t * star.rgb * pow(star.a, 4.0) * star_intensity * behind;
 	}
-	if (AT_CUBEMAP_PASS && overcast > 0.0) {
+	if (AT_CUBEMAP_PASS && overcast > 0.0 && cloud_map_strength <= 0.0) {
 		// Ambient light and reflections under clouds: the sky's light, greyed by the cover (the clouds are drawn
 		// by a compositor effect, not in the sky)
 		float lum = dot(color, vec3(0.2126, 0.7152, 0.0722));
 		color = mix(color, vec3(lum), overcast);
 	}
 	COLOR = color * luminance_scale;
+	if (AT_CUBEMAP_PASS && cloud_map_strength > 0.0) {
+		// What water, wet streets and windows mirror, and the light of the surroundings, have the clouds in them: these are
+		// drawn by a compositor effect, not in the sky
+		float up = max(asin(clamp(d.y, -1.0, 1.0)) / (0.5 * PI), 0.0);
+		vec2 size = vec2(textureSize(cloud_map, 0));
+		vec2 uv = vec2(atan(d.z, d.x) / (2.0 * PI), clamp(sqrt(up), 0.5 / size.y, 1.0 - 0.5 / size.y));
+		vec4 clouds = textureLod(cloud_map, uv, 0.0) * 0.4;
+		clouds += (textureLod(cloud_map, uv + vec2(0.7, 0.0) / size, 0.0) + textureLod(cloud_map, uv - vec2(0.7, 0.0) / size, 0.0)) * 0.3;
+		clouds *= cloud_map_strength * smoothstep(-0.03, 0.0, d.y);
+		COLOR = COLOR * (1.0 - clouds.a) + clouds.rgb;
+	}
 }

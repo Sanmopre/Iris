@@ -75,6 +75,40 @@ Haze and fog are part of the sky, the aerial perspective and the clouds alike: f
 hills poke out of a white sea; inside it, the light dims and the exposure follows. At night the fog glows with the
 city's light. The EO sensor keeps its own visibility.
 
+**Mist in the valleys** lies on the floor of real valleys, found from the terrain itself, and leaves the ridges free:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `valley_fog_visibility` | 0 | Visibility (m) in the mist; 0 = none. 200 to 500 looks like a dawn in autumn |
+| `valley_fog_depth` | 90 | How deep it is in a valley (m); on plains it is thinner |
+
+**Desert dust** (calima) takes the blue out of the light: the sky turns yellow to orange, the sun pale, the land brown. A host gives it
+with the haze types `dust` and `sand`.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `dust_visibility` | 0 | Visibility (m) in the dust; 0 = none. 10000: a yellow haze, 2000: an orange sky |
+| `dust_top` | 3000 | Height (m) up to which the dust reaches |
+
+**Brown air over towns**: on calm days a low dome of haze hangs over large towns, seen best from outside. Iris takes the towns
+from its map of night lights (Iberia and its surroundings), so no tiles are needed there. `town_haze` (0.4; 0 = none) sets how bad the day is; wind and rain clear it.
+
+**Dust devils** turn over bare dry fields on hot sunny days with little wind (node `DustDevils`: `amount`, `warm`, `most_wind`).
+
+## Sunbeams and the shade of mountains
+
+Clouds and mountains keep the sun from the air behind them, not only from the ground: beams fan out under broken clouds, and valleys
+lie in blue shade at sunrise while the peaks are lit. Mountains also shade the land beyond the 6 km of the sun's shadow map.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `sunbeams` | 1 | Shade in the air; 1 = as in reality, 0 = off |
+| `mountain_shade` | 1 | Mountains take part, in the air and on distant land |
+| `street_beams` | 1 | Light shafts between houses and trees within 250 m, in haze, dust and mist |
+
+The beams need something in the air to show: with `visibility` around 10 to 30 km they are strongest. The terrain within 32 km counts;
+Iris draws it from above into a map of heights, again after every 4 km of flight.
+
 ## Volumetric clouds
 
 Up to three cloud layers and a cirrus sheet around the globe, lit by the sun, the moon and the sky and hazed like
@@ -82,17 +116,42 @@ the terrain, drifting with the wind. Their shadows darken the sunlit ground, and
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `cloud_type` | cumulus | The main layer: cumulus, stratocumulus or stratus |
+| `cloud_type` | cumulus | The main layer: cumulus, stratocumulus, stratus or cumulonimbus |
 | `cloud_floor`, `cloud_ceiling` | 1500, 6000 | Cloud base and top, metres above the ellipsoid |
 | `coverage` | 0.82 | About 0.7 scattered, 0.85 broken, 1 overcast |
 | `density`, `extinction`, `sharpness` | 1, 0.04, 1 | Cloud density and edge softness |
 | `wind` | (8, 2) | m/s towards east (x) and north (y) |
 | `resolution_divider` | 2 | Cloud buffer resolution: 1 full, 2 half, 4 quarter |
 | `max_distance` | 150000 | Clouds farther than this (m) are not drawn |
-| `extra_layers` | none | More layers: type (cumulus, stratocumulus, stratus, cirrus), amount (FEW, SCT, BKN, OVC), base, top |
+| `extra_layers` | none | More layers: type (cumulus, stratocumulus, stratus, cirrus, cumulonimbus), amount (FEW, SCT, BKN, OVC), base, top |
 | `shadow_strength` | 0.9 | Cloud shadows on the ground; 0 = off |
+| `reflection_size` | 384 | Width of the picture of the clouds for reflections; 0 = reflections show a clear sky |
+| `halo` | 1 | Ring of 22° around the sun or the moon in cirrus, with the two bright spots beside a low sun |
+| `rainbow` | 1 | Rainbow opposite the sun in sunlit rain |
+
+**In reflections**: the sea, lakes, wet streets and windows mirror the clouds, and the light of the sky under an overcast is grey. Iris
+draws the clouds all around the camera into a small picture for that, some rows in each frame.
 
 On the debug panel, the **Weather** page has the main settings and the **Clouds** page adds and removes layers.
+
+## Thunderstorms
+
+A cloud layer of the type **cumulonimbus** is made of single storms: a tower with heads like a cauliflower, up to an **anvil** that drifts
+downwind, and a dark flat base. In a [weather of one place](../sen/consumed.md) it is one storm in the middle of the area; as a
+layer of the whole scene there is a storm here and there, more with the amount. Give it the height of a real one: base 1500 to
+2000 m, top 10000 to 13000 m. Rain hangs from it in curtains that the wind slants.
+
+**Lightning** comes with it (node `Lightning`): most flashes light the cloud from within, some go to the ground with a branched channel and
+light the land around.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `flashes_per_minute` | 9 | For each storm; 0 = no lightning |
+| `ground_share` | 0.35 | The share that goes to the ground |
+| `brightness` | 1 | 1 = as in reality: a flicker by day, the whole land at night |
+
+Several computers showing one scene draw the same flashes. **Storm ahead** on the debug panel's **Weather** page puts a storm 35 km in front
+of the camera.
 
 ## Night
 
@@ -243,8 +302,78 @@ The node `GroundWeather` does it, on the debug panel's **Weather** page:
 | `enabled` | on | |
 
 If it already rains or snows when Iris starts, the ground starts as after an hour of it. Puddles and patches are fixed to the
-Earth, so they are in the same place on every computer. Vehicles, aircraft and ships do not get wet or white, nothing leaves
-tracks in the snow, and the snow has no thickness of its own.
+Earth, so they are in the same place on every computer.
+
+### Thickness, tracks and vehicles
+
+Snow is not only a colour: it raises what it lies on by its depth. Roofs, kerbs, walls, benches and parked cars get a white edge
+that grows with it, boughs carry a line of it, and level ground rises. Glass, leaves and thin things keep less.
+
+- **Tracks.** Wheels roll two lines with the blocks of the tread into it, and feet leave the marks of ball and heel, where they
+  step. The newest 6,000 marks stay, in a square of 64 m around the camera they are drawn; 5 cm of new snow fill them, and
+  they go with the snow.
+- **Road vehicles** (`rpr.GroundVehicle`) get white on their roofs, bonnets and boots, less the
+  farther and faster they drive. In the rain they look as in dry weather.
+
+| Setting of `GroundWeather` | Default | Meaning |
+|---|---|---|
+| `thick_snow` | on | Off: snow is only a colour |
+| `tracks` | on | Wheels and feet leave tracks |
+
+Limits: vehicles do not know that they stand under a roof; aircraft and ships stay as they are; heights and lines of sight know the
+ground without its snow; a track is a shade and a hollow in the look of the snow, not in its shape.
+
+## Rain on the lens or windscreen
+
+When it rains, drops gather on the glass before the image. They bend what is behind them, grow, run down in streaks and leave a film.
+The node `CameraGlass` does it, for the main image, the computers of a wall, and every view of a host:
+
+- A **lens** turns with its camera. A **windscreen** is fixed to what carries the camera, so the look turns behind it, and two
+  wipers sweep it.
+- **Airflow**: from about 15 m/s the air pushes the drops, from 40 m/s it drives them outwards in lines, and tears the large
+  ones off: above 100 m/s little stays. A gimballed camera of a fast aircraft has almost no water in front of it.
+- After the rain the glass dries in a minute and a half, in 12 s at 30 m/s.
+- **Ice** grows in from the edges, **dirt** (dust, specks, streaks) shines against the sun. Both are set, not simulated.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `kind` | lens | What stands before the main image: none, a lens, or a windscreen |
+| `automatic`, `wetness` | on, 0 | The rain at the camera wets the glass; off: `wetness` (0 to 1) stays as you set it |
+| `fixed_airspeed` | -1 | Speed of the air at the glass (m/s); below 0 that of the camera, against the wind |
+| `wipers` | automatic | Off, intermittent (every 5 s), slow, fast, or as fast as the rain needs |
+| `ice`, `dirt` | 0 | 0 to 1 |
+| `enabled` | on | |
+
+A host sets it per view with `glass` of `iris.BaseView` (`ViewGlass`). Without it, the main image has the glass set in Iris, and the camera
+of a sensor its own lens. Infrared cameras have no glass.
+
+## Things that move by themselves
+
+Tilesets made after 31 December 2026 say what moves in them (the material's `extras.motion`, described in the tileset generator's
+`docs/guide/moving.md`); older ones stand still, as before. The wind is that of the Atmosphere, with the gusts that trees feel.
+
+- **Wind turbines** look into the wind and turn: from about 2 m/s, at full speed from 8 m/s, stopped in a storm. Small ones turn faster.
+- **Flags** hang in calm air and fly in wind, **windsocks** fill (level from 15 knots), **power lines, wires, garlands and washing** swing.
+- **Fountains**: the jets fall, the water ripples.
+- **Traffic lights** go through a round of 60 s: green, amber, all red, the crossing street; those for walkers blink before red. One after the other along a
+  street, as a green wave. They follow no traffic, and no host sets them.
+- **Chimneys** smoke and **cooling towers** steam: the plume rises, bends with the wind and widens, steam dries sooner in dry air. Chimneys
+  of homes only smoke when it is cold, about one in three at 0 °C.
+
+| Node | Setting | Default | Meaning |
+|---|---|---|---|
+| `TileMotion` | `breeze` | 2 m/s | The least wind |
+| | `easing`, `turbine_easing` | 3 s, 60 s | How long flags and wires take to follow the wind, and turbines its direction |
+| | `turbine_speed` | 16 | Revolutions a minute of a rotor of 90 m at full power |
+| | `traffic_lights` | on | Off: the lamps stay as the tileset has them |
+| | `enabled` | on | |
+| `ChimneySmoke` | `strength` | 1 | How dense |
+| | `homes` | 0.35 | Share of the homes' chimneys that smoke at 0 °C |
+| | `most` | 24 | Plumes drawn at once, the nearest and largest first |
+| | `enabled` | on | |
+
+All computers that show a scene draw the same moment of it. Heights, lines of sight and collisions know the things at rest.
+Smoke and steam are not in the infrared picture, and cast no shadow.
 
 ## Ocean
 

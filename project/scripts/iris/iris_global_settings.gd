@@ -16,11 +16,12 @@ extends RefCounted
 ##     postProcessingQuality     SSAO quality
 ##     globalIlluminationQuality SSIL quality; bounced light (BouncedLight) from medium
 ##     reflectionQuality         windows that reflect the street (BouncedLight) from medium
+##     visualEffectQuality       clouds, sunbeams in the haze and clouds in reflections: how finely they are drawn (SKY)
 ##     textureQuality            anisotropic filtering
 ##     viewDistanceQuality       3D Tiles maximum screen space error (x4 low ... x0.75 cinematic of the tileset's own)
 ##     foliageQuality            grass, flowers, bushes, stones and boulders around the camera (GroundCover): none at low; the
 ##                               scanned ground close up (GroundDetail) from medium
-##   overallQuality, visualEffectQuality and shadingQuality have no counterpart in Iris (not applied).
+##   overallQuality and shadingQuality have no counterpart in Iris (not applied).
 ## Window settings are skipped when the command line sets the window (--windowed, --fullscreen, --resolution,
 ## --position, -f, -w) or there is no window (--headless).
 
@@ -28,6 +29,17 @@ enum { LOW, MEDIUM, HIGH, EPIC, CINEMATIC }
 
 ## Small shadows of the sun where things touch, worked out on the screen (Godot 4.8).
 const CONTACT_SHADOWS := "rendering/lights_and_shadows/contact_shadow/"
+
+
+## What visualEffectQuality sets, from low to cinematic: texels of the picture for each of the clouds and of the shaded air, steps
+## through the shaded air, light shafts between houses, width of the clouds' picture for reflections.
+const SKY := [
+	{"clouds": 4, "air": 4, "steps": 12, "streets": false, "reflections": 192},
+	{"clouds": 3, "air": 3, "steps": 16, "streets": true, "reflections": 256},
+	{"clouds": 2, "air": 2, "steps": 20, "streets": true, "reflections": 384},
+	{"clouds": 1, "air": 2, "steps": 20, "streets": true, "reflections": 384},
+	{"clouds": 1, "air": 2, "steps": 28, "streets": true, "reflections": 512},
+]
 
 
 ## Applies `cfg` (a GlobalConfiguration as a dictionary, enums as keys or names) to the scene of `node`.
@@ -97,6 +109,16 @@ static func apply(cfg: Dictionary, node: Node) -> void:
 		cover.detail = [0.0, 0.35, 0.7, 1.0, 1.0][foliage]
 	for ground in node.get_tree().get_nodes_in_group(&"ground_detail"):
 		ground.enabled = foliage > LOW
+	var sky: Dictionary = SKY[_level(scalability, "visualEffectQuality")]
+	var clouds := IrisNodes.find(node.get_tree(), &"VolumetricClouds") as VolumetricClouds
+	if clouds != null:
+		clouds.resolution_divider = sky.clouds
+		clouds.reflection_size = sky.reflections
+	var atmosphere := IrisNodes.atmosphere(node.get_tree())
+	if atmosphere != null:
+		atmosphere.sunbeam_divider = sky.air
+		atmosphere.sunbeam_steps = sky.steps
+		atmosphere.street_beams_allowed = sky.streets
 
 	var sse_factor: float = [4.0, 2.0, 1.5, 1.0, 0.75][_level(scalability, "viewDistanceQuality")]
 	for tileset in node.get_tree().root.find_children("*", "Cesium3DTileset", true, false):

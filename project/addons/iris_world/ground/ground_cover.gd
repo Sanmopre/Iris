@@ -553,13 +553,13 @@ func refresh() -> void:
 
 func _update_maps(eye: Camera3D, delta: float) -> void:
 	var tiles := int(tileset.get_frame_stats().get("tiles_rendered", 0)) if tileset != null and tileset.has_method(&"get_frame_stats") else 0
-	_quiet = _quiet + delta if tiles == _tiles else 0.0
+	_quiet = _quiet + minf(delta, 0.1) if tiles == _tiles else 0.0 # (a slow frame says little: a few of them, not one)
 	if tiles != _tiles:
 		_tiles = tiles
 		for map in _maps:
 			map.wanted = true
 	for map in _maps:
-		map.since += delta
+		map.since += minf(delta, 0.1)
 		if map.drawing: # the picture ordered in the last frame is there
 			map.drawing = false
 			map.shown = 1 - map.shown
@@ -568,7 +568,7 @@ func _update_maps(eye: Camera3D, delta: float) -> void:
 			continue
 		var place := map.places[map.shown]
 		var moved := INF if place.is_empty() else ((_place_in_engine(place).affine_inverse() * eye.global_position) * Vector3(1, 0.1, 1)).length()
-		if moved > map.metres * 0.12 or (map.wanted and (_quiet > 0.5 or map.since > 3.0)) or map.since > 1e8:
+		if moved > map.metres * 0.12 or (map.wanted and (_quiet > 0.45 or map.since > 3.0)) or map.since > 1e8:
 			_draw_map(map, eye.global_position)
 
 
