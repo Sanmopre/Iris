@@ -97,7 +97,8 @@ Each articulation binds one (part, metric) pair of the entity's `articulatedPara
 | `axis`, `frame` | by metric, `parent` | Axis of the motion in the target's `parent` frame, its own (`local`) axes, or the glTF scene's (`model`) axes. Defaults: Azimuth about up, Elevation about right, Rotation about forward; X/Y/Z along forward/right/down |
 | `scale`, `offset`, `min`, `max` | 1, 0, none | `value = clamp(sen_value × scale + offset, min, max)` (radians for angles) |
 | `default` | 0 | Value while the entity publishes nothing for the pair |
-| `smoothing` | 0 | Seconds to reach a new value |
+| `smoothing` | 0 | Seconds to reach a new value: fast at first, then slower |
+| `travel` | 0 | Seconds from `min` to `max` at a steady speed, as a motor moves landing gear and flaps. It replaces `smoothing` |
 
 The `ArticulationDriver` (child `Articulations` of the model) listens to the entity's `articulatedParametersArray`
 and rebuilds the pose only when a value changes.
@@ -126,7 +127,7 @@ spray: [Rotors and propellers](rotors.md).
 | `wheel_spray` | Spray behind the wheels of ground vehicles and aircraft on wet ground (`size`: width, metres) |
 | `wake` | The [trail](ships.md#the-trail) a ship leaves on the sea (`size`: the waterline beam, metres) |
 
-Where: `node`, `bone`, or `position` (`[x, y, z]` in the model frame after `transform`); `direction` (default: the
+Where: `node`, `bone`, or `position` (`[x, y, z]` in the axes and units of the glb: `transform` moves it with the model); `direction` (default: the
 node's −Z), `offset` (metres along the direction), `size`. Without `effects`, Iris puts an exhaust at the tail of
 aircraft and munitions, smoke and fire at the centre, dust and spray at the rear bottom of vehicles (spray below the middle of aircraft) and, on surface vessels, a wake at the centre (beam: a sixth
 of the length).

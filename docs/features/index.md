@@ -6,6 +6,7 @@
 | [External 3D models](models.md) | glTF models with a YAML descriptor, chosen by DIS type, with moving parts driven by Sen | A models folder |
 | [People](people.md) | `rpr.Lifeform` objects as moving persons: walking, running, kneeling, aiming..., feet on the ground | |
 | [Effects](effects.md) | Afterburners, motors, contrails, dust, smoke, fire, flares, explosions | |
+| [Aircraft](aircraft.md) | The airliner that comes with Iris: control surfaces, flaps, landing gear and lamps that a host moves | |
 | [Ships on the water](ships.md) | `rpr.SurfaceVessel` objects that ride the waves, waves that break on their hulls, wakes and trails that stay | |
 | [Rotors and propellers](rotors.md) | Turning blades on your own models, and the dust, snow and spray under them | A model with `rotors` in its descriptor |
 | [Vapour and shock waves](vapour.md) | Clouds over the wings in hard turns, threads behind their tips, the cone at the speed of sound | An aircraft that flies fast or turns hard |

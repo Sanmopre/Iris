@@ -191,7 +191,10 @@ func _process(delta: float) -> void:
 			_target[i] = a.map(_raw[i])
 			moving = true
 		if _shown[i] != _target[i]:
-			if a.smoothing > 0.0:
+			if a.travel > 0.0:
+				_shown[i] = move_toward(_shown[i], _target[i], (a.max_value - a.min_value) * delta / a.travel)
+				moving = moving or _shown[i] != _target[i]
+			elif a.smoothing > 0.0:
 				_shown[i] = lerpf(_shown[i], _target[i], 1.0 - exp(-3.0 * delta / a.smoothing))
 				if absf(_shown[i] - _target[i]) < 1e-5:
 					_shown[i] = _target[i]
@@ -207,7 +210,8 @@ func _process(delta: float) -> void:
 
 func _set_target(i: int, value: float) -> void:
 	_target[i] = value
-	if definition.articulations[i].smoothing <= 0.0 and _shown[i] != value:
+	var a: IrisModelDefinition.Articulation = definition.articulations[i]
+	if a.smoothing <= 0.0 and a.travel <= 0.0 and _shown[i] != value:
 		_shown[i] = value
 		_dirty = true
 
@@ -348,6 +352,16 @@ func _remember_rest(target: Dictionary) -> void:
 		_rest_nodes[target.node] = (target.node as Node3D).transform
 
 
+func _is_rest(animation: Animation, track: int, node: Node3D) -> bool:
+	match animation.track_get_type(track):
+		Animation.TYPE_POSITION_3D:
+			return (animation.track_get_key_value(track, 0) as Vector3).is_equal_approx(node.position)
+		Animation.TYPE_ROTATION_3D:
+			return absf((animation.track_get_key_value(track, 0) as Quaternion).dot(node.quaternion)) > 0.999999
+		_:
+			return (animation.track_get_key_value(track, 0) as Vector3).is_equal_approx(node.scale)
+
+
 ## The 3D tracks of an animation (any AnimationPlayer of the scene), with their node or bone resolved.
 func _resolve_animation(players: Array[Node], animation_name: String) -> Array:
 	var tracks := []
@@ -365,6 +379,10 @@ func _resolve_animation(players: Array[Node], animation_name: String) -> Array:
 			var path := animation.track_get_path(k)
 			var node := root.get_node_or_null(NodePath(str(path.get_concatenated_names())))
 			if node == null:
+				continue
+			# Godot's import gives every clip a one-key track for what other clips move. At rest it says nothing, and the last
+			# clip would hold the parts of the others still.
+			if animation.track_get_key_count(k) == 1 and node is Node3D and not node is Skeleton3D and _is_rest(animation, k, node):
 				continue
 			var track := {"animation": animation, "track": k}
 			var bone_name := str(path.get_concatenated_subnames())
