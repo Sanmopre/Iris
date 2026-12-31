@@ -50,6 +50,7 @@ func build() -> void:
 	var night := IrisNodes.find(panel.get_tree(), &"NightLights") as NightLights
 	var bounced := IrisNodes.find(panel.get_tree(), &"BouncedLight") as BouncedLight
 	var ground := IrisNodes.find(panel.get_tree(), &"GroundWeather") as GroundWeather
+	var rooms := IrisNodes.find(panel.get_tree(), &"FacadeRooms") as FacadeRooms
 	var lightning := IrisNodes.find(panel.get_tree(), &"Lightning") as Lightning
 	var dust_devils := IrisNodes.find(panel.get_tree(), &"DustDevils") as DustDevils
 	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
@@ -140,6 +141,9 @@ func build() -> void:
 			ui.info(box, "Worked out", func(): return "%d times%s, %d materials" % [bounced.get("updates"),
 					", now" if bounced.get("busy") else "", bounced.get("material_count")])
 			ui.properties(box, bounced)
+		if rooms != null:
+			ui.section(box, "Windows of simple buildings")
+			ui.properties(box, rooms, ["relief_distance", "room_distance", "room_brightness", "steps", "enabled"])
 		if night != null:
 			ui.section(box, "Night lights")
 			ui.info(box, "Lamps", func(): return "%d known, %d lit by a light, windows %d %% lit" % [

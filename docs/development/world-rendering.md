@@ -219,6 +219,20 @@ The scans and models come from [Poly Haven](https://polyhaven.com) (CC0); `tools
 
 Test: `test_ground_cover.gd` and `test_seasons.gd`.
 
+## Windows of simple buildings
+
+**FacadeRooms** (`tileset`) gives depth to the walls of buildings whose windows are part of a picture (all buildings outside the detailed districts):
+
+- the tileset's materials say how the picture is laid out (`extras.facade`, on the material as the meta `facade`: bays, storeys, sill, head, width of a
+  window, metres across and up, kind), and the red part of the roughness picture is the depth: 1 the wall, 0.5 half a metre, below that glass;
+- up to `relief_distance` the shader follows the line of sight into that depth, so windows are set back and their sides are seen;
+- up to `room_distance` it works out a room behind each pane: walls, floor, a door, pictures, furniture; offices are wide, with desks and ceiling lamps.
+  The mirror image of the street stays in the glass in front of it;
+- it adds no geometry. Rays, shadows and the infrared picture know the flat wall. Walls of older tilesets have no such data and stay as they are;
+- by night `NightLights` takes the grid of the windows from the same data, so a lit window is exactly one window.
+
+Test: `test_facade_rooms.gd` (its pictures need a window or xvfb).
+
 **TileMotion** (`atmosphere`, `tileset`) moves what the tileset marks with `extras.motion`: turbines, flags, windsocks, wires, washing, fountains and traffic
 lights.
 

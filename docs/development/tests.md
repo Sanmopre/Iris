@@ -46,6 +46,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_camera_glass` | Rain on the lens or windscreen: wetting, drying, airflow, wipers, what a host sets. In a window, pictures: drops, wiped arcs, ice, dirt, and no change at all where the glass is dry and clean |
 | `test_town_lights` | The map of the lights of towns, the dome of light over them, lights of distant towns, lamps that tiles carry as points |
 | `test_night_lamps`, `test_night_windows`, `test_flood_lights` | Lamps, windows and floodlights found in tiles that the tests make |
+| `test_facade_rooms` | Depth in the walls and rooms behind painted windows: which materials get them, what the picture shows near and far (needs a window or xvfb) |
 | `test_noise` | The stored noise of the clouds and the water is what its recipes make |
 | `test_sky_weather` | Storms, lightning, dust devils, towns and the weather of an area; with a renderer also the clouds' shaders and the shade of a mountain |
 | `test_warm_up` | Every shader of the effects is on the list of what is made ready at the start |

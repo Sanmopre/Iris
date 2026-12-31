@@ -11,6 +11,8 @@ matching section below.
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`
   sets how much there is. [Grass, bushes and stones](features/world.md#grass-bushes-and-stones)
 - **Seasons**: meadows, crops and broad-leaved trees follow the date of the simulation. [Seasons](features/world.md#seasons)
+- **Rooms behind the windows**: buildings outside the detailed districts have windows that are set back in the wall, with rooms behind the glass
+  that move as you pass. It needs a tileset made with the new façades. [Windows with rooms behind them](features/world.md#windows-with-rooms-behind-them)
 - **Thunderstorms**: the cloud type cumulonimbus is a real storm now, a tower with an anvil that drifts downwind, a dark base and
   slanted curtains of rain, seen from any side. Lightning lights the cloud from within and strikes the ground. From outside, the weather of one place
   looked like a box. [Thunderstorms](features/world.md#thunderstorms)
