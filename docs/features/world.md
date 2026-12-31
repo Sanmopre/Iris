@@ -96,10 +96,19 @@ On the debug panel, the **Weather** page has the main settings and the **Clouds*
 
 ## Night
 
-After sunset the city lights up from the tileset's own data: **street lamps** of the furniture layer glow, the ones
-nearest the camera light the street below; **windows** of the building facades light up, more in the evening than at
-4 am (local solar time); the city's light **glows on the fog and the clouds**. The exposure keeps the moonlit scene
-readable, so lamps and windows stand out without glare. Settings on the debug panel's **Lights** page (Night lights).
+After sunset the city lights up from the tileset's own data. **Every street lamp lights the ground under it**, from the street
+in front of the camera to the far end of the town: the nearest ones with a real light, all others with a cheap pool of light
+of the same size. Each street has the colour of its lamps, sodium orange, warm or neutral white. **Shop windows and signs** shine until
+the shops close, bars until late. **Windows** of the building facades light up, more in the evening than at 4 am (local solar time). The
+city's light **glows on the fog and the clouds**. The exposure keeps the scene readable, so lamps and windows stand out without glare.
+
+Towns are seen from far away: beyond the loaded tiles their **lights go on to the horizon**, up to 160 km, and a **dome of light**
+stands over them in the sky. Both come from what satellites see at night (Iberia in detail, the dome anywhere on Earth), so near a big city
+the stars fade, and in the mountains the sky is dark. Settings on the debug panel's **Lights** page (Night lights).
+
+The **Milky Way** is where it belongs among the stars, from the map of the Gaia satellite. The **Moon** is NASA's map of the real one: it shows its
+true phase, tilt and slow rocking, and a thin crescent shows the rest of the disc in the light of the Earth.
+
 Detailed districts have their own pictures of **lit rooms** behind the windows, in four groups that go on and off with
 the same share of lit windows.
 
