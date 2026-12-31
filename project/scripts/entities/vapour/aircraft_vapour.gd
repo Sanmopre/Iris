@@ -58,6 +58,11 @@ static var _material: ShaderMaterial
 static var _shock_material: ShaderMaterial
 
 
+## How often an aircraft without vapour is looked at (seconds).
+const QUIET_STEP := 0.1
+var _quiet := false
+var _unseen := 0.0
+
 func _init() -> void:
 	name = "Vapour"
 
@@ -134,11 +139,20 @@ func update(delta: float) -> void:
 	if _entity == null or not _entity.has_spatial or _shape.is_empty():
 		return
 	_follow_updates()
+	# While nothing shows, ten looks a second are enough to see it begin (each aircraft at its own moment); with vapour or a
+	# shock wave to draw, every frame
+	_unseen += delta
+	if _quiet and _unseen < QUIET_STEP:
+		return
+	delta = _unseen
+	_unseen = 0.0
 	var distance := EntityBehaviour.nearest_viewer(global_position)
 	if distance > SEEN_WITHIN or strength <= 0.0 and shocks <= 0.0:
+		_quiet = true
 		_rest()
 		return
 	_measure(delta)
+	_quiet = over_wings == 0.0 and in_vortices == 0.0 and in_cone == 0.0 and mach < 0.85 and absf(load_factor) < 2.0
 	_show_cloud(distance)
 	_show_threads()
 	_show_shocks(distance)

@@ -114,15 +114,20 @@ func _find_middle() -> void:
 	var url := str(_tileset.url)
 	if url.contains("://"):
 		return
-	var layer = JSON.parse_string(FileAccess.get_file_as_string(url.get_base_dir().path_join("district/tileset.json")))
-	if layer is Dictionary:
-		# with several districts, the first
-		var node: Dictionary = layer.root
-		if node.get("children", []).size() > 0:
+	# The middle of the first district; a tileset without districts: the middle of all it covers
+	var region := []
+	for file in [url.get_base_dir().path_join("district/tileset.json"), url]:
+		var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
+		if not doc is Dictionary or not doc.get("root") is Dictionary:
+			continue
+		var node: Dictionary = doc.root
+		if file != url and node.get("children", []).size() > 0:
 			node = node.children[0]
-		var r: Array = node.boundingVolume.get("region", [])
-		if r.size() == 6:
-			_middle = Vector2(rad_to_deg((r[1] + r[3]) / 2.0), rad_to_deg((r[0] + r[2]) / 2.0))
+		region = node.get("boundingVolume", {}).get("region", [])
+		if region.size() == 6:
+			break
+	if region.size() == 6:
+		_middle = Vector2(rad_to_deg((region[1] + region[3]) / 2.0), rad_to_deg((region[0] + region[2]) / 2.0))
 
 
 ## The point `east`, `north` metres from the middle.
