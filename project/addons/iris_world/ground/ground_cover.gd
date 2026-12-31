@@ -28,6 +28,12 @@ const CONTACT_THICKNESS := "rendering/lights_and_shadows/contact_shadow/surface_
 const THIN := 0.001
 ## So many tufts between 9 and 22 m away are enough grass for that.
 const MEADOW := 250.0
+## A level is made when the first plants or stones want to stand there, with room for at least so many. The pipelines of
+## all of them take 1.5 GB of memory with a software renderer, the places of a meadow up to half a gigabyte.
+const LEAST_ROOM := 256
+## A new level stays hidden so long (ms): Godot builds its pipelines in the background meanwhile, no picture waits.
+const PREPARING := 400
+const MOST_LEVELS := 64
 
 const GRASSY := {5: 1.0, 2: 1.0, 4: 0.75, 3: 0.4, 6: 0.12, 7: 0.55, 9: 0.35, 12: 0.4, 13: 0.15, 14: 0.55, 0: 0.4}
 
@@ -111,15 +117,23 @@ var map_updates := 0
 class _Level:
 	var multimesh := RID()
 	var instance := RID()
+	var name := "" # of the mesh
+	var kind := {} # of KINDS
 	var mesh: Mesh
 	var material: ShaderMaterial
 	var from := 0.0
 	var reach := 0.0
 	var each := 0 # candidates in a cell
 	var wide := 0 # cells each way
-	var room := 0 # for instances
+	var room := 0 # for instances; 0: not made, nothing wanted to stand there yet; grows with what wants to
+	var most := 0 # that can ever stand there
+	var shadow := false
+	var gone := false
+	var first := true # the nearest of its kind
 	var buffer := RID() # render thread: the kind's values
-	var visible := true
+	var visible := false # wanted
+	var shown := false # by the renderer
+	var ready := 0 # ticks (ms) from which on it may be shown
 
 class _Map:
 	var metres := 0.0
@@ -150,6 +164,11 @@ static var _thickness := -1.0 # the project's
 var _pipeline := RID()
 var _shader := RID()
 var _sampler := RID()
+var _asked := RID() # how many want to stand in each level that was laid out
+var _spare: Array[RID] = [] # stand in for the buffers of a level that is not made
+var _scenes := {} # name -> mesh
+var _shaders := {} # code -> shader
+var _said := [] # what the graphics card answered, for the next frame
 static var _globals_added := false
 
 
@@ -205,7 +224,7 @@ func _exit_tree() -> void:
 				w.texture_rd_rid = RID()
 			for t in map.textures:
 				rd.free_rid(t)
-		for rid in [_pipeline, _shader, _sampler]:
+		for rid in [_pipeline, _shader, _sampler, _asked] + _spare:
 			if rid.is_valid():
 				rd.free_rid(rid))
 
@@ -228,13 +247,6 @@ func _build() -> void:
 	_built_with = detail
 	_drop_kinds()
 	_laid = {}
-	var scenes := {}
-	for file in ["rocks", "plants"]:
-		var scene: Node = (load(MODELS + file + ".glb") as PackedScene).instantiate()
-		for node in scene.find_children("*", "MeshInstance3D", true, false):
-			scenes[str(node.name)] = node.mesh
-		scene.free()
-	var shaders := {}
 	var farther := lerpf(0.55, 1.0, detail)
 	for name in KINDS:
 		var k: Dictionary = KINDS[name]
@@ -244,52 +256,71 @@ func _build() -> void:
 		var before := 0.0
 		for level: Array in k.levels:
 			var l := _Level.new()
-			var code := Shaders.code(k.defines, not k.get("one_side", false))
-			if not shaders.has(code):
-				var shader := Shader.new()
-				shader.code = code
-				shaders[code] = shader
-			l.material = ShaderMaterial.new()
-			l.material.shader = shaders[code]
-			l.material.set_shader_parameter(&"gc_size", k.size)
-			l.material.set_shader_parameter(&"gc_tall", k.tall)
-			if k.has("picture"):
-				var cards: bool = k.picture == "cards" or (not levels.is_empty() and k.has("far_picture"))
-				l.material.set_shader_parameter(&"gc_picture", load(MODELS + ("cards.webp" if cards else k.picture + "_c.webp")))
-			if k.has("relief"):
-				l.material.set_shader_parameter(&"gc_relief", load(MODELS + k.relief + "_n.webp"))
-			l.mesh = _mesh(level[0], scenes)
+			l.name = level[0]
+			l.kind = k
+			l.first = levels.is_empty()
 			l.from = before
 			l.reach = level[1] * farther
 			l.each = mini(ceili(k.each * minf(1.0, k.fall / maxf(before, 0.1))), k.each)
 			l.wide = ceili(l.reach * 2.0 / k.cell) + 1
-			l.room = maxi(int(l.each * l.wide * l.wide * 0.55), 64)
+			# Each ring of 1 m has as many up to `fall` as its area, and the same number from there on
+			var whole := clampf(k.fall, before, l.reach)
+			l.most = int(PI * (whole * whole - before * before + 2.0 * k.fall * (l.reach - whole)) * k.each / (k.cell * k.cell) * 1.1) + 64
+			l.shadow = k.get("shadow", false) and (levels.is_empty() or k.tall > 1.4)
 			before = l.reach
-			_make_instances(l, k.get("shadow", false) and (levels.is_empty() or k.tall > 1.4))
 			levels.append(l)
 		_kinds[name] = levels
 
 
+## What a level looks like: its mesh, shader and pictures.
+func _make_look(l: _Level) -> void:
+	if _scenes.is_empty():
+		for file in ["rocks", "plants"]:
+			var scene: Node = (load(MODELS + file + ".glb") as PackedScene).instantiate()
+			for node in scene.find_children("*", "MeshInstance3D", true, false):
+				_scenes[str(node.name)] = node.mesh
+			scene.free()
+	var k := l.kind
+	var code := Shaders.code(k.defines, not k.get("one_side", false))
+	if not _shaders.has(code):
+		var shader := Shader.new()
+		shader.code = code
+		_shaders[code] = shader
+	l.material = ShaderMaterial.new()
+	l.material.shader = _shaders[code]
+	l.material.set_shader_parameter(&"gc_size", k.size)
+	l.material.set_shader_parameter(&"gc_tall", k.tall)
+	if k.has("picture"):
+		var cards: bool = k.picture == "cards" or (not l.first and k.has("far_picture"))
+		l.material.set_shader_parameter(&"gc_picture", load(MODELS + ("cards.webp" if cards else k.picture + "_c.webp")))
+	if k.has("relief"):
+		l.material.set_shader_parameter(&"gc_relief", load(MODELS + k.relief + "_n.webp"))
+	l.mesh = _mesh(l.name, _scenes)
+	l.ready = Time.get_ticks_msec() + PREPARING
+
+
 ## The MultiMesh and its instance, made in the server: what is in them is known to the graphics card alone.
-func _make_instances(l: _Level, shadow: bool) -> void:
+func _make_instances(l: _Level) -> void:
 	l.multimesh = RenderingServer.multimesh_create()
 	RenderingServer.multimesh_allocate_data(l.multimesh, l.room, RenderingServer.MULTIMESH_TRANSFORM_3D, true, true, true)
 	RenderingServer.multimesh_set_mesh(l.multimesh, l.mesh.get_rid())
 	l.instance = RenderingServer.instance_create2(l.multimesh, get_world_3d().scenario)
 	RenderingServer.instance_geometry_set_material_override(l.instance, l.material.get_rid())
 	RenderingServer.instance_geometry_set_cast_shadows_setting(l.instance,
-			RenderingServer.SHADOW_CASTING_SETTING_ON if shadow and shadows else RenderingServer.SHADOW_CASTING_SETTING_OFF)
+			RenderingServer.SHADOW_CASTING_SETTING_ON if l.shadow and shadows else RenderingServer.SHADOW_CASTING_SETTING_OFF)
 	var half := Vector3(l.reach + 10.0, l.reach + 10.0, l.reach + 10.0)
 	RenderingServer.instance_set_custom_aabb(l.instance, AABB(-half, half * 2.0))
 	RenderingServer.instance_set_visible(l.instance, false)
-	l.visible = false
+	l.shown = false
 
 
 func _drop_kinds() -> void:
 	for kind in _kinds:
 		for l: _Level in _kinds[kind]:
-			RenderingServer.free_rid(l.instance)
-			RenderingServer.free_rid(l.multimesh)
+			if l.instance.is_valid():
+				RenderingServer.free_rid(l.instance)
+				RenderingServer.free_rid(l.multimesh)
+			l.gone = true
 			RenderingServer.call_on_render_thread(func():
 				if l.buffer.is_valid():
 					RenderingServer.get_rendering_device().free_rid(l.buffer))
@@ -341,6 +372,9 @@ func _process(delta: float) -> void:
 		return
 	var now: Dictionary = _seasons.now if is_instance_valid(_seasons) and _seasons.enabled else {}
 	var again: bool = _laid.is_empty() or _laid_maps != map_updates
+	if not _said.is_empty():
+		again = _make_room.callv(_said) or again
+		_said = []
 	for kind in _kinds:
 		var there: bool = now.is_empty() or now.get(KINDS[kind].get("needs", ""), 1.0) > KINDS[kind].get("needs_over", 0.02)
 		again = _show(kind, there, deep) or again
@@ -351,8 +385,11 @@ func _process(delta: float) -> void:
 	var place := _place_in_engine(_laid)
 	for kind in _kinds:
 		for l: _Level in _kinds[kind]:
-			if l.visible:
+			if l.visible and l.instance.is_valid():
 				RenderingServer.instance_set_transform(l.instance, place)
+				if not l.shown and Time.get_ticks_msec() >= l.ready:
+					l.shown = true
+					RenderingServer.instance_set_visible(l.instance, true)
 
 
 ## True when something is shown that was not laid out.
@@ -362,7 +399,9 @@ func _show(kind: String, there: bool, deep: float) -> bool:
 		var visible_now := there and l.reach > deep
 		if visible_now != l.visible:
 			l.visible = visible_now
-			RenderingServer.instance_set_visible(l.instance, visible_now)
+			if l.shown:
+				l.shown = false
+				RenderingServer.instance_set_visible(l.instance, false)
 			new = new or visible_now
 	return new
 
@@ -424,7 +463,7 @@ func _lay_out(eye: Camera3D) -> void:
 					Vector4(ends, k.fall, l.from, l.reach), Vector4(first.x, first.y, l.wide, k.cell), Vector4(l.each, k.each, k.get("seed", 0.0), k.tall)]:
 				values.append_array([v.x, v.y, v.z, v.w])
 			var bytes := values.to_byte_array()
-			bytes.append_array(PackedInt32Array([2 if k.defines.has("LEDGE") else (1 if k.defines.has("LIES") else 0), l.room, 0, 0]).to_byte_array())
+			bytes.append_array(PackedInt32Array([2 if k.defines.has("LEDGE") else (1 if k.defines.has("LIES") else 0), l.room, work.size(), 0]).to_byte_array())
 			work.append([l, bytes])
 	var textures: Array[RID] = []
 	for map in _maps:
@@ -448,20 +487,32 @@ func _place_all(work: Array, textures: Array[RID], meadow: _Level) -> void:
 		linear.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 		linear.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 		_sampler = rd.sampler_create(linear)
+	if work.is_empty():
+		return
+	var none := PackedByteArray()
+	none.resize(MOST_LEVELS * 4)
+	if not _asked.is_valid():
+		_spare = [rd.storage_buffer_create(80), rd.storage_buffer_create(20)]
+		_asked = rd.storage_buffer_create(none.size(), none)
+	else:
+		rd.buffer_update(_asked, 0, none.size(), none)
+	var levels: Array[_Level] = []
 	for w in work:
 		var l: _Level = w[0]
+		levels.append(l)
 		var bytes: PackedByteArray = w[1]
 		if not l.buffer.is_valid():
 			l.buffer = rd.uniform_buffer_create(bytes.size(), bytes)
 		else:
 			rd.buffer_update(l.buffer, 0, bytes.size(), bytes)
-		var instances := RenderingServer.multimesh_get_buffer_rd_rid(l.multimesh)
-		var commands := RenderingServer.multimesh_get_command_buffer_rd_rid(l.multimesh)
+		var made := l.multimesh.is_valid() # else it only counts
+		var instances := RenderingServer.multimesh_get_buffer_rd_rid(l.multimesh) if made else _spare[0]
+		var commands := RenderingServer.multimesh_get_command_buffer_rd_rid(l.multimesh) if made else _spare[1]
 		if not instances.is_valid() or not commands.is_valid():
 			continue
 		rd.buffer_update(commands, 4, 4, PackedInt32Array([0]).to_byte_array())
 		var uniforms: Array[RDUniform] = []
-		for i in 7:
+		for i in 8:
 			var u := RDUniform.new()
 			u.binding = i
 			if i < 4:
@@ -470,7 +521,7 @@ func _place_all(work: Array, textures: Array[RID], meadow: _Level) -> void:
 				u.add_id(textures[i])
 			else:
 				u.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER if i == 6 else RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
-				u.add_id([instances, commands, l.buffer][i - 4])
+				u.add_id([instances, commands, l.buffer, _asked][i - 4])
 			uniforms.append(u)
 		var set := UniformSetCacheRD.get_cache(_shader, 0, uniforms)
 		var list := rd.compute_list_begin()
@@ -478,14 +529,32 @@ func _place_all(work: Array, textures: Array[RID], meadow: _Level) -> void:
 		rd.compute_list_bind_uniform_set(list, set, 0)
 		rd.compute_list_dispatch(list, ceili(l.each * l.wide * l.wide / 64.0), 1, 1)
 		rd.compute_list_end()
+	rd.buffer_get_data_async(_asked, func(said: PackedByteArray): _hear.call_deferred([levels, said.to_int32_array(), meadow]))
+
+
+func _hear(answer: Array) -> void:
+	_said = answer
+
+
+## Gives more room to the levels in which more wanted to stand than fit, or nearly so. Right before they are laid out again, so that
+## no frame is without them. True when one did.
+func _make_room(levels: Array[_Level], asked: PackedInt32Array, meadow: _Level) -> bool:
+	var new := false
+	for i in mini(levels.size(), asked.size()):
+		var l := levels[i]
 		if l == meadow:
-			rd.buffer_get_data_async(commands, func(said: PackedByteArray):
-				if said.size() >= 4:
-					_set_tufts.call_deferred(said.decode_u32(0)), 4, 4)
-
-
-func _set_tufts(count: int) -> void:
-	_tufts = count
+			_tufts = asked[i]
+		if l.gone or asked[i] <= l.room * 0.85 or l.room >= l.most:
+			continue
+		l.room = clampi(int(asked[i] * 1.5), mini(LEAST_ROOM, l.most), l.most)
+		if l.instance.is_valid():
+			RenderingServer.free_rid(l.instance)
+			RenderingServer.free_rid(l.multimesh)
+		else:
+			_make_look(l)
+		_make_instances(l)
+		new = true
+	return new
 
 
 func _camera() -> Camera3D:

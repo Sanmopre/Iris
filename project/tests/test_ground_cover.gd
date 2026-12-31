@@ -90,6 +90,8 @@ func _places(kind: String, level: int) -> Dictionary:
 	if not _cover._kinds.has(kind):
 		return {}
 	var l = _cover._kinds[kind][level]
+	if not l.multimesh.is_valid():
+		return {} # nothing ever wanted to stand there
 	var offset := _camera.position
 	RenderingServer.call_on_render_thread(func():
 		var rd := RenderingServer.get_rendering_device()

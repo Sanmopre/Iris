@@ -91,6 +91,7 @@ layout(set = 0, binding = 2) uniform sampler2D colour_far;
 layout(set = 0, binding = 3) uniform sampler2D shape_far;
 layout(set = 0, binding = 4, std430) restrict writeonly buffer Instances { float data[]; };
 layout(set = 0, binding = 5, std430) restrict buffer Commands { uint command[]; }; // of the only surface: indices, instances, 3 more
+layout(set = 0, binding = 7, std430) restrict buffer Asked { uint asked[]; }; // how many want to stand, of each level
 layout(set = 0, binding = 6, std140) uniform Kind {
 	mat4 lattice;    // engine -> metres east, up, north on the Earth, wrapped
 	mat4 to_near;    // engine -> map (xz: 0..1, y: height)
@@ -106,7 +107,7 @@ layout(set = 0, binding = 6, std140) uniform Kind {
 	vec4 reach;      // of the last level (m), density falls off with the distance from .y (m), from and to where this level goes
 	vec4 cells;      // first cell, east and north; how many each way; m of a cell
 	vec4 more;       // candidates of a cell in this level, and in all; seed; height of the mesh (m)
-	ivec4 how;       // stands on the slope 1, faces down the slope 2; room for instances
+	ivec4 how;       // stands on the slope 1, faces down the slope 2; room for instances; its place in `asked`
 } k;
 
 float hash1(vec2 p) {
@@ -211,6 +212,7 @@ void main() {
 	if (there <= 0.02) {
 		return;
 	}
+	atomicAdd(asked[k.how.z], 1u);
 	uint slot = atomicAdd(command[1], 1u);
 	if (slot >= uint(k.how.y)) {
 		atomicAdd(command[1], uint(-1));
