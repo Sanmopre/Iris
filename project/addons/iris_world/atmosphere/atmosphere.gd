@@ -336,11 +336,16 @@ func get_sun_shade() -> SunShade:
 	return _sun_shade
 
 
+var _cloud_map: Texture2D
+
+
 ## The clouds around the camera for the light of the surroundings and for reflections, from VolumetricClouds (null: none).
 func set_cloud_map(texture: Texture2D, map_strength: float) -> void:
 	if _sky_material == null:
 		return
-	_sky_material.set_shader_parameter(&"cloud_map", texture)
+	if texture != _cloud_map: # (only when it changes: see town_glow_texture)
+		_cloud_map = texture
+		_sky_material.set_shader_parameter(&"cloud_map", texture)
 	_sky_material.set_shader_parameter(&"cloud_map_strength", map_strength if texture != null else 0.0)
 
 
