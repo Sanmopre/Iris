@@ -402,6 +402,7 @@ func _sea_frame(ecef: PackedFloat64Array, weights: Vector4, without: _Ship) -> P
 	if ocean.shore != null and ocean.shore.is_ready():
 		var uv := ocean.shore.uv_at(ecef)
 		out[18] = 1.0 / ocean.shore.extent
+		out[19] = _parameter(&"lee_strength", 1.0)
 		out[20] = uv.x
 		out[21] = uv.y
 	out[22] = fade.x
@@ -561,7 +562,8 @@ func _make() -> void:
 		_sea_sets[shader_name] = _keep(_rd.uniform_set_create([
 				_sampled(0, _repeat, ocean.generator.descriptors[&"displacement_map"].rid),
 				_sampled(1, _clamp, ocean.shore.get_distance_rid() if ocean.shore != null and ocean.shore.get_distance_rid().is_valid() else _no_coast()),
-				_sampled(2, _clamp, _displacement)], _shaders[shader_name], 1))
+				_sampled(2, _clamp, _displacement),
+				_sampled(3, _clamp, ocean.shore.get_lee_rid() if ocean.shore != null and ocean.shore.get_lee_rid().is_valid() else _no_coast())], _shaders[shader_name], 1))
 	for i in PATCHES:
 		var patch := _Patch.new()
 		patch.index = i

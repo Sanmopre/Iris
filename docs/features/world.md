@@ -19,6 +19,9 @@ up in `main.tscn` and exposes its settings on the [debug panel](debug-panel.md).
   is paced by how long the last start took (kept in `user://loading.cfg`); it reaches 100 % only when no tile has
   loaded for a while.
 
+Tilesets of the tileset generator reach 200 km past their area with coarse land, coasts and sea, so that the horizon is a real one. It
+costs little: a few dozen tiles are loaded at a time. The generator's option `--horizon` sets the distance.
+
 ## Terrain from a web server
 
 `tileset` can be an address, so one machine holds the tiles and any number of Iris load what their cameras need:
@@ -240,6 +243,22 @@ The node `PlantWind` does it, on the debug panel's **Weather** page:
 
 Trees farther away than about 170 m are pictures and stand still, as do hedges and potted plants. Heights and lines of sight take the trees at rest.
 
+## Windows with rooms behind them
+
+Buildings outside the detailed districts carry pictures of windows. Near the camera Iris sets those windows back in the wall and shows a room behind the
+glass: homes with furniture, offices with desks and lamps in the ceiling. Move along a street and the rooms move behind their windows. It needs a
+tileset made with the façades of this version; older ones look as before.
+
+The node `FacadeRooms` does it, on the debug panel's **Light** page:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `relief_distance` | 90 m | Up to here windows are set back in the wall |
+| `room_distance` | 260 m | Up to here there are rooms; farther away the glass is dark |
+| `room_brightness` | 0.5 | How bright the rooms are by day, compared with the wall outside |
+| `steps` | 14 | More is sharper and slower |
+| `enabled` | on | |
+
 ## Wet and white ground
 
 Rain and snow change what they fall on: the terrain, streets, roofs, trees, street furniture and parked cars of the tiles.
@@ -347,7 +366,35 @@ On **beaches**, waves come in, close up, break in patches, leave foam that disso
 The sea state sets their height. A beach is sand in the terrain's land-cover map next to the sea, with nothing built on it, that
 the open sea reaches: quays, piers, moles, rocks and harbour basins have no surf. Iris finds the coast from the sea tiles' open
 edges and builds the distances to the coast and to the beaches in an 8 km square around the camera.
-Rivers and lakes keep the tileset's own water material.
+
+**Quays and moles** stop the waves. Behind them the water is calm, as far as the wind of the moment leaves it in their lee: turn the
+wind and another basin gets the swell. Ships feel the same calm water. The tiles say which walls reach down to the sea
+floor (the property `solid_outline`); piers on piles let the waves through. `lee_strength` of the ocean's material sets how much
+calmer it gets, 0 switches it off.
+
+Around an area of the tileset generator the sea goes on in the horizon, as the same water.
+
+## Rivers, lakes and dams
+
+`InlandWater` (node of `main.tscn`) moves the water of rivers, lakes and reservoirs:
+
+- **Ripples** as steep as the wind makes them. Gusts run over the water as dark patches, between them it lies smooth.
+- **Current**: the surface of a river drifts downstream, faster where it falls. At bridge piers and rocks it heaps up, parts and leaves a
+  wake. The tiles say where they stand (property `in_water`).
+- **Dams**: water falls down the spillway and foams in the basin at its foot.
+
+| Setting | Meaning |
+|---|---|
+| `wave_strength` | How steep the ripples are; 1 is natural for the wind, 0 flat |
+| `breeze` | Wind on the water (m/s) when the weather has less; 0: only the weather's |
+| `gusts` | How uneven the wind is on the water, 0 to 1 |
+| `current` | Speed of the rivers (m/s) |
+| `wakes` | How many piers and rocks have a wake, the nearest ones; 0 is the cheapest, 48 the most |
+| `dam_discharge` | Share of the spillway's gates that are open, 0 (dry) to 1. They open from the middle outwards |
+
+All of it follows from the time, the wind and the place, so computers that share a scene draw the same water. The infrared camera shows
+falling water at every gate, whether it is open or not. The reeds and rocks on the shores and the wet banks are in the tiles; they need a
+tileset made with this version of the tileset generator or a newer one. Older ones still get ripples and current.
 
 Iris can run for days: the waves repeat after an hour (every wave turns a whole number of times in it), and the time the wave
 shaders count with starts again there without a jump, so its 32 bit number never loses the phase of the short waves.

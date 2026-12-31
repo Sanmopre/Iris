@@ -373,15 +373,17 @@ func _sen(world: Node3D) -> void:
 			and volume_events[0].contactedVolumeId == 2 and volume_events[0].contactedEntity == null, "a zone on the map: its volume touches the jet's")
 	check(answer.volumeCollisions.size() == 1, "  and is in the list")
 	other.unpublish()
-	await _until(func(): return answer.volumeCollisions.is_empty())
+	# (Sen's thread hands over changes and events one by one: a frame may begin between two of the same answer, so wait
+	# for all that is checked)
+	await _until(func(): return answer.volumeCollisions.is_empty() and volume_events[-1].phase == Phase.ended)
 	check(answer.volumeCollisions.is_empty() and volume_events[-1].phase == Phase.ended, "  the host removes it: ended")
 	host.enabled = false
-	await _until(func(): return answer.segmentCollisions.is_empty())
+	await _until(func(): return answer.segmentCollisions.is_empty() and segment_events[-1].phase == Phase.ended)
 	check(answer.segmentCollisions.is_empty() and segment_events[-1].phase == Phase.ended, "switched off: ended")
 	host.enabled = true
 	await _until(func(): return answer.segmentCollisions.size() == 1)
 	jet.unpublish()
-	await _until(func(): return not answer.ownerFound)
+	await _until(func(): return not answer.ownerFound and answer.segmentCollisions.is_empty())
 	check(not answer.ownerFound and answer.segmentCollisions.is_empty(), "the entity goes: not found, nothing touched")
 	host.unpublish()
 	await _until(func(): return answers.size() == 0)

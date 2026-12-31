@@ -50,9 +50,11 @@ func build() -> void:
 	var night := IrisNodes.find(panel.get_tree(), &"NightLights") as NightLights
 	var bounced := IrisNodes.find(panel.get_tree(), &"BouncedLight") as BouncedLight
 	var ground := IrisNodes.find(panel.get_tree(), &"GroundWeather") as GroundWeather
+	var rooms := IrisNodes.find(panel.get_tree(), &"FacadeRooms") as FacadeRooms
 	var lightning := IrisNodes.find(panel.get_tree(), &"Lightning") as Lightning
 	var dust_devils := IrisNodes.find(panel.get_tree(), &"DustDevils") as DustDevils
 	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
+	var inland := IrisNodes.find(panel.get_tree(), &"InlandWater") as InlandWater
 	var moving := IrisNodes.find(panel.get_tree(), &"TileMotion") as TileMotion
 	var smoke := IrisNodes.find(panel.get_tree(), &"ChimneySmoke") as ChimneySmoke
 	var glass := IrisNodes.find(panel.get_tree(), &"CameraGlass") as CameraGlass
@@ -128,6 +130,9 @@ func build() -> void:
 			ui.info(box, "Worked out", func(): return "%d times%s, %d materials" % [bounced.get("updates"),
 					", now" if bounced.get("busy") else "", bounced.get("material_count")])
 			ui.properties(box, bounced)
+		if rooms != null:
+			ui.section(box, "Windows of simple buildings")
+			ui.properties(box, rooms, ["relief_distance", "room_distance", "room_brightness", "steps", "enabled"])
 		if night != null:
 			ui.section(box, "Night lights")
 			ui.info(box, "Lamps", func(): return "%d known, %d lit by a light, windows %d %% lit" % [
@@ -164,6 +169,9 @@ func build() -> void:
 			if ocean.get("material") is ShaderMaterial:
 				ui.section(box, "Ocean shader")
 				ui.shader_parameters(box, ocean.get("material"))
+		if inland != null:
+			ui.section(box, "Rivers, lakes")
+			ui.properties(box, inland, ["breeze", "wave_strength", "gusts", "current", "wakes"])
 		if tileset != null and tileset.get("water_material") is ShaderMaterial:
 			ui.section(box, "Rivers, lakes (tileset water shader)")
 			ui.shader_parameters(box, tileset.get("water_material"))

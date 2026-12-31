@@ -8,6 +8,14 @@ matching section below.
 
 - **Free views move smoothly**: a camera that the host moves itself (`iris.FreeView`) goes on between the host's updates, as entities do. An
   aircraft it flew along with shook in the picture, by 3 to 4 m at 20 updates a second. [Host views](features/views.md)
+- **A real horizon**: new tilesets of the tileset generator go on for 200 km around their area, with mountains, coasts and the sea. The sea no
+  longer changes colour in a straight line where its tiles end.
+- **Rivers and lakes live**: wind ripples and gusts, a current that parts at bridge piers and rocks, and in new tilesets wet banks, reeds
+  and rocks along the shore. [Rivers, lakes and dams](features/world.md#rivers-lakes-and-dams)
+- **Calm harbours**: quays and moles stop the waves, and the water behind them is calm, for ships too. [Ocean](features/world.md#ocean)
+- **Dams let water out**: spillways with gates, falling water and intake towers in new tilesets; `dam_discharge` of `InlandWater` opens the gates.
+- **Rooms behind the windows**: buildings outside the detailed districts have windows that are set back in the wall, with rooms behind the glass
+  that move as you pass. It needs a tileset made with the new façades. [Windows with rooms behind them](features/world.md#windows-with-rooms-behind-them)
 - **Thunderstorms**: the cloud type cumulonimbus is a real storm now, a tower with an anvil that drifts downwind, a dark base and
   slanted curtains of rain, seen from any side. Lightning lights the cloud from within and strikes the ground. From outside, the weather of one place
   looked like a box. [Thunderstorms](features/world.md#thunderstorms)
