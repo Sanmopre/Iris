@@ -106,7 +106,7 @@ func run() -> void:
 	check(is_equal_approx(entities.position_convergence_time, 0.5) and is_equal_approx(entities.orientation_damping, 20.0),
 		"dead reckoning applied to the entity manager")
 	var mappings := control.entityMappings
-	check(mappings.size() == 97 and mappings[0].model == "f18" and "1:2:225:1:9:1:1" in mappings[0].disCodeList,
+	check(mappings.size() == 98 and mappings[0].model == "f18" and "1:2:225:1:9:1:1" in mappings[0].disCodeList,
 		"entityMappings (%d, first f18)" % mappings.size())
 	check(entities.entity_models.get("1:2:198:4:7:0:0") == "a400m", "entity models given to the entity manager")
 	check(entities.model_for_dis("1:2:225:1:3:3:0") == "f16", "an F-16C (the JSBSim host's) maps to f16 through 1:2:225:1:3:0:0")
