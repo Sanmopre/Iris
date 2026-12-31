@@ -264,7 +264,7 @@ jobs:
       # No graphics card: Mesa's software Vulkan draws (Iris crashes on Windows' own one, the "Basic Render Driver")
       - name: speed_test.bat, performance_test.bat
         if: runner.os == 'Windows'
-        timeout-minutes: 45  # (without a graphics card a view takes 1.5 to 3 minutes to load since the night cities; 25 was not enough on slow runners)
+        timeout-minutes: 25
         run: |
           gh release download -R pal1000/mesa-dist-win -p '*-release-msvc.7z' -O mesa.7z
           7z x -y -omesa mesa.7z > /dev/null
