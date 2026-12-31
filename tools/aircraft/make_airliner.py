@@ -158,7 +158,7 @@ def body():
             blind[:, 1] = np.sign(c[1]) * np.maximum(up, up.min() + (up.max() - up.min()) * (.35, .6, .8)[k])
             pane(ROOT, "airliner_trim", blind, -.022, 1)
     for h in panes:
-        rim(ROOT, "airliner_seal", h, .004, -.035)
+        rim(ROOT, "airliner_seal", h, .004, -.044)
         pane(ROOT, "airliner_glass", h, -.010, 5)
         g = h.mean(0) + (h - h.mean(0)) * .985
         m = (h - h.mean(0)) * [1, 1 / f.K]  # the black seal round the pane, on the skin
@@ -327,7 +327,7 @@ def rib(foil, p, lo, hi, side, k, n=12):
 
 def wing(side):
     S = "R" if side > 0 else "L"
-    W, uv, mat = WING, uv_of_wing, "airliner_wing"
+    W, uv, mat = WING, uv_of_wing, "airliner_wing_r" if side > 0 else "airliner_wing"
     up, low = (lambda p: f.SLAT_U + 0 * p), (lambda p: f.SLAT_L + 0 * p)
 
     def zone(ps, lo, hi, sign, n):

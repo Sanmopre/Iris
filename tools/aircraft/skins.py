@@ -2,7 +2,7 @@
 
 An invented airline: no maker's or real airline's name or mark is on it."""
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 from scipy.ndimage import gaussian_filter, zoom
 
 import airframe as f
@@ -100,7 +100,7 @@ class Canvas:
         return im(self.rgb), im(orm), im(N * 127.5 + 128)
 
 
-def text(cv, words, at, high, turn=0, colour=(30, 30, 30), wide=1.0, **more):
+def text(cv, words, at, high, turn=0, colour=(30, 30, 30), wide=1.0, mirror=False, **more):
     """letters; at: their middle (0..1), high and wide in shares of the picture"""
     ft = ImageFont.truetype(FONT, 240)
     x0, y0, x1, y1 = ft.getbbox(words)
@@ -108,6 +108,8 @@ def text(cv, words, at, high, turn=0, colour=(30, 30, 30), wide=1.0, **more):
     ImageDraw.Draw(im).text((4 - x0, 4 - y0), words, 255, ft)
     h = max(2, round(high * cv.n))
     w = max(2, round(h * im.width / im.height * wide))
+    if mirror:
+        im = ImageOps.mirror(im)
     im = im.resize((w, h), Image.LANCZOS).rotate(turn, expand=True)
     m = np.zeros((cv.n, cv.n), np.float32)
     X, Y = round(at[0] * cv.n - im.width / 2), round(at[1] * cv.n - im.height / 2)
@@ -248,7 +250,7 @@ def closed(p):
     return list(map(tuple, p)) + [tuple(p[0])]
 
 
-def wing_picture(n):
+def wing_picture(n, right):
     cv = Canvas(n, WING_GREY, .36)
     v, u = np.mgrid[0:n, 0:n].astype(np.float32)
     p, below = (v + .5) / n * 18, u >= n / 2
@@ -295,10 +297,10 @@ def wing_picture(n):
     cv.paint(cv.mask(lambda d, z: d.line([(a * z, b * z) for a, b in way + way[:1]], fill=255, width=max(1, z // 700))), (200, 196, 180))
     for y in (7.0, 9.3, 11.6, 14.2):
         q = P(float(WING.le(y) + .62 * WING.c(y)) - .15, y, 0)
-        text(cv, "NO STEP", q, .0045 * 2, 90, (50, 50, 52), wide=.6)
+        text(cv, "NO STEP", q, .0045 * 2, 90, (50, 50, 52), wide=.6, mirror=right)
     for b, y0 in ((1, 10.6),):
         q = P(float(WING.le(y0) + .40 * WING.c(y0)), y0, b)
-        text(cv, MARKS, q, .036, 90, (40, 42, 46), wide=1.35)
+        text(cv, MARKS, q, .036, 90, (40, 42, 46), wide=1.35, mirror=not right)
     streak = noise(n, 5, 13, 5, (22, .9))
     cloud = noise(n, 7, 14, 5)
     g = .45 * streak * cloud + .25 * np.clip((x - .55) / .45, 0, 1) * streak + .22 * below * streak
@@ -544,9 +546,11 @@ def screens(n=2048):
 def make(n):
     """materials and pictures; n: size of the large pictures"""
     pics = {}
-    for name, cv in (("body", body_picture(n)), ("wing", wing_picture(n)), ("tail", tail_picture(n))):
+    for name, cv in (("body", body_picture(n)), ("wing", wing_picture(n, False)), ("wing_r", wing_picture(n, True)), ("tail", tail_picture(n))):
         rgb, orm, high = cv.out()
         pics[name] = picture(rgb)
+        if name == "wing_r":  # only its letters differ
+            continue
         pics[name + "_orm"] = picture(orm.resize((n // 2, n // 2), Image.BOX), quality=90)
         pics[name + "_normal"] = picture(high, quality=94)
         del cv
@@ -577,6 +581,7 @@ def make(n):
     two = {"doubleSided": True}
     mats = {
         "airliner_body": m(0, 0, own="body"), "airliner_wing": m(0, 0, own="wing"), "airliner_tail": m(0, 0, own="tail"),
+        "airliner_wing_r": m(0, 0, own="wing"),
         "airliner_white": m((236, 237, 236), .28, bump=.12), "airliner_grey": m((168, 172, 175), .36, bump=.15),
         "airliner_slat": m((206, 208, 211), .30, 1.0, bump=.10), "airliner_metal": m((172, 175, 178), .42, .9, bump=.25),
         "airliner_metal_dark": m((96, 97, 100), .48, .9, bump=.3), "airliner_inner": m((88, 92, 88), .70, .1, bump=.5),
@@ -588,13 +593,14 @@ def make(n):
         "airliner_tyre": m((30, 30, 31), .86, bump=1.0), "airliner_wheel": m((196, 198, 200), .38, .55, bump=.35),
         "airliner_brake": m((62, 58, 56), .60, .8, bump=.6), "airliner_hose": m((26, 27, 29), .55, bump=.3),
         "airliner_seal": plain((20, 21, 22), .70), "airliner_trim": m((222, 222, 218), .55, bump=.1),
-        "airliner_glass": plain((44, 54, 58), .03, 0.0, .30), "airliner_cabin_window": plain((14, 17, 21), .06, 0.0),
+        "airliner_glass": plain((40, 50, 54), .03, 0.0, .15), "airliner_cabin_window": plain((14, 17, 21), .06, 0.0),
         "airliner_lamp": plain((245, 246, 248), .05, .2, glow=[.12, .12, .12]), "airliner_lamp_red": plain((190, 22, 16), .08, glow=[.05, 0, 0]),
         "airliner_lamp_green": plain((16, 150, 70), .08, glow=[0, .04, .01]),
-        "airliner_lining": m((164, 169, 174), .80, bump=.6, **two), "airliner_carpet": m((40, 46, 58), .95, bump=1.0),
-        "airliner_panel": m((92, 104, 116), .62, bump=.4), "airliner_shield": m((26, 27, 29), .92, bump=1.0),
-        "airliner_seat": m((44, 58, 86), .85, bump=1.0), "airliner_display": plain((10, 10, 10), .3, glow=[.55, .30, .05]),
+        "airliner_lining": m((206, 210, 213), .80, bump=.6, **two), "airliner_carpet": m((66, 74, 90), .95, bump=1.0),
+        "airliner_panel": m((126, 142, 156), .62, bump=.4), "airliner_shield": m((26, 27, 29), .92, bump=1.0),
+        "airliner_seat": m((62, 82, 122), .85, bump=1.0), "airliner_display": plain((10, 10, 10), .3, glow=[.55, .30, .05]),
         "airliner_screen": {"pbrMetallicRoughness": {"baseColorTexture": {"index": "screens"}, "metallicFactor": 0.0, "roughnessFactor": .22},
                             "emissiveTexture": {"index": "screens"}, "emissiveFactor": [.55, .55, .55]},
     }
+    mats["airliner_wing_r"]["pbrMetallicRoughness"]["baseColorTexture"] = {"index": "wing_r"}
     return mats, pics
