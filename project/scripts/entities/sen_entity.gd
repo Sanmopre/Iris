@@ -46,6 +46,9 @@ var has_spatial := false
 
 
 ## Most specific qualified class name, e.g. "rpr.Aircraft".
+var _told := {}
+var _told_time := -2.0
+
 func get_sen_class() -> String:
 	return lineage[0] if not lineage.is_empty() else ""
 
@@ -82,9 +85,13 @@ func has_update() -> bool:
 ## `acceleration`, `angular_velocity` (Vector3) and `is_frozen`; velocity and acceleration in the axes of get_algorithm().
 func last_update() -> Variant:
 	if states != null:
-		var told: Dictionary = states.get_update(sen_object.id)
-		if not told.is_empty():
-			return told
+		# Asked by effects and vapour in every frame: copied out of C++ only when there is a new one
+		var time: float = states.get_update_time(sen_object.id)
+		if time != _told_time:
+			_told_time = time
+			_told = states.get_update(sen_object.id)
+		if not _told.is_empty():
+			return _told
 	return reckoner.get_update()
 
 
