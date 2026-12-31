@@ -33,6 +33,10 @@ extends Resource
 ## Haze set by the Atmosphere's visibility (not saved): x extinction below the top (1/km), y top (km), z 1 / scale
 ## height above the top (1/km), w single-scattering albedo.
 var haze := Vector4.ZERO
+## Desert dust set by the Atmosphere (not saved): x extinction below its top (1/km), y top (km), z 1 / scale height above it.
+var dust := Vector3.ZERO
+## Single-scattering albedo of desert dust (red, green, blue).
+@export var dust_albedo := Vector3(0.975, 0.90, 0.74)
 
 
 ## Densities at an altitude (km above the planet surface): x = Rayleigh, y = Mie, z = ozone.
@@ -51,7 +55,8 @@ func extinction_clear(h_km: float) -> Vector3:
 
 ## Extinction coefficient (per km) at an altitude, per colour channel.
 func extinction(h_km: float) -> Vector3:
-	return extinction_clear(h_km) + Vector3.ONE * haze.x * exp(-maxf(h_km - haze.y, 0.0) * haze.z)
+	return extinction_clear(h_km) + Vector3.ONE * (haze.x * exp(-maxf(h_km - haze.y, 0.0) * haze.z)
+			+ dust.x * exp(-maxf(h_km - dust.y, 0.0) * dust.z))
 
 
 ## Transmittance from a point at radius r (km) towards a direction with zenith cosine mu

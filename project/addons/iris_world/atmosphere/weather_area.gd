@@ -34,6 +34,8 @@ const METRES_PER_DEGREE := 111320.0
 @export var wind_direction := 0.0
 ## Visibility below rain_top (m; 0: what the rain and the scene leave).
 @export var visibility := 0.0
+## The share of the light that this haze scatters on: grey, or the colours of dust and smoke.
+@export var haze_colour := Vector3.ONE
 ## Fog between two heights (m above the ellipsoid) with this visibility (m; 0: none).
 @export var fog_visibility := 0.0
 @export var fog_base := 0.0
