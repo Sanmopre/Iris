@@ -42,7 +42,7 @@ const KINDS := {
 	"vegetation": [0.8, 0.0, 0.6, 0.7], "roof_tile": [1.0, 0.0, 1.0, 0.0], "brick": [1.0, 0.0, 1.0, 0.0],
 	"plaster": [1.0, 0.0, 1.0, 0.0], "stone": [1.0, 0.2, 1.0, 0.0], "wood": [1.0, 0.1, 1.0, 0.0],
 	"skin": [0.1, 0.0, 0.4, 0.0], "clothing": [0.3, 0.0, 0.6, 0.0], "glass": [0.3, 0.0, 0.0, 0.0],
-	"light": [0.2, 0.0, 0.0, 0.0], "water": [0.0, 0.0, 0.0, 0.0],
+	"light": [0.2, 0.0, 0.0, 0.0], "water": [0.0, 0.0, 0.0, 0.0], "falling_water": [0.0, 0.0, 0.0, 0.0],
 }
 
 @export var atmosphere: Atmosphere
@@ -400,7 +400,7 @@ func patches_materials() -> bool:
 func material_key(m: BaseMaterial3D) -> String:
 	var blended := m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS]
 	return "picture" if blended and m.albedo_texture != null \
-			and not str(m.get_meta(&"surface_material", "")) in ["glass", "light", "water", "plastic_film"] else ""
+			and not str(m.get_meta(&"surface_material", "")) in ["glass", "light", "water", "falling_water", "plastic_film"] else ""
 
 
 func material_lines(kind: SurfaceShader.Kind, key: String) -> SurfaceShader.Lines:

@@ -440,7 +440,7 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	m.set_shader_parameter(&"row", row)
 	# Rain and snow lie on the tiles, not on vehicles and aircraft
 	if (class_map != null or (src != null and src.has_meta(&"surface_material"))) and materials.has("snow") \
-			and not str(src.get_meta(&"surface_material", "")) in ["water", "glass", "light", "skin", "clothing", "flame"]:
+			and not str(src.get_meta(&"surface_material", "")) in ["water", "falling_water", "glass", "light", "skin", "clothing", "flame"]:
 		m.set_shader_parameter(&"snow_row", materials.row("snow"))
 	m.set_shader_parameter(&"scissor", threshold)
 	if class_map != null:
@@ -454,7 +454,7 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 ## are opaque, so its whole rectangle would show. Blended panes and water are surfaces of their own.
 static func _is_film(m: BaseMaterial3D) -> bool:
 	return m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS] \
-			and m.albedo_texture != null and not str(m.get_meta(&"surface_material", "")) in ["glass", "light", "water", "plastic_film"]
+			and m.albedo_texture != null and not str(m.get_meta(&"surface_material", "")) in ["glass", "light", "water", "falling_water", "plastic_film"]
 
 
 # --- Physics and uniforms ---------------------------------------------------------------------------------

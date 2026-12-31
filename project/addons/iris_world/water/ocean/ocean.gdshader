@@ -92,6 +92,9 @@ uniform vec3 shore_east = vec3(1.0, 0.0, 0.0);
 uniform vec3 shore_north = vec3(0.0, 0.0, -1.0);
 uniform float shore_extent = 8192.0;
 uniform sampler2D shore_surf : filter_linear, repeat_disable; // r distance to the beach (m), g surf 0..1
+uniform sampler2D shore_lee : filter_linear, repeat_disable; // how much of the wind's waves arrives (0..1): moles, harbours, lee shores
+/// 0: the waves are as high in a harbour as outside.
+uniform float lee_strength : hint_range(0.0, 1.0) = 1.0;
 /// The surf fades in from this distance from the beach (m).
 uniform float surf_width = 200.0;
 /// Seconds between two waves reaching the beach.
@@ -218,6 +221,22 @@ float coast_distance(vec3 world) {
 	return shore_sample(world).x;
 }
 
+/** How much of the wind's waves arrives at a point (0..1). */
+float lee_sample(vec3 world) {
+	vec3 w = world - shore_center;
+	vec2 suv = vec2(dot(w, shore_east), -dot(w, shore_north)) / shore_extent + 0.5;
+	vec2 margin = min(suv, 1.0 - suv);
+	if (!shore_enabled || min(margin.x, margin.y) < 0.004) {
+		return 1.0;
+	}
+	return mix(1.0, textureLod(shore_lee, suv, 0.0).r, lee_strength * smoothstep(0.004, 0.06, min(margin.x, margin.y)));
+}
+
+/** What is left of a cascade where `lee` of the waves arrives: the wind raises short ones again (ships/sea_frame.glslinc has the same). */
+float in_lee(float lee, float inverse_length) {
+	return mix(lee, 1.0, 0.6 * smoothstep(1.0 / 120.0, 1.0 / 20.0, inverse_length));
+}
+
 /** The surf's field at a point: distance to the nearest beach (m) and the surf (0..1); no surf outside the field. */
 vec2 surf_sample(vec3 world) {
 	vec3 w = world - shore_center;
@@ -320,14 +339,17 @@ void vertex() {
 		// Where the mesh and the tiles meet they overlap, and each ends behind the other: a surface that ends in front leaves
 		// a dark line (pixels it covers in the depth prepass and discards in the colour pass)
 		base += mesh_up * mix(-0.08, 0.08, beach.y > 0.1 ? 1.0 : smoothstep(1.5, 5.0, shore.x));
+		// and at its far edge well behind: there the tiles are coarse, and some decimetres higher or lower than the field says
+		base -= mesh_up * 0.5 * smoothstep(0.94 * mesh_radius, 0.99 * mesh_radius, r);
 		float fade = smoothstep(mesh_coast_fade.x, mesh_coast_fade.y, shore.x)
 				* (1.0 - smoothstep(0.6 * mesh_radius, 0.9 * mesh_radius, r)) * displacement_strength;
 		vec3 disp = vec3(0.0);
 		float spacing = s * (1.0 + morph); // what this vertex resolves
+		float lee = lee_sample(base);
 		for (int i = 0; i < num_cascades && fade > 0.0; ++i) {
 			vec4 scales = map_scales[i];
 			// a cascade needs ~24 vertices per tile length or it would alias (shimmer)
-			float w = (1.0 - smoothstep(1.0 / 48.0, 1.0 / 24.0, spacing * scales.x)) * scales.z;
+			float w = (1.0 - smoothstep(1.0 / 48.0, 1.0 / 24.0, spacing * scales.x)) * scales.z * in_lee(lee, scales.x);
 			if (w > 0.0) {
 				disp += textureLod(displacements, vec3((v_p + cascade_offsets[i]) * scales.xy, float(i)), 0.0).xyz * w;
 			}
@@ -359,16 +381,16 @@ void fragment() {
 	vec2 p = v_p;
 	vec3 dp1 = dFdx(VERTEX), dp2 = dFdy(VERTEX);
 	vec2 du1 = dFdx(p), du2 = dFdy(p);
-	if (in_mesh(v_flat, wave_mesh ? 1.5 : -4.0) != wave_mesh) {
-		discard; // the tiles leave the mesh's region to it, the mesh draws nothing outside it (they overlap by 5.5 m: seen flat,
-		// a few cm between their heights shift the seam by metres)
+	float map_size = float(textureSize(normals, 0).x);
+	vec2 fw = abs(du1) + abs(du2);
+	float footprint = max(fw.x, fw.y); // metres per pixel
+	if (in_mesh(v_flat, wave_mesh ? 1.5 + footprint : -4.0 - footprint) != wave_mesh) {
+		discard; // the tiles leave the mesh's region to it, the mesh draws nothing outside it (they overlap by 5.5 m and some
+		// pixels: seen flat, a few cm between their heights shift the seam by metres)
 	}
 	if (ship_hull_count > 0 && in_a_hull(v_flat + pattern_east * v_place.x + pattern_north * v_place.y, v_height)) {
 		discard;
 	}
-	float map_size = float(textureSize(normals, 0).x);
-	vec2 fw = abs(du1) + abs(du2);
-	float footprint = max(fw.x, fw.y); // metres per pixel
 
 	// --- open sea: FFT cascades (slope and foam). Each cascade fades out where a pixel covers more than ~1.5 of its
 	// texels, gradually up to ~3 (beyond it would alias: sparkle, moire, flickering foam); what fades out turns into roughness.
@@ -382,6 +404,7 @@ void fragment() {
 	vec3 gradient = vec3(0.0);
 	float height = 0.0;
 	float unresolved = 0.0;
+	float lee = lee_sample(v_flat);
 	for (int i = 0; i < num_cascades; ++i) {
 		vec4 scales = map_scales[i];
 		vec3 coords = vec3((p + cascade_offsets[i]) * scales.xy, float(i));
@@ -390,6 +413,7 @@ void fragment() {
 		unresolved += (1.0 - keep) * scales.w;
 		float wave_length = 1.0 / scales.x;
 		keep *= 1.0 - wake.slick * (wave_length < 30.0 ? 0.85 : wave_length < 100.0 ? 0.65 : wave_length < 400.0 ? 0.2 : 0.0);
+		keep *= in_lee(lee, scales.x);
 		if (keep > 0.0) {
 			vec4 n = texels < 0.35 ? texture_bicubic(normals, coords) : texture(normals, coords);
 			gradient += n.xyw * vec3(scales.ww * keep, keep);
@@ -397,7 +421,7 @@ void fragment() {
 		}
 	}
 	wave_height = height;
-	float whitecaps = smoothstep(0.0, 1.0, gradient.z * 0.75);
+	float whitecaps = smoothstep(0.0, 1.0, gradient.z * 0.75) * lee;
 	vec2 slope = gradient.xy * normal_strength;
 	float total_scale = 0.0;
 	for (int i = 0; i < num_cascades; ++i) {

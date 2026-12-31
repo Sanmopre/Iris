@@ -71,6 +71,7 @@ Several tests do more when they can render:
 | `test_ir_bands` | Two infrared cameras with different bands at once: each keeps its own picture, hot parts are brighter than what is behind them. A software renderer is enough |
 | `test_warm_up` | Shows explosions, flames, smoke, a person, a car and a ship for the first time and counts the pipelines that were still missing: none. A software renderer is enough |
 | `test_effects` | `-- <screenshots dir> <utc>`: runs the effects demo and saves screenshots |
+| `test_sea_lee` | The sea behind a mole is calm, in front of it and far away it is not. A software renderer is enough; without a graphics driver it does nothing |
 | `test_sea_time` | The waves across the restart of their time (after an hour): they move on as in any other moment. A software renderer is enough; without a graphics driver it does nothing |
 
 `tools/ci/real_tileset.sh` is the test across the seam to the tileset generator: it fetches the district that the generator's own
