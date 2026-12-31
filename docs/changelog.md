@@ -34,6 +34,10 @@ matching section below.
 - **Milky Way and a real Moon**: the Milky Way from the Gaia satellite's map, and the Moon from NASA's, with its true tilt, phase and earthshine.
   New credits: `addons/iris_world/atmosphere/data/CREDITS.md`.
 - **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
+- **An airliner of Iris' own**: a twin jet with slats, flaps, spoilers, ailerons, elevators, rudder, and landing gear that folds away behind
+  its doors. The host moves all of it with RPR articulated parameters. [Aircraft](features/aircraft.md)
+- **Parts that a motor moves**: `travel` in a model's descriptor gives a part a steady speed, for landing gear and flaps.
+  [Articulated parts](features/models.md#articulated-parts)
 - **Iris starts sooner**: the noise of the clouds and of still water is stored with Iris. It was made again at every start, which took several
   seconds before the first picture. The pictures are the same.
 - **No stall at the first explosion**: while Iris loads, the graphics card gets ready for explosions, smoke, flames, spray, vapour, rain, people,

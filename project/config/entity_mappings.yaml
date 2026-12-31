@@ -18,6 +18,10 @@ entityMappings:
   # and, as the closest model, any other US carrier (the zeroed code)
   - disCodeList: ["1:3:225:1:2:0:0", "1:3:225:1:0:0:0"]
     model: cvn-65
+  # Civilian aircraft (SISO-REF-010 air platforms; country 0 stands for any country): Iris' own, docs/features/aircraft.md.
+  # Category 87, large (up to 255,000 lbs): 32, twin jet, and any other as the closest model; 88, heavy: the closest model
+  - disCodeList: ["1:2:0:87:32:0:0", "1:2:0:87:0:0:0", "1:2:0:88:0:0:0"]
+    model: airliner
   # Civilian ships (SISO-REF-010 surface platforms; country 0 stands for any country): Iris' own, docs/features/ships.md.
   # Category 81, passenger vessels
   - disCodeList: ["1:3:0:81:0:0:0", "1:3:0:81:2:0:0", "1:3:0:81:4:0:0"]

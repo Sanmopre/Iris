@@ -1,0 +1,48 @@
+# Written by tools/aircraft/make_airliner.py
+irisModel: 1
+description: "Airliner, twin jet for 180 passengers"
+author: "Iris"
+file: airliner.glb
+transform:
+  forward: -Z
+  up: +Y
+  origin: [0, 3.72, 17.00]   # on the centre line of the cabin, over the main wheels' front; the wheels stand 3.72 m below
+articulations:
+  # Angles in radians: ailerons and elevators positive with the trailing edge down, the rudder with it to the right
+  - { part: LeftAileron, metric: Elevation, node: Aileron_L, frame: local, axis: [1, 0, 0], min: -0.44, max: 0.44, smoothing: 0.15 }
+  - { part: RightAileron, metric: Elevation, node: Aileron_R, frame: local, axis: [1, 0, 0], min: -0.44, max: 0.44, smoothing: 0.15 }
+  - { part: LeftStabilatorStabilatorNumber1, metric: Elevation, node: Elevator_L, frame: local, axis: [1, 0, 0], min: -0.52, max: 0.30, smoothing: 0.15 }
+  - { part: RightStabilatorStabilatorNumber2, metric: Elevation, node: Elevator_R, frame: local, axis: [1, 0, 0], min: -0.52, max: 0.30, smoothing: 0.15 }
+  - { part: Rudder, metric: Azimuth, node: Rudder, frame: local, axis: [1, 0, 0], min: -0.52, max: 0.52, smoothing: 0.15 }
+  # 0 in, 1 full
+  - { part: LeftFlap, metric: Position, animation: Flaps_L, travel: 14 }
+  - { part: RightFlap, metric: Position, animation: Flaps_R, travel: 14 }
+  - { part: LeftLeadingEdgeFlapSlat, metric: Position, animation: Slats_L, travel: 9 }
+  - { part: RightLeadingEdgeFlapSlat, metric: Position, animation: Slats_R, travel: 9 }
+  - { part: SpeedBrake, metric: Position, motion: rotate, nodes: [Spoiler_L1, Spoiler_L2, Spoiler_L3, Spoiler_L4, Spoiler_L5, Spoiler_R1, Spoiler_R2, Spoiler_R3, Spoiler_R4, Spoiler_R5], frame: local, axis: [1, 0, 0], scale: -0.87, min: -0.87, max: 0, travel: 1.2 }
+  # 0 up, 1 down: doors, legs, stays and doors again, in that order
+  - { part: LandingGear, metric: Position, animation: Gear, default: 1.0, travel: 11 }
+  - { part: LandingGearNose, metric: Azimuth, node: Nose_Steering, frame: local, axis: [0, 1, 0], min: -1.3, max: 1.3, smoothing: 0.3 }
+  - { part: LandingGear, metric: Rotation, motion: rotate, nodes: [Wheel_Main_L1, Wheel_Main_L2, Wheel_Main_R1, Wheel_Main_R2], frame: local, axis: [-1, 0, 0] }
+  - { part: LandingGearNose, metric: Rotation, motion: rotate, nodes: [Wheel_Nose_1, Wheel_Nose_2], frame: local, axis: [-1, 0, 0] }
+rotors:
+  - { kind: other, node: Fan_L, axis: [0, 0, -1], rpm: 3000, spin_up: 25, hub: 0.28 }
+  - { kind: other, node: Fan_R, axis: [0, 0, -1], rpm: 3000, spin_up: 25, hub: 0.28 }
+# Places of effects and lamps: metres in the axes of the glb, whose origin is on the ground under the nose
+effects:
+  - { kind: exhaust, position: [-5.75, 1.830, 15.95], size: 0.46 }
+  - { kind: exhaust, position: [5.75, 1.830, 15.95], size: 0.46 }
+  - { kind: vortex, position: [-17.646, 6.343, 23.572], size: 0.12 }
+  - { kind: vortex, position: [17.646, 6.343, 23.572], size: 0.12 }
+  - { kind: wheel_spray, position: [-3.8, 0.100, 17.90], size: 1.4 }
+  - { kind: wheel_spray, position: [3.8, 0.100, 17.90], size: 1.4 }
+lights:
+  - { kind: navigation_left, position: [-16.580, 3.953, 20.129] }
+  - { kind: navigation_right, position: [16.580, 3.953, 20.129] }
+  - { kind: navigation_tail, position: [0, 5.150, 37.66] }
+  - { kind: beacon, position: [0, 5.910, 15.60] }
+  - { kind: beacon, position: [0, 1.200, 16.20] }
+  - { kind: strobe, position: [-16.570, 3.964, 21.970] }
+  - { kind: strobe, position: [16.570, 3.964, 21.970] }
+  - { kind: landing, position: [-2.650, 2.750, 12.783], direction: [-0.20, -0.08, -0.977] }  # outwards: past the nose
+  - { kind: landing, position: [2.650, 2.750, 12.783], direction: [0.20, -0.08, -0.977] }

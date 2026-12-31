@@ -51,6 +51,8 @@ class Articulation:
 	var default_value := 0.0
 	## Seconds of exponential smoothing towards a new value (0: jump).
 	var smoothing := 0.0
+	## Seconds from `min` to `max` at a steady speed (0: `smoothing` counts). For what a motor moves: landing gear, flaps.
+	var travel := 0.0
 
 	## The shown value of a raw Sen value: clamp(raw * scale + offset, min, max).
 	func map(raw: float) -> float:
@@ -484,6 +486,10 @@ func _parse_articulation(values: Dictionary, index: int) -> void:
 	a.max_value = _num(values.get("max", 1.0 if animation else INF), INF)
 	a.default_value = _num(values.get("default", 0.0), 0.0)
 	a.smoothing = maxf(_num(values.get("smoothing", 0.0), 0.0), 0.0)
+	a.travel = maxf(_num(values.get("travel", 0.0), 0.0), 0.0)
+	if a.travel > 0.0 and not (is_finite(a.min_value) and is_finite(a.max_value) and a.max_value > a.min_value):
+		_error("%s: travel needs min and max" % where)
+		return
 	articulations.append(a)
 
 
