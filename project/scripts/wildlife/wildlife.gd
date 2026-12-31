@@ -29,7 +29,7 @@ const KINDS := {
 	"sheep": {"coats": ["cbbfa4", "c2b498", "b7a688", "d2c8b2"], "walk": 0.55, "pause": 70.0, "stride": 0.42, "step": 0.75, "hair": 1.0, "grain": 42.0},
 	"goat": {"coats": ["5c3a26", "3a2a20", "8a7052", "56412f"], "patches": 0.55, "walk": 0.7, "pause": 45.0, "stride": 0.42, "step": 0.8, "hair": 0.35, "grain": 90.0},
 	"cow": {"coats": ["57301e", "1d1916", "86684a", "26211e"], "patches": 0.5, "walk": 0.6, "pause": 110.0, "stride": 0.36, "step": 1.35, "hair": 0.12, "grain": 80.0},
-	"pig": {"coats": ["2f2926", "3a2e29", "28231f", "453229"], "walk": 0.6, "pause": 40.0, "stride": 0.4, "step": 0.6, "hair": 0.3, "grain": 110.0, "material": "skin"},
+	"pig": {"coats": ["2b2827", "332d2a", "252220", "3a312d"], "walk": 0.6, "pause": 40.0, "stride": 0.4, "step": 0.6, "hair": 0.3, "grain": 110.0, "material": "skin"},
 	"gull": {"coats": ["ffffff", "ffffff", "ffffff", "ffffff"], "walk": 0.3, "stride": 0.4, "step": 0.2, "hair": 0.1, "grain": 160.0},
 	"pigeon": {"coats": ["9a9ca2", "7f848e", "5c6068", "a39a92"], "walk": 0.35, "stride": 0.5, "step": 0.14, "hair": 0.1, "grain": 220.0},
 	"stork": {"coats": ["ffffff", "ffffff", "ffffff", "ffffff"], "walk": 0.4, "stride": 0.4, "step": 0.6, "hair": 0.1, "grain": 120.0},
