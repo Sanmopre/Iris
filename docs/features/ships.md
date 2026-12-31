@@ -29,6 +29,16 @@ A change is blended over 1.5 seconds.
   ship.
 - The entity itself is moved, so its label, the cameras on it, its effects and the answers to a host's questions follow.
 
+### What stands on a ship
+
+A host places a helicopter, people or a vehicle on a deck with the height it knows, and Iris lifts and tilts the ship with waves
+the host does not know. So Iris carries along what stands on a ship it floats: an entity whose place is within 0.5 m of the deck
+(of the ship's model, at the host's pose of the ship) moves and turns with the deck exactly; between 0.5 m and 3 m above it the
+share falls to nothing, so an aircraft that lifts off leaves the ship's movement smoothly. An entity higher up, or beside the ship,
+is not touched. With `HOST` for both settings nothing is carried, because the ship is where the host says.
+
+The host can also ask: a [HAT/HOT request](terrain-queries.md#heights-over-a-ship) over a ship answers with the deck as drawn.
+
 ## How it floats
 
 Iris measures the hull from the ship's model: the shape of its underside, how deep it lies, how much water it pushes away. The hull is then carried

@@ -10290,6 +10290,10 @@
       "$ref": "iris.DistanceM",
       "description": "Corrections longer than this jump instead of being smoothed (metres)"
     },
+    "maxUpdateAgeMilliseconds": {
+      "$ref": "iris.MillisecondsU64",
+      "description": "A moving entity whose producer says nothing about it for this long stays where it was then, and counts in IrisStatus.entities.stale (ms). 0: never, it moves on as its last update says"
+    },
     "orientationConvergenceTimeMilliseconds": {
       "$ref": "iris.MillisecondsU64",
       "description": "Time the smoothed orientation takes to reach the updated one (ms)"
@@ -10315,7 +10319,7 @@
       "description": "Longest step of the smoothing solution, which keeps it stable (ms)"
     },
     "useCommitTimeAsOrigin": {
-      "description": "Extrapolate from the instant the producer committed the data, not from when Iris read it. False when the producer's clock is not Iris'",
+      "description": "Extrapolate from the instant the producer committed the data, not from when Iris read it: an uneven network then does not show. The producer's clock need not be Iris': Iris measures the difference (the fastest update counts as not delayed)",
       "type": "boolean"
     }
   },
@@ -10646,6 +10650,34 @@
   "x-events": [],
   "x-is-interface": false,
   "x-methods": []
+},
+"iris.EntityInfo":
+{
+  "$id": "iris.EntityInfo",
+  "description": "The entities Iris shows and how their updates come",
+  "properties": {
+    "maxUpdateDelay": {
+      "$ref": "iris.Milliseconds",
+      "description": "The most that one came later (milliseconds)"
+    },
+    "meanUpdateDelay": {
+      "$ref": "iris.Milliseconds",
+      "description": "How much later than the fastest update the updates came, on average: the unevenness of the network and of the producer (milliseconds; 0 without useCommitTimeAsOrigin)"
+    },
+    "shown": {
+      "description": "Entities shown",
+      "type": "integer"
+    },
+    "stale": {
+      "description": "Moving entities whose producer has said nothing for DeadReckoningConfiguration.maxUpdateAgeMilliseconds: they stand still (0 while that is 0)",
+      "type": "integer"
+    },
+    "updates": {
+      "description": "Updates of position since Iris started",
+      "type": "integer"
+    }
+  },
+  "type": "object"
 },
 "iris.EntityList":
 {
@@ -12477,6 +12509,14 @@
       "x-tags": [],
       "x-transport-mode": "::sen::TransportMode::multicast"
     },
+    "entities": {
+      "$ref": "iris.EntityInfo",
+      "description": "Entities and their updates",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
     "gpu": {
       "$ref": "iris.GPUInfo",
       "description": "Graphics adapter",
@@ -12488,6 +12528,14 @@
     "memory": {
       "$ref": "iris.MemoryInfo",
       "description": "Memory of the machine and of Iris",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "requests": {
+      "$ref": "iris.RequestInfo",
+      "description": "Standing requests of the host",
       "x-category": "dynamicRO",
       "x-checked-set": false,
       "x-tags": [],
@@ -12968,6 +13016,30 @@
   "x-element-type": {
     "type": "integer"
   }
+},
+"iris.RequestInfo":
+{
+  "$id": "iris.RequestInfo",
+  "description": "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them",
+  "properties": {
+    "late": {
+      "description": "Those that were due in the last frame and wait for the next: more work than the time Iris gives them per frame",
+      "type": "integer"
+    },
+    "lateFrames": {
+      "description": "Frames that the longest waiting one is late now",
+      "type": "integer"
+    },
+    "standing": {
+      "description": "Standing requests answered now",
+      "type": "integer"
+    },
+    "worstLateFrames": {
+      "description": "The most that one was late since the previous status update",
+      "type": "integer"
+    }
+  },
+  "type": "object"
 },
 "iris.ResolutionConfiguration":
 {

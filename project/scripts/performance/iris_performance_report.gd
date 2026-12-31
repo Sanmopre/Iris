@@ -49,6 +49,8 @@ static func metrics(run: Dictionary) -> Dictionary:
 		add.call("effects/%s" % e.name, e.ms, "ms", "lower", e.error_ms)
 	for c in run.sen.get("crowds", []):
 		add.call("sen/%d aircraft/time per update" % c.aircraft, c.update_us, "µs")
+		if c.has("update_delay_ms"):
+			add.call("sen/%d aircraft/delay of an update, host to Iris" % c.aircraft, c.update_delay_ms.mean, "ms")
 		if c.has("update_age_ms"):
 			add.call("sen/%d aircraft/age of an update" % c.aircraft, c.update_age_ms.median, "ms")
 		add.call("sen/%d aircraft/longest frame while they come" % c.aircraft, c.come_worst_ms, "ms", "lower", 0.05 * c.come_worst_ms)

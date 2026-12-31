@@ -74,6 +74,25 @@ struct EngineInfo
   longestFrameTime      : Milliseconds   // Longest frame since the previous status update (milliseconds)
 }
 
+// The entities Iris shows and how their updates come
+struct EntityInfo
+{
+  shown           : u32,           // Entities shown
+  stale           : u32,           // Moving entities whose producer has said nothing for DeadReckoningConfiguration.maxUpdateAgeMilliseconds: they stand still (0 while that is 0)
+  updates         : u64,           // Updates of position since Iris started
+  meanUpdateDelay : Milliseconds,  // How much later than the fastest update the updates came, on average: the unevenness of the network and of the producer (milliseconds; 0 without useCommitTimeAsOrigin)
+  maxUpdateDelay  : Milliseconds   // The most that one came later (milliseconds)
+}
+
+// The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them
+struct RequestInfo
+{
+  standing        : u32,  // Standing requests answered now
+  late            : u32,  // Those that were due in the last frame and wait for the next: more work than the time Iris gives them per frame
+  lateFrames      : u32,  // Frames that the longest waiting one is late now
+  worstLateFrames : u32   // The most that one was late since the previous status update
+}
+
 // How Iris runs. Published by Iris on its publish bus as "status", updated twice a second while
 // IrisControl.enableStatus is on.
 class IrisStatus
@@ -82,4 +101,6 @@ class IrisStatus
   var gpu    : GPUInfo     [confirmed];  // Graphics adapter
   var cpu    : CPUInfo     [confirmed];  // Processor and its use
   var engine : EngineInfo;               // Frame timing
+  var entities : EntityInfo;             // Entities and their updates
+  var requests : RequestInfo;            // Standing requests of the host
 }

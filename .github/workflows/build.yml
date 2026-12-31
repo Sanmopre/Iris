@@ -10,6 +10,9 @@ on:
   pull_request:
     paths-ignore: ["docs/**", "**/*.md", "mkdocs.yml", ".github/workflows/docs.yml"]
   workflow_dispatch:
+  # Every night on main: the step "Tileset of the generator" then meets what spain_tileset_generator built that day
+  schedule:
+    - cron: "40 3 * * *"
 
 concurrency:
   group: build-${{ github.ref }}
@@ -218,10 +221,20 @@ jobs:
           net stop winnat || true
           netsh int ipv4 show excludedportrange protocol=udp
 
+      # The list of surface materials that the tileset generator can write, from its main version: test_tileset_format
+      # fails when Iris has no code for one of them (not fetched: the test then checks Iris' own copy only)
+      - name: Surface materials of the tileset generator
+        run: |
+          mkdir -p build
+          curl -sSfL --retry 3 -o build/surface_materials.json \
+            https://raw.githubusercontent.com/Sanmopre/spain_tileset_generator/main/contract/surface_materials.json \
+            || echo "::warning::contract/surface_materials.json of the tileset generator could not be fetched"
+
       - name: Tests (headless, no tileset)
         env:
           IRIS_REQUIRE_STREAMING: "1"
-        run: tools/ci/run_tests.sh test_hat_hot test_airports test_line_of_sight test_request_details test_ships test_collisions test_buildings test_query_layer test_dead_reckoner test_quit_dialog test_debug_panel test_iris_interface test_models test_effects test_vapour test_rotors test_people test_eo test_environment test_streaming test_klv test_channels test_config_check test_interface_version test_crash_report test_performance test_together test_nodes test_ir test_ir_iris test_gimbal test_vehicles test_gas_flares test_astronomy test_eye_adaptation test_plant_wind test_ground_weather test_bounced_light test_flood_lights test_night_lamps test_night_windows test_sensors test_shared_settings test_noise test_warm_up
+          IRIS_SURFACE_CONTRACT: ${{ github.workspace }}/build/surface_materials.json
+        run: tools/ci/run_tests.sh test_hat_hot test_airports test_line_of_sight test_request_details test_ships test_collisions test_buildings test_query_layer test_dead_reckoner test_entity_time test_quit_dialog test_debug_panel test_iris_interface test_models test_effects test_vapour test_rotors test_people test_eo test_environment test_streaming test_klv test_channels test_config_check test_interface_version test_crash_report test_performance test_together test_nodes test_ir test_ir_iris test_gimbal test_vehicles test_gas_flares test_astronomy test_eye_adaptation test_plant_wind test_ground_weather test_bounced_light test_flood_lights test_night_lamps test_night_windows test_sensors test_shared_settings test_noise test_warm_up test_tileset_format
 
       - name: Export
         run: |
@@ -231,6 +244,12 @@ jobs:
 
       - name: Smoke test
         run: tools/ci/smoke_test.sh "build/${{ matrix.platform }}"
+
+      # The seam to the tileset generator: Iris loads what its checks built from real data on its main version
+      - name: Tileset of the generator
+        if: runner.os == 'Linux'
+        timeout-minutes: 25
+        run: tools/ci/real_tileset.sh "build/${{ matrix.platform }}"
 
       - name: Inno Setup (the Windows installer)
         if: runner.os == 'Windows'

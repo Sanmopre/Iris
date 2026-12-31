@@ -2,8 +2,8 @@ class_name SenEntity
 extends Node3D
 ## One RPR BaseEntity from Sen, placed on the globe by BaseEntityManager.
 ##
-## Holds the BaseEntity layer of the object (spatial, dead-reckoned and smoothed by a
-## SenDeadReckoner),
+## Holds the BaseEntity layer of the object (spatial, dead-reckoned and smoothed in C++ by the manager's
+## SenEntityStates, or by a SenDeadReckoner where the extension has none),
 ## its class lineage, and its visual (a child: a scene chosen by class, or a cube) plus a
 ## label. The manager sets global_transform every frame; the visual's local frame is the
 ## entity body frame in Godot axes: -Z forward, +X right, +Y up.
@@ -30,8 +30,13 @@ var label: Label3D
 ## Height of the label above the entity's origin, metres, along the local vertical (from the visual's bounds).
 var label_height := 0.0
 
-## Dead reckoning and smoothing of BaseEntity.spatial (port of Sen's sen::util::DeadReckoner).
+## Dead reckoning and smoothing of BaseEntity.spatial in C++ (sen-gdscript's SenEntityStates, shared by all the entities of the
+## manager); null: `reckoner` does it.
+var states: RefCounted
+## The same in GDScript (port of Sen's sen::util::DeadReckoner): used when `states` is null.
 var reckoner := SenDeadReckoner.new()
+## The host has said nothing about it for longer than the manager's max_update_age: it stays where it was then.
+var stale := false
 
 ## The situation shown this frame (set by the manager from the reckoner): ECEF position
 ## (doubles) and RPR orientation (psi, theta, phi relative to ECEF).
@@ -55,12 +60,37 @@ func get_lla() -> PackedFloat64Array:
 	return CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 
 
-## Feeds a new RPR spatial variant (any Spatial*Struct alternative) to the dead reckoner.
+## Feeds a new RPR spatial variant (any Spatial*Struct alternative) to the dead reckoner, as made now. With `states` the updates
+## of the Sen object need no call: they are taken in C++, with the time the host committed them.
 func set_spatial(spatial) -> void:
 	IrisProfiler.begin(&"Sen: entity updates")
-	reckoner.update_spatial(spatial, IrisTime.steady())
-	has_spatial = reckoner.has_spatial()
+	if states != null:
+		states.update_spatial(sen_object.id, spatial, IrisTime.steady())
+		has_spatial = has_spatial or states.has_spatial(sen_object.id)
+	else:
+		reckoner.update_spatial(spatial, IrisTime.steady())
+		has_spatial = reckoner.has_spatial()
 	IrisProfiler.end()
+
+
+## Whether the host has given it a place.
+func has_update() -> bool:
+	return states.has_spatial(sen_object.id) if states != null else reckoner.has_spatial()
+
+
+## The last update as the host sent it: `time` (IrisTime.steady() when it was made), `x`, `y`, `z`, `orientation`, `velocity`,
+## `acceleration`, `angular_velocity` (Vector3) and `is_frozen`; velocity and acceleration in the axes of get_algorithm().
+func last_update() -> Variant:
+	if states != null:
+		var told: Dictionary = states.get_update(sen_object.id)
+		if not told.is_empty():
+			return told
+	return reckoner.get_update()
+
+
+## The dead-reckoning algorithm of the last update (SenDeadReckoner.Algorithm).
+func get_algorithm() -> int:
+	return states.get_algorithm(sen_object.id) if states != null else reckoner.get_algorithm()
 
 
 ## Takes the dead-reckoned, smoothed situation at `time` (seconds) as the shown one.

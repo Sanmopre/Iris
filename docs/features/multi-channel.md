@@ -66,6 +66,8 @@ Everything that decides how a frame looks comes from the main computer, for each
 - the time: simulated date, waves, clouds, smoke, flames, flashing lights, trees in the wind;
 - the position of every entity. Network messages reach computers at different moments, so only the main computer works out where an
   aircraft is now;
+- the ground found under people and road vehicles (their lift and slope): each computer probes the ground as its time allows, and
+  would set them at slightly different heights for some frames;
 - the eye, the host's views and gimbals;
 - explosions, damaged buildings, switched lights;
 - the weather, the sea and every other setting of the scene, when the host or the debug panel changes it;

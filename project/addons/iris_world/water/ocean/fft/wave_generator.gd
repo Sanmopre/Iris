@@ -7,6 +7,10 @@ const G := 9.81
 const DEPTH := 20.0
 
 # cesium_godot: the compute shaders sit in shaders/ next to this script, wherever the addon is installed.
+## The waves repeat after so many seconds (spectrum_modulate.glsl gives every wave a whole number of turns in it), and the time
+## handed to the shader starts again there: its 32 bit number stays exact however long Iris runs.
+const TIME_PERIOD := 3600.0
+
 var _shader_dir: String = (get_script() as Script).resource_path.get_base_dir() + "/shaders/"
 
 var map_size : int
@@ -104,7 +108,7 @@ func update(delta : float, parameters : Array[WaveCascadeParameters]) -> void:
 	# Update each cascade's parameters that rely on time delta
 	for i in len(parameters):
 		var params := parameters[i]
-		params.time += delta
+		params.time = fposmod(params.time + delta, TIME_PERIOD)
 		# Note: The constants are used to normalize parameters between 0 and 10.
 		params.foam_grow_rate = delta * params.foam_amount*7.5
 		params.foam_decay_rate = delta * maxf(0.5, 10.0 - params.foam_amount)*1.15

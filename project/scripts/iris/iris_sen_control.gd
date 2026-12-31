@@ -214,6 +214,9 @@ func add_query(query: String) -> String:
 	var errors := PackedStringArray()
 	sub.error.connect(func(message): errors.append(message))
 	await get_tree().create_timer(query_check_time).timeout
+	# Iris may have shut down, or the queries been set anew, during the wait
+	if not is_inside_tree() or _subscriptions.get(q) != sub:
+		return "Iris stopped or the queries changed while the query was checked"
 	if not errors.is_empty():
 		_close(q)
 		return errors[0]
@@ -550,6 +553,8 @@ func _apply_dead_reckoning() -> void:
 	entity_manager.position_damping = float(dr.get("positionDamping", 1.0))
 	entity_manager.orientation_convergence_time = float(dr.get("orientationConvergenceTimeMilliseconds", 50)) / 1000.0
 	entity_manager.orientation_damping = float(dr.get("orientationDamping", 20.0))
+	entity_manager.use_commit_time = bool(dr.get("useCommitTimeAsOrigin", true))
+	entity_manager.max_update_age = float(dr.get("maxUpdateAgeMilliseconds", 0)) / 1000.0
 	entity_manager.apply_dead_reckoning()
 
 
@@ -572,6 +577,15 @@ func _sample_status(delta: float, first: bool) -> void:
 	status.sen_local.set_property(&"cpu", _sampler.cpu_info(0.0 if first else _sampler.main_thread_usage(delta)))
 	status.sen_local.set_property(&"memory", _sampler.memory_info())
 	status.sen_local.set_property(&"engine", _sampler.engine_info(get_viewport(), delta if delta > 0.0 else get_process_delta_time()))
+	if entity_manager != null:
+		var e := entity_manager.get_entity_stats()
+		status.sen_local.set_property(&"entities", {"shown": e.entities, "stale": e.stale, "updates": e.get("updates", 0),
+			"meanUpdateDelay": e.get("mean_delay_ms", 0.0), "maxUpdateDelay": e.get("max_delay_ms", 0.0)})
+	var requests := IrisNodes.request_manager(get_tree()) if is_inside_tree() else null
+	if requests != null:
+		var r: Dictionary = requests.get_request_stats(true)
+		status.sen_local.set_property(&"requests", {"standing": r.standing, "late": r.late, "lateFrames": r.late_frames,
+			"worstLateFrames": r.worst_late_frames})
 
 
 ## A property as plain values (structs as dictionaries).

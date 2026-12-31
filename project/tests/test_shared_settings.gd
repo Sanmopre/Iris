@@ -27,7 +27,7 @@ const OWN_SETTINGS := {
 		"vehicle_light_sources", "vehicle_light_shadows", # how much this computer can draw
 		"smoothing", "smoothing_interval", "position_convergence_time", "position_damping", "orientation_convergence_time",
 		"orientation_damping", "unrated_orientation_convergence_time", "unrated_orientation_damping", "max_delta_time",
-		"max_distance", # the places of the entities are sent
+		"max_distance", "native_dead_reckoning", "use_commit_time", "max_update_age", # the places of the entities are sent
 	],
 	"BouncedLight": ["enabled", "reflections", "volume_distance", "sun_step", "blend_seconds"],
 }

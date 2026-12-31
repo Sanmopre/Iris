@@ -33,6 +33,21 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+== Version 1.9
+
+Added (a host written for 1.8 works unchanged; files of `deadReckoningConfiguration` without the new key keep working):
+
+- `DeadReckoningConfiguration.maxUpdateAgeMilliseconds`: a moving entity whose producer says nothing for that long stands still
+  instead of moving on for ever (0, the default: never).
+- `DeadReckoningConfiguration.useCommitTimeAsOrigin` is applied now, and on by default: an update counts from the instant its
+  producer committed it. The producer's clock need not be Iris'.
+- `IrisStatus.entities` (`EntityInfo`): entities shown, stale ones, and how unevenly their updates come.
+- `IrisStatus.requests` (`RequestInfo`): the standing requests and whether Iris keeps up with them.
+
+Changed in behaviour, not in the types: the standing answers (heights, lines of sight) about an entity now hold for the frame that
+is drawn, not for the one before; and they share a time per frame, so a host that asks for more than fits gets its answers late
+instead of slowing every frame. See Entities and Terrain queries.
+
 == Version 1.8
 
 Added (a host written for 1.7 works unchanged; entities are now hit at their models' triangles and not at the box around them):

@@ -90,6 +90,7 @@ var _feet: Array[GroundHeight] = [GroundHeight.new(), GroundHeight.new()]
 var _lift := 0.0 # of the whole person, smoothed
 var _foot_lift := [0.0, 0.0]
 var _grounded := false
+var _given_ground := Vector3(NAN, 0.0, 0.0) # from the main computer of several
 var _firm_at := 0.0
 var _stance := 0
 var _primary := 0
@@ -159,6 +160,14 @@ func shared_motion() -> float:
 
 func follow_motion(value: float) -> void:
 	_given_phase = value
+
+
+func shared_ground() -> Vector3:
+	return Vector3(_lift, 1.0 if _grounded else 0.0, 0.0)
+
+
+func follow_ground(value: Vector3) -> void:
+	_given_ground = value
 
 
 ## For tests and the debug panel.
@@ -362,6 +371,10 @@ func _stand(up: Vector3) -> void:
 			elif now - _firm_at < 0.4:
 				target = _lift
 	_lift = target if absf(target - _lift) > 1.0 or _posed_at < 0.0 else lerpf(_lift, target, 1.0 - exp(-delta / 0.08))
+	if is_finite(_given_ground.x):
+		# The main computer of several found the ground: the same here
+		_lift = _given_ground.x
+		_grounded = _given_ground.y > 0.5
 	# The body lies along the slope, and stands upright on it
 	var vertical := up
 	if _grounded and (act == Act.PRONE or act == Act.DEAD) and _ground.normal.dot(up) > 0.5:

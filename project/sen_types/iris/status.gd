@@ -202,6 +202,64 @@ class EngineInfo extends SenStruct:
 	func to_dict() -> Dictionary:
 		return {"framesPerSecond": _plain(framesPerSecond), "deltaTime": _plain(deltaTime), "threadTime": _plain(threadTime), "targetFramesPerSecond": _plain(targetFramesPerSecond), "lateFrames": _plain(lateFrames), "longestFrameTime": _plain(longestFrameTime)}
 
+## The entities Iris shows and how their updates come
+class EntityInfo extends SenStruct:
+	const SEN_TYPE := "iris.EntityInfo"
+	## Entities shown
+	var shown: int = 0
+	## Moving entities whose producer has said nothing for DeadReckoningConfiguration.maxUpdateAgeMilliseconds: they stand still (0 while that is 0)
+	var stale: int = 0
+	## Updates of position since Iris started
+	var updates: int = 0
+	## How much later than the fastest update the updates came, on average: the unevenness of the network and of the producer (milliseconds; 0 without useCommitTimeAsOrigin)
+	var meanUpdateDelay: float = 0.0
+	## The most that one came later (milliseconds)
+	var maxUpdateDelay: float = 0.0
+
+	static func from_dict(d: Dictionary) -> EntityInfo:
+		var s := EntityInfo.new()
+		if d.has("shown"):
+			s.shown = d["shown"]
+		if d.has("stale"):
+			s.stale = d["stale"]
+		if d.has("updates"):
+			s.updates = d["updates"]
+		if d.has("meanUpdateDelay"):
+			s.meanUpdateDelay = d["meanUpdateDelay"]
+		if d.has("maxUpdateDelay"):
+			s.maxUpdateDelay = d["maxUpdateDelay"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"shown": _plain(shown), "stale": _plain(stale), "updates": _plain(updates), "meanUpdateDelay": _plain(meanUpdateDelay), "maxUpdateDelay": _plain(maxUpdateDelay)}
+
+## The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them
+class RequestInfo extends SenStruct:
+	const SEN_TYPE := "iris.RequestInfo"
+	## Standing requests answered now
+	var standing: int = 0
+	## Those that were due in the last frame and wait for the next: more work than the time Iris gives them per frame
+	var late: int = 0
+	## Frames that the longest waiting one is late now
+	var lateFrames: int = 0
+	## The most that one was late since the previous status update
+	var worstLateFrames: int = 0
+
+	static func from_dict(d: Dictionary) -> RequestInfo:
+		var s := RequestInfo.new()
+		if d.has("standing"):
+			s.standing = d["standing"]
+		if d.has("late"):
+			s.late = d["late"]
+		if d.has("lateFrames"):
+			s.lateFrames = d["lateFrames"]
+		if d.has("worstLateFrames"):
+			s.worstLateFrames = d["worstLateFrames"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"standing": _plain(standing), "late": _plain(late), "lateFrames": _plain(lateFrames), "worstLateFrames": _plain(worstLateFrames)}
+
 ## How Iris runs. Published by Iris on its publish bus as "status", updated twice a second while IrisControl.enableStatus is on.
 ## Proxy for Sen class `iris.IrisStatus`.
 ## Usage: var p := IrisStatus.new(sen_object)
@@ -213,6 +271,8 @@ class IrisStatus extends SenObjectProxy:
 	signal gpu_changed(value: SenStatus.GPUInfo)
 	signal cpu_changed(value: SenStatus.CPUInfo)
 	signal engine_changed(value: SenStatus.EngineInfo)
+	signal entities_changed(value: SenStatus.EntityInfo)
+	signal requests_changed(value: SenStatus.RequestInfo)
 
 	## Memory of the machine and of Iris
 	var memory: SenStatus.MemoryInfo:
@@ -234,12 +294,24 @@ class IrisStatus extends SenObjectProxy:
 		get:
 			return SenStatus.EngineInfo.from_dict(SenStruct._as_dict(sen_object.get_property(&"engine")))
 
+	## Entities and their updates
+	var entities: SenStatus.EntityInfo:
+		get:
+			return SenStatus.EntityInfo.from_dict(SenStruct._as_dict(sen_object.get_property(&"entities")))
+
+	## Standing requests of the host
+	var requests: SenStatus.RequestInfo:
+		get:
+			return SenStatus.RequestInfo.from_dict(SenStruct._as_dict(sen_object.get_property(&"requests")))
+
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"memory": memory_changed.emit(SenStatus.MemoryInfo.from_dict(SenStruct._as_dict(value)))
 			&"gpu": gpu_changed.emit(SenStatus.GPUInfo.from_dict(SenStruct._as_dict(value)))
 			&"cpu": cpu_changed.emit(SenStatus.CPUInfo.from_dict(SenStruct._as_dict(value)))
 			&"engine": engine_changed.emit(SenStatus.EngineInfo.from_dict(SenStruct._as_dict(value)))
+			&"entities": entities_changed.emit(SenStatus.EntityInfo.from_dict(SenStruct._as_dict(value)))
+			&"requests": requests_changed.emit(SenStatus.RequestInfo.from_dict(SenStruct._as_dict(value)))
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -280,6 +352,20 @@ class IrisStatusBase extends SenLocalObjectBase:
 			return SenStatus.EngineInfo.from_dict(SenStruct._as_dict(_get_prop(&"engine")))
 		set(value):
 			_set_prop(&"engine", value)
+
+	## Entities and their updates
+	var entities: SenStatus.EntityInfo:
+		get:
+			return SenStatus.EntityInfo.from_dict(SenStruct._as_dict(_get_prop(&"entities")))
+		set(value):
+			_set_prop(&"entities", value)
+
+	## Standing requests of the host
+	var requests: SenStatus.RequestInfo:
+		get:
+			return SenStatus.RequestInfo.from_dict(SenStruct._as_dict(_get_prop(&"requests")))
+		set(value):
+			_set_prop(&"requests", value)
 
 	func _sen_bind() -> void:
 		super()

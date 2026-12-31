@@ -90,6 +90,7 @@ var _ground := Vector3.ZERO # height, slope along, slope across: what the visual
 var _grounded := false
 var _probes: Array[GroundHeight] = []
 var _probe: GroundHeight
+var _given_ground := Vector3(NAN, 0.0, 0.0) # from the main computer of several
 
 var _given := 0 # lamps the host switched on
 var _indicators := 0
@@ -252,12 +253,26 @@ func _spring(dt: float) -> void:
 		_springs = Vector3.ZERO
 
 
+func shared_ground() -> Vector3:
+	return _ground
+
+
+func follow_ground(value: Vector3) -> void:
+	_given_ground = value
+
+
 ## Puts the vehicle on the ground that is drawn: a probe under each wheel near the camera, one under the body further away.
 func _follow_ground(dt: float) -> void:
 	var reach := manager.vehicles_follow_ground and distance < GROUND
 	var target := Vector3.ZERO
 	var found := false
 	var bumps := _wheel_height
+	if is_finite(_given_ground.x):
+		# The main computer of several found the ground: the same here
+		_ground = _given_ground
+		_grounded = true
+		_settle(dt, PackedFloat32Array([0.0, 0.0, 0.0, 0.0]))
+		return
 	if reach:
 		var pose := entity.global_transform
 		var up := pose.basis.y
@@ -308,6 +323,11 @@ func _follow_ground(dt: float) -> void:
 		# Slopes are taken over a moment, as the springs do; quicker when driving faster
 		var k := 1.0 - exp(-dt * (5.0 + absf(speed) * 0.9))
 		_ground = _ground.lerp(target, k)
+	_settle(dt, bumps)
+
+
+## The wheels take the bumps over a moment, and the body is set on the ground found.
+func _settle(dt: float, bumps: PackedFloat32Array) -> void:
 	var kb := 1.0 - exp(-dt * (8.0 + absf(speed) * 2.0))
 	for i in 4:
 		_wheel_height[i] = lerpf(_wheel_height[i], bumps[i], kb)

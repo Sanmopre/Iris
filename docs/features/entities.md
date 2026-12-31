@@ -20,8 +20,20 @@ People move by themselves as the host's attributes say: [People](people.md).
 
 Hosts publish positions at their own rate (often 5-30 Hz, sometimes less). Between updates Iris extrapolates each
 entity with **the algorithm its RPR spatial names** (static, FPW, RPW, RVW, FVW, FPB, RPB, RVB, FVB), and smooths
-the jump when an update arrives. `SenDeadReckoner` is a GDScript port of Sen's own `sen::util::DeadReckoner`
-(algorithms and smoothing), so Iris moves entities exactly as other Sen applications predict them.
+the jump when an update arrives.
+
+This runs **in C++**, in sen-gdscript's `SenEntityStates`, with Sen's own library (`sen::util`), so Iris moves entities
+exactly as other Sen applications predict them. An update goes from Sen straight into it: no script runs per update or
+per entity, only one call per frame. Where the extension has no `SenEntityStates` (an older sen-gdscript), or with
+`BaseEntityManager.native_dead_reckoning` off, the GDScript port of the same library does it (`SenDeadReckoner`), as
+before; the tests compare the two.
+
+**The time of an update is the instant its host committed it**, not the frame in which Iris saw it. Over a network
+updates arrive unevenly, and stamped at arrival a fast aircraft was drawn up to 4 m back and forth and its speed swung
+by 2 to 4 %. The host's clock need not be Iris': Iris takes the smallest difference it has seen as the difference of
+the two clocks (the fastest update counts as not delayed), follows a drift of the clocks, and starts again when the
+host's clock is set. What remains is the delay of the fastest update, which is steady. `IrisStatus.entities` tells how
+much later than the fastest the updates came (`meanUpdateDelay`, `maxUpdateDelay`).
 
 `dead_reckoning_configuration.yaml` (`IrisControl.deadReckoningConfiguration`):
 
@@ -35,13 +47,20 @@ deadReckoningConfiguration:
   positionDamping: 1.0
   orientationConvergenceTimeMilliseconds: 50.0
   orientationDamping: 20.0
-  useCommitTimeAsOrigin: false             # not applied (see below)
+  useCommitTimeAsOrigin: true              # updates count from when the host committed them (false: from when they arrive)
   algorithm: drRVW                         # not applied: each RPR spatial carries its algorithm
+  maxUpdateAgeMilliseconds: 0              # a moving entity stands still after so long without an update (0: never)
 ```
 
-A host can change these values at run time; they apply to every entity already shown. `useCommitTimeAsOrigin` is not
-applied: sen-gdscript does not expose the producer's commit time, so extrapolation starts when the update is
-received.
+A host can change these values at run time; they apply to every entity already shown.
+
+**A host that says nothing more.** Sen removes the objects of a host that leaves the bus, and Iris removes their entities.
+A host that stays on the bus but stops updating (it hangs, or its simulation is paused without freezing the entities) is
+different: its entities move on as their last update says, a fast aircraft 150 km in ten minutes. With
+`maxUpdateAgeMilliseconds` a moving entity stands still once its last update is that old, and `IrisStatus.entities.stale`
+counts it; its next update moves it again. It is 0 by default, because a host may rightly stay silent for long: Sen sends
+a property only when it changes, and a ship on a straight course needs no update for minutes. Set it to a little more
+than the longest silence of your hosts (12000 for hosts that repeat every 5 s, as DIS does).
 
 ## Visuals
 

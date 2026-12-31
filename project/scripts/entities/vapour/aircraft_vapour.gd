@@ -149,15 +149,15 @@ func update(delta: float) -> void:
 ## The velocity and the acceleration that the host's updates tell. The places shown between them would not do: the smoothing of the
 ## dead reckoning moves them about, and twice differentiated that is many g.
 func _follow_updates() -> void:
-	var told := _entity.reckoner.get_update()
+	var told = _entity.last_update()
 	if told.time == _update_seen:
 		if IrisTime.steady() - _update_seen > FORGETS:
 			_acceleration = Vector3.ZERO
 			_history.clear()
 		return
-	var body := _entity.reckoner.get_algorithm() >= SenDeadReckoner.Algorithm.FPB
-	var turned := SenDeadReckoner.quat_from_orientation(told.orientation) if body else Quaternion.IDENTITY
-	var velocity: Vector3 = turned * told.velocity
+	var body := _entity.get_algorithm() >= SenDeadReckoner.Algorithm.FPB
+	var turned: Quaternion = SenDeadReckoner.quat_from_orientation(told.orientation) if body else Quaternion.IDENTITY
+	var velocity: Vector3 = turned * (told.velocity as Vector3)
 	var place := PackedFloat64Array([told.x, told.y, told.z])
 	if velocity.length_squared() < 0.01 and not _last_place.is_empty() and told.time - _update_seen > 0.001:
 		# A host that sends only places

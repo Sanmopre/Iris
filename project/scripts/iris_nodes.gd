@@ -56,6 +56,10 @@ static func entity_manager(tree: SceneTree) -> BaseEntityManager:
 	return find(tree, &"BaseEntityManager") as BaseEntityManager
 
 
+static func request_manager(tree: SceneTree) -> IgRequestManager:
+	return find(tree, &"IgRequestManager") as IgRequestManager
+
+
 ## The bus Iris publishes its own objects on: the configuration's, or the default without one (scenes of tests).
 static func publish_bus() -> String:
 	var config := (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"IrisConfig")

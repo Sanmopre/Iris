@@ -1,0 +1,11 @@
+Iris
+Copyright 2026 Sanmopre (https://github.com/Sanmopre)
+
+This product includes software developed by Sanmopre:
+https://github.com/Sanmopre/iris
+
+The code is under the Apache License 2.0 (LICENSE). Whoever passes it on, changed or not, keeps this notice with it.
+
+Iris is built on work of others, which keeps its own licences and asks for its own credits: Godot, Sen, sen-gdscript,
+godot-cpp and the tile loader godot_twin with Cesium Native (a release carries their texts in licenses/), and the models
+and textures that come with Iris (project/models/CREDITS.md, and the CREDITS files next to other assets).

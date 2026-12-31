@@ -342,8 +342,13 @@ func _check_following() -> void:
 	check(situations.has("motions") and situations.motions.size() == situations.ids.size(), "the step goes with the situations")
 	var i: int = situations.ids.find(_manager.find_entity("walker15").sen_object.get_id())
 	check(i >= 0 and is_equal_approx(situations.motions[i], walker.shared_motion()), "that of each person")
+	check(situations.has("grounds") and situations.grounds.size() == situations.ids.size()
+			and is_equal_approx(situations.grounds[i].x, walker.get_state().lift), "and the ground found under each (lift %.3f m)" % situations.grounds[i].x)
 	situations.motions[i] = 0.321
+	situations.grounds[i] = Vector3(0.137, 1.0, 0.0)
 	_manager.follow(situations)
 	await seconds(0.3)
 	check(absf(walker.get_state().phase - 0.321) < 1e-3, "a computer that follows shows the step it is given")
+	check(absf(walker.get_state().lift - 0.137) < 1e-4 and walker.get_state().on_ground,
+			"and stands at the height the main computer found (%.3f m)" % walker.get_state().lift)
 	_manager.stop_following()

@@ -7,5 +7,6 @@ deadReckoningConfiguration:
   positionDamping: 1.0
   orientationConvergenceTimeMilliseconds: 50.0
   orientationDamping: 20.0
-  useCommitTimeAsOrigin: false
+  useCommitTimeAsOrigin: true
   algorithm: drRVW
+  maxUpdateAgeMilliseconds: 0

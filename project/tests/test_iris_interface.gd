@@ -244,7 +244,7 @@ func run() -> void:
 	check(await call_ok(control.set_deadReckoningConfiguration(dr2)) == null, "set deadReckoningConfiguration")
 	check(await until(func(): return is_equal_approx(entities.position_damping, 2.5) and is_equal_approx(entities.position_convergence_time, 0.25)),
 		"applied to the entity manager")
-	check(is_equal_approx(entities.find_entity("F-18_1").reckoner.position_damping, 2.5), "and to the entity shown")
+	check(is_equal_approx(entities.find_entity("F-18_1").reckoner.position_damping, 2.5) and (not entities.is_native() or is_equal_approx(entities._states.position_damping, 2.5)), "and to the entity shown")
 
 	var vps := [{"camera": "camera_1", "position": {"x": 100, "y": 50}, "size": {"width": 400, "height": 300}}]
 	check(await call_ok(display_obj.set_property("viewports", vps)) == null, "set display.viewports")

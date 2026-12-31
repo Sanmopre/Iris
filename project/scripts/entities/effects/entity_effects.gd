@@ -558,7 +558,7 @@ func _is_on(role: String) -> bool:
 
 
 func _look_whether_flying() -> void:
-	var flying := _entity.reckoner.get_update().velocity.length() > (20.0 if _flying else 30.0)
+	var flying := (_entity.last_update().velocity as Vector3).length() > (20.0 if _flying else 30.0)
 	if flying != _flying:
 		_flying = flying
 		_refresh()
