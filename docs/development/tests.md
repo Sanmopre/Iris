@@ -40,7 +40,7 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_klv` | The KLV metadata: values of MISB ST 0601's own examples, the packet's layout and checksum, true and relative angles for attached, free and off-axis cameras, the ground points on known terrain |
 | `test_astronomy`, `test_eye_adaptation` | Sun, moon and stars against known positions; the brightness does not flicker with slow frames |
 | `test_plant_wind`, `test_ground_weather`, `test_bounced_light` | Plants in the wind; wet and white ground, places with a weather of their own; bounced light. Their pictures need a window (or xvfb), CI tests the rest |
-| `test_wildlife` | The animals: models and levels of detail, herds that keep apart and never jump, the same on every computer, birds in their season and at their hour |
+| `test_birds` | The birds: models and levels of detail, flocks that feed, fly and land without meeting each other or a roof, the V, seasons, random flocks that suit the place and are the same on every computer |
 | `test_town_lights` | The map of the lights of towns, the dome of light over them, lights of distant towns, lamps that tiles carry as points |
 | `test_night_lamps`, `test_night_windows`, `test_flood_lights` | Lamps, windows and floodlights found in tiles that the tests make |
 | `test_noise` | The stored noise of the clouds and the water is what its recipes make |

@@ -6,8 +6,8 @@ matching section below.
 
 ## Unreleased
 
-- **Animals**: sheep, goats, cattle and Iberian pigs graze on the pastures, pigeons walk on squares, storks nest on church towers, swifts fly on
-  summer evenings and gulls over harbours, where the tileset says they live. [Animals](features/animals.md)
+- **Birds**, wherever the camera is: pigeons, sparrows, starlings and magpies that feed, take off and land together, gulls, swifts and storks,
+  and geese and cranes that cross the sky in a V. The setting `random_birds` switches them on and off. [Birds](features/birds.md)
 - **Thunderstorms**: the cloud type cumulonimbus is a real storm now, a tower with an anvil that drifts downwind, a dark base and
   slanted curtains of rain, seen from any side. Lightning lights the cloud from within and strikes the ground. From outside, the weather of one place
   looked like a box. [Thunderstorms](features/world.md#thunderstorms)

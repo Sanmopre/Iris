@@ -85,6 +85,6 @@ The names of makers and models only say which vehicle a model shows. The makers 
 
 The licence of Microsoft Rocketbox is MIT, copyright 2020 Microsoft: [Microsoft-Rocketbox](licenses/Microsoft-Rocketbox.txt).
 
-## Animals
+## Birds
 
-`animals/*`: made for Iris by `tools/animals/make_animals.py`.
+`birds/*`: made for Iris by `tools/birds/make_birds.py`.

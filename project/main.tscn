@@ -29,7 +29,7 @@
 [ext_resource type="Script" path="res://addons/iris_world/atmosphere/bounced_light.gd" id="25_bounced"]
 [ext_resource type="Script" path="res://addons/iris_world/atmosphere/ground_weather.gd" id="26_ground_weather"]
 [ext_resource type="Script" path="res://addons/iris_world/atmosphere/plant_wind.gd" id="27_plant_wind"]
-[ext_resource type="Script" path="res://scripts/wildlife/wildlife.gd" id="35_wildlife"]
+[ext_resource type="Script" path="res://scripts/birds/birds.gd" id="35_birds"]
 [ext_resource type="Script" path="res://scripts/iris/iris_channels.gd" id="27_channels"]
 [ext_resource type="Script" path="res://scripts/entities/effects/gas_flares.gd" id="33_gas_flares"]
 [ext_resource type="Script" path="res://scripts/iris_warm_up.gd" id="34_warm_up"]
@@ -246,8 +246,8 @@ hat_hot_service = NodePath("../HatHotService")
 entity_manager = NodePath("../BaseEntityManager")
 geo_camera = NodePath("../GeoCamera")
 
-[node name="Wildlife" type="Node3D" parent="." node_paths=PackedStringArray("tileset", "georeference", "atmosphere", "clock", "hat_hot_service")]
-script = ExtResource("35_wildlife")
+[node name="Birds" type="Node3D" parent="." node_paths=PackedStringArray("tileset", "georeference", "atmosphere", "clock", "hat_hot_service")]
+script = ExtResource("35_birds")
 tileset = NodePath("../CesiumGeoreference/LocalTileset")
 georeference = NodePath("../CesiumGeoreference")
 atmosphere = NodePath("../Atmosphere")

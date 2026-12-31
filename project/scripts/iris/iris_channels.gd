@@ -41,7 +41,7 @@ const SHARED := {
 	"NightLights": {"not": ["lamp_lights", "pool_map_size"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
-	"Wildlife": {"not": []}, # herds and birds
+	"Birds": {"not": []},
 	"Lightning": {"not": []}, # its flashes follow from the storms and the time
 	"DustDevils": {"not": []},
 	"CelestialLights": {"not": []},

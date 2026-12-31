@@ -195,16 +195,18 @@ rise and fall, leaves flutter, gusts travel through the streets and run over the
 
 Test: `test_plant_wind.gd` (its pictures need a window or xvfb).
 
-**Wildlife** (`tileset`, `georeference`, `atmosphere`, `clock`, `hat_hot_service`; `project/scripts/wildlife`) draws the [animals](../features/animals.md):
+**Birds** (`tileset`, `georeference`, `atmosphere`, `clock`, `hat_hot_service`; `project/scripts/birds`) draws the [birds](../features/birds.md):
 
-- one group for each herd and for the birds of each place, with one multimesh per model and level of detail (7000, 1600 and 320 triangles);
-- a group's `place(time, sun, month)` works out where all its animals are from the time alone; near groups in every frame, others in every sixth;
-- the legs, necks and wings bend in the vertex shader (`animal_move.gdshaderinc`, four numbers per animal). The material's meta `ir_move`
-  names that file, so that the infrared twin of the material moves alike;
-- when a list is read, each herd plans its round: those in front leave first, and an animal waits or goes round where another one stands in its way;
-- animals within 70 m stand on the ground that is drawn, farther ones on the height of the list.
+- one `BirdGroup` for each flock, with one multimesh per model and level of detail (about 6000, 2400 and 280 triangles); what the kinds of
+  flocks do is in `BirdFlocks`;
+- a group's `place(time, sun, month)` works out where all its birds are from the time alone. The leader's way is worked out once per frame,
+  each bird finds its own place on it. Near groups are placed in every frame, others in every third;
+- random flocks belong to squares of the globe (320 m, and 2.4 km for those that cross the sky): the square's number decides which there are,
+  `BirdSurvey` finds out with terrain queries what is there, at most 0.9 ms per frame;
+- wings, legs and necks move in the vertex shader (`bird_move.gdshaderinc`, four numbers per bird). The material's meta `ir_move`
+  names that file, so that the infrared twin of the material moves alike.
 
-Test: `test_wildlife.gd`.
+Test: `test_birds.gd`.
 
 ### Places with a weather of their own
 
