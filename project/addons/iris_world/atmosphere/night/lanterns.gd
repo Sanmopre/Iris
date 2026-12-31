@@ -59,6 +59,8 @@ static func _looking(way: Vector3) -> Basis:
 
 
 func _add_lantern(node: Node3D, at: Transform3D, panel: bool, group: String) -> void:
+	# The head of a street lamp of its own (furniture) that may also be a point of light
+	var of_model := node is MultiMeshInstance3D and group == NightLights.STREET_LAMPS
 	var light: Light3D
 	if panel:
 		var spot := SpotLight3D.new()
@@ -76,6 +78,7 @@ func _add_lantern(node: Node3D, at: Transform3D, panel: bool, group: String) -> 
 		light = omni
 	light.name = "Lantern"
 	light.set_meta(&"light_group", group)
+	light.set_meta(&"of_model", of_model)
 	light.transform = at
 	light.light_color = _night.lamp_color
 	light.light_specular = 0.3
@@ -85,6 +88,21 @@ func _add_lantern(node: Node3D, at: Transform3D, panel: bool, group: String) -> 
 	light.visible = false
 	node.add_child(light)
 	lanterns.append(light)
+
+
+## The lanterns whose own light has faded out at this distance, for LightPools: [world position, height above the street, brightness].
+func loose(camera: Vector3) -> Array:
+	var out := []
+	var points := not _night.points.is_empty()
+	for light: Variant in lanterns:
+		if not is_instance_valid(light) or not light.is_visible_in_tree() or (points and light.get_meta(&"of_model", false)):
+			continue
+		var at: Vector3 = light.global_position
+		var share := smoothstep(_night.lantern_distance * 2.0 / 3.0, _night.lantern_distance, at.distance_to(camera)) \
+				* _night.light_level(light.get_meta(&"light_group"))
+		if share > 0.02:
+			out.append([at, 9.0 if light is SpotLight3D else 3.5, share])
+	return out
 
 
 # --- Floodlights --------------------------------------------------------------------------
@@ -164,6 +182,8 @@ func update(exposure: float) -> void:
 
 func _set_level(light: Light3D, energy: float, in_areas: bool) -> void:
 	var level := _night.light_level(light.get_meta(&"light_group")) if energy > 0.0 else 0.0
+	if in_areas and light.get_meta(&"of_model", false) and not _night.points.is_empty():
+		level = 0.0
 	if level > 0.0 and in_areas and light.is_inside_tree():
 		level *= _night.area_level(light.global_position)
 	light.visible = level > 0.0

@@ -29,6 +29,7 @@ const SHAPES := [
 	["res://scripts/entities/ships/ship_spray.gdshader", false, Shape.QUAD],
 	["res://scripts/entities/vehicles/vehicle_contact.gdshader", false, Shape.NO_TANGENT],
 	["res://addons/iris_world/atmosphere/precipitation_draw.gdshader", false, Shape.QUAD],
+	["res://addons/iris_world/atmosphere/night_light_points.gdshader", false, Shape.QUAD],
 	["res://addons/iris_world/water/falling_water.gdshader", false, Shape.QUAD],
 ]
 
