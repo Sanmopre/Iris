@@ -17,6 +17,8 @@ instance uniform vec4 body : source_color = vec4(0.7, 0.7, 0.7, 1.0);
 // 1: steam, whose drops stay together until they dry; 0: smoke, which thins out
 instance uniform float steam = 0.0;
 
+const float REACH = 1.45; // nothing of the plume is farther from its middle than this (its radius)
+
 varying flat vec3 v_mouth; // view space
 varying flat vec3 v_to;
 varying flat vec3 v_up;
@@ -30,8 +32,9 @@ void vertex() {
 	float far = wind.w * plume.z;
 	float high = plume.y * pow(plume.z, 2.0 / 3.0);
 	float wide = plume.x + 0.36 * high + 0.05 * far;
-	vec3 low = vec3(-wide * 0.6 - plume.x, -plume.x * 0.2, -wide);
-	vec3 top = vec3(far + wide, high + wide, wide);
+	float reach = wide * REACH;
+	vec3 low = vec3(-plume.x * REACH - max(reach - far, 0.0), -plume.x * 0.2, -reach);
+	vec3 top = vec3(far + reach, high + reach, reach);
 	vec3 p = mix(low, top, VERTEX + 0.5);
 	VERTEX = v_mouth + v_to * p.x + v_up * p.y + cross(v_to, v_up) * p.z;
 	NORMAL = vec3(0.0, 0.0, 1.0);
@@ -78,7 +81,7 @@ float density(vec3 p, out vec3 off, out float t, out float n, float size_of_step
 	off /= radius;
 	n = 0.5;
 	float r = length(off);
-	if (r > 1.45 || p.y < -plume.x * 0.2) {
+	if (r > REACH || p.y < -plume.x * 0.2) {
 		return 0.0;
 	}
 	n = billows(in_air(p), max(radius * 0.8, size_of_step));
@@ -86,7 +89,7 @@ float density(vec3 p, out vec3 off, out float t, out float n, float size_of_step
 	float thin = plume.x / radius;
 	thin = mix(thin * thin, pow(thin, 1.15), steam);
 	float dries = 1.0 - smoothstep(mix(0.55, 0.35, steam), 1.0, t / plume.z + (0.5 - n) * 0.9 * steam);
-	return body.a * 0.5 / plume.x * thin * edge * smoothstep(1.45, 1.05, r) * dries * smoothstep(-plume.x * 0.2, 0.05, p.y);
+	return body.a * 0.5 / plume.x * thin * edge * smoothstep(REACH, 1.05, r) * dries * smoothstep(-plume.x * 0.2, 0.05, p.y);
 }
 
 // Where the surface of the plume looks to at a place inside of it.
@@ -113,8 +116,9 @@ void fragment() {
 	float far = wind.w * plume.z;
 	float high = plume.y * pow(plume.z, 2.0 / 3.0);
 	float wide = plume.x + 0.36 * high + 0.05 * far;
-	vec3 low = vec3(-wide * 0.6 - plume.x, -plume.x * 0.2, -wide);
-	vec3 top = vec3(far + wide, high + wide, wide);
+	float reach = wide * REACH;
+	vec3 low = vec3(-plume.x * REACH - max(reach - far, 0.0), -plume.x * 0.2, -reach);
+	vec3 top = vec3(far + reach, high + reach, reach);
 	vec3 e = in_plume(eye);
 	vec3 d = vec3(dot(ray, v_to), dot(ray, v_up), dot(ray, cross(v_to, v_up)));
 	d = mix(d, vec3(1e-5), lessThan(abs(d), vec3(1e-5)));
@@ -128,7 +132,7 @@ void fragment() {
 		discard;
 	}
 	float pixels = wide / (max(from, 0.1) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y));
-	int steps = int(clamp(12.0 + pixels * 0.25, 14.0, 72.0));
+	int steps = int(clamp(12.0 + pixels * 0.32, 14.0, 84.0));
 	float step_long = (to - from) / float(steps);
 	float s = from + step_long * dither(FRAGCOORD.xy);
 	float clear = 1.0;

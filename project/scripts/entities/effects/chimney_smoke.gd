@@ -170,7 +170,7 @@ func _process(_delta: float) -> void:
 		plume.set_instance_shader_parameter(&"steam", float(flue.steam))
 		var far := speed * seconds
 		var high := k * pow(seconds, 2.0 / 3.0)
-		var wide: float = flue.radius + 0.36 * high + 0.05 * far + 2.0
+		var wide: float = (flue.radius + 0.36 * high + 0.05 * far) * 1.45 + 2.0 # REACH of the shader
 		plume.custom_aabb = AABB(Vector3(-far - wide, -wide, -far - wide), Vector3(2.0 * (far + wide), high + 2.0 * wide, 2.0 * (far + wide)))
 
 
