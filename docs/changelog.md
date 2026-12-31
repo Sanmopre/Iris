@@ -12,6 +12,8 @@ matching section below.
   and rocks along the shore. [Rivers, lakes and dams](features/world.md#rivers-lakes-and-dams)
 - **Calm harbours**: quays and moles stop the waves, and the water behind them is calm, for ships too. [Ocean](features/world.md#ocean)
 - **Dams let water out**: spillways with gates, falling water and intake towers in new tilesets; `dam_discharge` of `InlandWater` opens the gates.
+- **Rooms behind the windows**: buildings outside the detailed districts have windows that are set back in the wall, with rooms behind the glass
+  that move as you pass. It needs a tileset made with the new façades. [Windows with rooms behind them](features/world.md#windows-with-rooms-behind-them)
 - **Thunderstorms**: the cloud type cumulonimbus is a real storm now, a tower with an anvil that drifts downwind, a dark base and
   slanted curtains of rain, seen from any side. Lightning lights the cloud from within and strikes the ground. From outside, the weather of one place
   looked like a box. [Thunderstorms](features/world.md#thunderstorms)

@@ -243,6 +243,22 @@ The node `PlantWind` does it, on the debug panel's **Weather** page:
 
 Trees farther away than about 170 m are pictures and stand still, as do hedges and potted plants. Heights and lines of sight take the trees at rest.
 
+## Windows with rooms behind them
+
+Buildings outside the detailed districts carry pictures of windows. Near the camera Iris sets those windows back in the wall and shows a room behind the
+glass: homes with furniture, offices with desks and lamps in the ceiling. Move along a street and the rooms move behind their windows. It needs a
+tileset made with the façades of this version; older ones look as before.
+
+The node `FacadeRooms` does it, on the debug panel's **Light** page:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `relief_distance` | 90 m | Up to here windows are set back in the wall |
+| `room_distance` | 260 m | Up to here there are rooms; farther away the glass is dark |
+| `room_brightness` | 0.5 | How bright the rooms are by day, compared with the wall outside |
+| `steps` | 14 | More is sharper and slower |
+| `enabled` | on | |
+
 ## Wet and white ground
 
 Rain and snow change what they fall on: the terrain, streets, roofs, trees, street furniture and parked cars of the tiles.

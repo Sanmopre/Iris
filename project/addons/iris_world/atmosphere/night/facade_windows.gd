@@ -26,7 +26,7 @@ func add(node: MeshInstance3D) -> void:
 		var m := node.mesh.surface_get_material(s) as StandardMaterial3D
 		if m == null or _facades.has(m.get_instance_id()) or m.albedo_texture == null \
 				or m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA \
-				or not str(m.get_meta(&"surface_material", "")) in _night.window_surfaces: # (blended: grime on a wall)
+				or not (m.has_meta(&"facade") or str(m.get_meta(&"surface_material", "")) in _night.window_surfaces): # (blended: grime on a wall)
 			continue
 		var glass := Tiles.glass_of(m.albedo_texture)
 		if glass.share < 0.01:
@@ -37,13 +37,19 @@ func add(node: MeshInstance3D) -> void:
 		windows.set_shader_parameter(&"glass_mask", glass.mask)
 		windows.set_shader_parameter(&"uv_scale", Vector2(m.uv1_scale.x, m.uv1_scale.y))
 		windows.set_shader_parameter(&"uv_offset", Vector2(m.uv1_offset.x, m.uv1_offset.y))
-		windows.set_shader_parameter(&"grid", _night.window_grid)
+		windows.set_shader_parameter(&"grid", _grid(m))
 		windows.set_shader_parameter(&"glass_fraction", glass.share)
 		windows.render_priority = 1
 		_facades[m.get_instance_id()] = [weakref(m), windows]
 		_given.clear()
 		if _attached:
 			m.next_pass = windows
+
+
+## Bays and storeys in one repeat of the wall's picture: newer tilesets say so.
+func _grid(m: StandardMaterial3D) -> Vector2:
+	var layout := FacadeRooms.layout(m)
+	return Vector2(layout[0], layout[1]) if layout.size() == 8 else _night.window_grid
 
 
 func attach(on: bool) -> void:
