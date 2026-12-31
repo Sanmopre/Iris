@@ -36,6 +36,36 @@ struct FoV
 // else Iris' default vertical field of view
 optional<FoV> MaybeFoV;
 
+// What stands before a view
+enum GlassKind : u8
+{
+  none,        // Nothing: no rain reaches the image
+  lens,        // The front lens of a camera: it turns with the view
+  windscreen   // A windscreen fixed to the entity (AttachView, GimbalView), with two wipers: the view turns behind it
+}
+
+// Wipers of a windscreen
+enum WiperMode : u8
+{
+  automatic,     // As fast as the rain needs
+  off,           // At rest
+  intermittent,  // A sweep every 5 s
+  slow,          // 44 sweeps a minute
+  fast           // 70 sweeps a minute
+}
+
+// The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity
+struct ViewGlass
+{
+  kind   : GlassKind,  // What it is
+  wipers : WiperMode,  // Wipers of a windscreen
+  ice    : Fraction,   // Ice grown in from the edges (0 = none, 1 = the whole glass)
+  dirt   : Fraction    // Dust and specks (0 = clean)
+}
+
+// If not set, the lens of a camera, as set in Iris
+optional<ViewGlass> MaybeViewGlass;
+
 // Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris
 // renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and
 // DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its
@@ -46,6 +76,7 @@ class BaseView
   var clip         : MaybeClip;              // Near and far planes; not set: Iris' own
   var mirror       : MirrorMode;             // Mirroring of the image
   var sensorObject : string     [confirmed]; // Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image
+  var glass        : MaybeViewGlass;         // Glass before the view, on which rain falls; not set: a lens. An infrared sensor has none
 }
 
 // View attached to an entity: it moves and turns with it

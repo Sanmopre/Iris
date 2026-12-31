@@ -91,6 +91,7 @@ const TYPES := {
 	"iris.GimbalStow": ["res://sen_types/iris/gimbal.gd", "GimbalStow"],
 	"iris.GimbalTrack": ["res://sen_types/iris/gimbal.gd", "GimbalTrack"],
 	"iris.GimbalTrackState": ["res://sen_types/iris/gimbal.gd", "GimbalTrackState"],
+	"iris.GlassKind": ["res://sen_types/iris/view.gd", "GlassKind"],
 	"iris.GlobalConfiguration": ["res://sen_types/iris/common.gd", "GlobalConfiguration"],
 	"iris.InfraredFeedback": ["res://sen_types/iris/ir.gd", "InfraredFeedback"],
 	"iris.IrDisplay": ["res://sen_types/iris/ir.gd", "IrDisplay"],
@@ -120,7 +121,9 @@ const TYPES := {
 	"iris.VideoCodec": ["res://sen_types/iris/streaming.gd", "VideoCodec"],
 	"iris.VideoQuality": ["res://sen_types/iris/streaming.gd", "VideoQuality"],
 	"iris.VideoStreamStatus": ["res://sen_types/iris/streaming.gd", "VideoStreamStatus"],
+	"iris.ViewGlass": ["res://sen_types/iris/view.gd", "ViewGlass"],
 	"iris.Viewport": ["res://sen_types/iris/common.gd", "Viewport_"],
+	"iris.WiperMode": ["res://sen_types/iris/view.gd", "WiperMode"],
 }
 
 static var _cache := {}

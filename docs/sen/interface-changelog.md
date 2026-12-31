@@ -33,6 +33,14 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+## 1.10
+
+Added (a host written for 1.9 works unchanged; a view that sets no `glass` looks as before while it is dry, and gets drops on its
+lens when it rains):
+
+- `BaseView.glass` (`ViewGlass`): what stands before a view: nothing, the lens of a camera or a windscreen with wipers
+  (`GlassKind`, `WiperMode`), its ice and its dirt. See [Rain on the lens or windscreen](../features/world.md#rain-on-the-lens-or-windscreen).
+
 ## 1.9
 
 Added (a host written for 1.8 works unchanged; files of `deadReckoningConfiguration` without the new key keep working):

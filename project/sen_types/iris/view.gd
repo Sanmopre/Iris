@@ -68,6 +68,61 @@ class FoV extends SenStruct:
 
 # optional MaybeFoV -> iris.FoV
 
+## What stands before a view
+## Sen enum `iris.GlassKind`
+enum GlassKind {
+	## Nothing: no rain reaches the image
+	none = 0,
+	## The front lens of a camera: it turns with the view
+	lens = 1,
+	## A windscreen fixed to the entity (AttachView, GimbalView), with two wipers: the view turns behind it
+	windscreen = 2,
+}
+
+## Wipers of a windscreen
+## Sen enum `iris.WiperMode`
+enum WiperMode {
+	## As fast as the rain needs
+	automatic = 0,
+	## At rest
+	off = 1,
+	## A sweep every 5 s
+	intermittent = 2,
+	## 44 sweeps a minute
+	slow = 3,
+	## 70 sweeps a minute
+	fast = 4,
+}
+
+## The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity
+class ViewGlass extends SenStruct:
+	const SEN_TYPE := "iris.ViewGlass"
+	## What it is
+	var kind: SenView.GlassKind = SenView.GlassKind.none
+	## Wipers of a windscreen
+	var wipers: SenView.WiperMode = SenView.WiperMode.automatic
+	## Ice grown in from the edges (0 = none, 1 = the whole glass)
+	var ice: float = 0.0
+	## Dust and specks (0 = clean)
+	var dirt: float = 0.0
+
+	static func from_dict(d: Dictionary) -> ViewGlass:
+		var s := ViewGlass.new()
+		if d.has("kind"):
+			s.kind = d["kind"]
+		if d.has("wipers"):
+			s.wipers = d["wipers"]
+		if d.has("ice"):
+			s.ice = d["ice"]
+		if d.has("dirt"):
+			s.dirt = d["dirt"]
+		return s
+
+	func to_dict() -> Dictionary:
+		return {"kind": _plain(kind), "wipers": _plain(wipers), "ice": _plain(ice), "dirt": _plain(dirt)}
+
+# optional MaybeViewGlass -> iris.ViewGlass
+
 ## Base View object. Interface from which AttachView, FreeView and GimbalView inherit. Views are the cameras Iris renders: the host publishes them, one object per view, on a bus Iris queries (ig.env by default), and DisplayConfiguration.viewports places them in the window. What Iris makes of each view is published by Iris as its ViewFeedback.
 ## Proxy for Sen class `iris.BaseView`.
 ## Usage: var p := BaseView.new(sen_object)
@@ -79,6 +134,7 @@ class BaseView extends SenObjectProxy:
 	signal clip_changed(value)
 	signal mirror_changed(value: SenView.MirrorMode)
 	signal sensorObject_changed(value: String)
+	signal glass_changed(value)
 
 	## Field of view; not set: the sensor's, else Iris' default
 	var fov:
@@ -100,12 +156,18 @@ class BaseView extends SenObjectProxy:
 		get:
 			return sen_object.get_property(&"sensorObject")
 
+	## Glass before the view, on which rain falls; not set: a lens. An infrared sensor has none
+	var glass:
+		get:
+			return SenStruct._opt(sen_object.get_property(&"glass"), func(o0): return SenView.ViewGlass.from_dict(SenStruct._as_dict(o0)))
+
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"fov": fov_changed.emit(SenStruct._opt(value, func(o0): return SenView.FoV.from_dict(SenStruct._as_dict(o0))))
 			&"clip": clip_changed.emit(SenStruct._opt(value, func(o0): return SenView.Clip.from_dict(SenStruct._as_dict(o0))))
 			&"mirror": mirror_changed.emit(value)
 			&"sensorObject": sensorObject_changed.emit(value)
+			&"glass": glass_changed.emit(SenStruct._opt(value, func(o0): return SenView.ViewGlass.from_dict(SenStruct._as_dict(o0))))
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -146,6 +208,13 @@ class BaseViewBase extends SenLocalObjectBase:
 			return _get_prop(&"sensorObject")
 		set(value):
 			_set_prop(&"sensorObject", value)
+
+	## Glass before the view, on which rain falls; not set: a lens. An infrared sensor has none
+	var glass:
+		get:
+			return SenStruct._opt(_get_prop(&"glass"), func(o0): return SenView.ViewGlass.from_dict(SenStruct._as_dict(o0)))
+		set(value):
+			_set_prop(&"glass", value)
 
 	func _sen_bind() -> void:
 		super()

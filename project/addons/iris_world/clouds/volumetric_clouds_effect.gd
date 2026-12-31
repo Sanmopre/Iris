@@ -22,7 +22,7 @@ extends CompositorEffect
 
 const CloudShaders := preload("cloud_shaders.gd")
 ## Floats of CloudParams: four matrices and VolumetricClouds.TAIL_FLOATS, rounded up.
-const PARAMS_FLOATS := 464
+const PARAMS_FLOATS := 608
 
 ## Fed by VolumetricClouds (main thread) every frame.
 ## Cloud parameters after the four camera matrices (see CloudParams in cloud_shaders.gd).
@@ -47,7 +47,20 @@ var noise_small := RID()
 var noise_xl := RID()
 var height_gradient := RID()
 var active := false
+## Where the sun does not get to, and the valleys.
+var sun_shade: SunShade
+## The clouds all around the camera (cloud_shaders.gd PANORAMA), its size (0 = none) and the frames it takes.
+var panorama := Texture2DRD.new()
+var panorama_size := Vector2i(384, 96)
+var panorama_frames := 8
 
+var _panorama := RID()
+var _panorama_made := Vector2i.ZERO
+var _panorama_params := RID()
+var _panorama_row := 0
+var _panorama_jumped := false
+## Parts of the panorama drawn so far, for tests.
+var panorama_updates := 0
 var _rd: RenderingDevice
 var _failed := false
 var _shaders := {}
@@ -115,7 +128,8 @@ func _notification(what: int) -> void:
 			for rid in _views[key].rids():
 				if rid.is_valid():
 					_rd.free_rid(rid)
-		for rid in [_linear_clamp, _linear_repeat, _nearest]:
+		panorama.texture_rd_rid = RID()
+		for rid in [_panorama, _panorama_params, _linear_clamp, _linear_repeat, _nearest]:
 			if rid.is_valid():
 				_rd.free_rid(rid)
 		for key in _pipelines:
@@ -134,7 +148,7 @@ func _ensure_pipelines() -> bool:
 		_failed = true
 		return false
 	var sources := {&"march": CloudShaders.MARCH, &"resolve": CloudShaders.RESOLVE, &"prepare": CloudShaders.PREPARE,
-			&"composite": CloudShaders.COMPOSITE}
+			&"composite": CloudShaders.COMPOSITE, &"panorama": CloudShaders.PANORAMA}
 	for key in sources:
 		var source := RDShaderSource.new()
 		source.language = RenderingDevice.SHADER_LANGUAGE_GLSL
@@ -227,7 +241,7 @@ func _resources_ready() -> bool:
 			lut_sampler, noise_large, noise_medium, noise_small, noise_xl, height_gradient]:
 		if not rid.is_valid():
 			return false
-	return parameter_tail.size() > 0
+	return parameter_tail.size() > 0 and sun_shade != null and is_instance_valid(sun_shade) and sun_shade.is_ready()
 
 
 func _render_callback(callback_type: int, render_data: RenderData) -> void:
@@ -253,6 +267,7 @@ func _render_callback(callback_type: int, render_data: RenderData) -> void:
 	if reset_history:
 		# Camera jump: every viewport starts over
 		reset_history = false
+		_panorama_jumped = true
 		for key in _views:
 			_views[key].reset = true
 	var state := _view_state(buffers)
@@ -318,7 +333,9 @@ func _render_callback(callback_type: int, render_data: RenderData) -> void:
 		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 14, [lut_sampler, sky_view_lut]),
 		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 15, [lut_sampler, sky_view_moon_lut]),
 	]
+	_add_shade(march_uniforms)
 	_dispatch(&"march", march_uniforms, low)
+	_draw_panorama(params, buffers.get_instance_id())
 
 	var resolve_uniforms: Array[RDUniform] = [
 		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 0, [_nearest, state.raw_color]),
@@ -340,6 +357,64 @@ func _render_callback(callback_type: int, render_data: RenderData) -> void:
 	state.marched = true
 	state.composite_index = current
 	state.inv_projection = inv_projection
+
+
+func _add_shade(uniforms: Array[RDUniform]) -> void:
+	sun_shade.add_uniforms(uniforms, 16)
+	uniforms.append(_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 20, [sun_shade.sampler(), sun_shade.valley_map()]))
+
+
+## A few rows of the panorama, from the camera of the first viewport (all of it when it is new or after a jump).
+func _draw_panorama(view_params: PackedFloat32Array, viewport: int) -> void:
+	if panorama_size.x <= 0 or panorama_size.y <= 0 or viewport != _views.keys()[0]:
+		return
+	var rows := ceili(panorama_size.y / 8.0 / maxi(panorama_frames, 1)) * 8
+	if _panorama_made != panorama_size:
+		var old := _panorama
+		_panorama = _create_target(panorama_size, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT)
+		panorama.texture_rd_rid = _panorama
+		if old.is_valid():
+			_rd.free_rid(old)
+		_panorama_made = panorama_size
+		_panorama_row = -1
+	if not _panorama_params.is_valid():
+		_panorama_params = _rd.storage_buffer_create(PARAMS_FLOATS * 4)
+	if _panorama_row < 0 or _panorama_jumped:
+		_panorama_row = 0
+		rows = panorama_size.y
+		_panorama_jumped = false
+	var p := view_params.duplicate()
+	const TAIL := 64
+	p[TAIL + 12] *= 2.0 # coarser steps
+	p[TAIL + 13] *= 2.0
+	p[TAIL + 14] = minf(p[TAIL + 14], 72.0)
+	p[TAIL + 17] = 4.0
+	p[TAIL + 23] = 0.0 # always the same jitter: nothing evens it out over time
+	p[TAIL + 32] = panorama_size.x
+	p[TAIL + 33] = panorama_size.y
+	p[TAIL + 34] = _panorama_row
+	var bytes := p.to_byte_array()
+	_rd.buffer_update(_panorama_params, 0, bytes.size(), bytes)
+	var uniforms: Array[RDUniform] = [
+		_u(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 0, [atmosphere_params]),
+		_u(RenderingDevice.UNIFORM_TYPE_IMAGE, 1, [_panorama]),
+		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 2, [lut_sampler, transmittance_lut]),
+		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 3, [lut_sampler, multiscattering_lut]),
+		_u(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 5, [_panorama_params]),
+		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 6, [_linear_repeat, noise_large]),
+		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 7, [_linear_repeat, noise_medium]),
+		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 8, [_linear_repeat, noise_small]),
+		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 9, [_linear_repeat, noise_xl]),
+		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 10, [_linear_clamp, height_gradient]),
+		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 14, [lut_sampler, sky_view_lut]),
+		_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 15, [lut_sampler, sky_view_moon_lut]),
+	]
+	_add_shade(uniforms)
+	_dispatch(&"panorama", uniforms, Vector2i(panorama_size.x, rows))
+	_panorama_row += rows
+	if _panorama_row >= panorama_size.y:
+		_panorama_row = 0
+	panorama_updates += 1
 
 
 ## The composite half's work (post-transparent), on the state the march left for this viewport this frame.
