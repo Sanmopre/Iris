@@ -41,6 +41,7 @@ const SHARED := {
 	"NightLights": {"not": ["lamp_lights"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
+	"FacadeRooms": {"not": ["steps"]}, # depth in the walls, rooms behind their windows
 	"CelestialLights": {"not": []},
 	"GasFlares": {"not": []},
 	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card

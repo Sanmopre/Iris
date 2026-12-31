@@ -6,6 +6,8 @@ matching section below.
 
 ## Unreleased
 
+- **Rooms behind the windows**: buildings outside the detailed districts have windows that are set back in the wall, with rooms behind the glass
+  that move as you pass. It needs a tileset made with the new façades. [Windows with rooms behind them](features/world.md#windows-with-rooms-behind-them)
 - **Godot 4.8**: Iris is built with Godot 4.8 (it was 4.7.2).
 - **Iris starts sooner**: the noise of the clouds and of still water is stored with Iris. It was made again at every start, which took several
   seconds before the first picture. The pictures are the same.
