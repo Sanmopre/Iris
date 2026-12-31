@@ -61,7 +61,8 @@ Levels: `low`, `medium`, `high`, `epic`, `cinematic`. `epic` is the project's ow
 | `reflectionQuality` | `low`: windows reflect the sky only, not the street |
 | `visualEffectQuality` | How finely clouds, [sunbeams](../features/world.md#sunbeams-and-the-shade-of-mountains) and the clouds in reflections are drawn; `low` also leaves out the light shafts between houses |
 | `textureQuality` | Anisotropic filtering |
+| `foliageQuality` | [Grass, bushes and stones](../features/world.md#grass-bushes-and-stones) around the camera: none at `low`, all from `epic`. The [scanned ground](../features/world.md#the-ground-close-up) up close: from `medium` |
 | `antiAliasingQuality` | MSAA 2x at `cinematic` |
 | `viewDistanceQuality` | The 3D Tiles maximum screen-space error: how detailed distant terrain is |
 
-Not applied: `overallQuality`, `foliageQuality`, `shadingQuality`.
+Not applied: `overallQuality`, `shadingQuality`.

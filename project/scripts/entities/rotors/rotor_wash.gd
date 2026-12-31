@@ -55,6 +55,10 @@ var _slot := -1 # the number of the last puff
 var _last_time := 0.0
 var _last_puff := -1.0
 var _released := false
+var _wind_at := PackedFloat64Array()
+var _wind_time := 0.0
+var _wind_radius := 0.0
+var _wind := 0.0
 var _water := -1
 
 
@@ -112,6 +116,14 @@ func _init() -> void:
 
 func _ready() -> void:
 	_georeference = IrisFx.find_georeference(self)
+	add_to_group(&"rotor_wash")
+
+
+## The wind along the ground now, for the grass (GroundCover): {at (engine), radius (m), speed (m/s), time (s)}, {}: none.
+func ground_wind() -> Dictionary:
+	if _georeference == null or _wind_at.is_empty() or IrisFx.now() - _wind_time > 0.5:
+		return {}
+	return {"at": IrisFx.ecef_to_engine(_georeference, _wind_at), "radius": _wind_radius, "speed": _wind * minf(strength, 1.5), "time": fmod(_wind_time, 200.0 * PI)}
 
 
 func _build() -> void:
@@ -160,6 +172,10 @@ func blow(ground: Dictionary, centre: Vector3, out: Vector3, air: float, radius:
 	else:
 		_off_water()
 	var now := IrisFx.now()
+	_wind_at = IrisFx.engine_to_ecef(_georeference, at)
+	_wind_time = now
+	_wind_radius = radius
+	_wind = wind
 	if amount * strength < 0.02:
 		_last_time = now
 		return

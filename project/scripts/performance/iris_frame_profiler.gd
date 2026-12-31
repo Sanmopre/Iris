@@ -27,7 +27,7 @@ const PARTS := {
 	"GeoCamera": "Cameras", "GeoViewCamera": "Cameras", "IgViewManager": "Cameras", "IgView": "Cameras", "EntityOrbitCamera": "Cameras",
 	"Atmosphere": "Sky and light", "CelestialLights": "Sky and light", "CelestialClock": "Sky and light", "IrisEnvironment": "Sky and light",
 	"EyeAdaptation": "Sky and light", "BouncedLight": "Sky and light", "NightLights": "Sky and light",
-	"VolumetricClouds": "Sky and light", "Precipitation": "Sky and light", "GroundWeather": "Sky and light", "PlantWind": "Sky and light", "TileMaterials": "Sky and light", "FacadeRooms": "Sky and light",
+	"VolumetricClouds": "Sky and light", "Precipitation": "Sky and light", "GroundWeather": "Sky and light", "PlantWind": "Sky and light", "TileMaterials": "Sky and light", "FacadeRooms": "Sky and light", "Seasons": "Sky and light", "GroundDetail": "Sky and light", "GroundCover": "Sky and light",
 	"Ocean": "Water", "InlandWater": "Water", "WaveGenerator": "Water", "ShoreField": "Water", "WakeField": "Water", "ShipWaves": "Water",
 	"IrisEo": "Sensors", "IrisIr": "Sensors", "EoSensor": "Sensors", "IrSensor": "Sensors",
 	"IrScene": "Sensors", "EoSymbology": "Sensors", "IrisGimbal": "Sensors", "IrisStreaming": "Sensors",

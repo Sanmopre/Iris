@@ -19,7 +19,9 @@ extends RefCounted
 ##     visualEffectQuality       clouds, sunbeams in the haze and clouds in reflections: how finely they are drawn (SKY)
 ##     textureQuality            anisotropic filtering
 ##     viewDistanceQuality       3D Tiles maximum screen space error (x4 low ... x0.75 cinematic of the tileset's own)
-##   overallQuality, foliageQuality and shadingQuality have no counterpart in Iris (not applied).
+##     foliageQuality            grass, flowers, bushes, stones and boulders around the camera (GroundCover): none at low; the
+##                               scanned ground close up (GroundDetail) from medium
+##   overallQuality and shadingQuality have no counterpart in Iris (not applied).
 ## Window settings are skipped when the command line sets the window (--windowed, --fullscreen, --resolution,
 ## --position, -f, -w) or there is no window (--headless).
 
@@ -102,6 +104,11 @@ static func apply(cfg: Dictionary, node: Node) -> void:
 		light.enabled = ssil > LOW
 		light.reflections = _level(scalability, "reflectionQuality") > LOW
 
+	var foliage := _level(scalability, "foliageQuality")
+	for cover in node.get_tree().get_nodes_in_group(&"ground_cover"):
+		cover.detail = [0.0, 0.35, 0.7, 1.0, 1.0][foliage]
+	for ground in node.get_tree().get_nodes_in_group(&"ground_detail"):
+		ground.enabled = foliage > LOW
 	var sky: Dictionary = SKY[_level(scalability, "visualEffectQuality")]
 	var clouds := IrisNodes.find(node.get_tree(), &"VolumetricClouds") as VolumetricClouds
 	if clouds != null:

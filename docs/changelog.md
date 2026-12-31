@@ -6,6 +6,11 @@ matching section below.
 
 ## Unreleased
 
+- **Sharp ground up close**: scanned grass, soil, stones, sand and rock lie over the aerial photo and take its colour, and steep ground is rock.
+  [The ground close up](features/world.md#the-ground-close-up)
+- **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`
+  sets how much there is. [Grass, bushes and stones](features/world.md#grass-bushes-and-stones)
+- **Seasons**: meadows, crops and broad-leaved trees follow the date of the simulation. [Seasons](features/world.md#seasons)
 - **Birds**, wherever the camera is: pigeons, sparrows, starlings and magpies that feed, take off and land together, gulls, swifts and storks,
   and geese and cranes that cross the sky in a V. The setting `random_birds` switches them on and off. [Birds](features/birds.md)
 - **Free views move smoothly**: a camera that the host moves itself (`iris.FreeView`) goes on between the host's updates, as entities do. An

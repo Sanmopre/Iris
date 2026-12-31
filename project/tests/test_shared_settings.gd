@@ -12,6 +12,7 @@ const OWN_PARTS := {
 	"GeoCamera": "the main computer's camera is sent",
 	"DebugPanel": "its own window", "QuitDialog": "its own window", "LoadingScreen": "its own window",
 	"IrisWarmUp": "each computer has its own graphics card",
+	"GroundCover": "the plants stand at the same places everywhere; how many there are depends on each graphics card",
 	"HatHotService": "answers of the main computer", "IgRequestManager": "answers of the main computer",
 	"IgAirportManager": "answers of the main computer",
 	"IgViewManager": "its own window", "EntityOrbitCamera": "its own keys", "IrisStreaming": "its own video",

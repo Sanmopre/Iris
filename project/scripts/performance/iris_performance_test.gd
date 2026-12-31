@@ -31,7 +31,7 @@ const DEEP_SECONDS := 3.0
 const BLOCKS := 10
 const CROWDS := [100, 400, 1000]
 const RATE := 20.0
-const MORE_PARTS := ["contact shadows", "sea", "haze of the air", "lights of the night", "wind in the plants", "rooms behind windows"]
+const MORE_PARTS := ["contact shadows", "sea", "haze of the air", "lights of the night", "wind in the plants", "grass, bushes and stones", "rooms behind windows"]
 
 var _profiler: IrisFrameProfiler
 var _scenarios: Array[Dictionary] = []
@@ -344,6 +344,12 @@ func _switch_off(part: String) -> Callable:
 				return Callable()
 			ProjectSettings.set_setting(setting, false)
 			return func() -> void: ProjectSettings.set_setting(setting, true)
+		"grass, bushes and stones":
+			var cover := _main.get_node_or_null("GroundCover")
+			if cover == null or not cover.enabled:
+				return Callable()
+			cover.enabled = false
+			return func() -> void: cover.enabled = true
 		"wind in the plants":
 			var wind := _main.get_node_or_null("PlantWind")
 			if wind == null or not wind.enabled:

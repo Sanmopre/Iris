@@ -200,6 +200,25 @@ rise and fall, leaves flutter, gusts travel through the streets and run over the
 
 Test: `test_plant_wind.gd` (its pictures need a window or xvfb).
 
+**GroundDetail**, **Seasons** and **GroundCover** (`addons/iris_world/ground`) make the ground up close.
+
+- GroundDetail and Seasons put their lines into the materials of the tiles through TileMaterials: terrain is what has the meta
+  `landcover_class_texture`, plants are told apart by `plant_name`, the name of their glTF material (`DECIDUOUS`, `EVERGREEN` and `FIELDS` in `seasons.gd`
+  say which name means what: add a new species there);
+- the scans carry no colour, only lighter and darker than their mean, so the photo keeps its colour at every distance;
+- GroundCover draws the terrain from above twice (192 m and 1152 m wide) on a layer of its own. GroundDetail then writes whole numbers instead of a colour: the
+  photo's colour and the land-cover class. What stands on top of the terrain writes no numbers, and nothing grows there;
+- a compute shader goes through the candidates of a lattice that is fixed to the Earth and writes those that the maps allow into MultiMeshes that are
+  drawn indirectly. It runs again when the camera has moved half a metre. The processor never sees a plant;
+- a new kind is an entry in `KINDS` with a mesh of **one** surface. Meshes keep their colour in `CUSTOM1`, because `COLOR` brings the colour of the ground;
+- below every blade of grass Godot's contact shadows left a black dot. While there is a meadow around the camera, GroundCover makes their
+  `surface_thickness` smaller;
+- the infrared camera draws a scene of its own and does not see the plants.
+
+The scans and models come from [Poly Haven](https://polyhaven.com) (CC0); `tools/ground/` makes the textures and the models from them.
+
+Test: `test_ground_cover.gd` and `test_seasons.gd`.
+
 ## Windows of simple buildings
 
 **FacadeRooms** (`tileset`) gives depth to the walls of buildings whose windows are part of a picture (all buildings outside the detailed districts):

@@ -54,6 +54,9 @@ func build() -> void:
 	var lightning := IrisNodes.find(panel.get_tree(), &"Lightning") as Lightning
 	var dust_devils := IrisNodes.find(panel.get_tree(), &"DustDevils") as DustDevils
 	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
+	var seasons := IrisNodes.find(panel.get_tree(), &"Seasons") as Seasons
+	var close_up := IrisNodes.find(panel.get_tree(), &"GroundDetail") as GroundDetail
+	var cover := IrisNodes.find(panel.get_tree(), &"GroundCover") as GroundCover
 	var inland := IrisNodes.find(panel.get_tree(), &"InlandWater") as InlandWater
 	var moving := IrisNodes.find(panel.get_tree(), &"TileMotion") as TileMotion
 	var smoke := IrisNodes.find(panel.get_tree(), &"ChimneySmoke") as ChimneySmoke
@@ -79,6 +82,15 @@ func build() -> void:
 			if ground != null:
 				ui.section(box, "Wet and white ground")
 				ui.properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "speed", "thaw", "thick_snow", "tracks", "enabled"])
+			if seasons != null:
+				ui.section(box, "Seasons")
+				ui.properties(box, seasons, ["fixed_day", "strength", "enabled"])
+			if close_up != null:
+				ui.section(box, "Ground close up")
+				ui.properties(box, close_up, ["strength", "relief", "rock", "enabled"])
+			if cover != null:
+				ui.section(box, "Grass, bushes and stones")
+				ui.properties(box, cover, ["detail", "shadows", "enabled"])
 			if glass != null:
 				ui.section(box, "Glass before the camera")
 				ui.properties(box, glass, ["kind", "automatic", "wetness", "wipers", "ice", "dirt", "fixed_airspeed", "enabled"])
