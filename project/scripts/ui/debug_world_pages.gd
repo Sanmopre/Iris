@@ -51,6 +51,9 @@ func build() -> void:
 	var bounced := IrisNodes.find(panel.get_tree(), &"BouncedLight") as BouncedLight
 	var ground := IrisNodes.find(panel.get_tree(), &"GroundWeather") as GroundWeather
 	var plants := IrisNodes.find(panel.get_tree(), &"PlantWind") as PlantWind
+	var seasons := IrisNodes.find(panel.get_tree(), &"Seasons") as Seasons
+	var close_up := IrisNodes.find(panel.get_tree(), &"GroundDetail") as GroundDetail
+	var cover := IrisNodes.find(panel.get_tree(), &"GroundCover") as GroundCover
 	var box: VBoxContainer
 
 	if atmosphere != null or ocean != null or clouds != null:
@@ -65,6 +68,15 @@ func build() -> void:
 			if ground != null:
 				ui.section(box, "Wet and white ground")
 				ui.properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "speed", "thaw", "enabled"])
+			if seasons != null:
+				ui.section(box, "Seasons")
+				ui.properties(box, seasons, ["fixed_day", "strength", "enabled"])
+			if close_up != null:
+				ui.section(box, "Ground close up")
+				ui.properties(box, close_up, ["strength", "relief", "rock", "enabled"])
+			if cover != null:
+				ui.section(box, "Grass, bushes and stones")
+				ui.properties(box, cover, ["detail", "shadows", "enabled"])
 			ui.section(box, "Visibility and fog")
 			ui.properties(box, atmosphere, ["visibility", "haze_top", "fog_visibility", "fog_base", "fog_top"])
 		if clouds != null:

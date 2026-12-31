@@ -172,6 +172,45 @@ The node `PlantWind` does it, on the debug panel's **Weather** page:
 
 Trees farther away than about 170 m are pictures and stand still, as do hedges and potted plants. Heights and lines of sight take the trees at rest.
 
+## The ground close up
+
+The aerial photo of the terrain has pixels of 25 or 50 cm. Up close, scanned surfaces lie over it: grass, dry grass, soil, grit, stones, pine needles,
+leaves, sand and rock. The land-cover map of the tileset says what is where, and the photo gives the colour, so from the air nothing changes. Steep
+ground becomes rock, seen from the side instead of a stretched photo. Node `GroundDetail`, debug panel page **Weather**:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `strength` | 1 | How much of the scans shows; 0 is the photo alone |
+| `relief` | 0.9 | How deep the light finds the surface |
+| `rock` | 1 | Rock on steep ground |
+
+## Grass, bushes and stones
+
+Around the camera there is what a photo from above cannot show: grass and wild oats, poppies, daisies and thistles, low bushes, ferns, fallen leaves and
+twigs under trees, stones, boulders, and ledges of rock on steep slopes with rubble at their feet. The photo decides where: grass where it is green or
+straw, bushes where it is dark, boulders where it is pale. All of it takes the colour of the ground there. Nothing grows on roads, roofs and water.
+
+- The grass moves in the wind of [the trees](#trees-and-crops-in-the-wind), and a helicopter close to the ground lays it flat in waves that run outwards.
+- Every plant and stone has its place on the Earth: it is there again when you come back, and on every computer of a
+  [multi-channel](multi-channel.md) display.
+- It reaches 150 m for grass, 260 m for bushes and 560 m for ledges, around the main camera. Other views, heights and lines of sight know only the ground.
+
+`foliageQuality` of the [global settings](../configuration/global-settings.md) sets how much there is: nothing at `low`, everything from `epic`. The node
+is `GroundCover`; `detail` (0 to 1) is the same on the debug panel. From 700 m above the ground on it does nothing.
+
+## Seasons
+
+The date of the simulation decides what the land looks like: meadows are green in spring and straw in summer, corn grows, ripens and is ploughed under,
+broad-leaved trees turn yellow in autumn, stand bare in winter and get fresh leaves in spring, fruit trees blossom. Pines, holm oaks and olive trees stay green.
+Without data of its own the ground follows a calendar for the climate of inner Spain, moved by the latitude; the Atlantic north keeps its green summer,
+and south of the equator it is the other half of the year.
+
+Tilesets of spain_tileset_generator made since January 2027 carry the greenness of every month, measured by the Sentinel-2 satellites (`seasons/` beside
+`tileset.json`). Then the ground follows it field by field: irrigated land stays green in August. A tileset over the web has only the calendar.
+
+Node `Seasons`, debug panel page **Weather**: `strength` (0 is the photo as it was taken) and `fixed_day`, a day of the year to show whatever the date is.
+Trees of older tilesets keep one picture for all seasons far away.
+
 ## Wet and white ground
 
 Rain and snow change what they fall on: the terrain, streets, roofs, trees, street furniture and parked cars of the tiles.

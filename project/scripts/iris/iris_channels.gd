@@ -41,6 +41,9 @@ const SHARED := {
 	"NightLights": {"not": ["lamp_lights"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
+	"Seasons": {"not": []},
+	"GroundDetail": {"not": ["enabled"]}, # with GroundCover: foliageQuality of each computer
+	"GroundCover": {"only": []}, # the plants stand at the same places everywhere; how many depends on each graphics card
 	"CelestialLights": {"not": []},
 	"GasFlares": {"not": []},
 	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card

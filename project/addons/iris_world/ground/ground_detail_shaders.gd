@@ -130,7 +130,17 @@ const FRAGMENT := """
 		vec3 gd_photo = ALBEDO;
 		float gd_was_green = gd_green(gd_photo);
 		float gd_was_pale = gd_pale(gd_photo);
-		ALBEDO = season_ground(ALBEDO, gd_class, gd_was_green, gd_was_pale, gd_wide, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+		// The colour of the season goes softly from one class into the next
+		vec3 gd_world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 gd_season = season_ground(ALBEDO, gd_class, gd_was_green, gd_was_pale, gd_wide, gd_world);
+		vec2 gd_step = 1.5 / vec2(textureSize(ground_classes, 0));
+		vec3 gd_sum = gd_season;
+		for (int i = 0; i < 4; i++) {
+			vec2 gd_to = gd_uv + gd_step * vec2(i < 2 ? 1.0 : -0.6, (i & 1) == 0 ? 0.6 : -1.0);
+			int gd_there = int(textureLod(ground_classes, clamp(gd_to, 0.0, 1.0), 0.0).r * 255.0 + 0.5);
+			gd_sum += gd_there == gd_class ? gd_season : season_ground(ALBEDO, gd_there, gd_was_green, gd_was_pale, gd_wide, gd_world);
+		}
+		ALBEDO = gd_sum / 5.0;
 		float gd_now_green = gd_green(ALBEDO);
 
 		if ((CAMERA_VISIBLE_LAYERS & MAP_LAYERu) != 0u) {

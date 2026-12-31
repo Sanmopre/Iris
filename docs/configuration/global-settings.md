@@ -60,7 +60,8 @@ Levels: `low`, `medium`, `high`, `epic`, `cinematic`. `epic` is the project's ow
 | `globalIlluminationQuality` | SSIL quality. `low` also switches the [bounced light](../features/world.md#bounced-light-and-reflections) off |
 | `reflectionQuality` | `low`: windows reflect the sky only, not the street |
 | `textureQuality` | Anisotropic filtering |
+| `foliageQuality` | [Grass, bushes and stones](../features/world.md#grass-bushes-and-stones) around the camera: none at `low`, all from `epic`. The [scanned ground](../features/world.md#the-ground-close-up) up close: from `medium` |
 | `antiAliasingQuality` | MSAA 2x at `cinematic` |
 | `viewDistanceQuality` | The 3D Tiles maximum screen-space error: how detailed distant terrain is |
 
-Not applied: `overallQuality`, `visualEffectQuality`, `foliageQuality`, `shadingQuality`.
+Not applied: `overallQuality`, `visualEffectQuality`, `shadingQuality`.

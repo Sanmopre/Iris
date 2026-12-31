@@ -18,7 +18,9 @@ extends RefCounted
 ##     reflectionQuality         windows that reflect the street (BouncedLight) from medium
 ##     textureQuality            anisotropic filtering
 ##     viewDistanceQuality       3D Tiles maximum screen space error (x4 low ... x0.75 cinematic of the tileset's own)
-##   overallQuality, visualEffectQuality, foliageQuality and shadingQuality have no counterpart in Iris (not applied).
+##     foliageQuality            grass, flowers, bushes, stones and boulders around the camera (GroundCover): none at low; the
+##                               scanned ground close up (GroundDetail) from medium
+##   overallQuality, visualEffectQuality and shadingQuality have no counterpart in Iris (not applied).
 ## Window settings are skipped when the command line sets the window (--windowed, --fullscreen, --resolution,
 ## --position, -f, -w) or there is no window (--headless).
 
@@ -89,6 +91,12 @@ static func apply(cfg: Dictionary, node: Node) -> void:
 	for light in node.get_tree().get_nodes_in_group(&"bounced_light"):
 		light.enabled = ssil > LOW
 		light.reflections = _level(scalability, "reflectionQuality") > LOW
+
+	var foliage := _level(scalability, "foliageQuality")
+	for cover in node.get_tree().get_nodes_in_group(&"ground_cover"):
+		cover.detail = [0.0, 0.35, 0.7, 1.0, 1.0][foliage]
+	for ground in node.get_tree().get_nodes_in_group(&"ground_detail"):
+		ground.enabled = foliage > LOW
 
 	var sse_factor: float = [4.0, 2.0, 1.5, 1.0, 0.75][_level(scalability, "viewDistanceQuality")]
 	for tileset in node.get_tree().root.find_children("*", "Cesium3DTileset", true, false):

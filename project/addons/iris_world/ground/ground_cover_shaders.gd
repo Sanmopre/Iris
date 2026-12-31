@@ -223,6 +223,9 @@ void main() {
 	}
 	float s = mix(k.size.x, k.size.y, mine.w * mine.w) * there;
 	float high = s * (1.0 + (mine.y - 0.5) * k.size.z);
+	if ((k.how.x & 1) != 0) {
+		high *= 0.8; // stones lie on their broad side
+	}
 	root -= stand[1] * (k.size.w * k.more.w * high);
 	mat3 b = mat3(stand[0] * s, stand[1] * high, stand[2] * s);
 	uint o = slot * 20u;
@@ -305,7 +308,7 @@ void vertex() {
 	vec3 grown = vec3(1.0);
 #ifdef GRASS
 	// Its height is that of the season; far away fewer but wider blades cover the same
-	float wider = clamp(distance(root, INV_VIEW_MATRIX[3].xyz) / 5.0, 1.0, 16.0);
+	float wider = clamp(distance(root, INV_VIEW_MATRIX[3].xyz) / 6.0, 1.0, 14.0);
 	vec3 middle = vec3(CUSTOM0.x, v.y, CUSTOM0.y);
 	v = middle + (v - middle) * vec3(wider, 1.0, wider);
 	float patchy = noise((ground_detail_frame * vec4(root, 1.0)).xz / 8.0, 128.0);
@@ -349,8 +352,7 @@ void fragment() {
 #ifdef ROCK
 	// The shape and the grain of the scan in the colour of the ground there: granite, limestone, slate
 	vec4 c = texture(gc_picture, UV);
-	vec3 stone = mix(vec3(l), ground, 0.75);
-	stone *= clamp(0.27 / max(l, 0.02), 0.6, 2.2) * 0.6 + 0.4;
+	vec3 stone = mix(vec3(1.0), ground / max(l, 0.02), 0.75) * mix(clamp(l, 0.1, 0.5), 0.27, 0.3);
 	ALBEDO = clamp(c.rgb / 0.2140 * stone * mix(0.8, 1.15, own.z), 0.0, 0.85);
 	NORMAL_MAP = texture(gc_relief, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.2;
@@ -374,7 +376,7 @@ void fragment() {
 #ifdef GRASS
 	float dry = clamp((ground.r - ground.g) / max(l, 0.02) * 3.0 + 0.45, 0.0, 1.0);
 	vec3 blade = ground * mix(vec3(1.0), mix(vec3(0.95, 1.12, 0.8), vec3(1.22, 1.08, 0.8), max(dry, step(0.8, own.z))), 0.8);
-	ALBEDO = blade * mix(0.42, 1.38, up_plant) * mix(0.75, 1.2, own.y);
+	ALBEDO = blade * mix(0.6, 1.45, sqrt(up_plant)) * mix(0.8, 1.25, own.y);
 	BACKLIGHT = ALBEDO * 0.55;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;

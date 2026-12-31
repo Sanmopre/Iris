@@ -22,6 +22,13 @@ const MapEffect := preload("ground_cover_map.gd")
 const Detail := preload("ground_detail_shaders.gd")
 const MODELS := "res://addons/iris_world/ground/models/"
 
+## Below every blade of grass the small shadows of the screen (Godot's contact shadows) leave a black dot unless things count as
+## this thin; without grass around, the project's own value counts.
+const CONTACT_THICKNESS := "rendering/lights_and_shadows/contact_shadow/surface_thickness"
+const THIN := 0.001
+## So many tufts between 9 and 22 m away make a meadow.
+const MEADOW := 1500.0
+
 const GRASSY := {5: 1.0, 2: 1.0, 4: 0.75, 3: 0.4, 6: 0.12, 7: 0.55, 9: 0.35, 12: 0.4, 13: 0.15, 14: 0.55, 0: 0.4}
 
 ## name -> levels: [mesh, how far it goes (m)], nearest first; cell: side of a cell of the lattice (m); each: candidates in it;
@@ -29,10 +36,10 @@ const GRASSY := {5: 1.0, 2: 1.0, 4: 0.75, 3: 0.4, 6: 0.12, 7: 0.55, 9: 0.35, 12:
 ## quality: below this value of `detail` it is left out.
 var KINDS := {
 	"grass": {
-		"levels": [["tuft_a", 9.0], ["tuft_b", 22.0], ["tuft_c", 56.0], ["tuft_d", 150.0]], "cell": 8.0, "each": 5600,
+		"levels": [["tuft_a", 9.0], ["tuft_b", 22.0], ["tuft_c", 56.0], ["tuft_d", 150.0]], "cell": 8.0, "each": 7200,
 		"share": GRASSY, "defines": {"GRASS": "", "BENDS": "-1.0", "LEAFY": "0.0", "SNOWY": "0.55"},
-		"likes": Vector4(0, 0, -0.9, 0), "groups": Vector4(4, 0.45, 0, 0.35), "slopes": Vector4(-2, -1, 0.75, 1.0),
-		"fall": 6.0, "size": Vector4(0.24, 0.42, 0.5, 0.02), "tall": 1.0, "quality": 0.2},
+		"likes": Vector4(0, 0, -0.9, 0), "groups": Vector4(4, 0.4, 0, 0.45), "slopes": Vector4(-2, -1, 0.75, 1.0),
+		"fall": 11.0, "size": Vector4(0.34, 0.62, 0.5, 0.02), "tall": 1.0, "quality": 0.2},
 	"oats": {
 		"levels": [["oats", 70.0]], "cell": 16.0, "each": 420,
 		"share": {5: 1.0, 2: 0.5, 4: 0.8, 3: 0.15, 7: 0.3, 9: 0.3, 14: 0.4, 12: 0.3, 0: 0.3}, "picture": "cards",
@@ -93,7 +100,10 @@ var KINDS := {
 ## How much there is and how far it reaches (0..1): foliageQuality of the configuration. 0: nothing.
 @export_range(0.0, 1.0) var detail := 1.0
 ## Whether bushes, boulders and ledges cast shadows.
-@export var shadows := true
+@export var shadows := true:
+	set(value):
+		shadows = value
+		_built_with = -1.0
 
 ## Pictures from above so far.
 var map_updates := 0
@@ -133,6 +143,9 @@ var _quiet := 0.0
 var _laid := {} # where the camera was when all was laid out last, as in _Map.places
 var _laid_maps := -1
 var _on := false
+var _tufts := 0.0 # near the camera, read back from the graphics card
+var _thin := 0.0 # 0: the project's thickness, 1: THIN
+static var _thickness := -1.0 # the project's
 # Render thread
 var _pipeline := RID()
 var _shader := RID()
@@ -178,6 +191,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_tufts = 0.0
+	_thin = 0.0
+	if _thickness > 0.0:
+		ProjectSettings.set_setting(CONTACT_THICKNESS, _thickness)
 	_drop_kinds()
 	var maps := _maps
 	_maps = []
@@ -281,10 +298,10 @@ func _drop_kinds() -> void:
 
 func _mesh(name: String, scenes: Dictionary) -> Mesh:
 	match name:
-		"tuft_a": return Meshes.tuft(7, 3, 0.22, 0.017, 0.6)
-		"tuft_b": return Meshes.tuft(5, 2, 0.24, 0.019, 0.55)
-		"tuft_c": return Meshes.tuft(4, 1, 0.28, 0.019, 0.45)
-		"tuft_d": return Meshes.tuft(2, 1, 0.3, 0.032, 0.4)
+		"tuft_a": return Meshes.tuft(9, 3, 0.26, 0.013, 0.6)
+		"tuft_b": return Meshes.tuft(7, 2, 0.28, 0.014, 0.55)
+		"tuft_c": return Meshes.tuft(5, 1, 0.32, 0.016, 0.45)
+		"tuft_d": return Meshes.tuft(3, 1, 0.34, 0.024, 0.4)
 		"oats": return Meshes.cards(5, 0.411, 3)
 		"poppy": return Meshes.flower(0, 3)
 		"daisy": return Meshes.flower(1, 5)
@@ -312,7 +329,10 @@ func _process(delta: float) -> void:
 	if not _on:
 		for kind in _kinds:
 			_show(kind, false, deep)
+		_tufts = 0.0
+		_thin_shadows(delta)
 		return
+	_thin_shadows(delta)
 	if _built_with != detail:
 		_build()
 	_update_maps(eye, delta)
@@ -345,6 +365,17 @@ func _show(kind: String, there: bool, deep: float) -> bool:
 			RenderingServer.instance_set_visible(l.instance, visible_now)
 			new = new or visible_now
 	return new
+
+
+## The renderer reads the setting in every frame. It changes within a second, so that nobody sees it.
+func _thin_shadows(delta: float) -> void:
+	if _thickness < 0.0:
+		_thickness = float(ProjectSettings.get_setting(CONTACT_THICKNESS, 0.005))
+	var want := clampf(_tufts / MEADOW, 0.0, 1.0)
+	if want == _thin:
+		return
+	_thin = move_toward(_thin, want, delta * 3.0)
+	ProjectSettings.set_setting(CONTACT_THICKNESS, lerpf(_thickness, minf(THIN, _thickness), _thin))
 
 
 ## The height of the ground under the camera (engine), NAN: not known.
@@ -398,11 +429,11 @@ func _lay_out(eye: Camera3D) -> void:
 	var textures: Array[RID] = []
 	for map in _maps:
 		textures.append_array([map.textures[map.shown * 2], map.textures[map.shown * 2 + 1]])
-	RenderingServer.call_on_render_thread(_place_all.bind(work, textures))
+	RenderingServer.call_on_render_thread(_place_all.bind(work, textures, _kinds.grass[1] if _kinds.has("grass") and _kinds.grass[1].visible else null))
 
 
 ## Render thread.
-func _place_all(work: Array, textures: Array[RID]) -> void:
+func _place_all(work: Array, textures: Array[RID], meadow: _Level) -> void:
 	var rd := RenderingServer.get_rendering_device()
 	if not _shader.is_valid():
 		var source := RDShaderSource.new()
@@ -447,6 +478,14 @@ func _place_all(work: Array, textures: Array[RID]) -> void:
 		rd.compute_list_bind_uniform_set(list, set, 0)
 		rd.compute_list_dispatch(list, ceili(l.each * l.wide * l.wide / 64.0), 1, 1)
 		rd.compute_list_end()
+		if l == meadow:
+			rd.buffer_get_data_async(commands, func(said: PackedByteArray):
+				if said.size() >= 4:
+					_set_tufts.call_deferred(said.decode_u32(0)), 4, 4)
+
+
+func _set_tufts(count: int) -> void:
+	_tufts = count
 
 
 func _camera() -> Camera3D:
