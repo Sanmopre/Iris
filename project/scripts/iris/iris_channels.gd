@@ -41,6 +41,10 @@ const SHARED := {
 	"NightLights": {"not": ["lamp_lights", "pool_map_size"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
+	"FacadeRooms": {"not": ["steps"]}, # depth in the walls, rooms behind their windows
+	"TileMotion": {"not": [], "also": ["turned", "facing"]}, # turbines, flags, wires, fountains, traffic lights
+	"ChimneySmoke": {"not": ["most"]},
+	"CameraGlass": {"not": [], "also": ["run_down", "blown", "airspeed", "host_glass"]}, # rain on the lens or windscreen
 	"Lightning": {"not": []}, # its flashes follow from the storms and the time
 	"DustDevils": {"not": []},
 	"CelestialLights": {"not": []},
@@ -80,6 +84,8 @@ var following := false
 
 var _ground_weather: GroundWeather # where the scene has one
 var _plant_wind: PlantWind
+var _glass: CameraGlass
+var _tile_motion: TileMotion
 var _control: IrisSenControl
 var _shared := {} # "Atmosphere.visibility" -> [node, property]
 var _drawn := true # this frame's barrier was passed
@@ -145,6 +151,8 @@ func _ready() -> void:
 	frame_lock = settings.frame_lock
 	_ground_weather = IrisNodes.find(get_tree(), "GroundWeather") as GroundWeather
 	_plant_wind = IrisNodes.find(get_tree(), "PlantWind") as PlantWind
+	_glass = IrisNodes.find(get_tree(), "CameraGlass") as CameraGlass
+	_tile_motion = IrisNodes.find(get_tree(), "TileMotion") as TileMotion
 	_control = IrisNodes.find(get_tree(), "IrisSenControl") as IrisSenControl
 	for node_name in SHARED:
 		var node := IrisNodes.find(get_tree(), node_name)
@@ -761,6 +769,10 @@ func _set_water_time(time: float) -> void:
 		_ground_weather.shared_time = time # the rings of raindrops in the puddles
 	if _plant_wind != null:
 		_plant_wind.shared_time = time
+	if _glass != null:
+		_glass.shared_time = time # drops and wipers
+	if _tile_motion != null:
+		_tile_motion.shared_time = time # flags, wires, fountains, traffic lights
 	if ocean.tileset != null and ocean.tileset.water_material is ShaderMaterial:
 		(ocean.tileset.water_material as ShaderMaterial).set_shader_parameter(&"shared_time", Ocean.shader_time(time))
 

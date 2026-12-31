@@ -240,6 +240,22 @@ The node `PlantWind` does it, on the debug panel's **Weather** page:
 
 Trees farther away than about 170 m are pictures and stand still, as do hedges and potted plants. Heights and lines of sight take the trees at rest.
 
+## Windows with rooms behind them
+
+Buildings outside the detailed districts carry pictures of windows. Near the camera Iris sets those windows back in the wall and shows a room behind the
+glass: homes with furniture, offices with desks and lamps in the ceiling. Move along a street and the rooms move behind their windows. It needs a
+tileset made with the façades of this version; older ones look as before.
+
+The node `FacadeRooms` does it, on the debug panel's **Light** page:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `relief_distance` | 90 m | Up to here windows are set back in the wall |
+| `room_distance` | 260 m | Up to here there are rooms; farther away the glass is dark |
+| `room_brightness` | 0.5 | How bright the rooms are by day, compared with the wall outside |
+| `steps` | 14 | More is sharper and slower |
+| `enabled` | on | |
+
 ## Wet and white ground
 
 Rain and snow change what they fall on: the terrain, streets, roofs, trees, street furniture and parked cars of the tiles.
@@ -263,8 +279,78 @@ The node `GroundWeather` does it, on the debug panel's **Weather** page:
 | `enabled` | on | |
 
 If it already rains or snows when Iris starts, the ground starts as after an hour of it. Puddles and patches are fixed to the
-Earth, so they are in the same place on every computer. Vehicles, aircraft and ships do not get wet or white, nothing leaves
-tracks in the snow, and the snow has no thickness of its own.
+Earth, so they are in the same place on every computer.
+
+### Thickness, tracks and vehicles
+
+Snow is not only a colour: it raises what it lies on by its depth. Roofs, kerbs, walls, benches and parked cars get a white edge
+that grows with it, boughs carry a line of it, and level ground rises. Glass, leaves and thin things keep less.
+
+- **Tracks.** Wheels roll two lines with the blocks of the tread into it, and feet leave the marks of ball and heel, where they
+  step. The newest 6,000 marks stay, in a square of 64 m around the camera they are drawn; 5 cm of new snow fill them, and
+  they go with the snow.
+- **Road vehicles** (`rpr.GroundVehicle`) get white on their roofs, bonnets and boots, less the
+  farther and faster they drive. In the rain they look as in dry weather.
+
+| Setting of `GroundWeather` | Default | Meaning |
+|---|---|---|
+| `thick_snow` | on | Off: snow is only a colour |
+| `tracks` | on | Wheels and feet leave tracks |
+
+Limits: vehicles do not know that they stand under a roof; aircraft and ships stay as they are; heights and lines of sight know the
+ground without its snow; a track is a shade and a hollow in the look of the snow, not in its shape.
+
+## Rain on the lens or windscreen
+
+When it rains, drops gather on the glass before the image. They bend what is behind them, grow, run down in streaks and leave a film.
+The node `CameraGlass` does it, for the main image, the computers of a wall, and every view of a host:
+
+- A **lens** turns with its camera. A **windscreen** is fixed to what carries the camera, so the look turns behind it, and two
+  wipers sweep it.
+- **Airflow**: from about 15 m/s the air pushes the drops, from 40 m/s it drives them outwards in lines, and tears the large
+  ones off: above 100 m/s little stays. A gimballed camera of a fast aircraft has almost no water in front of it.
+- After the rain the glass dries in a minute and a half, in 12 s at 30 m/s.
+- **Ice** grows in from the edges, **dirt** (dust, specks, streaks) shines against the sun. Both are set, not simulated.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `kind` | lens | What stands before the main image: none, a lens, or a windscreen |
+| `automatic`, `wetness` | on, 0 | The rain at the camera wets the glass; off: `wetness` (0 to 1) stays as you set it |
+| `fixed_airspeed` | -1 | Speed of the air at the glass (m/s); below 0 that of the camera, against the wind |
+| `wipers` | automatic | Off, intermittent (every 5 s), slow, fast, or as fast as the rain needs |
+| `ice`, `dirt` | 0 | 0 to 1 |
+| `enabled` | on | |
+
+A host sets it per view with `glass` of `iris.BaseView` (`ViewGlass`). Without it, the main image has the glass set in Iris, and the camera
+of a sensor its own lens. Infrared cameras have no glass.
+
+## Things that move by themselves
+
+Tilesets made after 31 December 2026 say what moves in them (the material's `extras.motion`, described in the tileset generator's
+`docs/guide/moving.md`); older ones stand still, as before. The wind is that of the Atmosphere, with the gusts that trees feel.
+
+- **Wind turbines** look into the wind and turn: from about 2 m/s, at full speed from 8 m/s, stopped in a storm. Small ones turn faster.
+- **Flags** hang in calm air and fly in wind, **windsocks** fill (level from 15 knots), **power lines, wires, garlands and washing** swing.
+- **Fountains**: the jets fall, the water ripples.
+- **Traffic lights** go through a round of 60 s: green, amber, all red, the crossing street; those for walkers blink before red. One after the other along a
+  street, as a green wave. They follow no traffic, and no host sets them.
+- **Chimneys** smoke and **cooling towers** steam: the plume rises, bends with the wind and widens, steam dries sooner in dry air. Chimneys
+  of homes only smoke when it is cold, about one in three at 0 °C.
+
+| Node | Setting | Default | Meaning |
+|---|---|---|---|
+| `TileMotion` | `breeze` | 2 m/s | The least wind |
+| | `easing`, `turbine_easing` | 3 s, 60 s | How long flags and wires take to follow the wind, and turbines its direction |
+| | `turbine_speed` | 16 | Revolutions a minute of a rotor of 90 m at full power |
+| | `traffic_lights` | on | Off: the lamps stay as the tileset has them |
+| | `enabled` | on | |
+| `ChimneySmoke` | `strength` | 1 | How dense |
+| | `homes` | 0.35 | Share of the homes' chimneys that smoke at 0 °C |
+| | `most` | 24 | Plumes drawn at once, the nearest and largest first |
+| | `enabled` | on | |
+
+All computers that show a scene draw the same moment of it. Heights, lines of sight and collisions know the things at rest.
+Smoke and steam are not in the infrared picture, and cast no shadow.
 
 ## Ocean
 

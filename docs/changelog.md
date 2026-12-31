@@ -10,6 +10,8 @@ matching section below.
   its doors. The host moves all of it with RPR articulated parameters. [Aircraft](features/aircraft.md)
 - **Parts that a motor moves**: `travel` in a model's descriptor gives a part a steady speed, for landing gear and flaps.
   [Articulated parts](features/models.md#articulated-parts)
+- **Rooms behind the windows**: buildings outside the detailed districts have windows that are set back in the wall, with rooms behind the glass
+  that move as you pass. It needs a tileset made with the new façades. [Windows with rooms behind them](features/world.md#windows-with-rooms-behind-them)
 - **Thunderstorms**: the cloud type cumulonimbus is a real storm now, a tower with an anvil that drifts downwind, a dark base and
   slanted curtains of rain, seen from any side. Lightning lights the cloud from within and strikes the ground. From outside, the weather of one place
   looked like a box. [Thunderstorms](features/world.md#thunderstorms)

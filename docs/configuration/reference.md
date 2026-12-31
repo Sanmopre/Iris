@@ -27,6 +27,7 @@
         | [LightArea](#irislightarea "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own")           | [ResolutionConfiguration](#irisresolutionconfiguration "Window settings")| [SuperResolutionConfiguration](#irissuperresolutionconfiguration "Upscaling settings")| [ScalabilityConfiguration](#irisscalabilityconfiguration "Quality of each rendering feature")|
         | [GeneralConfiguration](#irisgeneralconfiguration "General settings")| [GlobalConfiguration](#irisglobalconfiguration "Iris' rendering and window settings")    | [DeadReckoningConfiguration](#irisdeadreckoningconfiguration "How Iris moves the entities between updates: extrapolation (dead reckoning) and smoothing of the corrections")  | [EntityMapping](#irisentitymapping "DIS entity types shown with one model of Iris")|
         | [EntityListElement](#irisentitylistelement "An entity Iris shows")   | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")      | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")                        | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")|
+        | [ViewGlass](#irisviewglass "The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity")|
 
 
     === "iris.config"
@@ -86,7 +87,8 @@
         | | | | |
         | :-- | :-- | :-- | :-- |
         | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")| [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")|
-        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")        | [MirrorMode](#irismirrormode "Mirroring of a view's image")|
+        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")        | [MirrorMode](#irismirrormode "Mirroring of a view's image")| [GlassKind](#irisglasskind "What stands before a view")|
+        | [WiperMode](#iriswipermode "Wipers of a windscreen")|
 
 
     === "iris.config"
@@ -134,6 +136,7 @@ Base View object. Interface from which AttachView, FreeView and GimbalView inher
 | **clip** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeClip](#irismaybeclip) Near and far planes; not set: Iris' own |
 | **mirror** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MirrorMode](#irismirrormode) Mirroring of the image |
 | **sensorObject** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image |
+| **glass** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeViewGlass](#irismaybeviewglass) Glass before the view, on which rain falls; not set: a lens. An infrared sensor has none |
 
 ### iris.AttachView
 
@@ -462,6 +465,17 @@ Field of view as the angle of each edge of the frustum from the view axis (left 
 | **right** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the right edge from the view axis (degrees, positive right) |
 | **top** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the top edge from the view axis (degrees, positive up) |
 | **bottom** | [iris.FrustumAngleDeg](#irisfrustumangledeg) Angle of the bottom edge from the view axis (degrees, positive up) |
+
+### iris.ViewGlass
+
+The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity
+
+| Field     | Description |
+| :-------- | :---------- |
+| **kind** | [iris.GlassKind](#irisglasskind) What it is |
+| **wipers** | [iris.WiperMode](#iriswipermode) Wipers of a windscreen |
+| **ice** | [iris.Fraction](#irisfraction) Ice grown in from the edges (0 = none, 1 = the whole glass) |
+| **dirt** | [iris.Fraction](#irisfraction) Dust and specks (0 = clean) |
 
 
 
@@ -948,6 +962,32 @@ Representation: [u8](#u8)
 | vertical | 2 Flipped top to bottom|
 | horizontalAndVertical | 3 Flipped both ways (turned half a turn)|
 
+### iris.GlassKind
+
+What stands before a view
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| none | 0 Nothing: no rain reaches the image|
+| lens | 1 The front lens of a camera: it turns with the view|
+| windscreen | 2 A windscreen fixed to the entity (AttachView, GimbalView), with two wipers: the view turns behind it|
+
+### iris.WiperMode
+
+Wipers of a windscreen
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| automatic | 0 As fast as the rain needs|
+| off | 1 At rest|
+| intermittent | 2 A sweep every 5 s|
+| slow | 3 44 sweeps a minute|
+| fast | 4 70 sweeps a minute|
+
 
 
 ### Sequences
@@ -1055,6 +1095,12 @@ Optional Type: [iris.Clip](#irisclip)
 If not set, the sensor's field of view (the focal length of an ElectroOpticSensor, the optics of an InfraredSensor), else Iris' default vertical field of view
 
 Optional Type: [iris.FoV](#irisfov)
+
+### iris.MaybeViewGlass
+
+If not set, the lens of a camera, as set in Iris
+
+Optional Type: [iris.ViewGlass](#irisviewglass)
 
 
 

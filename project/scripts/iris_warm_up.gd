@@ -22,6 +22,7 @@ const SHAPES := [
 	["res://scripts/entities/effects/smoke_tube.gdshader", true, Shape.QUAD],
 	["res://scripts/entities/effects/afterburner.gdshader", true, Shape.QUAD],
 	["res://scripts/entities/effects/aircraft_light.gdshader", true, Shape.QUAD],
+	["res://scripts/entities/effects/chimney_smoke.gdshader", true, Shape.QUAD],
 	["res://scripts/entities/vapour/vapour.gdshader", true, Shape.QUAD],
 	["res://scripts/entities/vapour/shock_shell.gdshader", false, Shape.QUAD],
 	["res://scripts/entities/rotors/rotor_wash.gdshader", true, Shape.QUAD],

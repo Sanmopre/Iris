@@ -23,6 +23,9 @@ const GLOBALS := {
 	&"ground_weather_places": RenderingServer.GLOBAL_VAR_TYPE_MAT4,
 	&"ground_weather_stores": RenderingServer.GLOBAL_VAR_TYPE_MAT4,
 	&"ground_weather_noise": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D,
+	&"ground_weather_snow": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
+	&"ground_weather_tracks": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D,
+	&"ground_weather_tracks_frame": RenderingServer.GLOBAL_VAR_TYPE_MAT4,
 }
 
 ## The depth seen from above to heights (r), and how much lower each place lies than its surroundings (g, in metres):
@@ -90,6 +93,9 @@ global uniform mat4 ground_weather_places; // up to 4 places of their own: middl
 global uniform mat4 ground_weather_stores; // each: film, puddles, snow as above, width of the border (below 0: a rectangle)
 global uniform sampler2D ground_weather_map : filter_linear, repeat_disable;
 global uniform sampler3D ground_weather_noise : filter_linear, repeat_enable;
+global uniform vec4 ground_weather_snow;  // x: share of its depth by which snow raises a surface; y: 1 = there are tracks
+global uniform sampler2D ground_weather_tracks : filter_linear, repeat_disable; // pressed snow seen from above
+global uniform mat4 ground_weather_tracks_frame; // world -> that picture (x, z: 0..1, y: height)
 
 vec3 gw_up(vec3 p) {
 	return normalize(p + vec3(0.0, 6371000.0, 0.0));
@@ -150,10 +156,71 @@ float gw_snow(float snow, vec3 n, float up, float open, vec2 noise, float share)
 	// The first centimetres lie in patches
 	return smoothstep(0.0, 0.16, depth / 0.009 - (noise.r * 0.55 + noise.g * 0.45) * 1.25);
 }
+
+// The highest thing around a place of the map (4 pixels)
+float gw_highest(vec2 uv) {
+	vec4 top = textureGather(ground_weather_map, uv, 0);
+	return max(max(top.x, top.y), max(top.z, top.w));
+}
+
+// Snow has a thickness: how far up a vertex goes (m). most: more does not stay on this surface.
+// A roof rises, and with it the upper edge of the wall under it, so that no gap opens between them
+float gw_raise(vec3 p, vec3 n, float most) {
+	float snow = min(max(gw_here(p).z - 0.008, 0.0), most) * ground_weather_snow.x;
+	if (snow < 0.001 || ground_weather.w < 0.5) {
+		return 0.0;
+	}
+	vec3 up = gw_up(p);
+	float level = dot(n, up);
+	vec2 at = (ground_weather_frame * vec4(p, 1.0)).xz;
+	vec2 border = min(at, 1.0 - at) * 256.0;
+	snow *= smoothstep(4.0, 40.0, min(border.x, border.y)); // farther away nobody sees it
+	if (snow < 0.001 || level < -0.3) {
+		return 0.0;
+	}
+	float hollow;
+	float lies = smoothstep(0.30, 0.62, level);
+	if (level < 0.62) {
+		vec3 out_there = normalize(n - up * level) * 0.2;
+		vec3 inside = (ground_weather_frame * vec4(p - out_there, 1.0)).xyz;
+		float above = gw_highest(inside.xz) - inside.y;
+		if (above > -0.06 && above < 0.16) {
+			lies = 1.0;
+			p -= out_there;
+		}
+	}
+	if (lies <= 0.0) {
+		return 0.0;
+	}
+	float uneven = textureLod(ground_weather_noise, (ground_weather_earth * vec4(p, 1.0)).xyz / 16.0, 0.0).r;
+	return snow * lies * gw_open(p, up, hollow) * (0.75 + 0.5 * uneven);
+}
+
+// The same for a vertex of a mesh
+float gw_raise_vertex(inout vec3 vertex, vec3 normal, mat4 model, float most) {
+	vec3 p = (model * vec4(vertex, 1.0)).xyz;
+	float by = gw_raise(p, normalize(mat3(model) * normal), most);
+	if (by > 0.0) {
+		vertex += inverse(mat3(model)) * (gw_up(p) * by);
+	}
+	return by;
+}
+
+// How far the snow is pressed down by wheels and feet: 0..1
+float gw_pressed(vec3 p) {
+	if (ground_weather_snow.y < 0.5) {
+		return 0.0;
+	}
+	vec3 at = (ground_weather_tracks_frame * vec4(p, 1.0)).xyz;
+	vec2 border = min(at.xz, 1.0 - at.xz) * 64.0;
+	return textureLod(ground_weather_tracks, at.xz, 0.0).r * smoothstep(0.0, 3.0, min(border.x, border.y));
+}
 """
 
 const _FRAGMENT_HEAD := """
 uniform vec4 ground_weather_kind = vec4(1.0, 1.0, 1.0, 0.0); // how much snow stays, puddles, film of water; w: sieve
+uniform float ground_weather_most = 1.0; // the most snow that stays on it (m)
+varying float gw_raised;
 
 vec2 gw_hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -183,6 +250,14 @@ vec2 gw_rings(vec2 p, float t, float amount) {
 }
 """
 
+## ... this at the end of their vertex(); the map itself is taken without the snow ...
+const _VERTEX := """
+	gw_raised = 0.0;
+	if ((CAMERA_VISIBLE_LAYERS & 67108864u) == 0u) {
+		gw_raised = gw_raise_vertex(VERTEX, NORMAL, MODEL_MATRIX, ground_weather_most);
+	}
+"""
+
 ## ... and this at the end of their fragment(), before the bounced light looks at the result.
 const _TAIL := """
 	SIEVE
@@ -209,6 +284,15 @@ const _TAIL := """
 			gw_grain = mix(gw_grain, vec4(0.5), smoothstep(0.01, 0.06, gw_pixel));
 
 			float gw_white = gw_snow(gw_now.z, gw_n, gw_level, gw_free, vec2(gw_mid.r * 0.6 + gw_wide.g * 0.4, gw_fine.g * 0.6 + gw_grain.g * 0.4), ground_weather_kind.x);
+			// The side of the snow on a wall's upper edge
+			if (gw_raised > 0.002 && gw_level < 0.62) {
+				vec3 gw_in = (ground_weather_frame * vec4(gw_p - normalize(gw_n - gw_top * gw_level) * 0.2, 1.0)).xyz;
+				float gw_over = gw_in.y - gw_highest(gw_in.xz) + (gw_grain.r - 0.5) * 0.02;
+				gw_white = max(gw_white, smoothstep(-0.03, -0.01, gw_over) * (1.0 - smoothstep(0.02, 0.04, gw_over - gw_raised)));
+			}
+			float gw_press = gw_white > 0.0 && gw_level > 0.5 ? gw_pressed(gw_p) : 0.0;
+			// Little snow is gone under a wheel, much of it stays as ice
+			gw_white *= 1.0 - gw_press * (1.0 - 0.75 * smoothstep(0.015, 0.06, gw_now.z));
 
 			// Water: a film on all that the rain reaches; walls get little of it, more on the side of the wind, in streaks
 			vec3 gw_from = ground_weather_rain.xyz;
@@ -262,8 +346,15 @@ const _TAIL := """
 				// Settled, not even: it is a little lower here, a little higher there; and grey while it melts
 				vec3 gw_bumps = (gw_mid.rgb - 0.5) * 0.35 + (gw_fine.rgb - 0.5) * 0.5 + (gw_grain.rgb - 0.5) * 0.5;
 				vec3 gw_lying = normalize(gw_n + gw_bumps * min(gw_now.z * 20.0, 1.0));
+				if (ground_weather_snow.y > 0.5 && gw_level > 0.5) {
+					// The edges of the tracks
+					float gw_e1 = gw_pressed(gw_p + vec3(0.05, 0.0, 0.0)) - gw_pressed(gw_p - vec3(0.05, 0.0, 0.0));
+					float gw_e2 = gw_pressed(gw_p + vec3(0.0, 0.0, 0.05)) - gw_pressed(gw_p - vec3(0.0, 0.0, 0.05));
+					gw_lying = normalize(gw_lying + vec3(gw_e1, 0.0, gw_e2) * min(gw_now.z, 0.08) * 12.0);
+				}
 				float gw_melting = gw_now.x * 0.7 + 0.3 * gw_now.y;
 				vec3 gw_colour = mix(vec3(0.89, 0.90, 0.92), vec3(0.50, 0.52, 0.54), gw_melting * (0.45 + 0.55 * gw_fine.r)) * (0.87 + 0.12 * gw_mid.b + 0.08 * gw_fine.a + 0.06 * gw_grain.a);
+				gw_colour *= 1.0 - 0.30 * gw_press;
 				ALBEDO = mix(ALBEDO, gw_colour, gw_white);
 				ROUGHNESS = mix(ROUGHNESS, mix(0.85, 0.45, gw_melting), gw_white);
 				METALLIC *= 1.0 - gw_white;
@@ -280,7 +371,7 @@ const _TAIL := """
 ## The lines for a kind of lit material.
 ## picture: a blended picture on another surface (a stain, graffiti): snow hides it, and a puddle.
 static func lines(k: SurfaceShader.Kind, picture: bool) -> SurfaceShader.Lines:
-	return SurfaceShader.Lines.new(HEAD + _FRAGMENT_HEAD, "",
+	return SurfaceShader.Lines.new(HEAD + _FRAGMENT_HEAD, _VERTEX,
 			_TAIL.replace("FLATTEN_POOL", "NORMAL_MAP_DEPTH *= 1.0 - gw_pool;" if k.normal_map else "") \
 			.replace("FLATTEN_SNOW", "NORMAL_MAP_DEPTH *= 1.0 - gw_white * 0.85;" if k.normal_map else "") \
 			.replace("BACKLIGHT_SNOW", "BACKLIGHT *= 1.0 - gw_white;" if k.backlight else "") \
