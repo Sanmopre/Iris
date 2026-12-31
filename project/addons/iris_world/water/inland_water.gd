@@ -6,7 +6,7 @@ extends Node
 ## - The waves are as steep as the wind makes them (Cox and Munk) and run with it. Everything is a function of the time, the wind
 ##   and the place: with `shared_time` all computers that show a scene draw the same water.
 ## - The tiles say what stands in the current: the property `in_water` of their features, "longitude latitude height radius"
-##   (degrees, metres; the height of the water there) for each pier or rock, with ";" between them. The nearest 48 are drawn.
+##   (degrees, metres; the height of the water there) for each pier or rock, with ";" after each. The nearest 48 are drawn.
 ## - Water that falls down the spillway of a dam (surfaces of the tiles of the material "falling_water") runs, as much of it as
 ##   `dam_discharge` says (falling_water.gdshader).
 ## - Far away the same water is drawn opaque, as the next pass of the material, so that it lies in the haze like the land.

@@ -49,11 +49,11 @@ func run() -> void:
 	await process_frame
 	var frame := ShoreField._enu_at(origin)
 	var basis: Basis = georeference.get_tx_ecef_to_engine().basis
-	# a square of sea, 8 km wide
+	# a square of sea, 8 km wide; its tiles end 700 m west of here, and the sea goes on
 	var sea := MeshInstance3D.new()
 	var corners := PackedVector3Array()
 	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		corners.append(basis * (frame[0] * c.x * 4000.0 + frame[1] * c.y * 4000.0))
+		corners.append(basis * (frame[0] * maxf(c.x * 4000.0, -700.0) + frame[1] * c.y * 4000.0))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = corners
@@ -74,17 +74,19 @@ func run() -> void:
 		return PackedFloat64Array([origin[0] + d.x, origin[1] + d.y, origin[2] + d.z])
 	check(field.lee_at_ecef(east.call(150.0, 0.0)) > 0.95, "open sea: all the waves (%.2f)" % field.lee_at_ecef(east.call(150.0, 0.0)))
 	var tile := Tile.new()
-	var words := PackedStringArray()
-	for c: Vector2 in [Vector2(-10, -300), Vector2(10, -300), Vector2(10, 300), Vector2(-10, 300)]:
-		var lla: PackedFloat64Array = GeoViewCamera.ecef_to_lla.callv(Array(east.call(c.x, c.y)))
-		words.append("%.7f %.7f" % [lla[1], lla[0]])
-	tile.outline = " ".join(words)
+	for north: float in [0.0, -1500.0]: # two of them: the loader joins the texts of a tile's features
+		var words := PackedStringArray()
+		for c: Vector2 in [Vector2(-10, -300), Vector2(10, -300), Vector2(10, 300), Vector2(-10, 300)]:
+			var lla: PackedFloat64Array = GeoViewCamera.ecef_to_lla.callv(Array(east.call(c.x, c.y + north)))
+			words.append("%.7f %.7f" % [lla[1], lla[0]])
+		tile.outline += " ".join(words) + ";"
 	field._on_tile_shown(tile)
 	await _until_built(field)
 	print("== a mole, waves from the west")
 	var behind: float = field.lee_at_ecef(east.call(100.0, 0.0))
 	var before: float = field.lee_at_ecef(east.call(-100.0, 0.0))
 	var beside: float = field.lee_at_ecef(east.call(100.0, 900.0))
+	check(field.lee_at_ecef(east.call(100.0, -1500.0)) < 0.3, "and behind the second one")
 	var far: float = field.lee_at_ecef(east.call(1700.0, 0.0))
 	check(behind < 0.3, "behind it the sea is calm (%.2f)" % behind)
 	check(before > 0.9 and beside > 0.8, "before and beside it the waves are as they were (%.2f, %.2f)" % [before, beside])

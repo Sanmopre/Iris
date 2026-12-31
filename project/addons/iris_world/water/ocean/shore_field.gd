@@ -696,9 +696,10 @@ func _on_tile_shown(tile: Node) -> void:
 	var rows: Variant = metadata["solid_outline"].get_value()
 	var rings := []
 	for row in (rows if rows is Array or rows is PackedStringArray else [rows]):
-		var n := str(row).split_floats(" ", false) if row != null else PackedFloat64Array()
-		if n.size() >= 6:
-			rings.append(n)
+		for outline in (str(row).split(";", false) if row != null else PackedStringArray()): # (the loader joins the features of a tile)
+			var n := outline.split_floats(" ", false)
+			if n.size() >= 6:
+				rings.append(n)
 	if rings.is_empty() or _solids.has(tile.get_instance_id()):
 		return
 	var tc := _TileCoast.new()

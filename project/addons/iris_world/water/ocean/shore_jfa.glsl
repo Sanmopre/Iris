@@ -40,6 +40,12 @@ float coast_at(vec2 p) {
 	return imageLoad(distance_out, clamp(ivec2(p), ivec2(0), imageSize(distance_out) - 1)).r;
 }
 
+/** Where the way over the water (`t` pixels so far) leaves the sea's tiles, `d` pixels from any coast: 0 on land, which it reaches over a
+ * coast, step by step. Far from one 1: the tiles end there (or are not loaded yet), and the sea goes on. */
+float open_beyond(float d, float t) {
+	return d < (t < 2.0 ? -12.0 : -3.0) ? 1.0 : 0.0;
+}
+
 /** 1 when only water lies between a pixel and `t_max` pixels along `dir`, 0 when land does, in between when the way
  * passes close to land (`soft`). Follows the coast distance; outside the field the sea is open. */
 float open_water(vec2 from, vec2 dir, float t_max, bool soft) {
@@ -53,7 +59,7 @@ float open_water(vec2 from, vec2 dir, float t_max, bool soft) {
 		}
 		float d = coast_at(p) / params.px_size;
 		if (d < 0.0) {
-			return 0.0;
+			return clamp(light, 0.0, 1.0) * open_beyond(d, t);
 		}
 		// beside its own beach a pixel is close to land without being in its lee: only later does it count
 		light = !soft ? 1.0 : min(light, mix(1.0, d * 6.0 / t, smoothstep(10.0, 40.0, t)));
@@ -74,7 +80,7 @@ float grown(vec2 from, vec2 dir, float t_max) {
 		}
 		float d = coast_at(p) / params.px_size;
 		if (d < 0.0) {
-			return light * sqrt(t / t_max);
+			return clamp(light * max(open_beyond(d, t), sqrt(t / t_max)), 0.0, 1.0);
 		}
 		light = min(light, mix(1.0, max(d * 6.0 / t, sqrt(t / t_max)), smoothstep(10.0, 40.0, t)));
 		t += max(d, 1.0);
