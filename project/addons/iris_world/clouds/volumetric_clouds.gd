@@ -416,10 +416,11 @@ func _scene_veils() -> Array[Dictionary]:
 				"sky": 1.0, "uneven": 0.0, "depth": atmosphere.valley_fog_depth})
 	var cam := get_viewport().get_camera_3d()
 	var brown := atmosphere.town_haze_extinction()
-	if brown > 0.0 and cam != null:
+	if brown > 0.0 and cam != null and atmosphere.celestial_lights != null:
+		atmosphere.towns.look_around(atmosphere.celestial_lights.observer_latitude, atmosphere.celestial_lights.observer_longitude)
 		for town in atmosphere.towns.near(georeference, cam.global_position, 3):
 			out.append({"type": VEIL, "base": town.area.fog_base, "top": town.area.fog_top, "extinction": brown * town.strength,
-					"sky": 1.0, "uneven": 0.0, "area": town.area, "thin_from": 0.15, "colour": Vector3(0.93, 0.83, 0.66)})
+					"sky": 1.0, "uneven": -1.0, "area": town.area, "thin_from": 0.05, "colour": Vector3(0.78, 0.66, 0.5)})
 	return out
 
 

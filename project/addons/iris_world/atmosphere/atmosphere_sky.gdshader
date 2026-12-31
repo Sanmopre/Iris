@@ -25,8 +25,13 @@ uniform float sun_disk_scale = 0.02;
 uniform vec3 moon_direction = vec3(0.0, -1.0, 0.0);
 uniform float moon_angular_radius = 0.004520; // radians
 uniform float moon_albedo = 0.12;
-// Visual aid (1 = physical).
-uniform float moon_scale = 1.0;
+uniform float moon_scale = 1.0; // 1 = physical
+// The near side of the Moon (100 W to 100 E, 90 N to 90 S; 1 = moon_albedo), and engine direction -> its own axes
+uniform sampler2D moon_map : filter_linear_mipmap, repeat_disable, hint_default_white;
+uniform float moon_map_mean = 1.0;
+uniform mat3 engine_to_moon = mat3(1.0);
+// Light of the Earth on the Moon's dark side, relative to sunlight there and with a scale of its own
+uniform float earthshine = 0.0;
 // Moonlight outside the atmosphere relative to sunlight (phase included): lights the night sky.
 uniform float moon_illuminance_ratio = 0.0;
 // Airglow and unresolved stars, relative to the solar illuminance (dimmed near the horizon by extinction).
@@ -34,6 +39,13 @@ uniform float airglow = 0.0;
 
 uniform mat3 engine_to_stars = mat3(1.0); // engine direction -> J2000 equatorial
 uniform float star_intensity = 1.0;
+// The Milky Way (galactic coordinates, centre of the galaxy in the middle), and the luminance of its white
+uniform sampler2D milky_way_map : source_color, filter_linear_mipmap, repeat_enable, hint_default_black;
+uniform mat3 engine_to_galaxy = mat3(1.0);
+uniform float milky_way_intensity = 0.0;
+// Light of towns scattered by the air (night/town_glow.gd): azimuth from north, square root of the elevation
+uniform sampler2D town_glow : filter_linear, repeat_enable, hint_default_black;
+uniform vec3 town_glow_color = vec3(0.0); // 0 = none
 
 // Medium (for the per-pixel ray march used near and above the top of the atmosphere,
 // where the sky-view LUT is not valid). Same units as AtmosphereParameters: 1/km, km.
@@ -207,26 +219,31 @@ vec3 march_light(vec3 o, vec3 d, vec3 light, out vec3 throughput) {
 }
 
 vec3 moon_luminance(vec3 d) {
-	float c = dot(d, moon_direction);
-	float cos_r = cos(moon_angular_radius * 1.02);
-	if (c < cos_r) {
-		return vec3(0.0);
-	}
 	// Sphere impostor: position on the visible disk, normal facing the viewer
 	vec3 m = moon_direction;
 	vec3 t1 = normalize(abs(m.y) < 0.99 ? cross(m, vec3(0.0, 1.0, 0.0)) : cross(m, vec3(1.0, 0.0, 0.0)));
 	vec3 t2 = cross(m, t1);
 	vec2 q = vec2(dot(d, t1), dot(d, t2)) / tan(moon_angular_radius);
+	float wide = length(fwidth(q));
+	if (dot(d, m) < cos(moon_angular_radius * 1.02)) {
+		return vec3(0.0);
+	}
 	float q2 = dot(q, q);
 	float edge = 1.0 - smoothstep(0.96, 1.0, q2);
 	if (edge <= 0.0) {
 		return vec3(0.0);
 	}
 	vec3 n = normalize(-m * sqrt(max(1.0 - q2, 0.0)) + t1 * q.x + t2 * q.y);
-	float lit = max(dot(n, sun_direction), 0.0);
-	// A few low-frequency "maria" so the disk does not look like a flat ball
-	float maria = 0.75 + 0.25 * smoothstep(-0.3, 0.6, sin(q.x * 3.1 + 1.3) * sin(q.y * 2.7 - 0.4) + 0.4 * sin(q.x * 7.0 + q.y * 5.0));
-	return vec3(1.0, 0.98, 0.95) * moon_albedo * maria / PI * lit * edge;
+	// The Moon's dust sends light back where it came from: a full moon is as bright at its edge as in the middle
+	float mu0 = max(dot(n, sun_direction), 0.0);
+	float mu = max(dot(n, -m), 0.0);
+	float lit = mix(mu0, 2.0 * mu0 / max(mu0 + mu, 1e-3), 0.75) * smoothstep(0.0, 0.03, mu0);
+	vec3 p = engine_to_moon * n;
+	vec2 uv = vec2(atan(p.y, p.x) / PI * 0.9 + 0.5, 0.5 - asin(clamp(p.z, -1.0, 1.0)) / PI);
+	// Pixels of the map in a pixel of the screen, by hand: the edge of the disk has no usable derivatives
+	float lod = max(log2(wide * float(textureSize(moon_map, 0).y) / PI), 0.0);
+	float ground = textureLod(moon_map, uv, lod).r / moon_map_mean;
+	return (vec3(1.0, 0.97, 0.92) * lit * moon_scale + vec3(0.75, 0.87, 1.0) * earthshine * mu) * moon_albedo * ground / PI * edge;
 }
 
 void sky() {
@@ -256,10 +273,17 @@ void sky() {
 		}
 		L = mix(L, Lm, space);
 	}
+	vec3 moon = moon_luminance(d); // (outside of any branch: it looks at the pixels beside it)
 	vec3 color = L * sun_color;
 	vec3 t_view = view_transmittance(r, mu);
 	if (!ground) {
 		color += airglow * vec3(0.55, 0.68, 1.0) * mix(vec3(1.0), t_view, 0.6);
+	}
+
+	if (!ground && town_glow_color.g > 0.0) {
+		vec2 at = vec2(atan(d.x, -d.z) / (2.0 * PI), sqrt(clamp(asin(clamp(mu, 0.0, 1.0)) / (0.5 * PI), 0.0, 1.0)));
+		float rows = float(textureSize(town_glow, 0).y);
+		color += textureLod(town_glow, vec2(at.x, clamp(at.y, 0.5 / rows, 1.0 - 0.5 / rows)), 0.0).r * town_glow_color;
 	}
 
 	if (!AT_CUBEMAP_PASS && !ground) {
@@ -274,13 +298,21 @@ void sky() {
 			float disk_radiance = 1.0 / (PI * sun_angular_radius * sun_angular_radius);
 			color += t * sun_color * limb * disk_radiance * sun_disk_scale;
 		}
-		color += t * sun_color * moon_luminance(d) * moon_scale;
+		color += t * sun_color * moon;
+		// The Milky Way: its longitude grows to the left. The dark disk of the Moon hides it, and the stars
+		vec3 g = engine_to_galaxy * d;
+		vec2 galaxy_uv = vec2(0.5 - atan(g.y, g.x) / (2.0 * PI), 0.5 - asin(clamp(g.z, -1.0, 1.0)) / PI);
+		vec3 band = textureLod(milky_way_map, galaxy_uv, 0.0).rgb;
+		// Its colours are too weak for the eye at night, but for a trace of them
+		band = mix(vec3(dot(band, vec3(0.2126, 0.7152, 0.0722))), band, 0.45);
+		float behind = step(dot(d, moon_direction), cos(moon_angular_radius));
+		color += t * band * milky_way_intensity * behind;
 		// Stars, in J2000 equatorial coordinates (equirectangular map)
 		vec3 s = engine_to_stars * d;
 		vec2 star_uv = vec2(fract(atan(s.y, s.x) / (2.0 * PI)), acos(clamp(s.z, -1.0, 1.0)) / PI);
 		vec4 star = textureLod(star_map, star_uv, 0.0);
 		// Brightness is stored as rgb * a^4 (8-bit friendly)
-		color += t * star.rgb * pow(star.a, 4.0) * star_intensity;
+		color += t * star.rgb * pow(star.a, 4.0) * star_intensity * behind;
 	}
 	if (AT_CUBEMAP_PASS && overcast > 0.0 && cloud_map_strength <= 0.0) {
 		// Ambient light and reflections under clouds: the sky's light, greyed by the cover (the clouds are drawn

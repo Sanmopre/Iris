@@ -146,15 +146,20 @@ vec3 integrate(vec3 o, vec3 d, vec3 sun, int steps, bool add_ground, bool unifor
 		return vec3(0.0);
 	}
 	float t_max = t_bottom >= 0.0 ? t_bottom : t_top;
-	float dt = t_max / float(steps);
 	float cos_theta = dot(sun, d);
 	float phase_r = uniform_phase ? 1.0 / (4.0 * PI) : rayleigh_phase(cos_theta);
 	float phase_m = uniform_phase ? 1.0 / (4.0 * PI) : cornette_shanks_phase(p.mie.z, cos_theta);
 
 	vec3 L = vec3(0.0);
 	vec3 throughput = vec3(1.0);
+	float t0 = 0.0;
 	for (int i = 0; i < steps; i++) {
-		float t = (float(i) + 0.3) * dt;
+		// Short steps near the eye: in dust and thick haze all that is seen is there
+		float t1 = float(i + 1) / float(steps);
+		t1 *= t1 * t_max;
+		float dt = t1 - t0;
+		float t = t0 + 0.4 * dt;
+		t0 = t1;
 		vec3 P = o + t * d;
 		float pr = length(P);
 		vec3 up = P / pr;

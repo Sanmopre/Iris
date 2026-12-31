@@ -29,6 +29,8 @@ Iris includes a physically based atmosphere in `addons/iris_world/atmosphere/`:
 |---|---|---|---|
 | Light levels | `sun_illuminance_lux` | 120000 | Sunlight above the atmosphere |
 | | `full_moon_illuminance_lux` | 0.3 | Full-moon light above the atmosphere (scaled by phase) |
+| | `milky_way_brightness` | 1 | 1 = as bright as in nature (5e-4 cd/m² where it is brightest) |
+| | `moon_max_display` | 1.6 | Brightest the Moon's disc is drawn, so that its seas can be seen |
 | | `airglow_luminance` | 0.0002 | Faint glow of the moonless sky; raise it for brighter nights |
 | Exposure | `exposure_key` | 0.85 | Brightness of a white surface at noon |
 | | `adaptation` | 0.65 | 0 = fixed exposure (black nights), 1 = nights as bright as day |
@@ -100,7 +102,7 @@ to (the middle of a `WeatherArea`, or one of a grid of 48 km squares, some of th
 a dome. `storms_near()` works out the same storms in GDScript with the same `storm_hash()`: change both together. `scripts/weather/lightning.gd`
 asks it, decides each flash from the storm's id and the time (`flash_of()`, no state), and hands what glows to `VolumetricClouds.flashes`.
 
-**Veils.** Rain, haze and fog of an area, scene-wide rain, the air over towns (`IrisTowns`, from the land cover in the query layer) and the
+**Veils.** Rain, haze and fog of an area, scene-wide rain, the air over towns (`IrisTowns`, from the map of night lights) and the
 mist in the valleys are layers of the march too (`VEIL`, `VALLEY`), with a colour, a slant for falling rain and the strength of its rainbow.
 
 **The clouds around the camera.** Water, glass and wet ground mirror the engine's radiance cubemap, which only the sky shader fills, so clouds that
@@ -128,10 +130,13 @@ Light shafts between houses need finer shadows: near the camera, in haze, Godot'
 `addons/iris_world/atmosphere/night_lights.gd`: add a **NightLights** node and set its `atmosphere`, `tileset` and `clock`. As the sun goes below `lights_on_elevation` (2°) it lights what the tiles already carry:
 
 - **Street lamps**: instanced models (EXT_mesh_gpu_instancing) at least `min_lamp_height` tall, made of `lamp_surfaces` (the tiler's `surface_material` `light`) and not already emissive; the post may be of another material when the light is right above its foot. The lamp's head glows (`lamp_luminance`, cd/m²), each lamp gets a glow sprite that stays a few pixels wide and fades out at `sprite_fade` (m), and the `lamp_lights` lamps nearest the camera get a SpotLight3D (`lamp_intensity`, cd, inverse square) that lights the street below; each light follows its lamp's tile every frame (the floating origin moves the world under the camera). On screen the head and glow are at most `lamp_max_display` and a white street under a lamp at most `lamp_pool_max_display`, so the raised night exposure does not turn them into glare.
+- **Points of light** (`night/light_points.gd`): the tiler writes every street lamp and shop as a light of its own (groups `city/street_lamps`, `city/shops`), so all lamps of a town are known, not only those whose models are loaded. They have the colour of their street, and their `light_intensity` says how high they hang (8 m × √(intensity / 9)). Where a tileset has them they take over from the models.
+- **Pools of light** (`night/light_pools.gd`, `pool_map_size`): a map around the camera of the light that all lamps without a real light throw on level ground, drawn from above in one go. It holds four squares, 768 m to 49 km wide, and the height of the lamps, so that roofs stay dark. It is drawn again when the camera has moved on or lamps come or go. The materials of the tiles add it through `TileMaterials` (order 5).
+- **Distant towns** (`night/town_map.gd`): `data/town_lights.png` holds the light seen by satellites and the height of the ground (Iberia and its surroundings, 15″), `world_lights.png` the light of the whole Earth (4′). `night/far_towns.gd` scatters points of light from it where no tiles are (`far_towns`), hidden behind the Earth's horizon. `night/town_glow.gd` works out the dome of light (single scattering in air and haze after Garstang, on a worker thread, again every 1.5 km), which the sky's shader adds (`town_glow`, 1 = physical, but at most `town_glow_max_display` straight up on screen). It gives 5.7e-3 cd/m² over the centre of Madrid and 1e-4 in the mountains 60 km away.
 - **Lit windows**: textured `window_surfaces` (plaster, stone, brick facades) get an additive pass that lights the glass of their texture (dark, bluish texels; plain facades have none). A share of windows lights up by the local solar time (`window_lit_by_hour`), chosen per window, wall and building; some are cooler (LED, TV). `window_luminance` (cd/m²), at most `window_max_display` on screen.
 - **Lanterns**: every other lamp whose glass is a transparent or emissive material of `lamp_surfaces`, also when it is merged into the mesh of a tile, as in detailed districts. Each one gets an OmniLight3D (`lantern_intensity`, cd, reach `lantern_range`) that lights the walls and the street around it, up to `lantern_distance` from the camera. Flat panels at least `min_panel_width` wide are the lamps of tall road lights and get a SpotLight3D that lights the road below.
 - **Floodlights**: the tileset's own lights whose group ends in one of `flood_groups` (`airport/<code>/apron`, the lamps on the tall masts of an airport) light the ground: one SpotLight3D for each mast, in the middle of its lamps and the way their lenses face (`flood_intensity`, cd, reach `flood_range`), with shadows near the camera (`flood_shadow_distance`).
-- **City glow**: the lamps around the camera light the fog and the clouds from below (`Atmosphere.ground_glow_luminance`); `exposure_weight` of their light counts in the exposure, so the night stays readable.
+- **City glow**: the lamps around the camera light the fog and the clouds from below (`Atmosphere.ground_glow_luminance`); `exposure_weight` of their light counts in the exposure (little of it, or moonlight and stars would be black), and on screen they are at most `ground_glow_max_display`, so the night stays readable.
 
 **Switching.** `set_light_group(group, level)` dims or switches off (0) a group: `city/street_lamps`, `city/windows`,
 `district/<name>` for a detailed district, or any group of the tileset's own lights ([Airports](../features/airports.md)).

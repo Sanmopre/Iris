@@ -1,7 +1,7 @@
 extends SceneTree
 ## Test of what storms, haze and the sun do in the air:
 ##   godot --headless --path project -s res://tests/test_sky_weather.gd
-## Lightning and dust devils follow from the time alone, storms and rain get their layers, towns are found in a query layer
+## Lightning and dust devils follow from the time alone, storms and rain get their layers, towns are found on the map of lights
 ## made here. With a renderer (xvfb-run is enough) also the shaders: they compile, find the storms where the scripts have
 ## them, and a mountain throws its shade as far as it should.
 
@@ -120,47 +120,21 @@ func _areas() -> void:
 	clouds.free()
 
 
-## A query layer of 30 x 20 tiles with a town of 6 x 5 tiles in it and a hamlet of one.
+## The map of lights around Madrid.
 func _towns() -> void:
 	print("== towns")
-	var folder := OS.get_user_data_dir().path_join("test_towns/query")
-	var rows := []
-	for y in 20:
-		for x in 30:
-			var built := (x >= 10 and x < 16 and y >= 8 and y < 13) or (x == 25 and y == 3)
-			var at := folder.path_join("15/%d" % (32000 + x))
-			DirAccess.make_dir_recursive_absolute(at)
-			var data := PackedByteArray()
-			data.resize(40)
-			data.encode_u32(0, 1)
-			data.encode_u32(28, 16)
-			data.encode_u32(32, 2)
-			data.resize(40 + 24 + 24)
-			for i in 256:
-				data.append(7 if built and i % 3 != 1 else 5)
-			var packed := data.compress(FileAccess.COMPRESSION_DEFLATE)
-			var file := FileAccess.open(at.path_join("%d.bin" % (23800 + y)), FileAccess.WRITE)
-			file.store_buffer("IRQ1".to_ascii_buffer())
-			file.store_32(data.size())
-			file.store_buffer(packed)
-			file.close()
-			rows.append([32000 + x, 23800 + y, 700.0, 0, 0, 0, 0, 0, 0, packed.size()])
-	var index := FileAccess.open(folder.path_join("index.json"), FileAccess.WRITE)
-	index.store_string(JSON.stringify({"format": "terrain-query", "version": 1, "level": 15, "tiles": rows,
-			"landcover": [{"id": 5, "name": "grass"}, {"id": 7, "name": "built_up"}]}))
-	index.close()
 	var towns := IrisTowns.new()
-	check(towns.load_from("file://" + folder.get_base_dir().path_join("tileset.json")), "the tileset has a query layer")
 	var from := Time.get_ticks_msec()
-	while not towns.loaded and Time.get_ticks_msec() - from < 10000:
+	while not towns.look_around(40.72, -3.86) and Time.get_ticks_msec() - from < 20000:
 		await process_frame
-	towns.finish()
-	check(towns.towns.size() == 1, "one town, the hamlet is none (%d)" % towns.towns.size())
-	if towns.towns.size() == 1:
-		var t := towns.towns[0]
-		var side := 180.0 / 32768.0
-		check(absf(t.longitude - ((32012.5 + 0.5) * side - 180.0)) < side * 0.6 and absf(t.latitude - (23810.5 * side - 90.0)) < side * 0.6
-				and is_equal_approx(t.height, 700.0), "in the right place: %.3f, %.3f at %.0f m, %.0f km2" % [t.latitude, t.longitude, t.height, t.area])
+	check(towns.towns.size() > 3, "%d towns around the Sierra de Guadarrama in %d ms" % [towns.towns.size(), Time.get_ticks_msec() - from])
+	if towns.towns.is_empty():
+		return
+	var madrid := towns.towns[0]
+	check(absf(madrid.latitude - 40.4) < 0.15 and absf(madrid.longitude + 3.7) < 0.15 and absf(madrid.height - 680.0) < 90.0 and madrid.area > 200.0,
+			"the largest is Madrid: %.2f, %.2f at %.0f m, %.0f km2" % [madrid.latitude, madrid.longitude, madrid.height, madrid.area])
+	for t in towns.towns.slice(1, 6):
+		print("       %.2f, %.2f at %.0f m, %.0f km2" % [t.latitude, t.longitude, t.height, t.area])
 
 
 # --- With a renderer --------------------------------------------------------------------------

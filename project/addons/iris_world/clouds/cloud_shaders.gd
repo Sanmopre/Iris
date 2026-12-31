@@ -215,9 +215,9 @@ float cloud_density(int i, vec3 P, float altitude, float lod) {
 	if (type == VEIL) {
 		vec2 at = vec2(dot(P, c.east_engine.xyz), dot(P, c.north_engine.xyz)) + l.xl.xy;
 		float billow = textureLod(noise_xl, at / (l.xl.z * 0.21), 0.0).r;
-		// It thins out towards an uneven border, and upwards
-		here = clamp(here + (billow - 0.55) * 1.6 * (1.0 - here), 0.0, 1.0);
-		float veil = smoothstep(0.25, 1.0, here) * smoothstep(1.0, l.off_large.w, h);
+		// It thins out towards an uneven border, and upwards; the haze of towns (kind.w < 0) has none
+		here = clamp(here + (billow - 0.55) * (l.kind.w < 0.0 ? 0.3 : 1.6) * (1.0 - here), 0.0, 1.0);
+		float veil = smoothstep(l.kind.w < 0.0 ? 0.0 : 0.25, 1.0, here) * smoothstep(1.0, l.off_large.w, h);
 		if (l.kind.w > 0.0) {
 			// Showers some kilometres wide, in them curtains with folds and streaks, all slanted by the wind; at their
 			// edges the rain dries up on its way down

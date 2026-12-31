@@ -60,19 +60,30 @@ float cloud_transmittance(vec3 W) {
 }
 
 // The light missing in the air up to dist (km): the mean of 4 x 4 texels, which looked at different places on their rays, as far
-// as they end about as far away.
+// as they end about as far away. The square moves smoothly with the pixel: its first and last rows count in part.
 vec3 missing_light(vec2 pixel, float dist) {
 	ivec2 size = textureSize(shaded, 0);
-	ivec2 from = ivec2(floor(pixel / v.air.x - 0.5)) - 1;
+	vec2 at = pixel / v.air.x - 2.0;
+	ivec2 from = ivec2(floor(at));
+	vec2 f = at - vec2(from);
 	vec4 sum = vec4(0.0);
-	for (int y = 0; y < 4; y++) {
-		for (int x = 0; x < 4; x++) {
+	for (int y = 0; y < 5; y++) {
+		float row = y == 0 ? 1.0 - f.y : y == 4 ? f.y : 1.0;
+		for (int x = 0; x < 5; x++) {
 			vec4 s = texelFetch(shaded, clamp(from + ivec2(x, y), ivec2(0), size - 1), 0);
 			float apart = abs(s.a - dist) / (0.06 * dist + 0.02);
-			sum += vec4(s.rgb, 1.0) * (exp(-apart * apart) + 1e-5);
+			sum += vec4(s.rgb, 1.0) * (exp(-apart * apart) + 1e-5) * row * (x == 0 ? 1.0 - f.x : x == 4 ? f.x : 1.0);
 		}
 	}
 	return sum.rgb / sum.a;
+}
+
+// The colour without that light. The sky comes from a coarser table, so around the sun more can be missing than there is: then all
+// colours lose the same share less, or the sky would turn violet.
+vec3 without(vec3 color, vec3 missing) {
+	vec3 share = missing / max(color, vec3(1e-9));
+	float most = max(share.r, max(share.g, share.b));
+	return color - missing * (most > 0.6 ? (0.6 + 0.3 * (1.0 - exp(-(most - 0.6) / 0.3))) / most : 1.0);
 }
 
 // The air between t0 and t1 along the ray (km, atmosphere frame) over the colour.
@@ -168,7 +179,7 @@ void main() {
 		if (!sky) {
 			c.rgb = apply_air(c.rgb, o, dir, 0.0, dist);
 		}
-		c.rgb = max(c.rgb - missing, c.rgb * 0.04);
+		c.rgb = without(c.rgb, missing);
 	} else {
 		if (!sky) {
 			c.rgb = apply_air(c.rgb, o, dir, span.y, dist);
@@ -181,7 +192,7 @@ void main() {
 		if (!sky) {
 			c.rgb = apply_air(c.rgb, o, dir, 0.0, span.x);
 		}
-		c.rgb = max(c.rgb - missing, c.rgb * 0.04);
+		c.rgb = without(c.rgb, missing);
 	}
 	imageStore(color_image, id, c);
 }

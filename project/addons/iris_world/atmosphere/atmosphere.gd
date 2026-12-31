@@ -24,11 +24,19 @@ extends Node
 const LutShaders := preload("atmosphere_lut_shaders.gd")
 const SKY_SHADER := preload("atmosphere_sky.gdshader")
 const STAR_CATALOG := "res://addons/iris_world/atmosphere/data/bsc5_stars.json"
+const MILKY_WAY := "res://addons/iris_world/atmosphere/data/milky_way.jpg"
+const MOON := "res://addons/iris_world/atmosphere/data/moon.jpg"
+## Mean of the Moon's map (0..1), which stands for the shader's moon_albedo.
+const MOON_MEAN := 0.23
 const STAR_MAP_SIZE := Vector2i(4096, 2048)
 ## Floats in the parameter buffer (Params in atmosphere_lut_shaders.gd).
 const PARAMETER_FLOATS := 48
 ## Illuminance of a magnitude-0 star outside the atmosphere (lux).
 const V0_STAR_LUX := 2.54e-6
+## Luminance (cd/m2) of the white of the Milky Way's map: its brightest clouds, about 21 mag/arcsec2.
+const MILKY_WAY_LUMINANCE := 5e-4
+## Light of a full Earth on the Moon, relative to the sun's.
+const EARTHSHINE := 1e-4
 ## Illuminance used as the exposure reference ("noon").
 const REFERENCE_LUX := 100000.0
 ## Clear-sky horizontal illuminance during twilight: [sun elevation deg, log10(lux)].
@@ -77,8 +85,13 @@ const TWILIGHT_LOG_LUX := [[-18.0, -3.3], [-15.0, -3.0], [-12.0, -2.1], [-10.0, 
 @export var sun_disk_scale := 0.02
 ## Star brightness multiplier (1 = physical).
 @export var star_brightness := 1.0
+## Brightness of the Milky Way (1 = physical: gone in the light of a town or a full moon; 0 = none).
+@export_range(0.0, 10.0) var milky_way_brightness := 1.0
 ## Visual boost for the moon disk (1 = physical).
 @export var moon_scale := 1.0
+## Brightest the Moon is drawn (display units, 1 = white): the night's exposure is raised to keep the ground readable, and
+## would turn the Moon into a white spot. Its dark side in the light of the Earth gets a small part of it.
+@export var moon_max_display := 1.6
 ## Radiance cubemap size for ambient light and reflections.
 @export var radiance_size := Sky.RADIANCE_SIZE_256
 ## Height (km above the ellipsoid) at which sunlight and moonlight are evaluated for the
@@ -189,12 +202,17 @@ var _ground_t_table := PackedFloat32Array()
 const _GROUND_T_SIZE := 64
 const _GROUND_T_MIN_MU := -0.3
 var _star_flux_scale := 1.0
+## The light of towns in the sky (NightLights): cd/m2 by azimuth and elevation, its colour and strength (0 = none).
+var town_glow_texture: Texture2D
+var town_glow_color := Color.WHITE
+var town_glow_strength := 0.0
+var _galaxy := Astronomy.galaxy_axes()
 var _precipitation: Precipitation
 ## Off on slow graphics cards (IrisGlobalSettings).
 var street_beams_allowed := true
 var _haze_key := []
 var _sun_shade: SunShade
-## The towns of the tileset, for the air over them.
+## The towns around the camera, for the air over them.
 var towns := IrisTowns.new()
 
 
@@ -226,6 +244,9 @@ func _ready() -> void:
 		_aerial_perspective.sun_shade = _sun_shade
 	RenderingServer.call_on_render_thread(_create_gpu_resources)
 	_sky_material.set_shader_parameter(&"star_map", _build_star_map())
+	_sky_material.set_shader_parameter(&"milky_way_map", load(MILKY_WAY))
+	_sky_material.set_shader_parameter(&"moon_map", load(MOON))
+	_sky_material.set_shader_parameter(&"moon_map_mean", MOON_MEAN)
 	_active = true
 
 
@@ -283,7 +304,6 @@ func _find_land() -> void:
 	for child in celestial_lights.georeference.get_children():
 		if child is Cesium3DTileset:
 			_sun_shade.tileset = child
-			towns.load_from(str(child.url))
 			return
 
 
@@ -291,7 +311,7 @@ func _find_land() -> void:
 func town_haze_extinction() -> float:
 	if town_haze <= 0.0 or precipitation != Precipitation.Type.NONE:
 		return 0.0
-	return town_haze * 3.912 / 9000.0 * (1.0 - 0.85 * smoothstep(2.0, 9.0, wind_speed))
+	return town_haze * 3.912 / 28000.0 * (1.0 - 0.85 * smoothstep(2.0, 9.0, wind_speed))
 
 
 ## What knows where the sun does not get to.
@@ -488,7 +508,18 @@ func _process(delta: float) -> void:
 	m.set_shader_parameter(&"airglow", airglow_luminance / sun_illuminance_lux)
 	_set_medium_parameters(m)
 	m.set_shader_parameter(&"moon_angular_radius", celestial_lights.moon_angular_radius)
-	m.set_shader_parameter(&"moon_scale", moon_scale)
+	# (what the sky's shader makes of a full moon: luminance_scale * albedo / PI)
+	var moon_display := luminance_scale * 0.12 / PI
+	m.set_shader_parameter(&"moon_scale", minf(moon_scale, moon_max_display / moon_display))
+	# The Earth is full when the Moon is new
+	var dark_side := 1.0 - float(celestial_lights.moon_phase.get("illuminated_fraction", 0.0))
+	m.set_shader_parameter(&"earthshine", minf(EARTHSHINE * moon_scale, moon_max_display / 45.0 / moon_display) * pow(dark_side, 1.5))
+	m.set_shader_parameter(&"engine_to_moon", celestial_lights.moon_to_engine.transposed())
+	m.set_shader_parameter(&"engine_to_galaxy", (celestial_lights.j2000_to_engine * _galaxy).transposed())
+	m.set_shader_parameter(&"town_glow", town_glow_texture)
+	var towns := town_glow_strength / sun_illuminance_lux if town_glow_texture != null else 0.0
+	m.set_shader_parameter(&"town_glow_color", Vector3(town_glow_color.r, town_glow_color.g, town_glow_color.b) * towns)
+	m.set_shader_parameter(&"milky_way_intensity", milky_way_brightness * MILKY_WAY_LUMINANCE / sun_illuminance_lux)
 	m.set_shader_parameter(&"engine_to_stars", celestial_lights.j2000_to_engine.transposed())
 	# Star map texel (at the equator) -> luminance relative to the sun's illuminance
 	var texel_solid_angle := (TAU / STAR_MAP_SIZE.x) * (PI / STAR_MAP_SIZE.y)

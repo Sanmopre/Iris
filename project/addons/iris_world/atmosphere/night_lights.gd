@@ -11,6 +11,10 @@ extends Node
 ##   lamp_surfaces that is transparent or has an emission; each piece of glass wide enough to be a lantern (not the
 ##   bulbs of a string of lights) gets an OmniLight3D of its own, which lights the walls and the street around it.
 ##   A flat panel is the lamp of a tall road light: it gets a SpotLight3D that lights the road below.
+## - Points of light: newer tilesets carry every street lamp and shop as a point (night/light_points.gd), with the colour of
+##   its street. They take over from the models: their sprites are seen as far as the tiles are loaded.
+## - Pools of light: what all lamps throw on the ground, also those far away without a real light, in a map around the camera
+##   that the materials of the tiles add to their look (night/light_pools.gd).
 ## - Lit windows: textured materials of window_surfaces (plaster, stone, brick facades) get an additive pass
 ##   (next_pass) that lights the glass of their texture (dark, bluish texels, a pane of them: bricks and stones are too small),
 ##   a random share of windows lit by the local time of day.
@@ -40,6 +44,13 @@ const Lanterns := preload("night/lanterns.gd")
 const FacadeWindows := preload("night/facade_windows.gd")
 const GlowingMaterials := preload("night/glowing_materials.gd")
 const LightAreas := preload("night/light_areas.gd")
+const LightPoints := preload("night/light_points.gd")
+const LightPools := preload("night/light_pools.gd")
+const TownMap := preload("night/town_map.gd")
+const TownGlow := preload("night/town_glow.gd")
+const FarTowns := preload("night/far_towns.gd")
+const PoolShaders := preload("night/pool_shaders.gd")
+const SurfaceShader := preload("res://addons/cesium_godot/atmosphere/surface_shader.gd")
 
 @export var atmosphere: Atmosphere
 ## The tileset whose tiles are lit (a Cesium3DTileset); empty: every tile under the scene.
@@ -71,6 +82,8 @@ const LightAreas := preload("night/light_areas.gd")
 ## Brightest a white street under a lamp is drawn (display units, 1 = white; 4 m below the light): the night's
 ## exposure is raised to keep the scene readable, and would turn the pools of light into glare.
 @export var lamp_pool_max_display := 0.8
+## Pixels of the map of the light under all other lamps (four squares, up to 24 km around the camera; 0 = none).
+@export_enum("Off:0", "2048", "4096", "8192") var pool_map_size := 4096
 ## Brightest the lamp's head and its glow are drawn (display units, 1 = white): their physical luminance is
 ## thousands of times the moonlit scene's, which would only glare.
 @export var lamp_max_display := 4.0
@@ -136,11 +149,25 @@ const LightAreas := preload("night/light_areas.gd")
 @export var lamp_flux := 8000.0
 ## Share of the lamps' average illuminance counted in the exposure: small, so the night stays readable (the
 ## street under the nearest lamps is lit by real lights, the rest of the scene only by the moon and the sky).
-@export_range(0.0, 1.0) var exposure_weight := 0.1
+@export_range(0.0, 1.0) var exposure_weight := 0.006
+## Brightest their light makes a white cloud or fog from below (display units, 1 = white).
+@export_range(0.0, 2.0) var ground_glow_max_display := 0.35
+
+@export_group("Distant towns")
+## The dome of light over towns, from the light that satellites see there (1 = physical, 0 = none).
+@export_range(0.0, 5.0) var town_glow := 1.0
+## Brightest it is drawn straight up (display units, 1 = white), and LOW_GLOW times that near the horizon: the night's exposure is raised to keep the scene readable, and
+## would turn the sky over a city, and all that it lights, into dusk.
+@export_range(0.0, 1.0) var town_glow_max_display := 0.035
+## Its colour (linear), that of the lamps of most towns.
+@export var town_glow_color := Color(1.0, 0.72, 0.42)
+## Points of light where there are towns without tiles, up to 160 km away.
+@export var far_towns := true
 
 ## Groups of the city lights whose tiles name none.
 const STREET_LAMPS := "city/street_lamps"
 const WINDOWS := "city/windows"
+const LOW_GLOW := 6.0
 const MAX_AREAS := LightAreas.MOST
 
 ## Time of the flashing lights (s); NAN: UTC of this computer, so that images side by side flash together.
@@ -148,7 +175,7 @@ var flash_time := NAN
 
 ## Lamps known (in loaded tiles), real lights placed, lit windows' share now: for tests and the debug panel.
 var lamp_count: int:
-	get: return lamps.count
+	get: return points.count if not points.is_empty() else lamps.count
 var lights_placed: int:
 	get: return lamps.placed
 var lit_fraction := 0.0
@@ -159,7 +186,16 @@ var lanterns := Lanterns.new(self)
 var windows := FacadeWindows.new(self)
 var glow := GlowingMaterials.new(self)
 var areas := LightAreas.new()
+var points := LightPoints.new(self)
+var pools := LightPools.new(self)
+var glow_of_towns := TownGlow.new()
+var towns := FarTowns.new(self)
+var town_map: TownMap # null until its pictures are read
+var _tile_materials: TileMaterials
 
+# Luminance (cd/m2) of the ground around the camera: from the lamps there, and from the map of towns
+var _glow := 0.0
+var _town_glow_here := 0.0
 var _next_update := 0.0
 var _next_prune := 0.0
 var _levels := {} # of the groups asked for in this frame
@@ -173,10 +209,19 @@ func _ready() -> void:
 	if clock == null:
 		clock = get_tree().get_first_node_in_group(&"celestial_clock") as CelestialClock
 	TileNodes.follow(self, tileset, _on_shown)
+	if RenderingServer.get_rendering_device() != null and pool_map_size > 0:
+		LightPools.register_globals()
+		_tile_materials = TileMaterials.share(self, tileset, 5)
 
 
 func _exit_tree() -> void:
 	windows.attach(false)
+	pools.leave()
+	glow_of_towns.finish()
+	towns.finish()
+	if is_instance_valid(_tile_materials):
+		_tile_materials.leave(self)
+	_tile_materials = null
 
 
 func _on_shown(node: GeometryInstance3D) -> void:
@@ -194,6 +239,7 @@ func _add(node: GeometryInstance3D) -> void:
 		glow.add_rooms(node)
 		lanterns.add(node)
 		lanterns.add_floods(node)
+		points.add(node)
 		windows.add(node)
 
 
@@ -215,6 +261,29 @@ func window_share() -> float:
 	var x := hours / 24.0 * n
 	var i := int(floor(x)) % n
 	return lerpf(window_lit_by_hour[i], window_lit_by_hour[(i + 1) % n], x - floor(x))
+
+
+# --- Materials: what TileMaterials asks ----------------------------------------------------
+
+func patches_materials() -> bool:
+	return true
+
+
+func material_key(_m: BaseMaterial3D) -> String:
+	return ""
+
+
+func material_lines(kind: SurfaceShader.Kind, _key: String) -> SurfaceShader.Lines:
+	return PoolShaders.lines(kind)
+
+
+func material_patched(_m: BaseMaterial3D) -> void:
+	pass
+
+
+## The light under a lamp (display units: what a white street shows of it).
+func pool_light(exposure: float) -> float:
+	return minf(lamp_intensity / 64.0 * exposure, lamp_pool_max_display) * night
 
 
 # --- Switching ----------------------------------------------------------------------------
@@ -247,7 +316,7 @@ func light_groups() -> PackedStringArray:
 	if tileset != null and tileset.has_method(&"get_light_groups"):
 		for group in tileset.get_light_groups():
 			found[group] = true
-	for group in lamps.groups() + lanterns.groups() + glow.groups():
+	for group in lamps.groups() + points.groups() + lanterns.groups() + glow.groups():
 		found[group] = true
 	if not windows.is_empty():
 		found[WINDOWS] = true
@@ -311,6 +380,8 @@ func _process(_delta: float) -> void:
 		var camera := get_viewport().get_camera_3d()
 		var at := camera.global_position if camera != null else Vector3.ZERO
 		lamps.choose(at)
+		if night > 0.0:
+			pools.refresh(at, points.pools(), lamps.loose() + lanterns.loose(at), lamp_color.srgb_to_linear(), lamps.real)
 		_update_city_glow(at)
 		glow.darken_areas()
 	if now >= _next_prune:
@@ -318,22 +389,54 @@ func _process(_delta: float) -> void:
 		glow.prune()
 		windows.prune()
 	lamps.update(exposure, extinction)
+	points.update(exposure, extinction)
+	pools.update(pool_light(exposure))
 	lanterns.update(exposure)
 	windows.update(exposure, extinction)
+	_update_towns(exposure, extinction)
+	atmosphere.ground_glow_luminance = minf(maxf(_glow, _town_glow_here), ground_glow_max_display / exposure)
+
+
+## The dome of light over towns and the lights of the distant ones.
+func _update_towns(exposure: float, extinction: float) -> void:
+	var sky := atmosphere.celestial_lights
+	var level := night * light_level(STREET_LAMPS)
+	atmosphere.town_glow_strength = 0.0
+	_town_glow_here = 0.0
+	if level <= 0.0 or sky.georeference == null or (town_glow <= 0.0 and not far_towns):
+		towns.update(null, 0.0, 0.0)
+		return
+	if town_map == null:
+		town_map = atmosphere.towns.get_map()
+		return
+	if town_glow > 0.0 and glow_of_towns.update(town_map, sky.observer_latitude, sky.observer_longitude, sky.observer_height / 1000.0, atmosphere.haze_extinction_km()):
+		atmosphere.town_glow_texture = glow_of_towns.texture
+		atmosphere.town_glow_color = town_glow_color
+		atmosphere.town_glow_strength = level * minf(town_glow, town_glow_max_display / maxf(maxf(glow_of_towns.zenith, glow_of_towns.brightest / LOW_GLOW) * exposure, 1e-9))
+		# Clouds and fog over a town are lit from below also where no lamps are loaded
+		_town_glow_here = glow_of_towns.here * TownGlow.CD_PER_UNIT * level
+	if far_towns:
+		towns.refresh(town_map, sky.georeference, sky.observer_latitude, sky.observer_longitude, points.map_pixels(town_map))
+	towns.update(sky.georeference if far_towns else null, exposure, extinction)
 
 
 ## Average illuminance of the lit ground around the camera, from the lamps within a radius that grows with the
 ## camera's height above them: the fog's and clouds' glow from below, and the exposure.
 func _update_city_glow(camera: Vector3) -> void:
-	if night <= 0.0 or lamps.count == 0:
-		atmosphere.ground_glow_luminance = 0.0
+	if night <= 0.0 or lamps.count + points.count == 0:
+		_glow = 0.0
 		atmosphere.artificial_illuminance_lux = 0.0
 		return
-	var nearest := lamps.near(camera, 20000.0, 1)
-	var height := 50.0
-	if not nearest.is_empty():
-		height = maxf(camera.y - (nearest[0][1] as Vector3).y, 50.0)
-	var radius := clampf(height * 2.0, 300.0, 15000.0)
-	var lux := lamps.near(camera, radius, 100000).size() * lamp_flux * 0.6 / (PI * radius * radius)
+	var many := not points.is_empty()
+	var ground := camera.y - 50.0
+	if many:
+		ground = points.around(camera, 0.0)[1]
+	else:
+		var nearest := lamps.near(camera, 20000.0, 1)
+		if not nearest.is_empty():
+			ground = nearest[0][1].y
+	var radius := clampf(maxf(camera.y - ground, 50.0) * 2.0, 300.0, 15000.0)
+	var lit: int = points.around(camera, radius)[0] if many else lamps.near(camera, radius, 100000).size()
+	var lux := lit * lamp_flux * 0.6 / (PI * radius * radius)
 	atmosphere.artificial_illuminance_lux = lux * exposure_weight * night
-	atmosphere.ground_glow_luminance = lux * ground_albedo / PI * night
+	_glow = lux * ground_albedo / PI * night

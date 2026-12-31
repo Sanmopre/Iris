@@ -38,7 +38,7 @@ const SHARED := {
 		"step_growth_distance", "accumulation", "reflection_size", "reflection_frames", "far_shadow_extent"]},
 	"Ocean": {"not": ["sea_osm_id", "map_size", "wave_mesh", "mesh_radius", "mesh_spacing", "mesh_resolution", "mesh_max_height",
 		"shore_waves", "wakes", "ship_waves", "ship_wave_resolution"]},
-	"NightLights": {"not": ["lamp_lights"]},
+	"NightLights": {"not": ["lamp_lights", "pool_map_size"]},
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
 	"Lightning": {"not": []}, # its flashes follow from the storms and the time

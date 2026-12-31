@@ -22,6 +22,8 @@ const ABOVE := 9000.0
 const FLOATS := 16 + 6 * 4
 ## The camera has to move so far for a new map (m).
 const STEP := 4000.0
+## A jump: the map is of no use any more, and the tiles of the new place are still too coarse for another.
+const JUMP := 16000.0
 ## The sun has to move so far for new shade (degrees).
 const SUN_STEP := 0.1
 
@@ -124,7 +126,7 @@ func add_uniforms(uniforms: Array[RDUniform], at: int) -> void:
 ## Draws the map again at the next occasion.
 func refresh() -> void:
 	_wanted = true
-	_quiet = 1e9
+	_since = 1e9
 
 
 func _process(delta: float) -> void:
@@ -171,7 +173,7 @@ func _make_cameras() -> void:
 	# Never drawn: it only chooses tiles, also behind the camera, fine enough for the shape of the mountains
 	_tile_view = SubViewport.new()
 	_tile_view.name = "LandAround"
-	_tile_view.size = Vector2i(4096, 4096)
+	_tile_view.size = Vector2i(1024, 1024)
 	_tile_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_tile_view.set_meta(&"own_render_settings", true)
 	_tile_eye = _from_above()
@@ -226,7 +228,12 @@ func _update_map(delta: float) -> void:
 	if tiles == 0:
 		return
 	var moved := Vector2(_in_engine(_place).origin.x, _in_engine(_place).origin.z).length() if not _place.is_empty() else INF
-	if moved > STEP or (_wanted and (_quiet > 1.0 or _since > 10.0)):
+	if moved > JUMP and _has_map:
+		_has_map = false
+		_wanted = true
+		_quiet = 0.0
+		_since = 0.0
+	if (moved > STEP and moved <= JUMP) or (_wanted and (_quiet > 1.0 or _since > 10.0)):
 		_draw_map()
 
 
