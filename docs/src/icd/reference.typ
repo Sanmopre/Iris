@@ -2,14 +2,14 @@
 
 = Model overview
 
-#prose("244 types in 2 packages. 29 classes in 21 independent hierarchies.")
+#prose("248 types in 2 packages. 29 classes in 21 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
   ([#h(0pt)#"ig_interface"], [97], [14], [29], [7], [3], [13], [16], [15]),
-  ([#h(0pt)#"iris"], [147], [15], [51], [16], [1], [10], [43], [11]),
+  ([#h(0pt)#"iris"], [151], [15], [52], [18], [1], [10], [43], [12]),
 )
 
 *Class hierarchy across all packages*
@@ -1100,7 +1100,7 @@
 
 = #"iris"
 
-#prose[147 types.]
+#prose[151 types.]
 
 #section("Object classes", "classes")
 
@@ -1143,6 +1143,7 @@
   [#mono("clip")], link(<t-iris-Clip>)[#"Clip"], [RO D BE], "Near and far planes; not set: Iris' own",
   [#mono("mirror")], link(<t-iris-MirrorMode>)[#"Mirror​Mode"], [RO D BE], "Mirroring of the image",
   [#mono("sensor​Object")], link(<t-string>)[#"string"], [RO D C], "Sen name of the sensor the view sees through (an ElectroOpticSensor or an InfraredSensor the host publishes); empty: the plain image",
+  [#mono("glass")], link(<t-iris-ViewGlass>)[#"View​Glass"], [RO D BE], "Glass before the view, on which rain falls; not set: a lens. An infrared sensor has none",
 )
 
 ==== #"BuildingManager" #chip("classes", "class") <t-iris-BuildingManager>
@@ -1385,6 +1386,7 @@
   (link(<t-iris-SuperResolutionConfiguration>)[#"Super​Resolution​Configuration"], "Upscaling settings", <t-iris-SuperResolutionConfiguration>),
   (link(<t-iris-ThreadTime>)[#"Thread​Time"], "Time each thread spent on the last frame", <t-iris-ThreadTime>),
   (link(<t-iris-VideoStreamStatus>)[#"Video​Stream​Status"], "What a stream does now", <t-iris-VideoStreamStatus>),
+  (link(<t-iris-ViewGlass>)[#"View​Glass"], "The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity", <t-iris-ViewGlass>),
   (link(<t-iris-Viewport>)[#"Viewport"], "A rectangle of Iris' window that shows one view", <t-iris-Viewport>),
 )
 
@@ -2030,6 +2032,18 @@
 )
 #facts[Named by #link(<t-iris-VideoStream>)[#"Video​Stream"].]
 
+==== #"ViewGlass" #chip("structures", "structure") <t-iris-ViewGlass>
+#prose("The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("kind")], link(<t-iris-GlassKind>)[#"Glass​Kind"], "What it is",
+  [#mono("wipers")], link(<t-iris-WiperMode>)[#"Wiper​Mode"], "Wipers of a windscreen",
+  [#mono("ice")], link(<t-iris-Fraction>)[#"Fraction"], "Ice grown in from the edges (0 = none, 1 = the whole glass)",
+  [#mono("dirt")], link(<t-iris-Fraction>)[#"Fraction"], "Dust and specks (0 = clean)",
+)
+#facts[Named by #link(<t-iris-BaseView>)[#"Base​View"].]
+
 ==== #"Viewport" #chip("structures", "structure") <t-iris-Viewport>
 #prose("A rectangle of Iris' window that shows one view")
 #sen-table(
@@ -2049,6 +2063,7 @@
   (link(<t-iris-EoGainMode>)[#"Eo​Gain​Mode"], "Gain control of an EO camera", <t-iris-EoGainMode>),
   (link(<t-iris-GimbalMode>)[#"Gimbal​Mode"], "What the gimbal is doing", <t-iris-GimbalMode>),
   (link(<t-iris-GimbalTrackState>)[#"Gimbal​Track​State"], "How the tracker sees the target (mode track)", <t-iris-GimbalTrackState>),
+  (link(<t-iris-GlassKind>)[#"Glass​Kind"], "What stands before a view", <t-iris-GlassKind>),
   (link(<t-iris-IrDisplay>)[#"Ir​Display"], "What the IR image shows", <t-iris-IrDisplay>),
   (link(<t-iris-IrGainMode>)[#"Ir​Gain​Mode"], "Gain control of an IR camera", <t-iris-IrGainMode>),
   (link(<t-iris-IrPalette>)[#"Ir​Palette"], "Colour palette of the IR image", <t-iris-IrPalette>),
@@ -2060,6 +2075,7 @@
   (link(<t-iris-SuperResolutionValue>)[#"Super​Resolution​Value"], "Upscaling method of the 3D image", <t-iris-SuperResolutionValue>),
   (link(<t-iris-VideoCodec>)[#"Video​Codec"], "Video codec of a stream", <t-iris-VideoCodec>),
   (link(<t-iris-VideoQuality>)[#"Video​Quality"], "Encoder tuning of a stream", <t-iris-VideoQuality>),
+  (link(<t-iris-WiperMode>)[#"Wiper​Mode"], "Wipers of a windscreen", <t-iris-WiperMode>),
 )
 
 ==== #"BuildingState" #chip("enumerations", "enumeration") <t-iris-BuildingState>
@@ -2118,6 +2134,16 @@
   ("limits", [5]),
 )
 #facts[Named by #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"].]
+
+==== #"GlassKind" #chip("enumerations", "enumeration") <t-iris-GlassKind>
+#prose("What stands before a view")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("none", [0]),
+  ("lens", [1]),
+  ("windscreen", [2]),
+)
+#facts[Named by #link(<t-iris-ViewGlass>)[#"View​Glass"].]
 
 ==== #"IrDisplay" #chip("enumerations", "enumeration") <t-iris-IrDisplay>
 #prose("What the IR image shows")
@@ -2242,6 +2268,18 @@
   ("low​Bandwidth", [3]),
 )
 #facts[Named by #link(<t-iris-VideoStream>)[#"Video​Stream"].]
+
+==== #"WiperMode" #chip("enumerations", "enumeration") <t-iris-WiperMode>
+#prose("Wipers of a windscreen")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("automatic", [0]),
+  ("off", [1]),
+  ("intermittent", [2]),
+  ("slow", [3]),
+  ("fast", [4]),
+)
+#facts[Named by #link(<t-iris-ViewGlass>)[#"View​Glass"].]
 
 #section("Variant records", "variants")
 
@@ -2458,7 +2496,7 @@
 ==== #"Fraction" #chip("quantities", "quantity") <t-iris-Fraction>
 #prose("Ratio from 0 (none) to 1 (all)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"]\> #"Fraction"#";"#text(fill: luma(140), "// min 0, max 1")]
-#facts[Named by #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"], #link(<t-iris-IrisControl>)[#"Iris​Control"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-LightGroupLevel>)[#"Light​Group​Level"].]
+#facts[Named by #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"], #link(<t-iris-IrisControl>)[#"Iris​Control"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-LightGroupLevel>)[#"Light​Group​Level"], #link(<t-iris-ViewGlass>)[#"View​Glass"].]
 
 ==== #"FrustumAngleDeg" #chip("quantities", "quantity") <t-iris-FrustumAngleDeg>
 #prose("Angle of a frustum edge from the view axis (degrees)")
@@ -2609,6 +2647,7 @@
   (link(<t-iris-MaybeGimbalFeedback>)[#"Maybe​Gimbal​Feedback"], "Optional for GimbalFeedback", <t-iris-MaybeGimbalFeedback>),
   (link(<t-iris-MaybeInfraredFeedback>)[#"Maybe​Infrared​Feedback"], "Optional for InfraredFeedback", <t-iris-MaybeInfraredFeedback>),
   (link(<t-iris-MaybeIrStages>)[#"Maybe​Ir​Stages"], "If not set, every stage is on but symbology", <t-iris-MaybeIrStages>),
+  (link(<t-iris-MaybeViewGlass>)[#"Maybe​View​Glass"], "If not set, the lens of a camera, as set in Iris", <t-iris-MaybeViewGlass>),
 )
 
 ==== #"MaybeBuildingInfo" #chip("optionals", "optional") <t-iris-MaybeBuildingInfo>
@@ -2654,6 +2693,10 @@
 ==== #"MaybeIrStages" #chip("optionals", "optional") <t-iris-MaybeIrStages>
 #prose("If not set, every stage is on but symbology")
 #declared[#kw[optional]\<#link(<t-iris-IrStages>)[#"Ir​Stages"]\> #"Maybe​Ir​Stages"#";"]
+
+==== #"MaybeViewGlass" #chip("optionals", "optional") <t-iris-MaybeViewGlass>
+#prose("If not set, the lens of a camera, as set in Iris")
+#declared[#kw[optional]\<#link(<t-iris-ViewGlass>)[#"View​Glass"]\> #"Maybe​View​Glass"#";"]
 
 = Built-in types
 
@@ -2846,6 +2889,7 @@
   (link(<t-iris-GimbalTrack>)[#"iris.​Gimbal​Track"], <t-iris-GimbalTrack>),
   (link(<t-iris-GimbalTrackState>)[#"iris.​Gimbal​Track​State"], <t-iris-GimbalTrackState>),
   (link(<t-iris-GimbalView>)[#"iris.​Gimbal​View"], <t-iris-GimbalView>),
+  (link(<t-iris-GlassKind>)[#"iris.​Glass​Kind"], <t-iris-GlassKind>),
   (link(<t-iris-GlobalConfiguration>)[#"iris.​Global​Configuration"], <t-iris-GlobalConfiguration>),
   (link(<t-iris-Hertz>)[#"iris.​Hertz"], <t-iris-Hertz>),
   (link(<t-iris-InfraredFeedback>)[#"iris.​Infrared​Feedback"], <t-iris-InfraredFeedback>),
@@ -2879,6 +2923,7 @@
   (link(<t-iris-MaybeGimbalFeedback>)[#"iris.​Maybe​Gimbal​Feedback"], <t-iris-MaybeGimbalFeedback>),
   (link(<t-iris-MaybeInfraredFeedback>)[#"iris.​Maybe​Infrared​Feedback"], <t-iris-MaybeInfraredFeedback>),
   (link(<t-iris-MaybeIrStages>)[#"iris.​Maybe​Ir​Stages"], <t-iris-MaybeIrStages>),
+  (link(<t-iris-MaybeViewGlass>)[#"iris.​Maybe​View​Glass"], <t-iris-MaybeViewGlass>),
   (link(<t-iris-MemoryInfo>)[#"iris.​Memory​Info"], <t-iris-MemoryInfo>),
   (link(<t-iris-MemoryPressureStatus>)[#"iris.​Memory​Pressure​Status"], <t-iris-MemoryPressureStatus>),
   (link(<t-iris-MemoryStatus>)[#"iris.​Memory​Status"], <t-iris-MemoryStatus>),
@@ -2917,7 +2962,9 @@
   (link(<t-iris-VideoStream>)[#"iris.​Video​Stream"], <t-iris-VideoStream>),
   (link(<t-iris-VideoStreamStatus>)[#"iris.​Video​Stream​Status"], <t-iris-VideoStreamStatus>),
   (link(<t-iris-ViewFeedback>)[#"iris.​View​Feedback"], <t-iris-ViewFeedback>),
+  (link(<t-iris-ViewGlass>)[#"iris.​View​Glass"], <t-iris-ViewGlass>),
   (link(<t-iris-Viewport>)[#"iris.​Viewport"], <t-iris-Viewport>),
   (link(<t-iris-Viewports>)[#"iris.​Viewports"], <t-iris-Viewports>),
+  (link(<t-iris-WiperMode>)[#"iris.​Wiper​Mode"], <t-iris-WiperMode>),
   (link(<t-iris-YawDeg>)[#"iris.​Yaw​Deg"], <t-iris-YawDeg>),
 )
