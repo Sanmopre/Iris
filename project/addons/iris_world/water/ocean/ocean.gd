@@ -466,6 +466,8 @@ func _apply_wind() -> void:
 		speed = maxf(speed, atmosphere.wind_speed)
 		from = atmosphere.wind_direction
 	var wind := Vector2(maxf(speed, 0.5), fposmod(from, 360.0))
+	if shore:
+		shore.wind_from = wind.y + direction_offset
 	if absf(wind.x - _applied_wind.x) < 0.25 and absf(angle_difference(deg_to_rad(wind.y), deg_to_rad(_applied_wind.y))) < deg_to_rad(2.0):
 		return
 	_applied_wind = wind

@@ -9,6 +9,9 @@
 // surface's height (blue - `height_bias` + `height_ref`), off the sea the height of the sea pixel nearest to the
 // pixel's coast seed,
 // mode 3: the same distance to the nearest beach seed, and the share (0..1) of the open sea's waves that arrives there,
+// mode 6: the lee: how much of the wind's waves arrives at a point of the sea, from the directions around the wind's (`step`: where
+// it blows from, 1/10000 rad counter-clockwise from east), each with the open water it had to grow over: little in a harbour and
+// behind a mole, none before a coast from which the wind blows,
 // modes 4, 5: both blurred along x, along y (the wave fronts follow the beach's shape, not its corners and pixels).
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
@@ -19,6 +22,8 @@ layout(rgba16i, set = 0, binding = 2) uniform restrict writeonly iimage2D seeds_
 layout(rg32f, set = 0, binding = 3) uniform restrict image2D distance_out; // signed distance, sea height
 layout(rg16f, set = 0, binding = 4) uniform restrict image2D surf; // distance to the beach, surf
 layout(rg16f, set = 0, binding = 5) uniform restrict image2D surf_blur;
+
+layout(r16f, set = 0, binding = 6) uniform restrict writeonly image2D lee; // a quarter of the field's pixels per side
 
 layout(push_constant, std430) uniform Params {
 	int mode;
@@ -35,6 +40,12 @@ float coast_at(vec2 p) {
 	return imageLoad(distance_out, clamp(ivec2(p), ivec2(0), imageSize(distance_out) - 1)).r;
 }
 
+/** Where the way over the water (`t` pixels so far) leaves the sea's tiles, `d` pixels from any coast: 0 on land, which it reaches over a
+ * coast, step by step. Far from one 1: the tiles end there (or are not loaded yet), and the sea goes on. */
+float open_beyond(float d, float t) {
+	return d < (t < 2.0 ? -12.0 : -3.0) ? 1.0 : 0.0;
+}
+
 /** 1 when only water lies between a pixel and `t_max` pixels along `dir`, 0 when land does, in between when the way
  * passes close to land (`soft`). Follows the coast distance; outside the field the sea is open. */
 float open_water(vec2 from, vec2 dir, float t_max, bool soft) {
@@ -48,10 +59,30 @@ float open_water(vec2 from, vec2 dir, float t_max, bool soft) {
 		}
 		float d = coast_at(p) / params.px_size;
 		if (d < 0.0) {
-			return 0.0;
+			return clamp(light, 0.0, 1.0) * open_beyond(d, t);
 		}
 		// beside its own beach a pixel is close to land without being in its lee: only later does it count
 		light = !soft ? 1.0 : min(light, mix(1.0, d * 6.0 / t, smoothstep(10.0, 40.0, t)));
+		t += max(d, 1.0);
+	}
+	return clamp(light, 0.0, 1.0);
+}
+
+/** How grown the waves are (0..1) that come over the water from `dir`: with the root of their way, `t_max` pixels for all of it. */
+float grown(vec2 from, vec2 dir, float t_max) {
+	float light = 1.0;
+	float t = 1.0;
+	vec2 size = vec2(imageSize(distance_out));
+	for (int i = 0; i < 48 && t < t_max; ++i) {
+		vec2 p = from + 0.5 + dir * t;
+		if (any(lessThan(p, vec2(0.0))) || any(greaterThanEqual(p, size))) {
+			return light;
+		}
+		float d = coast_at(p) / params.px_size;
+		if (d < 0.0) {
+			return clamp(light * max(open_beyond(d, t), sqrt(t / t_max)), 0.0, 1.0);
+		}
+		light = min(light, mix(1.0, max(d * 6.0 / t, sqrt(t / t_max)), smoothstep(10.0, 40.0, t)));
 		t += max(d, 1.0);
 	}
 	return clamp(light, 0.0, 1.0);
@@ -80,6 +111,23 @@ vec2 blurred(ivec2 id, ivec2 axis, bool second) {
 void main() {
 	ivec2 size = imageSize(seeds_out);
 	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (params.mode == 6) {
+		if (any(greaterThanEqual(id, imageSize(lee)))) {
+			return;
+		}
+		vec2 from = vec2(id) * 4.0 + 1.5;
+		float sum = 0.0;
+		float all = 0.0;
+		for (int i = -5; i <= 5; ++i) {
+			float off = float(i) * 0.23; // 66 degrees to both sides: waves spread, and bend around the end of a mole
+			float a = float(params.step) * 1e-4 + off;
+			float w = cos(off) * cos(off);
+			sum += w * grown(from, vec2(cos(a), -sin(a)), params.fetch * 2.5 / params.px_size);
+			all += w;
+		}
+		imageStore(lee, id, vec4(sum / all, 0.0, 0.0, 0.0));
+		return;
+	}
 	if (id.x >= size.x || id.y >= size.y) {
 		return;
 	}
