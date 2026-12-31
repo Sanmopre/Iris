@@ -4,10 +4,11 @@ extends Resource
 ## A cloud layer of VolumetricClouds (its extra_layers): type, amount, base and top.
 ##
 ## Types: cumulus (heaped, the main layer's default look), stratocumulus (flat-based lumps and rolls), stratus
-## (a grey sheet; with overcast, a uniform deck) and cirrus (a thin ice layer drawn as a sheet at `base`). The
+## (a grey sheet; with overcast, a uniform deck), cirrus (a thin ice layer drawn as a sheet at `base`) and cumulonimbus (a
+## storm: in a WeatherArea one tower with its anvil in the middle, else storms here and there, more with the amount). The
 ## amount sets the coverage to its usual value; coverage can then be fine-tuned.
 
-enum Type { CUMULUS, STRATOCUMULUS, STRATUS, CIRRUS }
+enum Type { CUMULUS, STRATOCUMULUS, STRATUS, CIRRUS, CUMULONIMBUS }
 ## FEW 1-2 oktas, SCATTERED 3-4, BROKEN 5-7, OVERCAST 8 (METAR FEW / SCT / BKN / OVC).
 enum Amount { FEW, SCATTERED, BROKEN, OVERCAST }
 
