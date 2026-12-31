@@ -20,26 +20,37 @@ extends RefCounted
 ## Areas with a weather of their own (WeatherArea) bring their own layers, which end at the border of the area, and veils:
 ## curtains of rain or snow, haze and fog. The scene's layers leave out an area that has its own clouds.
 ##
+## A cumulonimbus is not a layer with holes but single storms: a tower that spreads into an anvil under the tropopause and
+## drifts downwind there, with a dome above the strongest updraught (storm_at, storm_density). Lightning lights
+## it from within (CloudParams.flashes).
+##
 ## Units: engine metres for the march (camera near the origin, +Y up at the georeference
 ## origin), kilometres for the atmosphere LUT functions.
 
 const AtmosphereShaders := preload("../atmosphere/atmosphere_lut_shaders.gd")
+const ShadeShaders := preload("../atmosphere/sun_shade_shaders.gd")
 
 ## Layers and areas without the scene's clouds in the buffer (VolumetricClouds.MAX_DRAWN, MAX_HOLES).
 const PARAMS := """
-#define MAX_DRAWN 10
+#define MAX_DRAWN 14
+#define VEIL 8
+#define VALLEY 9
+#define STORM 4
+#define MAX_FLASHES 4
 #define MAX_HOLES 4
 // One volumetric layer (VolumetricClouds packs up to MAX_LAYERS)
 struct Layer {
 	vec4 band;       // x floor (m), y ceiling (m), z coverage, w density multiplier
-	vec4 kind;       // x type (0 cumulus, 1 stratocumulus, 2 stratus, 4 veil), y extinction (1/m), z sharpness, w small
-	                 // noise power; veil: z share of the light in it, w how uneven it is
-	vec4 off_large;  // xyz wrapped ECEF offset (m), w noise scale (m)
-	vec4 off_medium;
+	vec4 kind;       // x type (0 cumulus, 1 stratocumulus, 2 stratus, 4 cumulonimbus, 8 veil, 9 mist in the valleys), y
+	                 // extinction (1/m), z sharpness, w small noise power; veil: z share of the light in it, w how uneven it is
+	vec4 off_large;  // xyz wrapped ECEF offset (m), w noise scale (m); veil: xy how far the rain drifts east and north
+	                 // for each metre that it falls, z strength of its rainbow, w height (0..1) from which it gets thinner
+	vec4 off_medium; // veil: xyz share of the light that it scatters on (its colour); valley: x depth of the mist (m)
 	vec4 off_small;
-	vec4 xl;         // xy wrapped east/north offset (m), z scale (m)
+	vec4 xl;         // xy wrapped east/north offset (m), z scale (m); cumulonimbus: z distance between storms (m)
 	vec4 area;       // where it is: middle (engine x, z), half sizes (m); z 0: everywhere
-	vec4 border;     // x width of the area's border (m), y 1: round, 0: a rectangle
+	vec4 border;     // x width of the area's border (m), y 1: round, 0: a rectangle, zw cumulonimbus: where its anvil
+	                 // drifts (engine x, z; length: how much)
 };
 
 layout(set = 0, binding = 5, std430) restrict readonly buffer CloudParams {
@@ -58,9 +69,10 @@ layout(set = 0, binding = 5, std430) restrict readonly buffer CloudParams {
 	                          // illuminance), w ambient strength
 	vec4 sizes;               // xy cloud buffer size, zw full resolution; shadow pass: x map size (texels), y extent (m)
 	vec4 cirrus;              // x height (m), y coverage (0 = none), z opacity, w scale (m)
-	vec4 cirrus_off;          // xy wrapped east/north offset (m), z number of holes
+	vec4 cirrus_off;          // xy wrapped east/north offset (m), z number of holes, w strength of the halo
 	Layer layers[MAX_DRAWN];
 	vec4 holes[2 * MAX_HOLES]; // areas without the scene's layers, each as Layer.area and Layer.border
+	vec4 flashes[MAX_FLASHES]; // lightning in the clouds: xyz where (engine, m), w its light (per unit sun illuminance, m2)
 } c;
 """
 
@@ -96,6 +108,77 @@ float area_share(vec4 area, vec4 border, vec3 P) {
 	return smoothstep(0.0, border.x, inside);
 }
 
+// --- Storms ------------------------------------------------------------------------------
+// The same numbers as VolumetricClouds.storm_hash: lightning has to find its storms.
+uint storm_hash(uint x) {
+	x = x * 747796405u + 2891336453u;
+	x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u;
+	return (x >> 22u) ^ x;
+}
+
+// The storm of a layer at P: xy from its middle (engine x, z; in radii of its tower), z the radius (m; 0: no storm here).
+vec3 storm_at(Layer l, vec3 P) {
+	if (l.area.z > 0.0 && min(l.area.z, l.area.w) < 25000.0) {
+		return vec3((P.xz - l.area.xy) / (l.area.zw * 0.7), 0.7 * min(l.area.z, l.area.w));
+	}
+	// Each square has one at most, somewhere around its middle
+	vec2 en = vec2(dot(P, c.east_engine.xyz), dot(P, c.north_engine.xyz)) + l.xl.xy;
+	ivec2 cell = ivec2(floor(en / l.xl.z));
+	uint h = storm_hash(uint(cell.x & 63) + 64u * uint(cell.y & 63));
+	if (float(h & 1023u) / 1023.0 > l.band.z) {
+		return vec3(0.0);
+	}
+	vec2 middle = (vec2(cell) + 0.5 + 0.12 * (vec2(float((h >> 10u) & 1023u), float((h >> 20u) & 1023u)) / 511.5 - 1.0)) * l.xl.z;
+	float radius = l.xl.z * mix(0.13, 0.19, float(h >> 22u) / 1023.0);
+	vec2 q = (en - middle) / radius;
+	return vec3((c.east_engine.xz * q.x + c.north_engine.xz * q.y), radius);
+}
+
+float storm_density(Layer l, vec3 P, float h, float lod) {
+	vec3 s = storm_at(l, P);
+	if (s.z <= 0.0) {
+		return 0.0;
+	}
+	float share = 1.0;
+	if (l.area.z > 0.0 && min(l.area.z, l.area.w) >= 25000.0) {
+		share = area_share(l.area, l.border, P);
+		if (share <= 0.0) {
+			return 0.0;
+		}
+	}
+	vec3 e = mat3(c.engine_to_ecef) * P;
+	float lean = length(l.border.zw);
+	vec2 along = lean > 1e-3 ? l.border.zw / lean : vec2(1.0, 0.0);
+	// The tower leans with the wind
+	vec2 q = s.xy - l.border.zw * 0.35 * h * h;
+	float r = length(q);
+	vec2 a = vec2(dot(s.xy, along), dot(s.xy, vec2(-along.y, along.x)));
+	if (r > 1.6 && h < 0.45) {
+		return 0.0;
+	}
+	float lumps = textureLod(noise_medium, (e + l.off_medium.xyz) / l.off_medium.w, 0.0).r;
+	float heads = textureLod(noise_large, (e + l.off_large.xyz) / l.off_large.w, 0.0).r;
+	// Tower: heads of cauliflower that grow out of it, broader at the foot, a dome over the anvil
+	float size = mix(1.0, 0.86, smoothstep(0.0, 0.5, h)) * share;
+	size *= h > 0.9 ? sqrt(max(1.0 - (h - 0.9) / 0.1, 0.0)) * 0.55 : 1.0;
+	float tower = size - r + (heads - 0.5) * 1.0 + (0.45 - lumps) * 0.45;
+	if (lod > 0.3 && tower > -0.1 && tower < 0.35) {
+		tower -= textureLod(noise_small, (e + l.off_small.xyz) / l.off_small.w, 0.0).r * 0.16;
+	}
+	// Its foot is flat and dark, with rags
+	float dens = smoothstep(0.0, 0.14, tower) * smoothstep(0.0, 0.03 + 0.05 * lumps, h);
+	// Anvil: flat on top, thinner further out, far downwind, combed by the wind
+	if (h > 0.45 && h < 0.93) {
+		vec2 b = a / vec2(a.x > 0.0 ? 1.5 + 1.3 * min(lean, 1.5) : 1.45, 1.75);
+		float edge = textureLod(noise_xl, vec2(a.x * 0.05, a.y * 0.16) + l.off_large.xy / l.off_large.w, 0.0).r;
+		float d = length(b) + (edge - 0.5) * 0.5 + (heads - 0.5) * 0.25;
+		float under = mix(0.5, 0.86, smoothstep(0.15, 0.95, d)) + (lumps - 0.5) * 0.05;
+		float sheet = smoothstep(1.0, 0.55, d) * smoothstep(under, under + 0.04, h) * smoothstep(0.93, 0.89, h);
+		dens = max(dens, sheet * share * mix(0.8, 0.16, smoothstep(0.3, 1.0, d)));
+	}
+	return dens;
+}
+
 // How much of layer i there is at P: its own area, or for the scene's layers what the areas leave.
 float presence(int i, vec3 P) {
 	vec4 area = c.layers[i].area;
@@ -116,21 +199,35 @@ float cloud_density(int i, vec3 P, float altitude, float lod) {
 	if (h <= 0.0 || h >= 1.0) {
 		return 0.0;
 	}
+	int type = int(l.kind.x);
+	if (type == STORM) {
+		return storm_density(l, P, h, lod);
+	}
+#ifdef VALLEYS
+	if (type == VALLEY) {
+		return mist(l, P);
+	}
+#endif
 	float here = presence(i, P);
 	if (here <= 0.0) {
 		return 0.0;
 	}
-	int type = int(l.kind.x);
-	if (type == 4) {
+	if (type == VEIL) {
 		vec2 at = vec2(dot(P, c.east_engine.xyz), dot(P, c.north_engine.xyz)) + l.xl.xy;
 		float billow = textureLod(noise_xl, at / (l.xl.z * 0.21), 0.0).r;
-		// It thins out towards an uneven border, and upwards
-		here = clamp(here + (billow - 0.55) * 1.6 * (1.0 - here), 0.0, 1.0);
-		float veil = smoothstep(0.25, 1.0, here) * smoothstep(1.0, 0.85, h);
+		// It thins out towards an uneven border, and upwards; the haze of towns (kind.w < 0) has none
+		here = clamp(here + (billow - 0.55) * (l.kind.w < 0.0 ? 0.3 : 1.6) * (1.0 - here), 0.0, 1.0);
+		float veil = smoothstep(l.kind.w < 0.0 ? 0.0 : 0.25, 1.0, here) * smoothstep(1.0, l.off_large.w, h);
 		if (l.kind.w > 0.0) {
-			// Showers: streaks from the cloud to the ground, some kilometres wide
-			float uneven = textureLod(noise_xl, at / l.xl.z, 0.0).r * 0.6 + billow * 0.4;
-			veil *= mix(1.0, smoothstep(0.25, 0.7, uneven) * 1.6, l.kind.w);
+			// Showers some kilometres wide, in them curtains with folds and streaks, all slanted by the wind; at their
+			// edges the rain dries up on its way down
+			vec2 fall = at + l.off_large.xy * (l.band.y - altitude);
+			float shower = textureLod(noise_xl, fall / l.xl.z, 0.0).r * 0.6 + textureLod(noise_xl, fall / (l.xl.z * 0.21), 0.0).r * 0.4;
+			float folds = textureLod(noise_xl, fall / (l.xl.z * 0.43) + 0.31, 0.0).r;
+			float streaks = textureLod(noise_xl, fall / (l.xl.z * 0.11) + 0.67, 0.0).r;
+			float curtain = smoothstep(0.45, 0.8, shower + (folds - 0.5) * 0.9 + (streaks - 0.5) * 0.45 + (here - 0.6) * 0.3);
+			curtain *= mix(0.35, 1.3, folds) * smoothstep(-0.25, 0.45, h + curtain - 0.45);
+			veil *= mix(1.0, curtain * 1.7, l.kind.w);
 		}
 		return veil;
 	}
@@ -176,7 +273,7 @@ float cloud_density(int i, vec3 P, float altitude, float lod) {
 
 float extinction_at(int i, float density) {
 	Layer l = c.layers[i];
-	if (int(l.kind.x) == 4) {
+	if (l.kind.x > 7.5) {
 		return l.kind.y * density;
 	}
 	return l.kind.y * pow(clamp(density * l.band.w, 0.0, 1.0), l.kind.z);
@@ -186,7 +283,7 @@ float extinction_at(int i, float density) {
 float extinction_all(vec3 P, float altitude, float lod) {
 	float sigma = 0.0;
 	for (int i = 0; i < int(c.planet.z); i++) {
-		if (altitude > c.layers[i].band.x && altitude < c.layers[i].band.y && c.layers[i].kind.x < 3.5) {
+		if (altitude > c.layers[i].band.x && altitude < c.layers[i].band.y && c.layers[i].kind.x < 7.5) {
 			sigma += extinction_at(i, cloud_density(i, P, altitude, lod));
 		}
 	}
@@ -196,7 +293,7 @@ float extinction_all(vec3 P, float altitude, float lod) {
 float top_of_layers() {
 	float top = -1e9;
 	for (int i = 0; i < int(c.planet.z); i++) {
-		if (c.layers[i].kind.x < 3.5) {
+		if (c.layers[i].kind.x < 7.5) {
 			top = max(top, c.layers[i].band.y);
 		}
 	}
@@ -246,11 +343,53 @@ void main() {
 """
 
 ## March pass: one invocation per cloud-buffer pixel (reduced resolution).
-const MARCH := AtmosphereShaders.COMMON + "#define USE_MULTISCATTERING\n" + AtmosphereShaders.LUT_SAMPLERS \
-		+ AtmosphereShaders.AERIAL_SEGMENT + PARAMS + SHAPE + """
+const MARCH := AtmosphereShaders.COMMON + "#define USE_MULTISCATTERING\n#define VALLEYS\n#define SHADE_AT 16\n" \
+		+ MARCH_REST
+
+## The same all around the camera, down to the horizon, a few rows at a time (sizes: x, y size, z first row): for the light
+## of the surroundings and for reflections (atmosphere_sky.gdshader). Across the azimuth, up the root of the elevation.
+const PANORAMA := AtmosphereShaders.COMMON + "#define PANORAMA\n#define USE_MULTISCATTERING\n#define VALLEYS\n#define SHADE_AT 16\n" \
+		+ MARCH_REST
+
+const MARCH_REST := AtmosphereShaders.LUT_SAMPLERS + AtmosphereShaders.AERIAL_SEGMENT + ShadeShaders.LOOK_UP \
+		+ ShadeShaders.SHADED_AIR + PARAMS + """
+layout(set = 0, binding = 20) uniform sampler2D valley_map;
+
+float valley_noise(vec2 at);
+
+// Mist that lies in the valleys: from their floor up to an uneven top, thinner on plains.
+// Height of P over the top of the mist (m), and how deep it is here.
+vec2 over_mist(Layer l, vec3 P) {
+	vec3 m = (sh.to_map * vec4(P, 1.0)).xyz;
+	vec2 uv = m.xz / sh.ground.x + 0.5;
+	float inside = min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y));
+	if (inside <= 0.0 || sh.ground.x <= 0.0) {
+		return vec2(1e4, 0.0);
+	}
+	vec2 land = textureLod(valley_map, uv, 0.0).rg;
+	if (land.x > 1e5) {
+		return vec2(1e4, 0.0);
+	}
+	float depth = l.off_medium.x * mix(0.2, 1.0, smoothstep(15.0, 120.0, land.y - land.x)) * smoothstep(0.0, 0.05, inside);
+	vec2 at = vec2(dot(P, c.east_engine.xyz), dot(P, c.north_engine.xyz)) + l.xl.xy;
+	float waves = valley_noise(at / 3100.0) * 0.6 + valley_noise(at / 700.0 + 0.4) * 0.4;
+	return vec2(m.y - land.x - depth * mix(0.35, 1.45, waves), max(depth, 1.0));
+}
+
+float mist(Layer l, vec3 P) {
+	vec2 m = over_mist(l, P);
+	return m.y > 1.0 ? smoothstep(0.0, -0.45 * m.y, m.x) : 0.0;
+}
+""" + SHAPE + """
+float valley_noise(vec2 at) {
+	return textureLod(noise_xl, at, 0.0).r;
+}
+
 layout(set = 0, binding = 1, rgba16f) uniform restrict writeonly image2D out_color;
+#ifndef PANORAMA
 layout(set = 0, binding = 4) uniform sampler2D depth_texture;
 layout(set = 0, binding = 13, rgba32f) uniform restrict writeonly image2D out_data;
+#endif
 layout(set = 0, binding = 14) uniform sampler2D sky_view_lut;
 layout(set = 0, binding = 15) uniform sampler2D sky_view_moon_lut;
 
@@ -270,6 +409,39 @@ vec2 sphere_hits(vec3 o, vec3 d, float radius) {
 	float s = sqrt(disc);
 	return vec2(-b - s, -b + s);
 }
+
+// Light that a thin sheet of ice scatters: a small bright glow around the sun, and little change farther away.
+float ice_phase(float c) {
+	return 0.3 * henyey_greenstein(0.92, c) + henyey_greenstein(0.3, c);
+}
+
+// Rings of the light in ice crystals (added to the light that a thin sheet scatters): 22 degrees around the sun, red inside,
+// and the two bright spots beside a low sun.
+vec3 halo(vec3 d, vec3 light, float cos_light) {
+	float angle = degrees(acos(clamp(cos_light, -1.0, 1.0)));
+	vec3 out_of = angle - vec3(21.6, 22.0, 22.5);
+	vec3 ring = smoothstep(-0.5, 0.2, out_of) * exp(-max(out_of, 0.0) / 2.2);
+	vec3 bow = ring * 0.2;
+	float up = degrees(asin(clamp(light.y, -1.0, 1.0)));
+	if (up > -2.0 && up < 50.0) {
+		float level = degrees(asin(clamp(d.y, -1.0, 1.0))) - up;
+		vec3 from = angle - (vec3(21.7, 22.2, 22.8) + 0.004 * up * up);
+		vec3 dogs = smoothstep(-0.6, 0.3, from) * exp(-max(from, 0.0) / vec3(1.6, 1.9, 2.6));
+		bow += dogs * exp(-level * level / 1.6) * 0.7 * smoothstep(50.0, 20.0, up);
+	}
+	return bow;
+}
+
+// Rainbow: light from drops at 42 and 51 degrees around the point opposite the sun, brighter inside.
+vec3 rainbow(float cos_light) {
+	float angle = degrees(acos(clamp(-cos_light, -1.0, 1.0)));
+	vec3 first = (angle - vec3(42.1, 41.3, 40.5)) / 0.55;
+	vec3 second = (angle - vec3(50.4, 51.7, 53.2)) / 0.95;
+	return exp(-first * first) * 0.3 + exp(-second * second) * 0.055 + 0.02 * smoothstep(41.5, 38.0, angle);
+}
+
+// Longest step (m) through the haze of towns.
+#define HAZE_STEP 2500.0
 
 // Length of a step (m) through a veil of this extinction (1/m).
 float veil_step(float extinction) {
@@ -324,7 +496,7 @@ float light_optical_depth(vec3 o_centre, vec3 P, vec3 L, float lod) {
 	for (int i = 0; i < int(c.planet.z); i++) {
 		Layer l = c.layers[i];
 		float mid_alt = 0.5 * (l.band.x + l.band.y);
-		if (mid_alt <= end_alt || l.kind.x > 3.5) {
+		if (mid_alt <= end_alt || l.kind.x > 7.5) {
 			continue;
 		}
 		float t_mid = total + (mid_alt - end_alt) / mu;
@@ -390,6 +562,18 @@ void main() {
 		return;
 	}
 	ivec2 full = ivec2(c.sizes.zw);
+#ifdef PANORAMA
+	id.y += int(c.sizes.z);
+	if (id.y >= size.y) {
+		return;
+	}
+	vec2 uv = (vec2(id) + 0.5) / vec2(size);
+	float elevation = uv.y * uv.y * 0.5 * PI;
+	float azimuth = uv.x * 2.0 * PI;
+	vec3 d = vec3(cos(azimuth) * cos(elevation), sin(elevation), sin(azimuth) * cos(elevation));
+	vec3 ro = c.cam_to_engine[3].xyz;
+	float scene_dist = 1e30;
+#else
 	vec2 uv = (vec2(id) + 0.5) / vec2(size);
 
 	// Furthest scene depth under this cloud pixel (reversed Z: smallest value)
@@ -408,6 +592,7 @@ void main() {
 		vec4 vp = c.inv_projection * vec4(uv * 2.0 - 1.0, depth, 1.0);
 		scene_dist = length(vp.xyz / vp.w);
 	}
+#endif
 
 	// Planet centre in engine space: below the georeference origin
 	float R = c.planet.x;
@@ -445,7 +630,10 @@ void main() {
 		t1 = min(t1, t_limit);
 		vec4 area = c.layers[i].area;
 		if (area.z > 0.0) {
-			// Only while the ray is over the area
+			// Only while the ray is over the area; the anvil of a storm reaches further
+			if (int(c.layers[i].kind.x) == STORM) {
+				area.zw *= 3.2;
+			}
 			vec2 in_area = over_area(area, c.layers[i].border.y > 0.5, ro.xz, d.xz);
 			t0 = max(t0, in_area.x);
 			t1 = min(t1, in_area.y);
@@ -456,7 +644,7 @@ void main() {
 				spans[k] = spans[k - 1];
 				k--;
 			}
-			spans[k] = vec3(t0, t1, c.layers[i].kind.x > 3.5 ? veil_step(c.layers[i].kind.y) : c.march.y);
+			spans[k] = vec3(t0, t1, c.layers[i].kind.x > 8.5 ? c.march.x : c.layers[i].kind.x > 7.5 ? veil_step(c.layers[i].kind.y) : c.march.y);
 			n_spans++;
 		}
 	}
@@ -515,16 +703,19 @@ void main() {
 				float streaks = textureLod(noise_xl, en / (c.cirrus.w * vec2(1.0, 0.22)), 0.0).r;
 				float detail = textureLod(noise_xl, en / (c.cirrus.w * 0.17) + vec2(0.37, 0.71), 0.0).r;
 				float cov = c.cirrus.y;
-				float a = smoothstep(1.0 - cov, 1.0 - cov + 0.3, mix(streaks, detail, 0.3)) * c.cirrus.z;
+				float a = smoothstep(1.0 - cov, 1.0 - cov + 0.3, mix(streaks, detail, 0.3));
+				a = mix(a, max(a, 0.45 + 0.55 * streaks), smoothstep(0.7, 0.9, cov)) * c.cirrus.z; // overcast: a veil without holes
 				if (a > 0.0) {
 					vec3 up = oc / length(oc);
 					float r_km = length(oc) * 0.001;
 					vec3 S = amb_top * 0.6 + amb_bottom * 0.4;
 					if (ray_sphere(oc * 0.001, sun, p.radii.x) < 0.0) {
-						S += transmittance_to_top(r_km, dot(sun, up)) * p.sun_color.xyz * scattered_light(0.0, cos_sun);
+						S += transmittance_to_top(r_km, dot(sun, up)) * p.sun_color.xyz
+								* (ice_phase(cos_sun) + c.cirrus_off.w * halo(d, sun, cos_sun));
 					}
 					if (c.moon.w > 0.0 && ray_sphere(oc * 0.001, moon, p.radii.x) < 0.0) {
-						S += transmittance_to_top(r_km, dot(moon, up)) * p.sun_color.xyz * c.moon.w * scattered_light(0.0, cos_moon);
+						S += transmittance_to_top(r_km, dot(moon, up)) * p.sun_color.xyz * c.moon.w
+								* (ice_phase(cos_moon) + c.cirrus_off.w * halo(d, moon, cos_moon));
 					}
 					L += T * S * a;
 					weight_sum += T * a;
@@ -550,12 +741,22 @@ void main() {
 				// All the layers here: how much light they take, and how much of the sky's light is in them
 				float sigma = 0.0;
 				float cloud = 0.0; // the share of clouds in sigma, not of veils
-				float sunlit = 0.0; // the share of sigma that the sun lights: falling rain is dull
+				vec3 sunlit = vec3(0.0); // the share of sigma that the sun lights: falling rain is dull, dust has a colour
+				float white = 0.0; // the share of storms: so thick that light goes to and fro in them until they shine like snow
+				float drops = 0.0; // the share that makes a rainbow
+				float gap = HAZE_STEP; // to the next height with something other than the thin haze of towns (m)
 				vec3 ambient = vec3(0.0);
 				for (int i = 0; i < count; i++) {
 					vec4 band = c.layers[i].band;
+					if (int(c.layers[i].kind.x) != VEIL || c.layers[i].kind.w >= 0.0) {
+						gap = min(gap, max(max(band.x - altitude, altitude - band.y), 0.0));
+					}
 					if (altitude <= band.x || altitude >= band.y) {
 						continue;
+					}
+					if (c.layers[i].kind.x > 8.5) {
+						// Thin mist is not to be stepped over
+						step_len = min(step_len, max(over_mist(c.layers[i], P).x * 0.8, 30.0) * growth);
 					}
 					float dens = cloud_density(i, P, altitude, lod);
 					if (dens <= 0.0) {
@@ -563,17 +764,30 @@ void main() {
 					}
 					float si = extinction_at(i, dens);
 					sigma += si;
-					if (c.layers[i].kind.x > 3.5) {
+					if (c.layers[i].kind.x > 7.5) {
 						step_len = min(step_len, veil_step(si) * growth);
-						sunlit += si * c.layers[i].kind.z;
-						ambient += si * mix(amb_bottom, amb_top, 0.5) * c.layers[i].kind.z;
+						vec3 colour = c.layers[i].kind.x > 8.5 ? vec3(1.0) : c.layers[i].off_medium.xyz;
+						sunlit += si * c.layers[i].kind.z * colour;
+						ambient += si * mix(amb_bottom, amb_top, 0.5) * c.layers[i].kind.z * colour;
+						drops += c.layers[i].kind.x > 8.5 ? 0.0 : si * c.layers[i].off_large.z;
 					} else {
 						step_len = min(step_len, mix(max_step, min_step, pow(dens, 0.1)) * growth);
 						cloud += si;
+						white += int(c.layers[i].kind.x) == STORM ? si : 0.0;
 						sunlit += si;
-						ambient += si * mix(amb_bottom, amb_top, sqrt(clamp((altitude - band.x) / (band.y - band.x), 0.0, 1.0)));
+						float up_in = clamp((altitude - band.x) / (band.y - band.x), 0.0, 1.0);
+						vec3 around = mix(amb_bottom, amb_top, sqrt(up_in));
+						if (int(c.layers[i].kind.x) == STORM) {
+							// Sunlight that went through the thick cloud: its shaded sides and its anvil from below are grey, not sky
+							// blue. What comes from the ground, the light of towns too, does not get far up.
+							vec3 grey = vec3(dot(amb_top, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.15, 1.13, 1.1);
+							around = mix(amb_bottom * exp(-7.0 * up_in), mix(amb_top, grey, 0.75), sqrt(up_in));
+						}
+						ambient += si * around;
 					}
 				}
+				// The haze of towns alone is thin and even: long steps, up to where a cloud may begin
+				step_len = max(step_len, gap * mix(0.6, 1.0, dither));
 				if (sigma > 0.0) {
 					first_hit = min(first_hit, t);
 					vec3 up = oc / length(oc);
@@ -584,12 +798,25 @@ void main() {
 					if (ray_sphere(oc * 0.001, sun, p.radii.x) < 0.0) {
 						vec3 e_sun = transmittance_to_top(r_km, dot(sun, up)) * p.sun_color.xyz;
 						if (dot(e_sun, e_sun) > 1e-12) {
-							S += e_sun * scattered_light(light_optical_depth(oc, P, sun, lod), cos_sun) * powder * sunlit / sigma;
+							float od = light_optical_depth(oc, P, sun, gap > 0.0 ? 0.0 : lod);
+							e_sun *= light_past_ground(P, 0.0);
+							S += e_sun * (scattered_light(od, cos_sun) * powder * sunlit + white * 0.11 * exp(-0.12 * od)) / sigma;
+							if (drops > 0.0) {
+								S += e_sun * exp(-od) * rainbow(cos_sun) * drops / sigma;
+							}
 						}
 					}
 					if (c.moon.w > 0.0 && ray_sphere(oc * 0.001, moon, p.radii.x) < 0.0) {
 						vec3 e_moon = transmittance_to_top(r_km, dot(moon, up)) * p.sun_color.xyz * c.moon.w;
 						S += e_moon * scattered_light(light_optical_depth(oc, P, moon, lod * 0.5), cos_moon) * powder * sunlit / sigma;
+					}
+					// Lightning inside: its light finds its way out through some kilometres of cloud
+					for (int i = 0; i < MAX_FLASHES; i++) {
+						if (c.flashes[i].w > 0.0) {
+							vec3 to = c.flashes[i].xyz - P;
+							float far = length(to);
+							S += vec3(0.62, 0.76, 1.0) * sunlit / sigma * c.flashes[i].w * exp(-far / 2200.0) / (far * far + 160000.0) * 0.16;
+						}
 					}
 					// Energy-conserving integration over the step (Hillaire 2016)
 					float st = exp(-sigma * step_len);
@@ -631,6 +858,7 @@ void main() {
 		vec3 T_ap = vec3(1.0);
 		if (dist > 0.001) {
 			integrate_segment(ok, d, dist, sun, vec4(moon, c.moon.w), clamp(int(ceil(dist / 4.0)) + 2, 3, 10), L_ap, T_ap);
+			L_ap = max(L_ap - shaded_air(ok, ro, d, min(dist, 90.0), sun, dither, 10), L_ap * 0.04);
 		}
 		color = (L * T_ap + L_ap * alpha) * c.display.x;
 		// Fog layer in front of the clouds (the scene behind already carries it)
@@ -642,9 +870,10 @@ void main() {
 		}
 	}
 	vec4 current = vec4(color, alpha);
-	vec4 data = vec4(first_hit, mean_depth, 0.0, 1.0);
 	imageStore(out_color, id, current);
-	imageStore(out_data, id, data);
+#ifndef PANORAMA
+	imageStore(out_data, id, vec4(first_hit, mean_depth, 0.0, 1.0));
+#endif
 }
 """
 

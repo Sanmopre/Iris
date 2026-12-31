@@ -6,6 +6,17 @@ matching section below.
 
 ## Unreleased
 
+- **Thunderstorms**: the cloud type cumulonimbus is a real storm now, a tower with an anvil that drifts downwind, a dark base and
+  slanted curtains of rain, seen from any side. Lightning lights the cloud from within and strikes the ground. From outside, the weather of one place
+  looked like a box. [Thunderstorms](features/world.md#thunderstorms)
+- **Sunbeams**: clouds and mountains throw their shade into the air: beams under broken clouds, blue valleys at sunrise, light shafts in a dusty
+  street. Mountains shade the land beyond 6 km too.
+- **Clouds in reflections**: the sea, lakes, wet streets and windows mirror the clouds. They showed a clear sky, even in the rain.
+- **Desert dust, mist in the valleys, dust devils**: a calima turns the sky orange (also from a host: haze of the types `dust` and `sand`), mist lies in the
+  valleys at dawn, and dust devils turn over dry fields.
+- **Rainbows, halos and brown air over towns**: a rainbow opposite the sun in sunlit rain, a ring around the sun in thin high cloud, and a
+  dome of haze over large towns on calm days.
+- `visualEffectQuality` works: it sets how finely clouds and sunbeams are drawn.
 - **Cities at night from the air**: every street lamp lights the ground under it, not only the 48 nearest ones, and each street has its own colour
   of light. Shop windows and signs shine until the shops close. Towns go on beyond the loaded terrain as lights up to the horizon, with a dome of light
   over them. New tilesets of the tileset generator have a lamp on every street of a town and the shops; with older ones the lamps they have are used.

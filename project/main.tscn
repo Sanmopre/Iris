@@ -36,6 +36,9 @@
 [ext_resource type="Script" path="res://addons/iris_world/motion/tile_motion.gd" id="35_motion"]
 [ext_resource type="Script" path="res://scripts/entities/effects/chimney_smoke.gd" id="36_smoke"]
 
+[ext_resource type="Script" path="res://scripts/weather/lightning.gd" id="lightning"]
+[ext_resource type="Script" path="res://scripts/weather/dust_devils.gd" id="dust_devils"]
+
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
 [sub_resource type="Sky" id="Sky_b5iqx"]
@@ -270,6 +273,19 @@ clouds = NodePath("../VolumetricClouds")
 ocean = NodePath("../Ocean")
 ground_weather = NodePath("../GroundWeather")
 plant_wind = NodePath("../PlantWind")
+
+[node name="Lightning" type="Node3D" parent="." node_paths=PackedStringArray("clouds", "atmosphere")]
+script = ExtResource("lightning")
+clouds = NodePath("../VolumetricClouds")
+atmosphere = NodePath("../Atmosphere")
+
+[node name="DustDevils" type="Node3D" parent="." node_paths=PackedStringArray("atmosphere", "georeference", "ground_weather", "hat_hot_service", "camera")]
+script = ExtResource("dust_devils")
+atmosphere = NodePath("../Atmosphere")
+georeference = NodePath("../CesiumGeoreference")
+ground_weather = NodePath("../GroundWeather")
+hat_hot_service = NodePath("../HatHotService")
+camera = NodePath("../GeoCamera")
 
 [node name="QuitDialog" type="CanvasLayer" parent="."]
 script = ExtResource("16_quit")
