@@ -33,12 +33,17 @@ The temperature of a surface comes from a heat model of its material ([Infrared]
 map of materials:
 
 **Nothing has one temperature.** Soil is damp in places, sand is loose or pressed, asphalt is patched. `IRMaterials.UNEVEN` says how uneven each material is at night (1 sigma):
-1.5 K for sand and soil, 1.4 K for open land, 1.1 K for grass, 0.5 K for asphalt and concrete, 0.35 K for plaster, 0.12 K for water. The twins draw it from six layers of
-noise, from 80 m down to 6 cm, each of them 0.88 times the one above. Layers finer than a pixel drop out, so nothing flickers far away. In the sun the unevenness grows with the
+1.1 K for sand, 1 K for soil, 0.65 K for open land, 0.55 K for grass, 0.5 K for asphalt and concrete, 0.35 K for plaster, 0.12 K for water. The twins draw it from six layers of
+noise, from 80 m down to 6 cm, the strongest at 4 m. Layers finer than a pixel drop out, so nothing flickers far away. In the sun the unevenness grows with the
 difference between sunlit and shaded ground: 10 % more for each kelvin.
 
-**The aerial photo helps.** By day dark surfaces take more sun and are warmer. At night what is darker in the photo than its surroundings is still a little warmer (up to 2 K): it
+**The aerial photo helps.** By day dark surfaces take more sun and are warmer. At night what is darker in the photo than its surroundings is still a little warmer (up to 1.2 K): it
 took more sun, or it is damp or overgrown.
+
+**Ground types peter out.** The land-cover map has squares, and nature has no steps: the edge between two kinds of ground is frayed by up to one square.
+
+**Leaves are as warm as the air.** Wind blows through a crown, so the two sides of a leaf differ little (`IRMaterials.LEAVES`), and trees look soft instead of glittering. The low growth of a land-cover map counts as ground,
+not as leaves.
 
 **What stands around a surface counts.** The heat model works in the open, where a surface loses heat to the sky, which is 20 to 60 K colder than the air on a clear night. Under a car,
 beside a wall or below a tree part of that sky is hidden. For each pixel Iris looks along eight directions in the depth picture, six steps each, up to `exchange_reach_m` (6 m) away:
@@ -52,9 +57,12 @@ mirrored                     = (1 − emissivity) × share hidden × (radiance o
 `h_r` is the heat lost by radiation and `h_c` that lost to the wind, so the effect is strong on a calm clear night and weak in the wind or below clouds. It gives the soft warm borders at the
 foot of walls, the warm ground below parked cars, and bare metal that no longer shows a black sky when it stands in a street.
 
+**Cars are thin sheets over a lining.** Behind roof and doors lie foam and cloth, so little warmth reaches the sheet from inside (backing `lined`, 1.5 W/(m² K)). On a calm clear night the roof falls some 5 K
+below the air, and is often the coldest thing in the picture, while the sides see half the sky and stay 2 to 3 K below. Paint has no mass to keep the warmth of the day in, so its colour does not matter at night.
+
 **Engines.** A vehicle that runs becomes warm with a time constant of 4 minutes and cools with one of 40 (`GroundVehicleDriver.warmth`, 0 to 1; it runs while it moves, has its lights on, or the host
-says so with `powerPlantOn`). Warm, over what the weather makes of it: hood +13 K and more at its middle, grille and bumper +22 K, floor +16 K, tyres +11 K and rims +20 K, end of the exhaust
-+40 K, glass +5 K, the rest of the body +3 K. Buses have their engine at the back.
+says so with `powerPlantOn`). Warm, over what the weather makes of it: hood +2 K, +7 K at its middle, grille and bumper +22 K, floor +16 K, tyres +11 K and rims +20 K, end of the exhaust
++40 K, glass +1 K, the rest of the body +1 K. Buses have their engine at the back.
 
 **Seen through a long lens.** Iris draws and moves what is far away in less detail. For a turret that would be wrong: with a field of view of 1° a car at 2 km is as large as one at 25 m. Vehicles and people
 therefore count as far away as they look (`EntityBehaviour.apparent_distance`), and show their full model, turning wheels and engine heat there too.
@@ -128,12 +136,14 @@ The detector of the EO camera counts electrons: shot noise `√N`, read noise, d
 A scene has thousands of steps of radiance, a screen 256. How a camera chooses gives its pictures their character more than anything else does:
 
 1. **Plateau histogram.** Grey levels go to the temperatures that are common. No bin may count more than `plateau` of the pixels, so that an even sea or sky does not take all of them.
-2. **Linear span.** From the 0.5 to the 99.5 percentile, damped over time (`damping`). `histogram_share` mixes the two.
+2. **Linear span.** From the 0.5 to the 99.5 percentile, damped over time (`damping`). A fire or a flare does not stretch it beyond six times the span of most of the picture, unless it fills more than 3 % of it. `histogram_share` mixes the two.
 3. **Local contrast.** The picture is divided into 8 × 6 parts. Each has its own clipped histogram table (64 levels, no steeper than `local_limit`), and every pixel takes a mix of the four nearest: the method known as
    CLAHE. `local_share` says how much of it goes into the picture. This is why real turrets show detail on a cold meadow and on a hot engine at once.
 4. **Detail enhancement.** What differs from a blurred copy is added again, `detail_gain` times. The width of that blur (`detail_px`) is visible: 2.5 pixels sharpen, 9 pixels leave the dark halo around hot things that is typical of
-   turrets.
-5. **Polarity and palette.** White hot, black hot, or colours. Nothing of the above is redone: black hot is the same picture turned round.
+   turrets. It never adds more than 16 % of the span times `detail_gain`, so hot things get no glowing border.
+5. **Level.** A picture that is nearly all of one temperature, a cold meadow with one warm engine, would be all white or all black. With
+   `middle` the short side of the span is drawn out until the mean has at least that grey (and at most one minus it).
+6. **Polarity and palette.** White hot, black hot, or colours. Nothing of the above is redone: black hot is the same picture turned round.
 
 ## Symbols
 
@@ -188,7 +198,7 @@ A host chooses a camera with `profile` of its `iris.InfraredSensor` or `iris.Ele
 
 | Profile | Camera |
 |---|---|
-| `turret_mwir_hd` | Cooled medium-wave turret of about 2009: 1280 × 720, fields of 26.7°, 5.4°, 1.08° and 0.36°, 170 mm lens, MPEG-2 at 6 Mbit/s |
+| `turret_mwir_hd` | Cooled medium-wave turret of about 2009: 1280 × 720, fields of 26.7°, 5.4°, 1.08° and 0.36°, 170 mm lens, MPEG-2 at 3.5 Mbit/s |
 | `turret_lwir_1999` | Scanning long-wave turret of the nineties on analogue video: 640 × 480, two fields |
 | `drone_lwir_640` | Uncooled camera of a small drone: 640 × 512, long wave |
 | `Turret colour HD` (EO) | Day camera of the same turret: 1280 × 720, up to 1004 mm |
@@ -206,6 +216,7 @@ Profiles without a `video` section and without the new keys give the same kind o
 | `interlaced` | Two fields |
 | `agc.detail_px` | Width of the detail enhancement |
 | `agc.local_share`, `agc.local_limit` | Local contrast: its share and how steep it may get |
+| `agc.middle` | Grey that the mean of the picture has at least, 0 to 0.5; 0 leaves it where the span puts it |
 | `video.bitrate_mbps`, `video.gop`, `video.quantiser`, `video.deblocking` | The encoder |
 | `video.line_blur_px`, `video.line_ringing`, `video.line_jitter_px`, `video.line_noise` | The analogue line |
 | `symbols` | `reticle` or `turret` |

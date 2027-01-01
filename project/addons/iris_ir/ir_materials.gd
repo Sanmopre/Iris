@@ -10,7 +10,7 @@ extends RefCounted
 ##   albedo           broadband solar reflectance
 ##   k, rho, c        conductivity W/(m K), density kg/m3, specific heat J/(kg K) of the outer layer
 ##   thickness        m; 0 = a half-space (ground)
-##   backing          "ground" | "indoor" | "air" | "water" | "body" | "skin" | "fire" (burning gas, always FLAME_K): what is
+##   backing          "ground" | "indoor" | "air" | "water" | "body" | "skin" | "lined" (sheet with a lining behind it: cars) | "fire" (burning gas, always FLAME_K): what is
 ##                    behind the layer
 ##   evap             fraction of potential evaporation (0 dry .. 1 open water)
 ##   tau              solar transmittance (glass, greenhouse film: the sun they let through is not absorbed)
@@ -20,10 +20,12 @@ extends RefCounted
 ## How uneven a surface is, in kelvin (1 sigma) at night; more in the sun. Nothing in the open has one temperature: soil is damp in places,
 ## sand is loose or pressed, asphalt is patched, grass is thick or thin. The twins draw it from patches of 80 m down to 6 cm.
 const UNEVEN := {
-	"sand": 1.5, "soil": 1.5, "gravel": 1.3, "rock": 1.3, "terrain": 1.4, "grass": 1.1, "vegetation": 1.0, "wetland": 1.2, "snow": 0.6,
+	"sand": 1.1, "soil": 1.0, "gravel": 0.7, "rock": 1.0, "terrain": 0.65, "grass": 0.55, "vegetation": 0.55, "wetland": 1.0, "snow": 0.6,
 	"asphalt": 0.55, "concrete": 0.5, "stone_paving": 0.5, "road_paint": 0.5, "roof_tile": 0.5, "brick": 0.35, "stone": 0.5, "plaster": 0.35,
 	"water": 0.12,
 }
+## How little it matters which way a leaf points (0..1).
+const LEAVES := {"vegetation": 0.93}
 const WATER := 1
 const METAL := 2
 
@@ -33,7 +35,7 @@ const BUILT_IN := {
 	"concrete": [0.92, 0.90, 0.35, 1.40, 2300.0, 880.0, 0.0, "ground", 0.02, 0.8, 0],
 	"road_paint": [0.90, 0.88, 0.60, 0.75, 2300.0, 920.0, 0.0, "ground", 0.0, 0.7, 0],
 	"stone_paving": [0.92, 0.90, 0.25, 2.00, 2500.0, 850.0, 0.0, "ground", 0.02, 0.8, 0],
-	"gravel": [0.92, 0.90, 0.25, 0.70, 1800.0, 850.0, 0.0, "ground", 0.05, 0.9, 0],
+	"gravel": [0.92, 0.90, 0.25, 1.30, 2000.0, 900.0, 0.0, "ground", 0.05, 0.9, 0],
 	"soil": [0.93, 0.90, 0.20, 0.90, 1500.0, 1300.0, 0.0, "ground", 0.25, 0.9, 0],
 	"sand": [0.90, 0.85, 0.35, 0.30, 1600.0, 800.0, 0.0, "ground", 0.03, 0.9, 0],
 	"rock": [0.92, 0.88, 0.25, 2.50, 2600.0, 800.0, 0.0, "ground", 0.01, 0.9, 0],
@@ -66,7 +68,7 @@ const BUILT_IN := {
 	"terrain": [0.94, 0.90, 0.20, 1.00, 1600.0, 1100.0, 0.0, "ground", 0.15, 0.9, 0],
 	"generic": [0.90, 0.88, 0.30, 1.00, 1800.0, 900.0, 0.0, "ground", 0.05, 0.8, 0],
 	# Not in the tileset: the surfaces of entities (models), for IRSignature
-	"vehicle_paint": [0.90, 0.85, 0.30, 200.0, 2700.0, 900.0, 0.003, "air", 0.0, 0.5, 0],
+	"vehicle_paint": [0.90, 0.85, 0.30, 200.0, 2700.0, 900.0, 0.0015, "lined", 0.0, 0.5, 0],
 	"body": [0.98, 0.97, 0.35, 0.20, 1100.0, 3400.0, 0.004, "body", 0.0, 0.9, 0],
 }
 
@@ -154,6 +156,9 @@ func load_catalogue(path: String) -> bool:
 			base.flags | (METAL if bool(m.get("radar_conductor", false)) else 0),
 			float(m.get("solar_transmittance", base.tau)),
 		]
+		if id == "gravel": # the tiles' name for dirt roads: pressed by wheels, they hold the day's warmth longer than loose stones
+			v[3] = maxf(v[3], 1.3)
+			v[4] = maxf(v[4], 2000.0)
 		_put(str(id), v)
 	return true
 

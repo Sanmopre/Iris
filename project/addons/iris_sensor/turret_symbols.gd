@@ -23,8 +23,8 @@ const ADVANCE := 14.0
 const DOT := 2.0
 
 var sensor: SensorCamera
-@export var color := Color(0.93, 0.93, 0.93)
-@export var edge := Color(0.05, 0.05, 0.05, 0.95)
+@export var color := Color(0.8, 0.8, 0.8)
+@export var edge := Color(0.1, 0.1, 0.1, 0.8)
 
 var _wait := 0.0
 var _dark: Array[Rect2] = []

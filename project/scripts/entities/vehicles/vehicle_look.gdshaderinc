@@ -30,15 +30,15 @@ float ir_heat(vec3 rest, vec3 rest_normal, vec2 uv2) {
 	}
 	float from_engine = behind ? rest.z - (rear_axle - 1.4) : front + 0.1 - rest.z; // below 0: over the engine and past it
 	float over = smoothstep(0.55, -0.15, from_engine);
-	float low = smoothstep(1.15, 0.75, rest.y);
-	float k = 3.0;
-	k += 13.0 * over * smoothstep(0.3, 0.8, rest_normal.y) * exp(-rest.x * rest.x / 0.45) + 5.0 * over;
+	float low = smoothstep(0.95, 0.6, rest.y);
+	float k = 0.5;
+	k += 5.0 * over * smoothstep(0.3, 0.8, rest_normal.y) * exp(-rest.x * rest.x / 0.45) + 1.5 * over;
 	k += 22.0 * over * low * smoothstep(0.45, 0.85, behind ? -rest_normal.z : rest_normal.z);
 	k += 16.0 * smoothstep(-0.4, -0.85, rest_normal.y) * smoothstep(0.7, 0.4, rest.y);
 	vec3 pipe = rest - vec3(-0.45, 0.3, rest.z);
 	k += 40.0 * exp(-dot(pipe, pipe) / 0.02) * smoothstep(rear_axle - 0.45, rear_axle - 0.75, rest.z);
 	if (kind == KIND_GLASS) {
-		k = 5.0;
+		k = 1.0;
 	}
 	return warm * k;
 }

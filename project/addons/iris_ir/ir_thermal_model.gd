@@ -31,6 +31,7 @@ const SPIN_UP_HOURS := 36.0
 const LV_CP := 2.45e6 / 1005.0 # latent heat over the air's heat capacity, K per (kg/kg)
 const GROUND_ALBEDO := 0.2
 const H_INDOOR := 7.7
+const H_LINED := 1.5 # W/(m² K), 2 cm of foam and cloth
 const H_BODY := 8.0
 const H_SKIN := 30.0 # bare skin: the blood brings the heat to it
 const BODY_K := 310.15
@@ -115,7 +116,7 @@ func _build() -> void:
 		else:
 			for i in LAYERS - 1:
 				dz[i] = p.thickness / float(LAYERS - 1)
-			_bottom[m] = {"indoor": 2, "air": 3, "body": 4, "skin": 5, "fire": 6}.get(backing, 2)
+			_bottom[m] = {"indoor": 2, "air": 3, "body": 4, "skin": 5, "fire": 6, "lined": 7}.get(backing, 2)
 		var cap := PackedFloat64Array()
 		cap.resize(LAYERS)
 		var cond := PackedFloat64Array()
@@ -375,6 +376,11 @@ func _step(f: PackedFloat64Array, dt: float) -> void:
 						var hb := 0.5 * hc + 4.0 * eps * SIGMA * t_air * t_air * t_air
 						b[last] = cap[last] / dt + cond[last - 1] + hb
 						d[last] = cap[last] / dt * _temps[base + last] + hb * t_air
+					7:
+						# Sheet over a lining (the roof, doors and hood of a car): little reaches it from behind, so a clear night
+						# sky cools it below the air
+						b[last] = cap[last] / dt + cond[last - 1] + H_LINED
+						d[last] = cap[last] / dt * _temps[base + last] + H_LINED * t_air
 					_:
 						var h_body := H_SKIN if kind == 5 else H_BODY
 						b[last] = cap[last] / dt + cond[last - 1] + h_body

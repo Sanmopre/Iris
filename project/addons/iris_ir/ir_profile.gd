@@ -29,6 +29,8 @@ var scene_range_c := Vector2(-40.0, 150.0)
 var agc_plateau := 0.006
 var agc_histogram_share := 0.5
 var agc_damping := 0.08
+## Where the automatic control puts the mean of the picture at least, and at most 1 minus it (0: wherever the span puts it)
+var agc_middle := 0.0
 var agc_detail_gain := 0.8
 ## Width of what the detail enhancement takes for background (sensor pixels): wide ones leave halos around hot and cold things.
 var agc_detail_px := 2.5
@@ -85,6 +87,7 @@ static func from_dict(d: Dictionary) -> IRProfile:
 	p.agc_plateau = float(agc.get("plateau", p.agc_plateau))
 	p.agc_histogram_share = float(agc.get("histogram_share", p.agc_histogram_share))
 	p.agc_damping = float(agc.get("damping", p.agc_damping))
+	p.agc_middle = float(agc.get("middle", p.agc_middle))
 	p.agc_detail_gain = float(agc.get("detail_gain", p.agc_detail_gain))
 	p.agc_detail_px = float(agc.get("detail_px", p.agc_detail_px))
 	p.agc_local_share = float(agc.get("local_share", p.agc_local_share))

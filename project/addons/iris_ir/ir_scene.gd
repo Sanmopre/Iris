@@ -605,7 +605,7 @@ func _upload_table() -> void:
 		img.set_pixel(IRThermalModel.BINS, m, Color(p.eps_lw, p.eps_mw, p.roughness, p.albedo))
 		img.set_pixel(IRThermalModel.BINS + 1, m, Color(1.0 if p.flags & IRMaterials.WATER else 0.0,
 				1.0 if p.flags & IRMaterials.METAL else 0.0,
-				float(IRMaterials.UNEVEN.get(materials.ids[m], 0.0)), 0))
+				float(IRMaterials.UNEVEN.get(materials.ids[m], 0.0)), IRMaterials.LEAVES.get(materials.ids[m], 0.0)))
 	if _table == null or _table.get_width() != w or _table.get_height() != n:
 		_table = ImageTexture.create_from_image(img)
 		RenderingServer.global_shader_parameter_set(&"ir_table", _table)

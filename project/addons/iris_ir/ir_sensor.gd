@@ -353,7 +353,7 @@ func _values(delta: float) -> PackedFloat32Array:
 		temperature_view_range.x + 273.15, temperature_view_range.y + 273.15, cloud_drift.x, cloud_drift.y,
 		maxf(render_h * 0.04, 6.0), maxf(px_ratio * 0.6, 0.6), float(_nuc_count), 0.0,
 		turbulence, profile.aperture_m(focal), 0.5e-6 * (profile.band_um.x + profile.band_um.y), env.wind_ms,
-		clampf(profile.integration_ms * 1e-3 / maxf(delta, 1e-4), 0.0, 1.0), 0.0, 0.0, 0.0,
+		clampf(profile.integration_ms * 1e-3 / maxf(delta, 1e-4), 0.0, 1.0), profile.agc_middle, 0.0, 0.0,
 		follows, t_sky, exchange_reach_m, 1.0,
 		profile.narcissus_mk * 1e-3 * slope, profile.agc_detail_px * px_ratio, profile.agc_local_share, profile.agc_local_limit,
 	])

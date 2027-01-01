@@ -56,6 +56,9 @@ vec2 from_around(ivec2 id, vec2 uv, vec3 p, float t_surface) {
 	vec3 dx2 = p - place(uv - vec2(P.size.z, 0.0));
 	vec3 dy = place(uv + vec2(0.0, P.size.w)) - p;
 	vec3 dy2 = p - place(uv - vec2(0.0, P.size.w));
+	// Among leaves the depth jumps from pixel to pixel: no plane to speak of, and the air has made all of them alike
+	float torn = max(length(dx - dx2) / max(length(dx + dx2), 1e-4), length(dy - dy2) / max(length(dy + dy2), 1e-4));
+	float plane = 1.0 - smoothstep(0.5, 1.5, torn);
 	dx = dot(dx, dx) < dot(dx2, dx2) ? dx : dx2;
 	dy = dot(dy, dy) < dot(dy2, dy2) ? dy : dy2;
 	vec3 n = normalize(cross(dx, dy));
@@ -97,7 +100,7 @@ vec2 from_around(ivec2 id, vec2 uv, vec3 p, float t_surface) {
 		warmer += best * gain;
 		hidden += best;
 	}
-	return vec2(warmer * P.around.x, hidden) / 8.0 * P.around.w;
+	return vec2(warmer * P.around.x, hidden) / 8.0 * P.around.w * mix(0.25, 1.0, plane);
 }
 
 void main() {

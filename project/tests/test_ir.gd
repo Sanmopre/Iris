@@ -103,6 +103,15 @@ func _initialize() -> void:
 	check(absf(asphalt_shade - air) < 8.0, "shaded asphalt near the air (%+.1f K)" % (asphalt_shade - air))
 	check(grass < asphalt - 8.0, "watered grass is cooler than asphalt (evaporation): %.1f vs %.1f C" % [grass - 273.15,
 			asphalt - 273.15])
+	var calm := env.duplicate_env()
+	calm.wind_ms = 0.5
+	var before_dawn := Time.get_unix_time_from_datetime_string("2026-06-19T02:30:00")
+	var still := IRThermalModel.new(mats)
+	still.run_now(calm, before_dawn)
+	var roof := still.surface_temperature("vehicle_paint", 0, false) - calm.air_k(before_dawn)
+	var door := still.surface_temperature("vehicle_paint", 9, false) - calm.air_k(before_dawn)
+	check(roof < -3.0 and roof > -9.0 and door > roof + 1.0 and door < 0.0,
+			"calm clear night: the roof of a car falls below the air (%+.1f K), its doors less (%+.1f K)" % [roof, door])
 	var night := Time.get_unix_time_from_datetime_string("2026-12-15T05:00:00")
 	model.run_now(env, night)
 	air = env.air_k(night)

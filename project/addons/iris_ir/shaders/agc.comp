@@ -34,8 +34,10 @@ void main() {
 	// Percentiles of the raw histogram (thread 0), then the histogram is cleared for the next frame
 	if (t == 0u) {
 		float n = 0.0;
+		float mean = 0.0;
 		for (int b = 0; b < BINS; b++) {
 			n += float(S.hist[b]);
+			mean += float(S.hist[b]) * float(b);
 		}
 		float lo_at = n * 0.005;
 		float hi_at = n * 0.995;
@@ -46,6 +48,7 @@ void main() {
 		// Most of the picture lies between these two
 		float some = 0.0;
 		float most = float(BINS);
+		float much = 0.0;
 		for (int b = 0; b < BINS; b++) {
 			acc += float(S.hist[b]);
 			if (!lo_found && acc >= lo_at) {
@@ -58,13 +61,25 @@ void main() {
 			if (acc < n * 0.90) {
 				most = float(b + 2);
 			}
+			if (acc < n * 0.97) {
+				much = float(b + 2);
+			}
 			if (acc >= hi_at) {
 				hi = float(b + 1);
 				break;
 			}
 		}
 		// A fire or a flare in the picture is white: it does not take the greys from the land around it
-		hi = min(hi, some + max(most - some, 1.0) * 3.5);
+		// (unless it is so large that the operator looks at nothing else)
+		hi = min(hi, max(some + max(most - some, 1.0) * 6.0, much));
+		// A picture that is nearly all of one temperature is not shown all white or all black: the short side of the span is
+		// drawn out until the mean has the grey the operator set (the level of an automatic control)
+		if (P.moving.y > 0.0 && n > 0.0) {
+			float ratio = P.moving.y / (1.0 - P.moving.y);
+			mean = clamp(mean / n, lo, hi);
+			lo = min(lo, mean - (hi - mean) * ratio);
+			hi = max(hi, mean + (mean - lo) * ratio);
+		}
 		float full = exp2(P.adc.z) - 1.0;
 		float h_lo = S.st[4];
 		float h_hi = S.st[5] > S.st[4] ? S.st[5] : full;

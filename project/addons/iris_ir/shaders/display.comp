@@ -74,7 +74,8 @@ void main() {
 		}
 		if (stage(ST_DDE)) {
 			float low = imageLoad(low_img, id).r;
-			y += (c.r - low) / max(hi - lo, 1.0) * P.agc.w;
+			// (no more than a few steps: an edge keeps its greys, and hot things no glowing border)
+			y += P.agc.w * 0.16 * tanh((c.r - low) / max(hi - lo, 1.0) / 0.16);
 		}
 	}
 	if (P.manual.w > 0.5 && view == 0) {

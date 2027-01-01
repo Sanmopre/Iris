@@ -60,7 +60,7 @@ layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
 	vec4 view;     // temperature view: lo, hi (K); clouds: wind offset (m) x, y
 	vec4 reticle;  // size (px), thickness, corrections done, -
 	vec4 turb;     // strength, aperture (m), wavelength (m), wind across (m/s): air.comp
-	vec4 moving;   // share of a frame that the detector integrates, -, -, -
+	vec4 moving;   // share of a frame that the detector integrates, where the gain control puts the mean of the picture, -, -
 	vec4 around;   // how much of a change of the radiation from above ends up in the temperature, temperature of the sky as a black body (K),
 	               // reach (m), strength
 	vec4 shape;    // cold reflection of the detector (radiance), blur of the detail enhancement (px), share of the local contrast, its limit
