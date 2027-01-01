@@ -165,6 +165,11 @@ const FRAGMENT := """
 				if (gd_near > 0.0 && gd_cliff < 0.99) {
 					float gd_a; float gd_b; float gd_share;
 					gd_surfaces(gd_class, gd_now_green, gd_was_pale, gd_wide, gd_level, gd_a, gd_b, gd_share);
+					if (gd_class == 1 || gd_class == 10) { // where the photo shows sand lie no pebbles, also where the tide uncovers it
+						float gd_sum = gd_photo.r + gd_photo.g + gd_photo.b + 0.004;
+						float gd_sand = smoothstep(0.3, 0.45, gd_sum) * smoothstep(0.05, 0.09, (gd_photo.r - gd_photo.b) / gd_sum);
+						gd_share = gd_class == 1 ? max(gd_share, gd_sand) : gd_share * (1.0 - gd_sand);
+					}
 					vec2 gd_q = vec2(gd_p.x, -gd_p.z);
 					vec2 gd_qx = vec2(gd_dx.x, -gd_dx.z);
 					vec2 gd_qy = vec2(gd_dy.x, -gd_dy.z);

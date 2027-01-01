@@ -44,6 +44,7 @@ const SHARED := {
 	"Seasons": {"not": []},
 	"GroundDetail": {"not": ["enabled"]}, # with GroundCover: foliageQuality of each computer
 	"InlandWater": {"not": ["wakes"]}, # rivers and lakes
+	"FloodWater": {"not": []}, # rivers over their banks
 	"FacadeRooms": {"not": ["steps"]}, # depth in the walls, rooms behind their windows
 	"TileMotion": {"not": [], "also": ["turned", "facing"]}, # turbines, flags, wires, fountains, traffic lights
 	"ChimneySmoke": {"not": ["most"]},
@@ -89,6 +90,7 @@ var following := false
 var _ground_weather: GroundWeather # where the scene has one
 var _plant_wind: PlantWind
 var _inland_water: InlandWater
+var _flood_water: FloodWater
 var _glass: CameraGlass
 var _tile_motion: TileMotion
 var _control: IrisSenControl
@@ -157,6 +159,7 @@ func _ready() -> void:
 	_ground_weather = IrisNodes.find(get_tree(), "GroundWeather") as GroundWeather
 	_plant_wind = IrisNodes.find(get_tree(), "PlantWind") as PlantWind
 	_inland_water = IrisNodes.find(get_tree(), "InlandWater") as InlandWater
+	_flood_water = IrisNodes.find(get_tree(), "FloodWater") as FloodWater
 	_glass = IrisNodes.find(get_tree(), "CameraGlass") as CameraGlass
 	_tile_motion = IrisNodes.find(get_tree(), "TileMotion") as TileMotion
 	_control = IrisNodes.find(get_tree(), "IrisSenControl") as IrisSenControl
@@ -777,6 +780,8 @@ func _set_water_time(time: float) -> void:
 		_plant_wind.shared_time = time
 	if _inland_water != null:
 		_inland_water.shared_time = time
+	if _flood_water != null:
+		_flood_water.shared_time = time
 	if _glass != null:
 		_glass.shared_time = time # drops and wipers
 	if _tile_motion != null:

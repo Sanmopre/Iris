@@ -59,6 +59,8 @@ const BEACH := Color(0.6, 1.0, 1.0)
 @export var land_threshold := 2.5
 ## Seconds before probing undecided edges again (land beside them not loaded yet, e.g. behind the camera).
 @export var retry_interval := 1.0
+## Land-cover classes of water (classes.yaml): ground of one of them off the coast is the sea floor, however shallow.
+@export var water_classes := PackedInt32Array([1])
 ## Land-cover classes of a beach (classes.yaml of the tileset generator: 10 = sand, beaches, dunes).
 @export var beach_classes := PackedInt32Array([10])
 ## Surf reaches this far from a beach at most (m).
@@ -68,6 +70,14 @@ const BEACH := Color(0.6, 1.0, 1.0)
 
 ## Direction the wind blows from (degrees, clockwise from north): the lee is on the other side. Set by Ocean.
 var wind_from := 250.0
+## Direction the swell comes from (degrees). Set by Ocean.
+var swell_from := 300.0
+## How far (m) the surf can run onto a beach: farther at high tide. Set by Ocean; the field is made again when it grows.
+var land_reach := 24.0:
+	set(v):
+		if absf(v - land_reach) > 0.5:
+			land_reach = v
+			_dirty = true
 ## Sea tiles (MeshInstance3D) to use; kept by Ocean.
 var sea_tiles: Array[MeshInstance3D] = []
 
@@ -112,7 +122,7 @@ var _mask_rd := RID()
 var _distance_texture: Texture2DRD
 var _surf_texture: Texture2DRD
 var _lee_texture: Texture2DRD
-var _lee_from := NAN # the wind the lee was made for
+var _lee_from := Vector2(NAN, NAN) # the wind and the swell the lee was made for
 var _solids := {} # tile instance id -> _TileCoast: the outlines of what stands in the sea
 var _solid_material: ShaderMaterial
 var _read_back := {}  # texture -> its content on the processor, until the next field (for tests and tools)
@@ -303,7 +313,13 @@ func surf_at_ecef(ecef: PackedFloat64Array) -> Vector2:
 ## The share (0..1) of the wind's waves that arrives at an ECEF point, read back from the GPU (slow: for tests and tools).
 func lee_at_ecef(ecef: PackedFloat64Array) -> float:
 	var px := _pixel_at_ecef(ecef)
-	return _content(_lee).decode_half((px.y / 4 * (size / 4) + px.x / 4) * 2) if px.x >= 0 else NAN
+	return _content(_lee).decode_half((px.y / 4 * (size / 4) + px.x / 4) * 4) if px.x >= 0 else NAN
+
+
+## The share (0..1) of the swell that arrives there.
+func swell_at_ecef(ecef: PackedFloat64Array) -> float:
+	var px := _pixel_at_ecef(ecef)
+	return _content(_lee).decode_half((px.y / 4 * (size / 4) + px.x / 4) * 4 + 2) if px.x >= 0 else NAN
 
 
 func _field_at_ecef(ecef: PackedFloat64Array, channel: int) -> float:
@@ -340,7 +356,8 @@ func _process(_delta: float) -> void:
 		_read_back.clear()
 		if _flooded_ms < 0 and not _tiles.is_empty():
 			_flooded_ms = Time.get_ticks_msec()
-	elif _ready_field and absf(angle_difference(deg_to_rad(wind_from), deg_to_rad(_lee_from))) > deg_to_rad(4.0):
+	elif _ready_field and (absf(angle_difference(deg_to_rad(wind_from), deg_to_rad(_lee_from.x))) > deg_to_rad(4.0) \
+			or absf(angle_difference(deg_to_rad(swell_from), deg_to_rad(_lee_from.y))) > deg_to_rad(4.0)):
 		_make_lee()
 	_update_tiles()
 	var now := Time.get_ticks_msec()
@@ -642,6 +659,8 @@ func _terrain_height_rays(p: Vector3, up_e: Vector3) -> Variant:
 		if _is_water_tile(tile):
 			exclude.append(tile)
 			continue
+		if water_classes.has(hit.get("landcover_class", -1)):
+			return -INF  # the sea floor, under a sea tile that is not loaded
 		return (hit.position as Vector3).dot(up_e)
 	return null
 
@@ -882,7 +901,7 @@ func _init_compute() -> void:
 	_surf_texture.texture_rd_rid = _surf
 	dfmt.width = size / 4
 	dfmt.height = size / 4
-	dfmt.format = RenderingDevice.DATA_FORMAT_R16_SFLOAT
+	dfmt.format = RenderingDevice.DATA_FORMAT_R16G16_SFLOAT # the wind's waves, the swell
 	_lee = _rd.texture_create(dfmt, RDTextureView.new())
 	_lee_texture = Texture2DRD.new()
 	_lee_texture.texture_rd_rid = _lee
@@ -962,7 +981,7 @@ func _flood() -> void:
 
 
 func _make_lee() -> void:
-	_lee_from = wind_from
+	_lee_from = Vector2(wind_from, swell_from)
 	_read_back.erase(_lee)
 	if _sets.is_empty():
 		return
@@ -974,15 +993,16 @@ func _make_lee() -> void:
 
 func _dispatch(cl: int, set_index: int, mode: int, step: int, px_size: float, groups: int) -> void:
 	var pc := PackedByteArray()
-	pc.resize(32)
+	pc.resize(36)
 	pc.encode_s32(0, mode)
 	pc.encode_s32(4, step)
 	pc.encode_float(8, px_size)
 	pc.encode_float(12, max_distance)
-	pc.encode_float(16, _height_ref)
+	pc.encode_float(16, _height_ref if mode != 6 else deg_to_rad(90.0 - swell_from))
 	pc.encode_float(20, HEIGHT_BIAS)
 	pc.encode_float(24, surf_reach)
 	pc.encode_float(28, open_sea_fetch)
+	pc.encode_float(32, land_reach)
 	_rd.compute_list_bind_uniform_set(cl, _sets[set_index], 0)
 	_rd.compute_list_set_push_constant(cl, pc, pc.size())
 	_rd.compute_list_dispatch(cl, groups, groups, 1)

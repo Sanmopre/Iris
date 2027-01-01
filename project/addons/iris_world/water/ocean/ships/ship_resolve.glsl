@@ -4,6 +4,7 @@
 // pictures that the sea's shaders draw.
 #define USES_STATE
 #define DRAWS
+// version 2 of (Godot compiles this file again only when the file itself changes):
 #include "sea_frame.glslinc"
 #include "patch.glslinc"
 

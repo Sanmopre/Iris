@@ -1,7 +1,7 @@
 class_name TileMotion
 extends Node
 ## What moves by itself in the tiles: wind turbines turn and look into the wind, flags and windsocks fly, power lines, wires over
-## the streets, bunting and washing swing, the water of fountains falls and traffic lights change.
+## the streets, bunting and washing swing, the water of fountains falls, traffic lights change, and boats at their berths rise with the tide.
 ##
 ## - The tileset says what moves and how (extras.motion of its materials, meta "motion" of the loader's; the kinds are in
 ##   tile_motion_shaders.gd). A tileset without them stands still, as before.
@@ -15,7 +15,7 @@ extends Node
 const Shaders := preload("tile_motion_shaders.gd")
 const SurfaceShader := preload("res://addons/cesium_godot/atmosphere/surface_shader.gd")
 ## Metres that a thing may move out of the box of its tile, by its motion.
-const REACH := {"rotor": 70.0, "yaw": 12.0, "hang": 8.0, "on_wire": 8.0, "flag": 2.5, "windsock": 5.0}
+const REACH := {"rotor": 70.0, "yaw": 12.0, "hang": 8.0, "on_wire": 8.0, "flag": 2.5, "windsock": 5.0, "afloat": 5.0}
 
 @export var atmosphere: Atmosphere
 ## The tileset whose things move.
@@ -110,6 +110,9 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"tile_motion_turn", Vector4(sin(facing), 0.0, -cos(facing), turned))
 	RenderingServer.global_shader_parameter_set(&"tile_motion_lamps", Vector4(fposmod(_time, Shaders.ROUND),
 			clampf(lamp_luminance * exposure, lamp_min_display, lamp_max_display), fposmod(_time, 32.0), 0.0))
+	var ocean := get_tree().get_first_node_in_group(&"ocean") as Ocean
+	RenderingServer.global_shader_parameter_set(&"tile_motion_sea", Vector4(ocean.tide_now if ocean != null else 0.0,
+			0.05 * clampf(speed / 8.0, 0.15, 1.5), fposmod(_time, 32.0), 0.0))
 
 
 ## What moves leaves the box around its tile, and would vanish with it at the edge of the view.

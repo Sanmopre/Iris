@@ -5,6 +5,8 @@ class_name WaveGenerator extends Node
 
 const G := 9.81
 const DEPTH := 20.0
+## How far a swell fans out (rad, standard deviation): its storm is far away.
+const SWELL_SPREAD := 0.16
 
 # cesium_godot: the compute shaders sit in shaders/ next to this script, wherever the addon is installed.
 ## The waves repeat after so many seconds (spectrum_modulate.glsl gives every wave a whole number of turns in it), and the time
@@ -72,13 +74,19 @@ func _process(delta: float) -> void:
 
 func _update(compute_list : int, cascade_index : int, parameters : Array[WaveCascadeParameters]) -> void:
 	var params := parameters[cascade_index]
+	if params.layer >= 0:
+		cascade_index = params.layer
 	## --- WAVE SPECTRA UPDATE ---
 	if params.should_generate_spectrum:
 		var alpha := JONSWAP_alpha(params.wind_speed, params.fetch_length*1e3)
 		var omega := JONSWAP_peak_angular_frequency(params.wind_speed, params.fetch_length*1e3)
-		pipelines[&'spectrum_compute'].call(context, compute_list, RenderingContext.create_push_constant([params.spectrum_seed.x, params.spectrum_seed.y, params.tile_length.x, params.tile_length.y, alpha, omega, params.wind_speed, deg_to_rad(params.wind_direction), DEPTH, params.swell, params.detail, params.spread, cascade_index, params.band_min, params.band_max]))
+		var spread := params.spread
+		if params.swell_height > 0.0:
+			omega = TAU / params.swell_period
+			spread = SWELL_SPREAD
+		pipelines[&'spectrum_compute'].call(context, compute_list, RenderingContext.create_push_constant([params.spectrum_seed.x, params.spectrum_seed.y, params.tile_length.x, params.tile_length.y, alpha, omega, params.wind_speed, deg_to_rad(params.wind_direction), params.depth, params.swell, params.detail, spread, cascade_index, params.band_min, params.band_max, params.swell_height]))
 		params.should_generate_spectrum = false
-	pipelines[&'spectrum_modulate'].call(context, compute_list, RenderingContext.create_push_constant([params.tile_length.x, params.tile_length.y, DEPTH, params.time, cascade_index]))
+	pipelines[&'spectrum_modulate'].call(context, compute_list, RenderingContext.create_push_constant([params.tile_length.x, params.tile_length.y, params.depth, params.time, cascade_index]))
 
 	## --- WAVE SPECTRA INVERSE FOURIER TRANSFORM ---
 	var fft_push_constant := RenderingContext.create_push_constant([cascade_index])

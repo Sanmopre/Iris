@@ -6,6 +6,13 @@ matching section below.
 
 ## Unreleased
 
+- **Swell and tides**: long smooth waves from storms far away, with a direction of their own, and a sea that rises and falls as in the nearest ports: low water
+  bares beaches and quays, moored ships and jetties move with it. A host sets both with `netn.WaterSurface`. New tilesets are needed for the
+  tide. [Ocean](features/world.md#ocean)
+- **The sea's real colours** in new tilesets: sand, rock and dark seagrass through the shallows, brown water off river mouths.
+- **Waves and wakes on lakes and rivers**: the wind raises waves, ships rock on them and leave a wake. [Rivers, lakes and dams](features/world.md#rivers-lakes-and-dams)
+- **Floods**: rivers leave their banks as high as Spain's official maps say for 10, 100 and 500 years. The setting is `flood` of
+  `FloodWater`. [Floods](features/world.md#floods)
 - **Sharp ground up close**: scanned grass, soil, stones, sand and rock lie over the aerial photo and take its colour, and steep ground is rock.
   [The ground close up](features/world.md#the-ground-close-up)
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`

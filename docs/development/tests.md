@@ -42,7 +42,8 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_astronomy`, `test_eye_adaptation` | Sun, moon and stars against known positions; the brightness does not flicker with slow frames |
 | `test_ground_cover`, `test_seasons` | Where grass, bushes and stones stand, and that they stay there; the calendar, which trees lose their leaves, the monthly pictures of a tileset. The pictures of the first need a window (or xvfb) |
 | `test_plant_wind`, `test_ground_weather`, `test_bounced_light` | Plants in the wind; wet and white ground, snow with thickness and tracks, places with a weather of their own; bounced light. Their pictures need a window (or xvfb), CI tests the rest |
-| `test_tile_motion` | Turbines, flags and traffic lights: speeds, looking into the wind, the same way at any frame rate, code for every kind of motion. In a window, pictures: they move with the wind, red and green take turns, the same instant is the same picture |
+| `test_tile_motion` | Turbines, flags and traffic lights: speeds, looking into the wind, the same way at any frame rate, code for every kind of motion. In a window, pictures: they move with the wind, red and green take turns, a jetty rises with the tide, the same instant is the same picture |
+| `test_water_levels` | The tide against the published one of ports, in between them and far from any; floods between the maps' steps; HAT/HOT on a sea with a tide and on a flood |
 | `test_chimney_smoke` | The mouths of chimneys in a tile, which homes smoke, how plumes rise, plumes that come and go with their tiles |
 | `test_camera_glass` | Rain on the lens or windscreen: wetting, drying, airflow, wipers, what a host sets. In a window, pictures: drops, wiped arcs, ice, dirt, and no change at all where the glass is dry and clean |
 | `test_birds` | The birds: models and levels of detail, flocks that feed, fly and land without meeting each other or a roof, the V, seasons, random flocks that suit the place and are the same on every computer |
@@ -73,8 +74,8 @@ Several tests do more when they can render:
 | `test_ir_bands` | Two infrared cameras with different bands at once: each keeps its own picture, hot parts are brighter than what is behind them. A software renderer is enough |
 | `test_warm_up` | Shows explosions, flames, smoke, a person, a car and a ship for the first time and counts the pipelines that were still missing: none. A software renderer is enough |
 | `test_effects` | `-- <screenshots dir> <utc>`: runs the effects demo and saves screenshots |
-| `test_sea_lee` | The sea behind a mole is calm, in front of it and far away it is not. A software renderer is enough; without a graphics driver it does nothing |
-| `test_sea_time` | The waves across the restart of their time (after an hour): they move on as in any other moment. A software renderer is enough; without a graphics driver it does nothing |
+| `test_sea_lee` | The sea behind a mole is calm, in front of it and far away it is not; the swell has a lee of its own. A software renderer is enough; without a graphics driver it does nothing |
+| `test_sea_time` | The waves across the restart of their time (after an hour): they move on as in any other moment; a swell is as high and runs as it was set. A software renderer is enough; without a graphics driver it does nothing |
 
 `tools/ci/real_tileset.sh` is the test across the seam to the tileset generator: it fetches the district that the generator's own
 checks built from real data and lets the exported Iris load it (format, materials, tiles, streets). The build runs it on Linux, also

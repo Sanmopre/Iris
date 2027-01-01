@@ -376,6 +376,7 @@ Tilesets made after 31 December 2026 say what moves in them (the material's `ext
 - **Fountains**: the jets fall, the water ripples.
 - **Traffic lights** go through a round of 60 s: green, amber, all red, the crossing street; those for walkers blink before red. One after the other along a
   street, as a green wave. They follow no traffic, and no host sets them.
+- **Moored ships and floating jetties** rise and fall with the [tide](#ocean), and sway a little in the swell.
 - **Chimneys** smoke and **cooling towers** steam: the plume rises, bends with the wind and widens, steam dries sooner in dry air. Chimneys
   of homes only smoke when it is cold, about one in three at 0 °C.
 
@@ -413,6 +414,28 @@ calmer it gets, 0 switches it off.
 
 Around an area of the tileset generator the sea goes on in the horizon, as the same water.
 
+**Swell** comes from a storm far away: long, smooth waves with a direction of their own, whatever the wind here. The wind's waves run on top of
+them. Ships ride them, moles keep them out, and the surf gets slower and higher.
+
+**Tides** raise and lower the sea. By default Iris works out the astronomical tide of the place and the hour from the measured
+tides of 38 ports of the Peninsula, the Balearic and Canary Islands, Ceuta and Melilla: up to 4.5 m between low and high water in the north, a few
+centimetres in the Mediterranean. Low water bares wet sand on the beaches and the foot of quays and piers. Moored ships and floating jetties go up
+and down with it, and HAT/HOT requests get the sea's height of the moment. It needs a tileset whose sea floor rises to the beach
+(`sea/sea.json`); in older ones the sea stays at its mean height. Weather raises the real sea too, by some decimetres: that is not in it.
+
+**Colours**: in such a tileset the water shows what the aerial photo shows without its surf and boats: sand in the shallows, rock, dark seagrass,
+and the brown water off a river's mouth.
+
+| Setting of `Ocean` | Default | Meaning |
+|---|---|---|
+| `swell_height` | 1 m | Significant height of the swell; 0: none |
+| `swell_period` | 11 s | Between two crests: 7 s from nearby, 20 s from the other side of an ocean |
+| `swell_from` | 300° | Direction it comes from |
+| `tide_mode` | automatic | Automatic, fixed (`tide` metres over the mean sea) or none |
+
+All of them are in the debug panel, page World. A host sets them with [`netn.WaterSurface`](#weather-from-the-host). Real values of an hour can be read
+from the free forecasts of the Copernicus Marine Service, which needs an account; Iris does not fetch them itself.
+
 ## Rivers, lakes and dams
 
 `InlandWater` (node of `main.tscn`) moves the water of rivers, lakes and reservoirs:
@@ -421,6 +444,9 @@ Around an area of the tileset generator the sea goes on in the horizon, as the s
 - **Current**: the surface of a river drifts downstream, faster where it falls. At bridge piers and rocks it heaps up, parts and leaves a
   wake. The tiles say where they stand (property `in_water`).
 - **Dams**: water falls down the spillway and foams in the basin at its foot.
+- **Waves on lakes** and wide rivers, as high as the wind raises them over a few kilometres of water: a few centimetres in a breeze, a third
+  of a metre in a storm. Ships rock on them.
+- **Wakes**: ships leave their V of waves and a trail of foam here as on the sea.
 
 | Setting | Meaning |
 |---|---|
@@ -428,6 +454,7 @@ Around an area of the tileset generator the sea goes on in the horizon, as the s
 | `breeze` | Wind on the water (m/s) when the weather has less; 0: only the weather's |
 | `gusts` | How uneven the wind is on the water, 0 to 1 |
 | `current` | Speed of the rivers (m/s) |
+| `lake_waves` | How high the lakes' waves are; 1 is natural for the wind, 0 leaves only ripples |
 | `wakes` | How many piers and rocks have a wake, the nearest ones; 0 is the cheapest, 48 the most |
 | `dam_discharge` | Share of the spillway's gates that are open, 0 (dry) to 1. They open from the middle outwards |
 
@@ -437,6 +464,20 @@ tileset made with this version of the tileset generator or a newer one. Older on
 
 Iris can run for days: the waves repeat after an hour (every wave turns a whole number of times in it), and the time the wave
 shaders count with starts again there without a jump, so its 32 bit number never loses the phase of the short waves.
+
+## Floods
+
+`FloodWater` (node of `main.tscn`) lets the rivers over their banks. Its water stands as high as Spain's official flood maps say (SNCZI), for
+the flood that comes once in 10, 100 and 500 years: brown, with eddies and streaks of foam where it runs fast. Ships leave wakes in it,
+helicopters blow it up in spray, and HAT/HOT requests answer with its surface.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `flood` | 0 | 0: none; 1: the 10 year flood, 2: 100 years, 3: 500 years. Between them the water is between them, so it can rise and fall |
+| `current` | 1 | How fast it runs, compared with what its slope gives |
+
+It needs a tileset with flood maps (`flood/flood.json`, in areas of Spain whose rivers were studied); anywhere else the setting does nothing.
+Limits: the maps have cells of 25 m, buildings don't dam the water, it does not get into rooms, and nothing floats away. The infrared camera does not know it.
 
 ## Runway and warning lights
 
@@ -500,6 +541,8 @@ A host sets the weather with the objects of [NETN-METOC](https://github.com/AMSP
 | | `moisture` | Dry, wet (small puddles), flooded or heavily flooded (large ones), whatever falls |
 | | `haze` of the kind fog, ice fog, steam fog or mist | The fog layer, with `visibilityRange` as the visibility in it, or else the one that follows from `density` |
 | `netn.WaterSurface` | `seaState` | `sea_wind`. A stronger wind still raises the sea further |
+| | `swell` | Height, period (or the one that follows from the wavelength) and direction of the swell. `direction` is where it runs to |
+| | `tide` | Height of the sea over its mean, instead of the automatic tide |
 | `netn.TroposphereLayer` | `cloud`, `layer` | A cloud layer: up to three, and one sheet of cirrus. `noCloud` in every layer is a clear sky |
 | | `haze` of those kinds, `layer` | The fog layer, with its base and top |
 | | `wind` | The drift of the clouds, instead of the wind at the ground |

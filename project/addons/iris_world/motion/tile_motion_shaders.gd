@@ -8,6 +8,7 @@ const GLOBALS := {
 	&"tile_motion_wind": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
 	&"tile_motion_turn": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
 	&"tile_motion_lamps": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
+	&"tile_motion_sea": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
 }
 
 ## Seconds of a round of the traffic lights.
@@ -17,6 +18,7 @@ const HEAD := """
 global uniform vec4 tile_motion_wind;  // xyz: where the wind blows to (world, level), w: speed (m/s)
 global uniform vec4 tile_motion_turn;  // xyz: where the turbines look (world, level), w: how far their rotors have turned (rad)
 global uniform vec4 tile_motion_lamps; // x: moment in the round of the traffic lights (s), y: how bright their lamps are drawn, z: s for falling water
+global uniform vec4 tile_motion_sea; // x: the tide (m), y: how high the water in a harbour heaves (m), z: s for it
 global uniform mat4 plant_wind_earth;  // world -> coordinates fixed to the Earth; and the gusts of PlantWind, so that all moves with them
 global uniform vec4 plant_wind_gusts_a;
 global uniform vec4 plant_wind_gusts_b;
@@ -213,6 +215,17 @@ const RIPPLES := """
 	}
 """
 
+## Boats at their berths and pontoons rise and fall with the tide, and heave a little. The long waves of a harbour move a boat as a whole,
+## so that no vertex needs to know which boat it belongs to. motion_values.x 1: a gangway, UV.x how much of it a vertex follows.
+const AFLOAT := """
+		up = motion_up(at);
+		vec3 e = motion_earth(at);
+		float t = tile_motion_sea.z;
+		float heave = 0.5 * sin(e.x * 0.0982 + e.y * 0.0491 + t * 1.5708) + 0.3 * sin(e.y * 0.1227 - e.x * 0.0736 + e.z * 0.0491 + t * 1.9635)
+				+ 0.2 * sin((e.x + e.z) * 0.1473 - t * 2.3562);
+		at += up * (tile_motion_sea.x + tile_motion_sea.y * heave) * (motion_values.x > 0.5 ? UV.x : 1.0);
+"""
+
 ## A lamp of a traffic light. motion_values.x: 0 red, 1 amber, 2 green, 3 stop and 4 walk for those on foot. Streets that cross
 ## have their green one after the other: lights along one line belong together. The round starts later the farther east, 17 m for a
 ## second, as on a street with a green wave; the lamps of one crossing are at most a second or two apart, less than all have red.
@@ -246,6 +259,7 @@ static func lines(kind: String) -> SurfaceShader.Lines:
 		"on_wire": return SurfaceShader.Lines.new(HEAD, START + ON_WIRE + END)
 		"flag": return SurfaceShader.Lines.new(HEAD, START + FLAG)
 		"windsock": return SurfaceShader.Lines.new(HEAD, START + WINDSOCK)
+		"afloat": return SurfaceShader.Lines.new(HEAD, START + AFLOAT + END)
 		"jet": return SurfaceShader.Lines.new(HEAD + VARYING, START + JET + END, JET_LOOK)
 		"ripples": return SurfaceShader.Lines.new(HEAD + VARYING, START + PLACE + END, RIPPLES)
 		"signal": return SurfaceShader.Lines.new(HEAD + VARYING, START + SIGNAL + END, SIGNAL_LOOK)

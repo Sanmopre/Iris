@@ -2,6 +2,7 @@
 #version 460
 // Second part of a step: every wave length moves on by itself, at its own speed (deep water: omega^2 = g k), which makes the V of a
 // ship's waves and lets them bend around things. Then what the shaders need of them: heights, sideways movement, slopes, currents.
+// version 2 of (Godot compiles this file again only when the file itself changes):
 #include "sea_frame.glslinc"
 #include "patch.glslinc"
 

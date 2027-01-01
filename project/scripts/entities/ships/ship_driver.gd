@@ -35,6 +35,7 @@ var _wave_id := -1
 var _waves: ShipWaves
 var _looked := -INF
 var _on_land := false
+var _inland := false # on a river, a lake or a flood: the waves there are others than the sea's
 var _own_height := 0.0 # share of the height that is Iris', 0..1
 var _own_rotation := 0.0
 var _settled := false
@@ -288,6 +289,7 @@ func _look_for_water(lla: PackedFloat64Array) -> float:
 			if hit.is_empty():
 				break
 			if service.surface_id_of(hit) == "water":
+				_inland = not service.is_sea(hit)
 				return lla[2] + LEVEL_REACH - float(hit.range)
 			ground = true
 			start = float(hit.range) + 0.3
@@ -300,6 +302,8 @@ func _look_for_water(lla: PackedFloat64Array) -> float:
 	var level := ocean.shore.sea_height_near(entity.ecef) if ocean != null and ocean.shore != null else NAN
 	if is_nan(level):
 		level = Geoid.height(lla[0], lla[1])
+	_inland = false
+	level += ocean.tide_now if ocean != null else 0.0
 	return level if absf(level - lla[2]) < LEVEL_REACH else NAN
 
 
@@ -332,7 +336,7 @@ func place() -> void:
 	var still := PackedFloat64Array([at[0] - up.x * _shown_height, at[1] - up.y * _shown_height, at[2] - up.z * _shown_height])
 	var sails := absf(_shown_height) < maxf(3.0 * hull.draft, 15.0)
 	_waves.place(_wave_id, still, _heading, _shown_roll, _shown_pitch, _shown_height, absf(_way),
-			manager.ship_wake if sails else 0.0)
+			manager.ship_wake if sails else 0.0, _inland)
 	_throw_spray(still, up, axes, sails)
 
 
