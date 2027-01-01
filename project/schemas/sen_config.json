@@ -10535,6 +10535,14 @@
       "x-tags": [],
       "x-transport-mode": "::sen::TransportMode::multicast"
     },
+    "profile": {
+      "description": "Which camera it is: the name of a profile, such as \"Turret colour HD\"; empty: Iris' choice",
+      "type": "string",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
     "stages": {
       "$ref": "iris.MaybeEoStages",
       "description": "Stages of the image pipeline on / off; not set: all but symbology",
@@ -10785,6 +10793,10 @@
       "description": "Automatic gain control",
       "type": "boolean"
     },
+    "analogue": {
+      "description": "The analogue video line of old cameras (bandwidth, late lines, noise)",
+      "type": "boolean"
+    },
     "bayer": {
       "description": "Colour filter mosaic and demosaicing",
       "type": "boolean"
@@ -10843,6 +10855,10 @@
     },
     "interlacing": {
       "description": "Interlaced video",
+      "type": "boolean"
+    },
+    "motionBlur": {
+      "description": "Smear while the shutter is open and the camera turns",
       "type": "boolean"
     },
     "noise": {
@@ -11928,6 +11944,14 @@
       "x-tags": [],
       "x-transport-mode": "::sen::TransportMode::multicast"
     },
+    "horizontalFovDeg": {
+      "$ref": "iris.FieldOfViewDeg",
+      "description": "Zoom as a horizontal field of view (degrees); turrets with a few fields take the nearest. 0: the widest. Ignored while the view sets its fov",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
     "manualGain": {
       "$ref": "iris.IrGain",
       "description": "Gain of the manual mode (1 = the sensor's whole scene range); 0: 4",
@@ -11952,6 +11976,14 @@
       "x-tags": [],
       "x-transport-mode": "::sen::TransportMode::multicast"
     },
+    "profile": {
+      "description": "Which camera it is: the name of a profile, such as \"turret_mwir_hd\"; empty: Iris' choice",
+      "type": "string",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
     "stages": {
       "$ref": "iris.MaybeIrStages",
       "description": "Stages of the image pipeline on / off; not set: all but symbology",
@@ -11971,6 +12003,14 @@
     "temperatureMinC": {
       "$ref": "iris.Celsius",
       "description": "Display temperature: temperature at the cold end of the colour scale (degrees Celsius); max not above min (both 0): -10 .. 60",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "turbulence": {
+      "$ref": "iris.Turbulence",
+      "description": "Strength of the air's turbulence (0 none .. 3 strong)",
       "x-category": "dynamicRO",
       "x-checked-set": false,
       "x-tags": [],
@@ -12069,6 +12109,10 @@
       "description": "Automatic gain control",
       "type": "boolean"
     },
+    "analogue": {
+      "description": "The analogue video line of old cameras (bandwidth, late lines, noise, two fields)",
+      "type": "boolean"
+    },
     "atmosphere": {
       "description": "Transmission and path radiance of the air",
       "type": "boolean"
@@ -12079,6 +12123,10 @@
     },
     "columnNoise": {
       "description": "Column noise of the read-out",
+      "type": "boolean"
+    },
+    "compression": {
+      "description": "The video encoder of the camera's data link",
       "type": "boolean"
     },
     "dde": {
@@ -12093,6 +12141,10 @@
       "description": "Offset drift between corrections",
       "type": "boolean"
     },
+    "exchange": {
+      "description": "Surfaces that walls, trees and vehicles shelter from the cold sky",
+      "type": "boolean"
+    },
     "fixedPattern": {
       "description": "Fixed-pattern noise of the focal plane array",
       "type": "boolean"
@@ -12103,6 +12155,14 @@
     },
     "lag": {
       "description": "Detector time constant (smear of moving scenes)",
+      "type": "boolean"
+    },
+    "localContrast": {
+      "description": "Every part of the picture has its own grey levels",
+      "type": "boolean"
+    },
+    "motionBlur": {
+      "description": "Smear while the detector integrates and the camera turns",
       "type": "boolean"
     },
     "noise": {
@@ -12123,6 +12183,10 @@
     },
     "symbology": {
       "description": "Settings readout drawn over the image",
+      "type": "boolean"
+    },
+    "turbulence": {
+      "description": "Shimmer and blur of turbulent air (the sensor's turbulence)",
       "type": "boolean"
     }
   },
@@ -13680,7 +13744,7 @@
 "iris.Turbulence":
 {
   "$id": "iris.Turbulence",
-  "description": "Strength of the air's turbulence (0 none, 1 moderate, 3 strong)",
+  "description": "Quantities of every camera Strength of the air's turbulence (0 none, 1 moderate, 3 strong)",
   "maximum": 3.0,
   "minimum": 0.0,
   "type": "number",
