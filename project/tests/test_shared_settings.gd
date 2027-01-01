@@ -31,6 +31,7 @@ const OWN_SETTINGS := {
 		"max_distance", "native_dead_reckoning", "use_commit_time", "max_update_age", # the places of the entities are sent
 	],
 	"InlandWater": ["wakes"], # how much this computer draws
+	"PlaceNames": ["object_name"], # only the main computer publishes
 	"BouncedLight": ["enabled", "reflections", "volume_distance", "sun_step", "blend_seconds"],
 }
 

@@ -6,6 +6,8 @@ matching section below.
 
 ## Unreleased
 
+- **Names of places**: Iris knows the town, district, street and house number of any point. A host asks for them (`iris.PlaceNames`, object
+  `places`), and they can be written over the picture. It needs a new tileset. [Names of places](features/places.md)
 - **Sharp ground up close**: scanned grass, soil, stones, sand and rock lie over the aerial photo and take its colour, and steep ground is rock.
   [The ground close up](features/world.md#the-ground-close-up)
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`

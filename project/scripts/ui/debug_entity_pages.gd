@@ -59,6 +59,9 @@ func build_requests() -> void:
 	var buildings := IrisNodes.find(panel.get_tree(), &"IrisBuildings") as IrisBuildings
 	if buildings != null:
 		_buildings_page(buildings)
+	var names := IrisNodes.find(panel.get_tree(), &"IrisPlaceNames") as IrisPlaceNames
+	if names != null:
+		_names_page(names)
 
 	if hat_hot != null or requests != null:
 		box = panel.begin_page("Requests")
@@ -109,6 +112,27 @@ func _buildings_page(buildings: IrisBuildings) -> void:
 	ui.info(box, "Buildings", func(): return "%d known, %d changed" % [buildings.buildings.count(), buildings.buildings.get_changed().size()])
 	ui.buttons(box, [["All intact", func(): buildings.buildings.reset()]])
 	ui.properties(box, buildings, ["detonation_damage"])
+
+
+## What the place in the centre of the free-fly camera's view is called (IrisPlaceNames), and the names over the picture.
+func _names_page(names: IrisPlaceNames) -> void:
+	var box := panel.begin_page("Names")
+	var look := {"frame": -1, "place": {}}
+	var say := func(text: Callable) -> Callable:
+		return func():
+			if look.frame != Engine.get_process_frames(): # one ray for all the lines of a refresh
+				look.frame = Engine.get_process_frames()
+				var at := names.looked_at()
+				look.place = {} if at.is_empty() else names.place_now(at[0], at[1])
+			var said: String = "" if look.place.is_empty() else text.call(look.place)
+			return said if said != "" else "-"
+	ui.section(box, "In the centre of the view")
+	for line in [["Place", "place"], ["Street", "street"], ["House number", "house_number"], ["Postcode", "postcode"], ["Neighbourhood", "neighbourhood"], ["District", "district"],
+			["Town", "town"], ["Region", "region"]]:
+		ui.info(box, line[0], say.call(func(p): return p[line[1]]))
+	ui.section(box, "Over the picture")
+	ui.properties(box, names, ["show_labels", "label_scale"])
+	ui.info(box, "Source", func(): return names.directory.attribution if not names.directory.is_empty() else "the tileset has no names")
 
 
 ## Effects: the entity effects' settings, test explosions in front of the camera, and the effects demo (a scripted

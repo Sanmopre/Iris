@@ -44,6 +44,7 @@
 
 [ext_resource type="Script" path="res://scripts/weather/lightning.gd" id="lightning"]
 [ext_resource type="Script" path="res://scripts/weather/dust_devils.gd" id="dust_devils"]
+[ext_resource type="Script" path="res://scripts/places/iris_place_names.gd" id="60_places"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -289,6 +290,14 @@ script = ExtResource("35_inland_water")
 atmosphere = NodePath("../Atmosphere")
 georeference = NodePath("../CesiumGeoreference")
 tileset = NodePath("../CesiumGeoreference/LocalTileset")
+
+[node name="PlaceNames" type="Node" parent="." node_paths=PackedStringArray("tileset", "georeference", "hat_hot_service", "view_manager", "geo_camera")]
+script = ExtResource("60_places")
+tileset = NodePath("../CesiumGeoreference/LocalTileset")
+georeference = NodePath("../CesiumGeoreference")
+hat_hot_service = NodePath("../HatHotService")
+view_manager = NodePath("../IgViewManager")
+geo_camera = NodePath("../GeoCamera")
 
 [node name="IrisBuildings" type="Node" parent="." node_paths=PackedStringArray("tileset", "georeference", "hat_hot_service", "entity_manager", "geo_camera")]
 script = ExtResource("26_buildings")

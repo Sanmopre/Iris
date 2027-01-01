@@ -86,6 +86,17 @@ The single buildings of the tileset's detailed districts. See [Buildings](../fea
 | `resetBuildings()` | Every building intact |
 | `buildingChanged(ref, state, previous)` | Event: a building was given another state |
 
+## `places` (`iris.PlaceNames`)
+
+What the places of the tileset are called. See [Names of places](../features/places.md).
+
+| Member | Behaviour |
+|---|---|
+| `available` | The tileset has names; false until they have been read |
+| `attribution` | Who made the names |
+| `showLabels` [writable] | Writes them over the free view and the host's views |
+| `getPlaceAt(position)` | A `PlaceInfo` (street, house number, postcode, areas, in one line too), or not set when the tileset has no names |
+
 ## `airport_manager` (`ig_interface.AirportManager`)
 
 The airports of the world for hosts that take off, land and place aircraft: `getAirport`, `findAirports`,

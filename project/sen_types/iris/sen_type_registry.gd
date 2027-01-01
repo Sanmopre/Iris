@@ -18,6 +18,7 @@ const CLASSES := {
 	"iris.InfraredSensor": ["res://sen_types/iris/ir.gd", "InfraredSensor"],
 	"iris.IrisControl": ["res://sen_types/iris/iris.gd", "IrisControl"],
 	"iris.IrisStatus": ["res://sen_types/iris/status.gd", "IrisStatus"],
+	"iris.PlaceNames": ["res://sen_types/iris/places.gd", "PlaceNames"],
 	"iris.VideoStream": ["res://sen_types/iris/streaming.gd", "VideoStream_"],
 	"iris.ViewFeedback": ["res://sen_types/iris/feedback.gd", "ViewFeedback"],
 }
@@ -37,6 +38,7 @@ const BASES := {
 	"iris.InfraredSensor": ["res://sen_types/iris/ir.gd", "InfraredSensorBase"],
 	"iris.IrisControl": ["res://sen_types/iris/iris.gd", "IrisControlBase"],
 	"iris.IrisStatus": ["res://sen_types/iris/status.gd", "IrisStatusBase"],
+	"iris.PlaceNames": ["res://sen_types/iris/places.gd", "PlaceNamesBase"],
 	"iris.VideoStream": ["res://sen_types/iris/streaming.gd", "VideoStream_Base"],
 	"iris.ViewFeedback": ["res://sen_types/iris/feedback.gd", "ViewFeedbackBase"],
 }
@@ -106,6 +108,8 @@ const TYPES := {
 	"iris.MemoryStatus": ["res://sen_types/iris/status.gd", "MemoryStatus"],
 	"iris.MirrorMode": ["res://sen_types/iris/view.gd", "MirrorMode"],
 	"iris.Orientation": ["res://sen_types/iris/common.gd", "Orientation_"],
+	"iris.PlaceInfo": ["res://sen_types/iris/places.gd", "PlaceInfo"],
+	"iris.PlaceKind": ["res://sen_types/iris/places.gd", "PlaceKind"],
 	"iris.RequestInfo": ["res://sen_types/iris/status.gd", "RequestInfo"],
 	"iris.ResolutionConfiguration": ["res://sen_types/iris/common.gd", "ResolutionConfiguration"],
 	"iris.ScalabilityConfiguration": ["res://sen_types/iris/common.gd", "ScalabilityConfiguration"],
