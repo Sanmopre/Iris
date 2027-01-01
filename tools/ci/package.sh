@@ -26,6 +26,7 @@ cp "$ROOT/submodules/sen_gdscript/extern/godot-cpp/LICENSE.md" "$STAGE/licenses/
 cp "$ROOT/submodules/godot_twin/LICENSE.txt" "$STAGE/licenses/godot_twin.LICENSE.txt"
 cp "$ROOT/project/assets/geoid/CREDITS.txt" "$STAGE/licenses/geoid.CREDITS.txt"
 cp "$ROOT/project/addons/iris_world/atmosphere/data/CREDITS.md" "$STAGE/licenses/night-sky.CREDITS.md"
+cp "$ROOT/project/addons/iris_world/water/ocean/CREDITS.md" "$STAGE/licenses/tides.CREDITS.md"
 cp "$ROOT/project/addons/iris_world/clouds/LICENSE_SunshineClouds2.txt" "$STAGE/licenses/SunshineClouds2.LICENSE.txt"
 cp "$ROOT/project/addons/iris_world/water/ocean/fft/LICENSE" "$STAGE/licenses/GodotOceanWaves.LICENSE.txt"
 # The style of the interface, and its font (OFL)

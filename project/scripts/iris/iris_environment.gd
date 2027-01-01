@@ -6,7 +6,7 @@ extends Node
 ##   ig_interface.CelestialSphere  the date and time (CelestialClock); between two updates Iris' clock runs on by itself
 ##   netn.Weather                  wind (rain, sea, clouds, trees and crops), precipitation, haze and visibility at the ground
 ##   netn.LandSurface              the same, and the depth of the snow, the moisture and the ice of the ground (GroundWeather)
-##   netn.WaterSurface             seaState: the wind that raised the sea (Ocean)
+##   netn.WaterSurface             seaState: the wind that raised the sea (Ocean); tide: its height over the mean; swell: waves from far away
 ##   netn.TroposphereLayer         a layer with `cloud` is a cloud layer; one with a haze of the fog kind is the fog layer
 ##   iris.WeatherDetails           the snow line, ice, lens clouds over mountains, fog over the sea
 ##
@@ -574,6 +574,20 @@ func _apply_sea(conditions: Array[SenObject]) -> void:
 	for o in conditions:
 		if o.is_a("netn.WaterSurface") and o.get_property(&"seaState") != null:
 			_set_value(ocean, &"sea_wind", SEA_WIND[clampi(int(o.get_property(&"seaState")), 0, SEA_WIND.size() - 1)])
+	var waters := conditions.filter(func(o: SenObject): return o.is_a("netn.WaterSurface")) as Array[SenObject]
+	var tides := _values(waters, &"tide")
+	if not tides.is_empty():
+		_set_value(ocean, &"tide_mode", Ocean.TideMode.FIXED)
+		_set_value(ocean, &"tide", clampf(_average(tides), -10.0, 10.0))
+	var swells := _values(waters, &"swell")
+	if not swells.is_empty():
+		var swell: Variant = swells[-1]
+		_set_value(ocean, &"swell_height", clampf(float(swell.height), 0.0, 15.0))
+		# without a period it follows from the length (deep water)
+		var period := float(swell.period) if float(swell.period) > 0.0 else sqrt(TAU * maxf(float(swell.length), 0.0) / 9.81)
+		if period > 0.0:
+			_set_value(ocean, &"swell_period", clampf(period, 6.0, 20.0))
+		_set_value(ocean, &"swell_from", fposmod(float(swell.direction) + 180.0, 360.0)) # the host says where it goes
 
 
 ## The average wind of these conditions (m/s) towards east (x) and north (y); null if none gives one.

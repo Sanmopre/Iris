@@ -195,6 +195,12 @@ func run() -> void:
 	check(sea.publish(BUS, id()) == OK, "netn.WaterSurface published")
 	check(await until(func(): return near(ocean.sea_wind, 15.0)), "a rough sea is raised by 15 m/s (%.1f)" % ocean.sea_wind)
 
+	sea.tide = -1.25
+	sea.swell = SenNetnMetoc.WaveStruct.from_dict({"length": 250.0, "height": 2.5, "period": 13, "direction": 120.0})
+	check(await until(func(): return near(ocean.tide, -1.25) and ocean.tide_mode == Ocean.TideMode.FIXED), "the host's tide (%.2f m)" % ocean.tide)
+	check(await until(func(): return near(ocean.swell_height, 2.5) and near(ocean.swell_period, 13.0)), "its swell (%.1f m, %.0f s)" % [ocean.swell_height, ocean.swell_period])
+	check(near(ocean.swell_from, 300.0), "which goes to 120 degrees and comes from %.0f" % ocean.swell_from)
+
 	print("== weather of one place")
 	var local := SenNetnMetoc.WeatherBase.new("local")
 	local.visibilityRange = 50.0

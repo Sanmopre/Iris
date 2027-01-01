@@ -25,7 +25,7 @@ const STEP := 1.0 / 30.0
 ## first step.
 const MOST_STEPS := 3
 const COLUMNS := ShipHull.COLUMNS
-const FRAME_VECTORS := 9 # SeaFrame
+const FRAME_VECTORS := 11 # SeaFrame
 ## Bindings of patch.glslinc that each shader has.
 const USES := {"load": [0, 1, 2, 3, 4], "spectrum": [0, 3], "resolve": [0, 1, 2, 3, 5, 6]}
 
@@ -41,6 +41,7 @@ class _Ship:
 	var id := 0
 	var hull: ShipHull
 	var placed := false
+	var inland := false # on a river or a lake: its waves are others
 	var ecef := PackedFloat64Array() # its middle on the still water
 	var before := PackedFloat64Array() # at the last step of its patch
 	var heading := 0.0 # rad clockwise from north
@@ -112,10 +113,10 @@ func _exit_tree() -> void:
 		return
 	if _waiting:
 		_waiting = false
-	ocean.material.set_shader_parameter(&"ship_count", 0)
-	ocean.material.set_shader_parameter(&"ship_displacement", null)
-	ocean.material.set_shader_parameter(&"ship_slope", null)
-	ocean.material.set_shader_parameter(&"ship_hulls", null)
+	ocean.tell(&"ship_count", 0)
+	ocean.tell(&"ship_displacement", null)
+	ocean.tell(&"ship_slope", null)
+	ocean.tell(&"ship_hulls", null)
 	_displacement_texture.texture_rd_rid = RID()
 	_slope_texture.texture_rd_rid = RID()
 	_hull_texture.texture_rd_rid = RID()
@@ -153,9 +154,10 @@ func remove(id: int) -> void:
 
 
 ## Where the ship is: `ecef` its origin on the still water, heading (rad clockwise from north), roll (starboard down) and pitch
-## (bow up), heave over the still water (m), speed through the water (m/s), and how strong its waves are (1: as they are).
+## (bow up), heave over the still water (m), speed through the water (m/s), and how strong its waves are (1: as they are). `inland`:
+## it floats on a river or a lake.
 func place(id: int, ecef: PackedFloat64Array, heading: float, roll: float, pitch: float, heave: float, speed: float,
-		wave_strength := 1.0) -> void:
+		wave_strength := 1.0, inland := false) -> void:
 	var ship: _Ship = _ships.get(id)
 	if ship == null:
 		return
@@ -166,6 +168,7 @@ func place(id: int, ecef: PackedFloat64Array, heading: float, roll: float, pitch
 	ship.heave = heave
 	ship.speed = speed
 	ship.strength = wave_strength
+	ship.inland = inland
 	ship.placed = true
 
 
@@ -337,10 +340,10 @@ func _step(patch: _Patch, number: int, share: float, seconds: float) -> void:
 	var to_ship := Vector3(at[0] - patch.center[0], at[1] - patch.center[1], at[2] - patch.center[2])
 	# waves shorter than two cells cannot be drawn; the hull's own depth lets the shorter ones pass over
 	var weights := Vector4()
-	for i in mini(ocean.cascades.size(), 4):
-		var length := ocean.cascades[i].tile_length.x
-		weights[i] = ocean.cascades[i].displacement_scale * smoothstep(4.0 * cell, 24.0 * cell, length)
-	var data := _sea_frame(patch.center, weights, ship)
+	var waves := ocean.waves_at(ship.inland)
+	for i in waves.size():
+		weights[i] = waves[i].displacement_scale * smoothstep(4.0 * cell, 24.0 * cell, waves[i].tile_length.x)
+	var data := _sea_frame(patch.center, weights, ship, 1.0)
 	var hold := minf(14.0, 0.25 * 4.0 * cell / (seconds * seconds * 9.81 * PI))
 	var highest := minf(0.55 * ship.speed * ship.speed / (2.0 * 9.81), 0.6 * hull.draft) + 0.12 * hull.draft + 0.05
 	var lifted := smoothstep(0.55, 1.1, ship.speed / sqrt(9.81 * hull.length)) # a planing boat skims over the water
@@ -393,23 +396,33 @@ func _transform(patch: _Patch, field: int, over: int, fields: int, direction: fl
 		_rd.compute_list_end()
 
 
-## SeaFrame of sea_frame.glslinc at an ECEF point; `without`: a ship whose own waves are left out.
-func _sea_frame(ecef: PackedFloat64Array, weights: Vector4, without: _Ship) -> PackedFloat32Array:
+## SeaFrame of sea_frame.glslinc at an ECEF point for a ship, whose own waves are left out; `swell`: how much of the swell counts.
+func _sea_frame(ecef: PackedFloat64Array, weights: Vector4, without: _Ship, swell: float) -> PackedFloat32Array:
 	var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
 	var pattern := ocean.pattern_at(lla[0], lla[1])
 	var out := PackedFloat32Array()
 	out.resize(FRAME_VECTORS * 4)
 	var displaced: float = _parameter(&"displacement_strength", 1.0)
-	for i in mini(ocean.cascades.size(), 4):
-		var length := ocean.cascades[i].tile_length.x
+	var waves := ocean.waves_at(without.inland)
+	for i in waves.size():
+		var length := waves[i].tile_length.x
 		out[i * 2] = fposmod(pattern[0], length)
 		out[i * 2 + 1] = fposmod(pattern[1], length)
 		out[8 + i] = 1.0 / length
 		out[12 + i] = weights[i] * displaced
+	out[40] = waves[0].layer if not waves.is_empty() else 0
+	var cascade := ocean.swell_cascade() if not without.inland else null
+	if cascade != null:
+		var length := cascade.tile_length.x
+		out[36] = fposmod(pattern[0], length)
+		out[37] = fposmod(pattern[1], length)
+		out[38] = 1.0 / length
+		out[39] = swell * displaced
+		out[41] = cascade.layer
 	out[16] = pattern[2]
 	out[17] = pattern[3]
 	var fade: Vector2 = _parameter(&"mesh_coast_fade", Vector2(15.0, 120.0))
-	if ocean.shore != null and ocean.shore.is_ready():
+	if ocean.shore != null and ocean.shore.is_ready() and not without.inland: # (a lake has no coast there: open water)
 		var uv := ocean.shore.uv_at(ecef)
 		out[18] = 1.0 / ocean.shore.extent
 		out[19] = _parameter(&"lee_strength", 1.0)
@@ -469,12 +482,14 @@ func _probe() -> void:
 			continue
 		# a hull does not feel waves that are short for it, or that do not reach down to its keel
 		var weights := Vector4()
-		for i in mini(ocean.cascades.size(), 4):
-			var length := ocean.cascades[i].tile_length.x
+		var waves := ocean.waves_at(ship.inland)
+		for i in waves.size():
+			var length := waves[i].tile_length.x
 			var pitch := ship.hull.length / ShipHull.COLUMNS_ALONG
-			weights[i] = ocean.cascades[i].displacement_scale * exp(-ship.hull.draft * TAU / (0.35 * length)) \
+			weights[i] = waves[i].displacement_scale * exp(-ship.hull.draft * TAU / (0.35 * length)) \
 					* clampf(length / (5.0 * pitch), 0.0, 1.0)
-		data.append_array(_sea_frame(ship.ecef, weights, ship))
+		var swell_length := 9.81 * ocean.swell_period * ocean.swell_period / TAU
+		data.append_array(_sea_frame(ship.ecef, weights, ship, exp(-ship.hull.draft * TAU / swell_length)))
 		data.append_array([cos(ship.heading), sin(ship.heading), 0.0, 0.0])
 	var bytes := data.to_byte_array()
 	_rd.buffer_update(_places, 0, bytes.size(), bytes)
@@ -513,7 +528,6 @@ func _take_heights(bytes: PackedByteArray) -> void:
 # ------------------------------------------------------------------------------------------------ for the shaders
 
 func _show() -> void:
-	var material := ocean.material
 	var patches := PackedVector4Array()
 	var hull_at := PackedVector4Array()
 	var hull_turn := PackedVector4Array()
@@ -544,12 +558,12 @@ func _show() -> void:
 		hull_turn[i] = Vector4(ship.heading, ship.heave, sin(ship.roll), sin(ship.pitch))
 		hull_area[i] = Vector4(area.position.x, area.position.y, area.size.x, area.size.y)
 		hulls += 1
-	material.set_shader_parameter(&"ship_count", waves)
-	material.set_shader_parameter(&"ship_patches", patches)
-	material.set_shader_parameter(&"ship_hull_count", hulls)
-	material.set_shader_parameter(&"ship_hull_at", hull_at)
-	material.set_shader_parameter(&"ship_hull_turn", hull_turn)
-	material.set_shader_parameter(&"ship_hull_area", hull_area)
+	ocean.tell(&"ship_count", waves)
+	ocean.tell(&"ship_patches", patches)
+	ocean.tell(&"ship_hull_count", hulls)
+	ocean.tell(&"ship_hull_at", hull_at)
+	ocean.tell(&"ship_hull_turn", hull_turn)
+	ocean.tell(&"ship_hull_area", hull_area)
 
 
 # ------------------------------------------------------------------------------------------------ on the graphics card
@@ -609,9 +623,9 @@ func _make() -> void:
 	_displacement_texture.texture_rd_rid = _displacement
 	_slope_texture.texture_rd_rid = _slope
 	_hull_texture.texture_rd_rid = _hull_maps
-	ocean.material.set_shader_parameter(&"ship_displacement", _displacement_texture)
-	ocean.material.set_shader_parameter(&"ship_slope", _slope_texture)
-	ocean.material.set_shader_parameter(&"ship_hulls", _hull_texture)
+	ocean.tell(&"ship_displacement", _displacement_texture)
+	ocean.tell(&"ship_slope", _slope_texture)
+	ocean.tell(&"ship_hulls", _hull_texture)
 
 
 func _clear(patch: _Patch) -> void:

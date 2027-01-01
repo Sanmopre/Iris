@@ -11,7 +11,7 @@
 // mode 3: the same distance to the nearest beach seed, and the share (0..1) of the open sea's waves that arrives there,
 // mode 6: the lee: how much of the wind's waves arrives at a point of the sea, from the directions around the wind's (`step`: where
 // it blows from, 1/10000 rad counter-clockwise from east), each with the open water it had to grow over: little in a harbour and
-// behind a mole, none before a coast from which the wind blows,
+// behind a mole, none before a coast from which the wind blows; and how much of the swell, which needs the open sea,
 // modes 4, 5: both blurred along x, along y (the wave fronts follow the beach's shape, not its corners and pixels).
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
@@ -23,17 +23,18 @@ layout(rg32f, set = 0, binding = 3) uniform restrict image2D distance_out; // si
 layout(rg16f, set = 0, binding = 4) uniform restrict image2D surf; // distance to the beach, surf
 layout(rg16f, set = 0, binding = 5) uniform restrict image2D surf_blur;
 
-layout(r16f, set = 0, binding = 6) uniform restrict writeonly image2D lee; // a quarter of the field's pixels per side
+layout(rg16f, set = 0, binding = 6) uniform restrict writeonly image2D lee; // the wind's waves, the swell: a quarter of the field's pixels per side
 
 layout(push_constant, std430) uniform Params {
 	int mode;
 	int step;
 	float px_size;
 	float max_dist;
-	float height_ref;
+	float height_ref; // (mode 6: where the swell comes from, rad counter-clockwise from east)
 	float height_bias; // mask blue = height - height_ref + height_bias
 	float surf_reach; // no surf farther than this from a beach (m)
 	float fetch; // open sea = this much water (m) in a direction
+	float land_reach; // how far (m) onto a beach the surf can run
 } params;
 
 float coast_at(vec2 p) {
@@ -125,7 +126,17 @@ void main() {
 			sum += w * grown(from, vec2(cos(a), -sin(a)), params.fetch * 2.5 / params.px_size);
 			all += w;
 		}
-		imageStore(lee, id, vec4(sum / all, 0.0, 0.0, 0.0));
+		float swell = 0.0;
+		float every = 0.0;
+		for (int i = -4; i <= 4; ++i) {
+			float off = float(i) * 0.2;
+			float a = params.height_ref + off;
+			float w = cos(1.5 * off);
+			swell += w * open_water(from, vec2(cos(a), -sin(a)), params.fetch * 3.5 / params.px_size, true);
+			every += w;
+		}
+		// it bends around headlands and into bays: a little arrives wherever the sea is open at all
+		imageStore(lee, id, vec4(sum / all, smoothstep(0.0, 0.8, swell / every), 0.0, 0.0));
 		return;
 	}
 	if (id.x >= size.x || id.y >= size.y) {
@@ -193,7 +204,7 @@ void main() {
 		if (d < params.surf_reach * 1.2) {
 			// a wall or rocks nearer than the beach: no surf in front of them
 			// (on land only the strip the swash can reach, or the blur would carry it to the water behind a spit)
-			arrives = coast < 0.0 ? (px < 6.0 ? 1.0 : 0.0) : smoothstep(0.35, 0.85, (coast + params.px_size) / (d + params.px_size));
+			arrives = coast < 0.0 ? (px * params.px_size < params.land_reach ? 1.0 : 0.0) : smoothstep(0.35, 0.85, (coast + params.px_size) / (d + params.px_size));
 			if (coast > 0.0 && px > 4.0) {
 				arrives *= open_water(vec2(id), vec2(s - id) / px, px - 3.0, false); // the beach lies behind a mole
 			}

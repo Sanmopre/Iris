@@ -29,6 +29,7 @@ layout(push_constant) restrict readonly uniform PushConstants {
 	uint cascade_index;
 	float band_min; // cesium_godot: this cascade's wavenumber band (rad/m), so cascades do not count waves twice
 	float band_max;
+	float swell_height; // above 0 this cascade is a swell from afar of that significant height (m), not the sea that the wind raises
 };
 
 // --- HELPER FUNCTIONS ---
@@ -102,6 +103,17 @@ float TMA_spectrum(in float w, in float w_p, in float alpha) {
 	return jonswap_spectrum * kitaigorodskii_depth_attenuation;
 }
 
+/** Spectrum (m^2 per (rad/m)^2) of a swell: waves of nearly one period (`peak_frequency`) from nearly one direction (`spread`, rad), as
+ * they arrive from a storm far away. Its integral is (swell_height / 4)^2. */
+float swell_spectrum(in float k, in float w, in float dw_dk, in float theta) {
+	const float WIDTH = 0.08; // of its frequencies, as a share of the peak's
+	float off = (w - peak_frequency) / (WIDTH * peak_frequency);
+	float s = exp(-0.5 * off * off) / (sqrt(2.0 * PI) * WIDTH * peak_frequency);
+	float turn = mod(theta - angle + PI, 2.0 * PI) - PI;
+	float d = exp(-0.5 * turn * turn / (spread * spread)) / (sqrt(2.0 * PI) * spread);
+	return swell_height * swell_height / 16.0 * s * d * dw_dk / k;
+}
+
 vec2 get_spectrum_amplitude(in ivec2 id, in ivec2 map_size) {
 	vec2 dk = 2.0*PI / tile_length;
 	vec2 k_vec = (id - map_size*0.5)*dk; // Wave direction
@@ -110,6 +122,9 @@ vec2 get_spectrum_amplitude(in ivec2 id, in ivec2 map_size) {
 
 	vec2 dispersion = dispersion_relation(k);
 	float w = dispersion[0];
+	if (swell_height > 0.0) {
+		return gaussian(hash(uvec2(id + seed))) * sqrt(0.25 * swell_spectrum(k, w, dispersion[1], theta) * dk.x * dk.y);
+	}
 	float w_norm = dispersion[1] / k * dk.x*dk.y;
 	float s = TMA_spectrum(w, peak_frequency, alpha);
 	float d = mix(0.5/PI, hasselmann_directional_spread(w, peak_frequency, wind_speed, theta), 1.0 - spread) * exp(-(1.0-detail)*(1.0-detail) * k*k);

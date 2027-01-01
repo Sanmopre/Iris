@@ -133,6 +133,23 @@ func _seen(shaders: PackedStringArray) -> void:
 	check(cool.y > none.y + 0.03 and cool.y < warm.y, "smoke of the air's temperature still shows before the cold sky")
 	check(thin.y - none.y < (cool.y - none.y) * 0.4, "fine smoke is nearly clear there")
 	check(burning.x > 0.95 and burning.y > 0.95, "flames are white")
+	# Flood water, stood on its edge in front of both
+	cloud.visible = false
+	var flood := ShaderMaterial.new()
+	flood.shader = load("res://addons/iris_world/water/flood/flood_water.gdshader")
+	flood.set_shader_parameter(&"levels", ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBF)))
+	for p: Array in [[&"mesh_center", Vector3(0.0, 0.0, -6.0)], [&"mesh_up", Vector3.BACK], [&"map_south", Vector3.DOWN], [&"ir_row", IRMaterials.row_of("water")]]:
+		flood.set_shader_parameter(p[0], p[1])
+	var job := {m = 32, levels = 2, spacing = 1.0}
+	Ocean._ring_job(job)
+	var water := Ocean.ring_mesh(job, flood)
+	water.layers = FloodWater.IR_LAYERS
+	water.visible = true
+	root.add_child(water)
+	var wet := await _picture(c)
+	water.free()
+	print("  flood water %s" % wet)
+	check(wet.y > none.y + 0.05 and absf(wet.x - wet.y) < 0.05, "flood water hides the wall and the sky")
 	# All of them compile
 	var log := Errors.new()
 	OS.add_logger(log)

@@ -2,6 +2,7 @@
 #version 460
 // The height of the water under each column of each ship (ShipWaves reads it back for ShipMotion).
 #define USES_SEA
+// version 2 of (Godot compiles this file again only when the file itself changes):
 #include "sea_frame.glslinc"
 
 layout(local_size_x = 27) in; // ShipHull.COLUMNS

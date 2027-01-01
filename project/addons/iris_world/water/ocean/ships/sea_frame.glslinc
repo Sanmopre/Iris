@@ -13,6 +13,8 @@ struct SeaFrame {
 	vec4 patch_a; // the point in the patches 0 and 1 (uv)
 	vec4 patch_b;
 	vec4 patch_inverse; // 1 / extent of each patch, 0: leave it out
+	vec4 swell; // the point in the swell's cascade, 1 / its length, how much of it counts (0: there is none)
+	vec4 layers; // the pictures of the waves: of the first cascade, of the swell
 };
 
 #ifdef USES_SEA
@@ -20,7 +22,7 @@ layout(set = 1, binding = 0) uniform sampler2DArray sea_displacements;
 layout(set = 1, binding = 1) uniform sampler2D sea_coast; // r: distance to the coast (m, positive on the sea)
 layout(set = 1, binding = 2) uniform sampler2DArray sea_patches; // east, up, north displacement
 
-layout(set = 1, binding = 3) uniform sampler2D sea_lee; // how much of the wind's waves arrives (ShoreField)
+layout(set = 1, binding = 3) uniform sampler2D sea_lee; // how much of the wind's waves arrives, and of the swell (ShoreField)
 
 float coast_distance(SeaFrame f, vec2 en) {
 	if (f.scale.z <= 0.0) {
@@ -33,14 +35,14 @@ float coast_distance(SeaFrame f, vec2 en) {
 	return textureLod(sea_coast, uv, 0.0).r;
 }
 
-/** As lee_sample() of ocean.gdshader. */
-float lee_at(SeaFrame f, vec2 en) {
+/** As lee_sample() of ocean.gdshader: how much of the wind's waves arrives, and of the swell. */
+vec2 lee_at(SeaFrame f, vec2 en) {
 	if (f.scale.z <= 0.0 || f.scale.w <= 0.0) {
-		return 1.0;
+		return vec2(1.0);
 	}
 	vec2 uv = f.shore.xy + vec2(en.x, -en.y) * f.scale.z;
 	vec2 margin = min(uv, 1.0 - uv);
-	return mix(1.0, textureLod(sea_lee, uv, 0.0).r, f.scale.w * smoothstep(0.004, 0.06, min(margin.x, margin.y)));
+	return mix(vec2(1.0), textureLod(sea_lee, uv, 0.0).rg, f.scale.w * smoothstep(0.004, 0.06, min(margin.x, margin.y)));
 }
 
 vec3 cascade(SeaFrame f, vec2 at, int i, float lee) {
@@ -49,16 +51,19 @@ vec3 cascade(SeaFrame f, vec2 at, int i, float lee) {
 		return vec3(0.0);
 	}
 	vec2 offset = i == 0 ? f.cascade_a.xy : i == 1 ? f.cascade_a.zw : i == 2 ? f.cascade_b.xy : f.cascade_b.zw;
-	return textureLod(sea_displacements, vec3((offset + at) * f.inverse[i], float(i)), 0.0).xyz * w;
+	return textureLod(sea_displacements, vec3((offset + at) * f.inverse[i], f.layers.x + float(i)), 0.0).xyz * w;
 }
 
 vec3 displacement(SeaFrame f, vec2 en, float wind_waves) {
 	vec3 sum = vec3(0.0);
 	if (wind_waves > 0.0) {
 		vec2 at = en * f.scale.xy;
-		float lee = lee_at(f, en);
+		vec2 lee = lee_at(f, en);
 		for (int i = 0; i < 4; i++) {
-			sum += cascade(f, at, i, lee);
+			sum += cascade(f, at, i, lee.x);
+		}
+		if (f.swell.w > 0.0) {
+			sum += textureLod(sea_displacements, vec3((f.swell.xy + at) * f.swell.z, f.layers.y), 0.0).xyz * f.swell.w * lee.y;
 		}
 		sum *= wind_waves;
 	}

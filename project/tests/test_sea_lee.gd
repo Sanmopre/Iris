@@ -67,6 +67,7 @@ func run() -> void:
 	field.extent = 4096.0
 	field.sea_tiles = [sea]
 	field.wind_from = 270.0
+	field.swell_from = 90.0
 	root.add_child(field)
 	await _until_built(field)
 	var east := func(e: float, n: float) -> PackedFloat64Array:
@@ -92,6 +93,7 @@ func run() -> void:
 	check(before > 0.9 and beside > 0.8, "before and beside it the waves are as they were (%.2f, %.2f)" % [before, beside])
 	check(far > behind + 0.25, "far behind it they come back (%.2f)" % far)
 	check(field.distance_at_ecef(east.call(0.0, 0.0)) < 0.0 and absf(field.distance_at_ecef(east.call(60.0, 0.0)) - 50.0) < 6.0, "it is land in the field of the coast")
+	check(field.swell_at_ecef(east.call(100.0, 0.0)) > 0.9 and field.swell_at_ecef(east.call(-100.0, 0.0)) < 0.3, "the swell from the east is stopped on the other side")
 	field.wind_from = 90.0
 	for i in 4:
 		await process_frame
