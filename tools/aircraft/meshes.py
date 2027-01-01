@@ -27,6 +27,8 @@ def spin(axis, angle):
 
 
 class Part:
+    REPEATS = 2.0  # of a picture that repeats, each metre
+
     def __init__(self, name, origin=(0, 0, 0), axis_x=(1, 0, 0), parent=None):
         """axis_x: the local x axis (a hinge); z stays as upright as it can"""
         self.name, self.parent, self.origin = name, parent, np.array(origin, float)
@@ -35,15 +37,15 @@ class Part:
         y = unit(np.cross(up, x))
         self.basis = np.stack([x, y, np.cross(x, y)], 1)
         self.tris = []  # (material, positions n x 3 x 3, normals or nan n x 3 x 3, uv n x 3 x 2)
-        self.clips = {}  # animation -> [(time, rotation matrix, translation)] of the whole aircraft's axes, against rest
+        self.clips = {}  # animation -> [(time, rotation matrix, translation[, scale along its own axes])] of the whole aircraft's axes, against rest
         self.move = None  # while set, everything added goes through it: (matrix, offset)
 
     def add(self, mat, pos, nor=None, uv=None):
         pos = np.asarray(pos, float).reshape(-1, 3, 3)
         nor = np.full(pos.shape, np.nan) if nor is None else np.asarray(nor, float).reshape(-1, 3, 3)
-        if uv is None:  # a picture that repeats, laid on from the side the face looks to; half a metre wide
+        if uv is None:  # a picture that repeats, laid on from the side the face looks to
             k = np.argmax(np.abs(np.cross(pos[:, 1] - pos[:, 0], pos[:, 2] - pos[:, 0])), 1)
-            uv = np.take_along_axis(pos, np.array([[1, 2], [0, 2], [0, 1]])[k][:, None, :].repeat(3, 1), 2) * 2.0
+            uv = np.take_along_axis(pos, np.array([[1, 2], [0, 2], [0, 1]])[k][:, None, :].repeat(3, 1), 2) * self.REPEATS
         uv = np.asarray(uv, float).reshape(-1, 3, 2)
         keep = np.linalg.norm(np.cross(pos[:, 1] - pos[:, 0], pos[:, 2] - pos[:, 0]), axis=1) > 1e-9
         if self.move is not None:
@@ -175,13 +177,13 @@ class Part:
         # angle at the corner times area: even shading on uneven triangles
         e = [unit(pos[:, (k + 1) % 3] - pos[:, k]) for k in range(3)]
         ang = np.stack([np.arccos(np.clip(-np.sum(e[k] * e[k - 1], 1), -1, 1)) for k in range(3)], 1).ravel()
-        for s, t in zip(starts, np.r_[starts[1:], len(order)]):
-            c = order[s:t]
-            if not need[c].any():
-                continue
-            f = fn[c // 3]
-            w = (f @ f.T > SMOOTH) * ang[c]
-            out[c] = np.where(need[c][:, None], unit(w @ f), out[c])
+        size = np.diff(np.r_[starts, len(order)])
+        for k in np.unique(size):  # corners that share a place, all places with as many corners at once
+            for at in np.array_split(starts[size == k], max(1, (size == k).sum() * k * k // 4000000)):
+                c = order[at[:, None] + np.arange(k)]
+                f = fn[c // 3]
+                w = (np.einsum('aik,ajk->aij', f, f) > SMOOTH) * ang[c][:, None, :]
+                out[c] = np.where(need[c][..., None], unit(np.einsum('aij,ajk->aik', w, f)), out[c])
         p = (pos.reshape(-1, 3) - self.origin) @ self.basis
         n = unit(out) @ self.basis
         res = {}
@@ -297,13 +299,16 @@ def write_glb(path, parts, materials, pictures, generator):
             par = p.parent
             pb, po = (np.eye(3), np.zeros(3)) if par is None else (par.basis, par.origin)
             pos, rot, last = [], [], None
-            for _, m, d in keys:  # keys of a child are against the pose of its parent
+            for _, m, d, *_ in keys:  # keys of a child are against the pose of its parent
                 pos.append(ZUP @ (pb.T @ (m @ (p.origin) + d - po)))
                 q = quaternion(ZUP @ pb.T @ m @ p.basis @ ZUP.T)
                 q = -q if last is not None and q @ last < 0 else q
                 last = q
                 rot.append(q)
-            for path_, v, kind in (('translation', pos, 'VEC3'), ('rotation', rot, 'VEC4')):
+            tracks = [('translation', pos, 'VEC3'), ('rotation', rot, 'VEC4')]
+            if len(keys[0]) > 3:
+                tracks.append(('scale', [(k[3][0], k[3][2], k[3][1]) for k in keys], 'VEC3'))
+            for path_, v, kind in tracks:
                 a['samplers'].append({'input': t, 'output': acc(np.array(v), kind), 'interpolation': 'LINEAR'})
                 a['channels'].append({'sampler': len(a['samplers']) - 1, 'target': {'node': where[p.name], 'path': path_}})
     for name in names:

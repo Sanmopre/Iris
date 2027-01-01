@@ -37,7 +37,11 @@ the host does not know. So Iris carries along what stands on a ship it floats: a
 share falls to nothing, so an aircraft that lifts off leaves the ship's movement smoothly. An entity higher up, or beside the ship,
 is not touched. With `HOST` for both settings nothing is carried, because the ship is where the host says.
 
-The host can also ask: a [HAT/HOT request](terrain-queries.md#heights-over-a-ship) over a ship answers with the deck as drawn.
+The host can also ask: a [HAT/HOT request](terrain-queries.md#heights-over-a-ship) over a ship answers with the deck as drawn, its movement on
+the waves included. A host that lands aircraft on a deck does so: it asks at the wheels, and puts the aircraft on the height it is told. Such
+an aircraft stands on the deck as it is shown already, so Iris does not lift it a second time: while a host asks for heights at points over a
+ship, and for 5 seconds after, nothing is carried along on that ship. `deck_carry` (`BaseEntityManager`, group Ships) decides otherwise: `ALWAYS`
+carries whatever is asked, `NEVER` does not carry at all.
 
 ## How it floats
 
@@ -83,7 +87,7 @@ It is drawn sharply within 1 km of the camera and more coarsely to 6 km.
 
 ## Ships that come with Iris
 
-Twelve ships with complete hulls, chosen by the [DIS type](models.md) of the entity (kind 1, domain 3):
+Thirteen ships with complete hulls, chosen by the [DIS type](models.md) of the entity (kind 1, domain 3):
 
 | Category | Ships |
 |---|---|
@@ -94,8 +98,25 @@ Twelve ships with complete hulls, chosen by the [DIS type](models.md) of the ent
 | 85 private motorboat | `motorboat`, `open_boat` (1) |
 | 86 private sailboat | `yacht` |
 | 87 fishing | `trawler` |
+| 1 aircraft carrier | `cvn-68`, see below |
 
-Change the list in `entity_mappings.yaml`. The ships are Iris' own work (`tools/ships`).
+Change the list in `entity_mappings.yaml`. The ships are Iris' own work (`tools/ships`, `tools/carrier`).
+
+### The aircraft carrier
+
+`cvn-68` is a ship of the Nimitz class, 332 m long, drawn after photographs and published measures. Its reference point is the middle of the
+ship at the waterline, and the flight deck lies 18.6 m above that. A host moves its machines with the `articulatedParametersArray`:
+
+| Part (`ArticulatedPartsTypeEnum32`) | `Position` 1 | `Extension` 3 | Value |
+|---|---|---|---|
+| `DeckElevator1`, `DeckElevator2` | Elevators 1 and 2 | Elevators 3 and 4 | 0 up, 1 down at the hangar; 15 s |
+| `JetBlastDeflector1`, `JetBlastDeflector2` | Of catapults 1 and 2 | Of catapults 3 and 4 | 0 flat, 1 raised; 5 s |
+| `Catapult1`, `Catapult2` | Shuttles 1 and 2 | Shuttles 3 and 4 | 0 at the start, 1 at the end of the track |
+| `ArrestorWires1` to `ArrestorWires3` | Wires 1 to 3, from the stern | Of `ArrestorWires1`: wire 4 | 0 across the deck, 1 pulled out 104 m |
+| `PrimaryLauncher1` to `4`, `PrimaryDefenseSystems1` to `3` | | | `Azimuth` 11, radians: launchers and guns |
+
+Its radars turn by themselves. [TALOS](https://github.com/Sanmopre/Talos) sails it and has aircraft take off from it and land on it: it finds the deck
+with HAT/HOT, as [above](#what-stands-on-a-ship).
 
 ## Limits
 
