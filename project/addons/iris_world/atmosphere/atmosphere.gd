@@ -153,6 +153,8 @@ const TWILIGHT_LOG_LUX := [[-18.0, -3.3], [-15.0, -3.0], [-12.0, -2.1], [-10.0, 
 ## and temperature there (Celsius): when aircraft make vapour.
 @export_range(0.0, 100.0, 1.0, "suffix:%") var humidity := 0.0
 @export_range(-50.0, 50.0, 0.5, "suffix:°C") var air_temperature := 15.0
+## Snow line (m above the sea; -1 = none): above it rain falls as snow and the snow on the ground lies, below it snow falls as rain.
+@export_range(-1.0, 6000.0, 1.0, "suffix:m") var snow_line := -1.0
 ## Places with a weather of their own (Precipitation, VolumetricClouds and GroundWeather show it).
 @export var areas: Array[WeatherArea] = []
 
@@ -369,11 +371,14 @@ func get_precipitation() -> Precipitation:
 func precipitation_at(latitude: float, longitude: float, height: float) -> Dictionary:
 	var out := {"type": precipitation, "intensity": precipitation_intensity, "wind_speed": wind_speed, "wind_direction": wind_direction}
 	var most := 0.0
+	var line := snow_line
 	for area in areas:
 		var share := area.share_at(latitude, longitude)
 		if share <= most:
 			continue
 		most = share
+		if area.snow_line >= 0.0 and share >= 0.5:
+			line = area.snow_line
 		out.wind_speed = area.wind_speed if area.wind_speed >= 0.0 else wind_speed
 		out.wind_direction = area.wind_direction if area.wind_speed >= 0.0 else wind_direction
 		if area.precipitation == WeatherArea.AS_THE_SCENE:
@@ -392,6 +397,9 @@ func precipitation_at(latitude: float, longitude: float, height: float) -> Dicti
 			out.intensity = precipitation_intensity * (1.0 - share)
 	if out.intensity <= 0.0:
 		out.type = Precipitation.Type.NONE
+	if out.type == Precipitation.Type.RAIN or out.type == Precipitation.Type.SNOW:
+		if line >= 0.0:
+			out.type = Precipitation.Type.SNOW if height - Geoid.height(latitude, longitude) > line else Precipitation.Type.RAIN
 	return out
 
 
@@ -443,7 +451,7 @@ func _update_weather() -> void:
 	_precipitation.wind_speed = wind_speed
 	_precipitation.wind_from_deg = wind_direction
 	_precipitation.particle_scale = precipitation_particle_scale
-	_precipitation.local = precipitation_at if not areas.is_empty() else Callable()
+	_precipitation.local = precipitation_at if not areas.is_empty() or snow_line >= 0.0 else Callable()
 
 
 ## Light shafts between houses: Godot's own volumetric fog sees the sun's shadow map. It is there only while the air

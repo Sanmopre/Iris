@@ -11,7 +11,7 @@ extends Node
 ## simulated time (CelestialClock).
 ##
 ## Layers: the Layer settings below are the main layer (cloud_type: cumulus by default); extra_layers add up to
-## two more volumetric layers (CloudLayer: cumulus, stratocumulus, stratus) and a cirrus sheet. Layers should not
+## two more volumetric layers (CloudLayer) and a sheet of ice (cirrus, cirrocumulus or cirrostratus). Layers should not
 ## overlap in height. Places with a weather of their own (Atmosphere.areas) bring up to three layers each, and veils: the
 ## curtain of rain or snow below them, haze and fog. Those of the nearest areas are drawn. Each layer samples the noise at its own offset, so layers do not repeat each other.
 ##
@@ -20,6 +20,9 @@ extends Node
 ## the valleys and scene-wide rain are veils too. The clouds are also drawn all around the camera into a small panorama
 ## (cloud_map) for the sky that lights and is mirrored in everything, and once more for the shade they throw into the air far
 ## away (SunShade).
+##
+## Two types belong to places: lens clouds stand still in the lee of the mountains around the camera, and sea fog lies over the
+## sea and reaches a little over the coast. Where those are comes from two small maps (IrisRelief).
 
 @export var atmosphere: Atmosphere
 @export var georeference: CesiumGeoreference
@@ -102,17 +105,30 @@ extends Node
 
 ## Volumetric layers of the scene drawn at most (the main layer included), and of an area.
 const MAX_LAYERS := 3
+## Types that belong to places (mountains, the sea): they come on top of those layers.
+const PLACED := [CloudLayer.Type.LENTICULAR, CloudLayer.Type.SEA_FOG]
 ## Layers and veils drawn at most, with those of the areas, and areas that push the scene's clouds aside (as in PARAMS).
 const MAX_DRAWN := 14
 const MAX_HOLES := 4
 ## Type of a veil in the shaders (after CloudLayer.Type).
-const VEIL := 8
-const VALLEY := 9
+const VEIL := 16
+const VALLEY := 17
 ## Extinction of the densest cloud of each type (1/m), for extra layers (the main layer uses `extinction`).
-const TYPE_EXTINCTION := [0.04, 0.03, 0.02, 0.0, 0.06]
+const TYPE_EXTINCTION := [0.04, 0.03, 0.02, 0.0, 0.06, 0.011, 0.0015, 0.016, 0.022, 0.0, 0.0]
 ## Noise scales of each type relative to the Shape settings: large, medium, small, coverage map.
 const TYPE_SCALES := [Vector4(1.0, 1.0, 1.0, 1.0), Vector4(0.45, 0.6, 0.8, 0.6), Vector4(1.5, 1.0, 1.0, 0.8),
-		Vector4(1.0, 1.0, 1.0, 1.0), Vector4(0.24, 0.7, 0.6, 1.0)]
+		Vector4(1.0, 1.0, 1.0, 1.0), Vector4(0.24, 0.7, 0.6, 1.0), Vector4(1.0, 1.0, 1.0, 0.25), Vector4(1.0, 1.0, 1.0, 0.4),
+		Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE]
+## Size (m) of the puffs of an altocumulus and from one row to the next, and of the grains of a cirrocumulus.
+const ALTOCUMULUS_PUFF := 420.0
+const ALTOCUMULUS_ROWS := 1150.0
+const CIRROCUMULUS_GRAIN := 150.0
+## Lens clouds drawn at most, how far from the camera (m), and from one crest of the wave behind a mountain to the next (m).
+const MAX_LENSES := 6
+const LENS_REACH := 90000.0
+const LENS_WAVE := 9000.0
+## How far fog from the sea reaches over the coast (m), more or less by place.
+const SEA_FOG_REACH := 2500.0
 ## Distance (m) between the storms of a cumulonimbus layer without an area, and the squares after which they repeat.
 const STORM_DISTANCE := 48000.0
 const STORM_SQUARES := 64
@@ -126,7 +142,8 @@ const STORM_REACH := 3.2
 const LAYER_OFFSET := 44
 const LAYER_FLOATS := 32
 const HOLES_OFFSET := LAYER_OFFSET + MAX_DRAWN * LAYER_FLOATS
-const FLASHES_OFFSET := HOLES_OFFSET + MAX_HOLES * 8
+const COAST_OFFSET := HOLES_OFFSET + MAX_HOLES * 8
+const FLASHES_OFFSET := COAST_OFFSET + 8
 const MAX_FLASHES := 4
 const TAIL_FLOATS := FLASHES_OFFSET + MAX_FLASHES * 4
 
@@ -134,6 +151,8 @@ const CloudShaders := preload("cloud_shaders.gd")
 
 ## Lightning in the clouds now: where (engine, m) and its luminous intensity (cd). Set by whoever makes it (Lightning).
 var flashes: Array[Vector4] = []
+## Mountains and coasts, for lens clouds and fog over the sea. Read when the first of them is asked for.
+var relief := IrisRelief.new()
 
 var _effect: VolumetricCloudsEffect
 var _composite_effect: VolumetricCloudsEffect
@@ -311,19 +330,25 @@ func _process(delta: float) -> void:
 	var layers := active_layers()
 	var cirrus: Dictionary = {}
 	var volumes: Array[Dictionary] = []
+	var placed: Array[Dictionary] = []
 	for l in layers:
-		if l.type == CloudLayer.Type.CIRRUS:
+		if CloudLayer.is_sheet(l.type):
 			if cirrus.is_empty():
 				cirrus = l
+		elif l.type in PLACED:
+			placed.append(l)
 		elif volumes.size() < MAX_LAYERS:
 			volumes.append(l)
+	volumes.append_array(placed.slice(0, PLACED.size()))
 	volumes.append_array(_scene_veils())
 	var holes := _add_areas(volumes)
+	volumes = _with_lenses(volumes, ecef_to_engine)
 
 	var tail := PackedFloat32Array()
 	tail.resize(TAIL_FLOATS)
-	_put(tail, 0, ecef_to_engine * _anchor_east, 0.0)
-	_put(tail, 4, ecef_to_engine * _anchor_north, 0.0)
+	_put(tail, 0, ecef_to_engine * _anchor_east, float(cirrus.get("type", 0)))
+	_put(tail, 4, ecef_to_engine * _anchor_north, roundf(cirrus_scale * 10.0 / CIRROCUMULUS_GRAIN))
+	_effect.coast_map = _put_coast(tail) if volumes.any(func(l): return l.type == CloudLayer.Type.SEA_FOG) else RID()
 	var radius := atmosphere.bottom_radius_km * 1000.0
 	_put(tail, 8, Vector3(radius, georeference.altitude, float(volumes.size())), 1.0 / maxf(step_growth_distance, 1.0))
 	_put(tail, 12, Vector3(min_step, max_step, float(max_steps)), max_distance)
@@ -348,6 +373,9 @@ func _process(delta: float) -> void:
 		var l: Dictionary = volumes[i]
 		if l.has("area"):
 			_put_area(tail, LAYER_OFFSET + i * LAYER_FLOATS + 24, l.area, l.get("share", 1.0))
+		if l.has("lens"):
+			_put_lens(tail, LAYER_OFFSET + i * LAYER_FLOATS, l)
+			continue
 		if l.type >= VEIL:
 			var veil_at := LAYER_OFFSET + i * LAYER_FLOATS
 			_put(tail, veil_at, Vector3(l.base, maxf(l.top, l.base + 10.0), 1.0), 1.0)
@@ -379,6 +407,16 @@ func _process(delta: float) -> void:
 			var drift := _drift(ecef_to_engine)
 			tail[at + 30] = drift.x
 			tail[at + 31] = drift.y
+		elif l.type == CloudLayer.Type.ALTOCUMULUS:
+			# Whole numbers of puffs and rows over the distance after which the pattern repeats; the rows lie across the wind
+			var rows := (wind.normalized() if wind.length() > 0.1 else Vector2.RIGHT) * sx / ALTOCUMULUS_ROWS
+			_put(tail, at + 16, Vector3(roundf(rows.x), roundf(rows.y), 0.0), 1.0)
+			tail[at + 23] = roundf(sx / ALTOCUMULUS_PUFF)
+		elif l.type == CloudLayer.Type.SEA_FOG:
+			var sea := _sea_level()
+			tail[at] = sea - 30.0
+			tail[at + 1] = sea + maxf(l.top, 20.0)
+			_put(tail, at + 12, Vector3(SEA_FOG_REACH, sea, 0.0), 1.0)
 	_east_north = east_north
 	_effect.parameter_tail = tail
 	_effect.panorama_size = Vector2i(reflection_size, reflection_size / 4)
@@ -408,7 +446,7 @@ func _scene_veils() -> Array[Dictionary]:
 	if falls > 0.0 and atmosphere.visibility <= 0.0:
 		var top := INF
 		for l in active_layers():
-			if l.type != CloudLayer.Type.CIRRUS:
+			if not CloudLayer.is_sheet(l.type) and l.type != CloudLayer.Type.SEA_FOG:
 				top = minf(top, l.base + 200.0)
 		out.append(_rain_veil(falls, top if top < INF else 2500.0, atmosphere.precipitation, _wind_over_ground()))
 	if atmosphere.valley_fog_visibility > 0.0:
@@ -539,7 +577,7 @@ func area_layers(area: WeatherArea) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if area.own_clouds:
 		for l in area.clouds:
-			if l != null and l.coverage > 0.0 and l.density > 0.0 and l.type != CloudLayer.Type.CIRRUS and out.size() < MAX_LAYERS:
+			if l != null and l.coverage > 0.0 and l.density > 0.0 and not CloudLayer.is_sheet(l.type) and out.size() < MAX_LAYERS:
 				# Its pattern goes with the place, whichever areas there are
 				var pattern := float(absi(hash([snappedf(area.latitude, 0.001), snappedf(area.longitude, 0.001), out.size()])) % 1000)
 				out.append({"type": l.type, "base": l.base, "top": l.top, "coverage": l.coverage, "density": l.density,
@@ -574,6 +612,104 @@ func _has_storm(area: WeatherArea) -> bool:
 	return area.own_clouds and area.clouds.any(func(l): return l != null and l.type == CloudLayer.Type.CUMULONIMBUS)
 
 
+## Puts the single lenses in the place of each lenticular layer: over the lee of the mountains around, or of an area in its
+## middle. They stand still; only the wind turns them.
+func _with_lenses(volumes: Array[Dictionary], ecef_to_engine: Basis) -> Array[Dictionary]:
+	if not volumes.any(func(l): return l.type == CloudLayer.Type.LENTICULAR):
+		return volumes
+	var out := volumes.filter(func(l): return l.type != CloudLayer.Type.LENTICULAR)
+	var to := _drift(ecef_to_engine).normalized()
+	if not to.is_normalized():
+		to = Vector2.RIGHT
+	for l in volumes:
+		if l.type != CloudLayer.Type.LENTICULAR:
+			continue
+		var found: Array[Dictionary] = []
+		if l.has("area"):
+			var c: Vector3 = l.area.centre_in_engine(georeference)
+			var id := hash([snappedf(l.area.latitude, 0.001), snappedf(l.area.longitude, 0.001)])
+			found.append({"at": Vector2(c.x, c.z), "size": minf(l.area.half_size.x, l.area.half_size.y) * 0.8, "id": id, "up": 0.0})
+		else:
+			found = _lens_places(l, to)
+		for place in found:
+			if out.size() >= MAX_DRAWN:
+				break
+			var own: Dictionary = l.duplicate()
+			own.erase("area")
+			var h := storm_hash(place.id)
+			var plates := 1 + (h & 1023) % 3
+			var high := minf((l.top - l.base) / 3.0 * plates, place.size * 0.3)
+			own.base = l.base + place.up + ((h >> 10) & 255) / 255.0 * (l.top - l.base) * 0.4
+			own.top = own.base + high
+			own["lens"] = place.at
+			own["size"] = Vector2(place.size * lerpf(0.42, 0.62, ((h >> 18) & 255) / 255.0), place.size)
+			own["along"] = to
+			own["plates"] = float(plates)
+			own["number"] = float(h & 255)
+			out.append(own)
+	return out
+
+
+## Where the lenses of a layer stand: dictionaries with at (engine x, z), size (m, half its length across the wind), id, up (m).
+func _lens_places(l: Dictionary, to: Vector2) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var wanted := roundi(remap(clampf(l.coverage, 0.55, 1.0), 0.55, 1.0, 2.0, MAX_LENSES))
+	var cam := get_viewport().get_camera_3d()
+	var here := Vector2(cam.global_position.x, cam.global_position.z) if cam != null else Vector2.ZERO
+	var ecef := _to_ecef(Vector3(here.x, 0.0, here.y), georeference.get_ecef_to_engine_basis().transposed())
+	var lla := GeoViewCamera.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+	for peak in relief.peaks_around(lla[0], lla[1]):
+		var c := _engine_of(peak.latitude, peak.longitude)
+		if c.distance_to(here) > LENS_REACH:
+			continue
+		var id := hash([snappedf(peak.latitude, 0.01), snappedf(peak.longitude, 0.01)])
+		var size := lerpf(4500.0, 9000.0, clampf(peak.over / 1400.0, 0.0, 1.0)) * lerpf(0.8, 1.25, (storm_hash(id) & 255) / 255.0)
+		out.append({"at": c + to * LENS_WAVE * 0.35, "size": size, "id": id, "up": 0.0})
+		if peak.over > 700.0:
+			# The wave goes on behind a high mountain, with a smaller cloud on the next crest
+			out.append({"at": c + to * LENS_WAVE * 1.5 + Vector2(-to.y, to.x) * size * 0.3, "size": size * 0.6, "id": id + 1, "up": 300.0})
+	return out.slice(0, wanted)
+
+
+func _engine_of(latitude: float, longitude: float) -> Vector2:
+	var lat := deg_to_rad(latitude)
+	var lon := deg_to_rad(longitude)
+	var n := 6378137.0 / sqrt(1.0 - 0.00669437999014 * sin(lat) * sin(lat))
+	var d := Vector3(n * cos(lat) * cos(lon) - georeference.get_ecef_x(), n * cos(lat) * sin(lon) - georeference.get_ecef_y(),
+			n * 0.99330562 * sin(lat) - georeference.get_ecef_z())
+	var e: Vector3 = georeference.get_ecef_to_engine_basis() * d
+	return Vector2(e.x, e.z)
+
+
+func _put_lens(tail: PackedFloat32Array, at: int, l: Dictionary) -> void:
+	_put(tail, at, Vector3(l.base, l.top, l.coverage), l.density)
+	_put(tail, at + 4, Vector3(float(l.type), l.extinction, l.sharpness), 1.0)
+	_put(tail, at + 12, Vector3(l.size.x, l.size.y, l.plates), l.number)
+	var reach: float = maxf(l.size.x, l.size.y) * 1.25
+	_put(tail, at + 24, Vector3(l.lens.x, l.lens.y, reach), reach)
+	_put(tail, at + 28, Vector3(1.0, 1.0, l.along.x), l.along.y)
+
+
+## Mean sea level at the camera (m above the ellipsoid).
+func _sea_level() -> float:
+	return Geoid.height(atmosphere.celestial_lights.observer_latitude, atmosphere.celestial_lights.observer_longitude)
+
+
+## Where the map of the coasts lies, as cloud_shaders.gd reads it. Returns the map, an invalid RID while there is none.
+func _put_coast(tail: PackedFloat32Array) -> RID:
+	relief.look_around(atmosphere.celestial_lights.observer_latitude, atmosphere.celestial_lights.observer_longitude)
+	if relief.window == null:
+		return RID()
+	var origin := GeoViewCamera.ecef_to_lla(georeference.get_ecef_x(), georeference.get_ecef_y(), georeference.get_ecef_z())
+	var per_metre := relief.window_step / IrisRelief.METRES_PER_DEGREE / IrisRelief.WINDOW
+	var lat := clampf(deg_to_rad(origin[0]), -1.45, 1.45)
+	var corner := relief.window_corner
+	_put(tail, COAST_OFFSET, Vector3(wrapf(origin[1] - corner.y, -180.0, 180.0) * relief.window_step / IrisRelief.WINDOW,
+			(corner.x - origin[0]) * relief.window_step / IrisRelief.WINDOW, per_metre / cos(lat)), per_metre)
+	_put(tail, COAST_OFFSET + 4, Vector3(relief.window_metres, tan(lat) / 6371000.0, 0.0), 0.0)
+	return _rd_texture(relief.window)
+
+
 ## Extinction (1/m) of falling rain, hail or snow, from how much falls: rain after Carbonneau (1.076 R^0.67 dB/km), wet
 ## snow after Gebhart (3.79 S^0.72 dB/km).
 static func rain_extinction(type: int, intensity: float) -> float:
@@ -601,10 +737,10 @@ func _update_shadows(tail: PackedFloat32Array, engine_to_ecef: Basis, volumes: A
 	if ap == null:
 		return
 	# What can shade the square around the camera
-	var clouds := volumes.filter(func(l): return l.type < VEIL)
+	var clouds := volumes.filter(func(l): return l.type < VEIL and l.type != CloudLayer.Type.SEA_FOG)
 	var shading := clouds.filter(func(l): return not l.has("area") or (l.area.centre_in_engine(georeference).length()
 			< maxf(l.area.half_size.x, l.area.half_size.y) * (STORM_REACH if l.type == CloudLayer.Type.CUMULONIMBUS else 1.0)
-			+ shadow_extent * 1.5))
+			+ shadow_extent * 1.5)).filter(func(l): return not l.has("lens") or l.lens.length() < shadow_extent * 1.5)
 	_update_far_shadows(tail, engine_to_ecef, clouds)
 	var shade := atmosphere.get_sun_shade()
 	if shade != null:

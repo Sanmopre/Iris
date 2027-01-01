@@ -26,6 +26,9 @@ const GLOBALS := {
 	&"ground_weather_snow": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
 	&"ground_weather_tracks": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D,
 	&"ground_weather_tracks_frame": RenderingServer.GLOBAL_VAR_TYPE_MAT4,
+	&"ground_weather_line": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
+	&"ground_weather_place_lines": RenderingServer.GLOBAL_VAR_TYPE_MAT4,
+	&"ground_weather_ice": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
 }
 
 ## The depth seen from above to heights (r), and how much lower each place lies than its surroundings (g, in metres):
@@ -97,19 +100,50 @@ global uniform vec4 ground_weather_snow;  // x: share of its depth by which snow
 global uniform sampler2D ground_weather_tracks : filter_linear, repeat_disable; // pressed snow seen from above
 global uniform mat4 ground_weather_tracks_frame; // world -> that picture (x, z: 0..1, y: height)
 
+global uniform vec4 ground_weather_line;  // x height of the snow line (world y at the origin), y over how many metres the snow
+                                          // begins there (0: no line), z how much lower it lies on north slopes (m)
+global uniform mat4 ground_weather_place_lines; // the places' own: x and y as above, z ice
+global uniform vec4 ground_weather_ice;   // x ice 0..1, y how much more snow lies on north slopes, less on south ones: 0..1
+
 vec3 gw_up(vec3 p) {
 	return normalize(p + vec3(0.0, 6371000.0, 0.0));
 }
 
-// Film of water, puddles and snow (m) at a place under the open sky
-vec3 gw_here(vec3 p) {
-	vec3 now = ground_weather.xyz;
+// Above the snow line: 0..1, with a ragged edge. n: how the ground lies there
+float gw_above(vec2 line, vec3 p, vec3 n) {
+	if (line.y <= 0.0) {
+		return 1.0;
+	}
+	float high = p.y + dot(p.xz, p.xz) * 0.5 / 6371000.0 - line.x;
+	high += ground_weather_line.z * clamp(-n.z * 2.0, -1.0, 1.0); // north is -z
+	if (abs(high) < line.y * 2.5) {
+		vec3 e = (ground_weather_earth * vec4(p, 1.0)).xyz;
+		high += line.y * ((textureLod(ground_weather_noise, e / 1024.0, 0.0).b - 0.5) * 1.4
+				+ (textureLod(ground_weather_noise, e / 256.0, 0.0).r - 0.5) * 0.9 + (textureLod(ground_weather_noise, e / 64.0, 0.0).g - 0.5) * 0.5);
+	}
+	return smoothstep(-0.5 * line.y, 0.5 * line.y, high);
+}
+
+// Above the line the cold keeps the water away, and the snow gets deep only higher up: its first centimetres are white already
+vec4 gw_lined(vec4 now, vec2 line, vec3 p, vec3 n) {
+	if (line.y > 0.0 && now.z > 0.0) {
+		float above = gw_above(line, p, n);
+		now.xy *= 1.0 - 0.85 * above;
+		now.z *= above * above * above;
+	}
+	return now;
+}
+
+// Film of water, puddles, snow (m) and ice at a place under the open sky. n: how the ground lies there
+vec4 gw_all(vec3 p, vec3 n) {
+	vec4 now = gw_lined(vec4(ground_weather.xyz, ground_weather_ice.x), ground_weather_line.xy, p, n);
 	for (int i = 0; i < 4; i++) {
 		vec4 place = ground_weather_places[i];
 		if (place.z <= 0.0) {
 			break;
 		}
 		vec4 store = ground_weather_stores[i];
+		vec4 more = ground_weather_place_lines[i];
 		vec2 q = abs(p.xz - place.xy);
 		float inside = store.w > 0.0 ? (1.0 - length(q / place.zw)) * min(place.z, place.w) : min(place.z - q.x, place.w - q.y);
 		float share = smoothstep(0.0, abs(store.w), inside);
@@ -118,9 +152,15 @@ vec3 gw_here(vec3 p) {
 			float uneven = textureLod(ground_weather_noise, vec3((p.xz - place.xy) / 9000.0, 0.5), 0.0).g;
 			share = clamp(share + (uneven - 0.5) * 2.5 * share * (1.0 - share), 0.0, 1.0);
 		}
-		now = mix(now, store.xyz, vec3(share, share, share * share * share * share));
+		if (share > 0.0) {
+			now = mix(now, gw_lined(vec4(store.xyz, more.z), more.xy, p, n), vec4(share, share, share * share * share * share, share));
+		}
 	}
 	return now;
+}
+
+vec3 gw_here(vec3 p) {
+	return gw_all(p, vec3(0.0, 1.0, 0.0)).xyz;
 }
 
 // Share of the open sky's rain and snow that falls on a place: what lies higher shelters it, with a soft edge
@@ -265,10 +305,12 @@ const _TAIL := """
 		// Differences between pixels have to be taken outside of any branch
 		vec3 gw_p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float gw_pixel = max(length(dFdx(VERTEX)), length(dFdy(VERTEX)));
-		vec3 gw_now = gw_here(gw_p);
-		if (max(gw_now.x, max(gw_now.y, gw_now.z)) > 0.001) {
+		vec3 gw_n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+		vec4 gw_now = gw_all(gw_p, gw_n);
+		if (max(max(gw_now.x, gw_now.w), max(gw_now.y, gw_now.z)) > 0.001) {
 			mat3 gw_view = mat3(VIEW_MATRIX);
-			vec3 gw_n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+			// The sun clears the south slopes first
+			gw_now.z *= 1.0 - ground_weather_ice.y * clamp(gw_n.z * 2.0, -0.8, 0.8);
 			vec3 gw_top = gw_up(gw_p);
 			float gw_level = dot(gw_n, gw_top);
 			float gw_hollow;
@@ -317,6 +359,34 @@ const _TAIL := """
 			}
 			gw_film *= 1.0 - gw_white;
 			gw_pool *= 1.0 - gw_white;
+
+			// Ice: puddles freeze over, and glaze lies in patches on roads and runways, thick where water stood
+			if (gw_now.w > 0.001 && gw_level > 0.3) {
+				float gw_even = smoothstep(0.95, 0.99, gw_level) * smoothstep(0.2, 0.8, gw_free) * step(0.01, ground_weather_kind.y);
+				float gw_thick = clamp(gw_hollow * 16.0, -0.3, 0.4) + (gw_wide.b - 0.5) * 1.1 + (gw_mid.a - 0.5) * 1.1 + (gw_fine.r - 0.5) * 0.25;
+				float gw_rim = mix(0.62, -0.45, gw_now.w) + (1.0 - ground_weather_kind.y) * 0.35;
+				float gw_glaze = smoothstep(gw_rim, gw_rim + 0.1 + gw_pixel * 0.2, gw_thick) * gw_even;
+				float gw_frozen = gw_pool * smoothstep(0.0, 0.25, gw_now.w);
+				gw_pool -= gw_frozen;
+				gw_glaze = max(gw_glaze * (1.0 - gw_white), gw_frozen);
+				// Hoar on all else that looks up
+				float gw_hoar = gw_now.w * smoothstep(0.3, 0.9, gw_level) * gw_free * (1.0 - gw_white) * (1.0 - gw_glaze) * (0.12 + 0.3 * gw_grain.b * gw_fine.a * 2.0);
+				ALBEDO = mix(ALBEDO, vec3(0.80, 0.84, 0.88), gw_hoar);
+				if (gw_glaze > 0.0) {
+					// Clear at its rim, where the road shows dark through it, milky where it is thick; with cracks and air in it
+					float gw_milk = smoothstep(0.1, 0.55, gw_thick - gw_rim) * (0.35 + 0.65 * gw_fine.g);
+					float gw_near = 1.0 - smoothstep(0.02, 0.1, gw_pixel);
+					float gw_crack = (1.0 - smoothstep(0.0, 0.012, abs(gw_mid.r - 0.5))) + (1.0 - smoothstep(0.0, 0.02, abs(gw_fine.b - 0.47))) * 0.6;
+					vec3 gw_under = mix(ALBEDO * 0.62, vec3(0.50, 0.56, 0.61), gw_milk * 0.62);
+					ALBEDO = mix(ALBEDO, mix(gw_under, vec3(0.72, 0.77, 0.80), min(gw_crack, 1.0) * gw_near * 0.45), gw_glaze);
+					ROUGHNESS = mix(ROUGHNESS, 0.06 + 0.16 * gw_milk + 0.1 * gw_grain.r, gw_glaze);
+					METALLIC *= 1.0 - gw_glaze;
+					SPECULAR = mix(SPECULAR, 0.34, gw_glaze);
+					vec3 gw_wavy = normalize(gw_top + vec3(gw_fine.r - 0.5, 0.0, gw_fine.a - 0.5) * 0.05);
+					NORMAL = normalize(mix(NORMAL, gw_view * gw_wavy, gw_glaze * 0.9));
+					gw_film *= 1.0 - gw_glaze;
+				}
+			}
 
 			// Water in the pores darkens a rough surface and makes its colour deeper; it also smooths it
 			float gw_porous = clamp((ROUGHNESS - 0.3) / 0.4, 0.0, 1.0) * (1.0 - METALLIC);

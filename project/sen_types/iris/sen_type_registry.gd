@@ -20,6 +20,7 @@ const CLASSES := {
 	"iris.IrisStatus": ["res://sen_types/iris/status.gd", "IrisStatus"],
 	"iris.VideoStream": ["res://sen_types/iris/streaming.gd", "VideoStream_"],
 	"iris.ViewFeedback": ["res://sen_types/iris/feedback.gd", "ViewFeedback"],
+	"iris.WeatherDetails": ["res://sen_types/iris/weather.gd", "WeatherDetails"],
 }
 
 ## qualified Sen class name -> [script path, inner base class to implement it in GDScript]
@@ -39,6 +40,7 @@ const BASES := {
 	"iris.IrisStatus": ["res://sen_types/iris/status.gd", "IrisStatusBase"],
 	"iris.VideoStream": ["res://sen_types/iris/streaming.gd", "VideoStream_Base"],
 	"iris.ViewFeedback": ["res://sen_types/iris/feedback.gd", "ViewFeedbackBase"],
+	"iris.WeatherDetails": ["res://sen_types/iris/weather.gd", "WeatherDetailsBase"],
 }
 
 ## qualified Sen struct/enum/variant name -> [script path, inner name]
@@ -99,6 +101,7 @@ const TYPES := {
 	"iris.IrPalette": ["res://sen_types/iris/ir.gd", "IrPalette"],
 	"iris.IrStages": ["res://sen_types/iris/ir.gd", "IrStages"],
 	"iris.IrStatus": ["res://sen_types/iris/ir.gd", "IrStatus"],
+	"iris.LensClouds": ["res://sen_types/iris/weather.gd", "LensClouds"],
 	"iris.LightArea": ["res://sen_types/iris/common.gd", "LightArea"],
 	"iris.LightGroupLevel": ["res://sen_types/iris/common.gd", "LightGroupLevel"],
 	"iris.MemoryInfo": ["res://sen_types/iris/status.gd", "MemoryInfo"],
@@ -113,6 +116,7 @@ const TYPES := {
 	"iris.ScreenMode": ["res://sen_types/iris/common.gd", "ScreenMode"],
 	"iris.ScreenPosition": ["res://sen_types/iris/common.gd", "ScreenPosition"],
 	"iris.ScreenSize": ["res://sen_types/iris/common.gd", "ScreenSize"],
+	"iris.SeaFog": ["res://sen_types/iris/weather.gd", "SeaFog"],
 	"iris.Situation": ["res://sen_types/iris/common.gd", "Situation"],
 	"iris.SpatialAlgorithm": ["res://sen_types/iris/common.gd", "SpatialAlgorithm"],
 	"iris.SuperResolutionConfiguration": ["res://sen_types/iris/common.gd", "SuperResolutionConfiguration"],

@@ -44,6 +44,7 @@
 
 [ext_resource type="Script" path="res://scripts/weather/lightning.gd" id="lightning"]
 [ext_resource type="Script" path="res://scripts/weather/dust_devils.gd" id="dust_devils"]
+[ext_resource type="Script" path="res://scripts/weather/real_weather.gd" id="real_weather"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -328,6 +329,11 @@ georeference = NodePath("../CesiumGeoreference")
 ground_weather = NodePath("../GroundWeather")
 hat_hot_service = NodePath("../HatHotService")
 camera = NodePath("../GeoCamera")
+
+[node name="RealWeather" type="Node" parent="." node_paths=PackedStringArray("clock", "atmosphere")]
+script = ExtResource("real_weather")
+clock = NodePath("../CelestialClock")
+atmosphere = NodePath("../Atmosphere")
 
 [node name="QuitDialog" type="CanvasLayer" parent="."]
 script = ExtResource("16_quit")

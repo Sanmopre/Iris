@@ -253,7 +253,7 @@ func _lie_in_snow(dt: float) -> void:
 		_track_ecef.clear()
 		return
 	var lla := entity.get_lla()
-	var lies := weather.ground_at(lla[0], lla[1]).z
+	var lies := weather.ground_at(lla[0], lla[1], lla[2]).z
 	if _snow < 0.0:
 		_snow = minf(lies, MOST_SNOW) * (1.0 if absf(speed) < 1.0 else 0.4)
 	else:

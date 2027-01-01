@@ -1,0 +1,41 @@
+import "iris/common.stl"
+
+package iris;
+
+// Clouds in the lee of mountains, smooth like lenses. They stand still over the mountains around the camera while the wind
+// (netn.Weather) blows through them
+struct LensClouds
+{
+  base      : DistanceM,  // Height of their base above mean sea level (metres)
+  thickness : DistanceM,  // Thickness of the thickest ones (metres)
+  amount    : Fraction    // How many there are (0 = none, 1 = over all the larger mountains)
+}
+
+// If not set, none
+optional<LensClouds> MaybeLensClouds;
+
+// Fog that lies on the sea and reaches a little over the coast
+struct SeaFog
+{
+  thickness : DistanceM,  // Its height above the water (metres)
+  amount    : Fraction    // How much of the sea it covers (0 = none, 1 = all)
+}
+
+// If not set, none
+optional<SeaFog> MaybeSeaFog;
+
+// Optional for DistanceM
+optional<DistanceM> MaybeSnowLine;
+
+// Optional for Fraction
+optional<Fraction> MaybeIce;
+
+// What netn.Weather and its kin have no words for. Published by the host on a bus Iris queries (ig.env by default). It holds
+// for the whole scene and is applied together with the netn conditions; with several of these objects the first one counts
+class WeatherDetails
+{
+  var snowLine   : MaybeSnowLine;    // Height above mean sea level where snow begins (metres): above it precipitation is snow and the snow on the ground (netn.LandSurface.snow) lies, below it is rain. Not set: everywhere the same
+  var ice        : MaybeIce;         // Ice in patches on roads and runways (0 = none, 1 = nearly everywhere). Not set: in frost the water on the ground freezes
+  var lensClouds : MaybeLensClouds;  // Lens clouds over the mountains
+  var seaFog     : MaybeSeaFog;      // Banks of fog over the sea
+}

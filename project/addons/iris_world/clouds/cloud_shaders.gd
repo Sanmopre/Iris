@@ -33,24 +33,32 @@ const ShadeShaders := preload("../atmosphere/sun_shade_shaders.gd")
 ## Layers and areas without the scene's clouds in the buffer (VolumetricClouds.MAX_DRAWN, MAX_HOLES).
 const PARAMS := """
 #define MAX_DRAWN 14
-#define VEIL 8
-#define VALLEY 9
 #define STORM 4
+#define ALTOCUMULUS 5
+#define ALTOSTRATUS 6
+#define LENS 7
+#define SEA_FOG 8
+#define VEIL 16
+#define VALLEY 17
+#define CIRROCUMULUS 9
+#define CIRROSTRATUS 10
 #define MAX_FLASHES 4
 #define MAX_HOLES 4
 // One volumetric layer (VolumetricClouds packs up to MAX_LAYERS)
 struct Layer {
 	vec4 band;       // x floor (m), y ceiling (m), z coverage, w density multiplier
-	vec4 kind;       // x type (0 cumulus, 1 stratocumulus, 2 stratus, 4 cumulonimbus, 8 veil, 9 mist in the valleys), y
+	vec4 kind;       // x type (CloudLayer.Type; 16 veil, 17 mist in the valleys), y
 	                 // extinction (1/m), z sharpness, w small noise power; veil: z share of the light in it, w how uneven it is
 	vec4 off_large;  // xyz wrapped ECEF offset (m), w noise scale (m); veil: xy how far the rain drifts east and north
 	                 // for each metre that it falls, z strength of its rainbow, w height (0..1) from which it gets thinner
-	vec4 off_medium; // veil: xyz share of the light that it scatters on (its colour); valley: x depth of the mist (m)
-	vec4 off_small;
-	vec4 xl;         // xy wrapped east/north offset (m), z scale (m); cumulonimbus: z distance between storms (m)
+	vec4 off_medium; // veil: xyz share of the light that it scatters on (its colour); valley: x depth of the mist (m);
+	                 // lens: x, y half its length along and across the wind (m), z number of plates, w its number;
+	                 // sea fog: x how far it reaches over the coast (m), y the sea (m above the planet radius)
+	vec4 off_small;  // altocumulus: xy waves of its rows to the east and north over the distance xl.z
+	vec4 xl;         // xy wrapped east/north offset (m), z scale (m), altocumulus: w cells over that distance; cumulonimbus: z distance between storms (m)
 	vec4 area;       // where it is: middle (engine x, z), half sizes (m); z 0: everywhere
 	vec4 border;     // x width of the area's border (m), y 1: round, 0: a rectangle, zw cumulonimbus: where its anvil
-	                 // drifts (engine x, z; length: how much)
+	                 // drifts (engine x, z; length: how much); lens: where the wind blows to
 };
 
 layout(set = 0, binding = 5, std430) restrict readonly buffer CloudParams {
@@ -58,8 +66,8 @@ layout(set = 0, binding = 5, std430) restrict readonly buffer CloudParams {
 	mat4 cam_to_engine;       // camera transform (engine space); the shadow map's frame in the shadow pass
 	mat4 engine_to_prev_clip; // engine point (this frame) -> previous frame's clip space
 	mat4 engine_to_ecef;      // rotation only (upper 3x3)
-	vec4 east_engine;         // anchor east axis in engine space
-	vec4 north_engine;        // anchor north axis in engine space
+	vec4 east_engine;         // anchor east axis in engine space; w type of the sheet (CloudLayer.Type)
+	vec4 north_engine;        // anchor north axis in engine space; w cells of a cirrocumulus over ten times cirrus.w
 	vec4 planet;              // x planet radius (m), y origin height (m), z layer count, w step growth per m
 	vec4 march;               // x min step, y max step (m), z max steps, w max distance (m)
 	vec4 lighting;            // x shadow ray length (m), y shadow steps, z anisotropy, w powder
@@ -72,6 +80,9 @@ layout(set = 0, binding = 5, std430) restrict readonly buffer CloudParams {
 	vec4 cirrus_off;          // xy wrapped east/north offset (m), z number of holes, w strength of the halo
 	Layer layers[MAX_DRAWN];
 	vec4 holes[2 * MAX_HOLES]; // areas without the scene's layers, each as Layer.area and Layer.border
+	vec4 coast;               // the map of the coasts: xy its place of the engine's origin (0..1), z its width of a metre to the
+	                          // east, w height of a metre to the north (0: no map)
+	vec4 coast_more;          // x metres of a step of its distances, y how much its columns lean (1/m: the meridians meet)
 	vec4 flashes[MAX_FLASHES]; // lightning in the clouds: xyz where (engine, m), w its light (per unit sun illuminance, m2)
 } c;
 """
@@ -192,6 +203,96 @@ float presence(int i, vec3 P) {
 	return left;
 }
 
+vec2 cell_hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.xx + q.yz) * q.zy);
+}
+
+// Small puffs in rows, as in a mackerel sky: about 0 between them, 1 in the middle of the largest. at: in cells, after `wrap` cells
+// it repeats; rows: phase of the rows.
+float puffs(vec2 at, float wrap, float rows) {
+	vec2 cell = floor(at);
+	vec2 f = at - cell;
+	float near = 8.0;
+	float next = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 o = vec2(float(x), float(y));
+			vec2 h = cell_hash(mod(cell + o, wrap));
+			vec2 d = o + 0.15 + 0.7 * h - f;
+			float far = dot(d, d) * (0.8 + 0.5 * h.y);
+			next = min(next, max(far, near));
+			near = min(near, far);
+		}
+	}
+	// High in the middle of a puff, 0 half way to the next one; the rows join puffs a little
+	return clamp(1.05 * (sqrt(next) - sqrt(near)) + 0.35 * (1.0 - sqrt(near) * 1.3) + 0.22 * cos(rows), 0.0, 1.0);
+}
+
+// Altocumulus: fields of puffs, with clear lanes between the fields and thinner ones towards their edges
+float altocumulus(Layer l, vec3 P, float h) {
+	vec2 en = vec2(dot(P, c.east_engine.xyz), dot(P, c.north_engine.xyz)) + l.xl.xy;
+	vec2 uv = en / l.xl.z;
+	float field = textureLod(noise_xl, uv, 0.0).r * 0.65 + textureLod(noise_xl, uv * 4.0 + 0.3, 0.0).r * 0.35;
+	field = smoothstep(1.02 - l.band.z, 1.3 - l.band.z, field + 0.12);
+	if (field <= 0.0) {
+		return 0.0;
+	}
+	// The rows swing, here close, there far apart
+	float swing = textureLod(noise_xl, uv * 3.0 + 0.6, 0.0).r;
+	vec2 warp = vec2(textureLod(noise_xl, uv * 9.0, 0.0).r, textureLod(noise_xl, uv * 9.0 + 0.5, 0.0).r) - 0.5;
+	float rows = 6.2831853 * dot(l.off_small.xy, uv) + swing * 14.0;
+	float puff = puffs(uv * l.xl.w + warp * 2.5, l.xl.w, rows);
+	// Each puff is flat below and round on top; the larger ones are higher
+	float body = puff - mix(0.7, 0.3, field) - 1.6 * (h - 0.25) * (h - 0.25);
+	return smoothstep(0.0, 0.3, body) * mix(0.35, 1.0, field) * smoothstep(0.0, 0.12, h);
+}
+
+// Altostratus: an even veil with faint bands along the wind
+float altostratus(Layer l, vec3 P, float h) {
+	vec2 uv = (vec2(dot(P, c.east_engine.xyz), dot(P, c.north_engine.xyz)) + l.xl.xy) / l.xl.z;
+	float wide = textureLod(noise_xl, uv, 0.0).r;
+	float bands = textureLod(noise_xl, uv * vec2(3.0, 11.0) + 0.2, 0.0).r;
+	float there = smoothstep(1.0 - l.band.z - 0.1, 1.0 - l.band.z + 0.3, wide + 0.06);
+	float base = 0.25 * (bands - 0.3);
+	return there * mix(0.25, 1.5, bands * 0.6 + wide * 0.4) * smoothstep(base, base + 0.3, h) * smoothstep(1.0, 0.6, h);
+}
+
+// A cloud like a lens, or a pile of plates, in the wave that the wind makes behind a mountain: smooth, with sharp edges, and
+// it stands still while the wind blows through it.
+float lens(Layer l, vec3 P, float h) {
+	vec2 d = P.xz - l.area.xy;
+	vec2 along = l.border.zw;
+	vec2 q = vec2(dot(d, along), dot(d, vec2(-along.y, along.x))) / l.off_medium.xy;
+	// Its ends are swept back, and no edge is a perfect circle
+	q.x = q.x - 0.28 * q.y * q.y + 0.1;
+	float number = l.off_medium.w * 0.173;
+	float wavy = textureLod(noise_xl, q * vec2(0.05, 0.035) + number, 0.0).r - 0.5;
+	float r = length(q) + wavy * 0.3;
+	if (r >= 1.0) {
+		return 0.0;
+	}
+	// The plates lie on each other, the upper ones smaller; seen from the side there are gaps at the rim
+	float plates = l.off_medium.z;
+	float up = h * plates;
+	float plate = min(floor(up), plates - 1.0);
+	float in_plate = up - plate;
+	float size = 1.0 - 0.13 * plate - 0.1 * fract(plate * 0.618 + number * 3.7);
+	float rim = r / max(size, 0.2);
+	if (rim >= 1.0) {
+		return 0.0;
+	}
+	float dome = sqrt(1.0 - rim * rim);
+	float bottom = 0.34 * rim * rim;
+	float top = bottom + mix(0.12, plate > plates - 1.5 ? 0.66 : 1.0, dome);
+	float soft = mix(0.1, 0.2, dome);
+	float body = smoothstep(bottom, bottom + soft, in_plate) * smoothstep(top, top - soft, in_plate);
+	// Silk: faint streaks along the wind, and it gets thin behind, where the air sinks
+	float silk = textureLod(noise_xl, vec2(q.x * 0.03, q.y * 0.4 + h * 0.3) + number, 0.0).r;
+	return body * smoothstep(1.0, 0.8, rim) * mix(0.55, 1.0, silk) * mix(1.0, 0.3, smoothstep(0.1, 0.95, q.x)) * l.band.w;
+}
+
 // Density of layer i at P (engine space), at this altitude (m above the planet radius), 0..1.
 float cloud_density(int i, vec3 P, float altitude, float lod) {
 	Layer l = c.layers[i];
@@ -208,9 +309,25 @@ float cloud_density(int i, vec3 P, float altitude, float lod) {
 		return mist(l, P);
 	}
 #endif
+	if (type == LENS) {
+		return lens(l, P, h);
+	}
 	float here = presence(i, P);
 	if (here <= 0.0) {
 		return 0.0;
+	}
+	if (type == SEA_FOG) {
+#ifdef VALLEYS
+		return sea_fog(l, P, altitude) * here;
+#else
+		return 0.0;
+#endif
+	}
+	if (type == ALTOCUMULUS) {
+		return altocumulus(l, P, h) * here;
+	}
+	if (type == ALTOSTRATUS) {
+		return altostratus(l, P, h) * here;
 	}
 	if (type == VEIL) {
 		vec2 at = vec2(dot(P, c.east_engine.xyz), dot(P, c.north_engine.xyz)) + l.xl.xy;
@@ -273,7 +390,7 @@ float cloud_density(int i, vec3 P, float altitude, float lod) {
 
 float extinction_at(int i, float density) {
 	Layer l = c.layers[i];
-	if (l.kind.x > 7.5) {
+	if (l.kind.x > 15.5) {
 		return l.kind.y * density;
 	}
 	return l.kind.y * pow(clamp(density * l.band.w, 0.0, 1.0), l.kind.z);
@@ -283,7 +400,7 @@ float extinction_at(int i, float density) {
 float extinction_all(vec3 P, float altitude, float lod) {
 	float sigma = 0.0;
 	for (int i = 0; i < int(c.planet.z); i++) {
-		if (altitude > c.layers[i].band.x && altitude < c.layers[i].band.y && c.layers[i].kind.x < 7.5) {
+		if (altitude > c.layers[i].band.x && altitude < c.layers[i].band.y && c.layers[i].kind.x < 15.5) {
 			sigma += extinction_at(i, cloud_density(i, P, altitude, lod));
 		}
 	}
@@ -293,7 +410,7 @@ float extinction_all(vec3 P, float altitude, float lod) {
 float top_of_layers() {
 	float top = -1e9;
 	for (int i = 0; i < int(c.planet.z); i++) {
-		if (c.layers[i].kind.x < 7.5) {
+		if (c.layers[i].kind.x < 15.5) {
 			top = max(top, c.layers[i].band.y);
 		}
 	}
@@ -354,6 +471,44 @@ const PANORAMA := AtmosphereShaders.COMMON + "#define PANORAMA\n#define USE_MULT
 const MARCH_REST := AtmosphereShaders.LUT_SAMPLERS + AtmosphereShaders.AERIAL_SEGMENT + ShadeShaders.LOOK_UP \
 		+ ShadeShaders.SHADED_AIR + PARAMS + """
 layout(set = 0, binding = 20) uniform sampler2D valley_map;
+layout(set = 0, binding = 21) uniform sampler2D coast_map;
+
+// Metres from the coast: above 0 on land, below 0 at sea. Where the map ends: far inland.
+float from_coast(vec3 P) {
+	if (c.coast.w <= 0.0) {
+		return 1e6;
+	}
+	// North is -z at the engine's origin; the parallels bend, and the meridians come together
+	float north = -P.z - 0.5 * P.x * P.x * c.coast_more.y;
+	vec2 uv = c.coast.xy + vec2(P.x * (1.0 + north * c.coast_more.y) * c.coast.z, -north * c.coast.w);
+	if (any(lessThan(uv, vec2(0.01))) || any(greaterThan(uv, vec2(0.99)))) {
+		return 1e6;
+	}
+	return (textureLod(coast_map, uv, 0.0).a * 255.0 - 128.0) * c.coast_more.x;
+}
+
+float fog_noise(vec2 at);
+
+// Fog over the sea: from the water up to a top with low heads, in banks with lanes between them, with tongues over the coast.
+float sea_fog(Layer l, vec3 P, float altitude) {
+	float land = from_coast(P);
+	float reach = l.off_medium.x;
+	if (land > reach * 1.7 + 500.0) {
+		return 0.0;
+	}
+	vec2 at = vec2(dot(P, c.east_engine.xyz), dot(P, c.north_engine.xyz)) + l.xl.xy;
+	float wide = fog_noise(at / 41000.0);
+	float heads = fog_noise(at / 6100.0 + 0.2) * 0.5 + fog_noise(at / 1700.0 + 0.7) * 0.32 + fog_noise(at / 520.0) * 0.18;
+	float edge = reach * (0.2 + 1.5 * wide);
+	float there = smoothstep(edge, edge - max(reach * 0.6, 900.0), land + (heads - 0.5) * 1800.0);
+	there *= smoothstep(1.0 - l.band.z - 0.05, 1.0 - l.band.z + 0.2, wide + 0.1 + (heads - 0.5) * 0.25);
+	if (there <= 0.0) {
+		return 0.0;
+	}
+	float deep = l.band.y - l.off_medium.y;
+	float top = deep * (0.35 + 0.65 * smoothstep(0.1, 0.9, heads)) * sqrt(there);
+	return smoothstep(top, top - 0.3 * deep, altitude - l.off_medium.y) * there;
+}
 
 float valley_noise(vec2 at);
 
@@ -385,6 +540,10 @@ float valley_noise(vec2 at) {
 	return textureLod(noise_xl, at, 0.0).r;
 }
 
+float fog_noise(vec2 at) {
+	return textureLod(noise_xl, at, 0.0).r;
+}
+
 layout(set = 0, binding = 1, rgba16f) uniform restrict writeonly image2D out_color;
 #ifndef PANORAMA
 layout(set = 0, binding = 4) uniform sampler2D depth_texture;
@@ -408,6 +567,40 @@ vec2 sphere_hits(vec3 o, vec3 d, float radius) {
 	}
 	float s = sqrt(disc);
 	return vec2(-b - s, -b + s);
+}
+
+// Opacity of the sheet of ice at a place (m to the east and north); t: how far away it is (m), slope: how steeply the ray meets it.
+float sheet(vec2 en, float t, float slope) {
+	int type = int(c.east_engine.w);
+	float cov = c.cirrus.y;
+	float streaks = textureLod(noise_xl, en / (c.cirrus.w * vec2(1.0, 0.22)), 0.0).r;
+	float detail = textureLod(noise_xl, en / (c.cirrus.w * 0.17) + vec2(0.37, 0.71), 0.0).r;
+	if (type == CIRROSTRATUS) {
+		// A milky veil, almost even
+		return c.cirrus.z * smoothstep(1.0 - cov - 0.35, 1.0 - cov + 0.15, mix(streaks, detail, 0.2)) * (0.62 + 0.3 * streaks + 0.08 * detail);
+	}
+	if (type == CIRROCUMULUS) {
+		vec2 uv = en / (c.cirrus.w * 10.0);
+		float field = smoothstep(1.08 - cov, 1.34 - cov, textureLod(noise_xl, uv * 7.0, 0.0).r * 0.6 + detail * 0.4 + 0.1);
+		if (field <= 0.0) {
+			return 0.0;
+		}
+		// What is finer than a pixel goes over into its mean
+		float cell = c.cirrus.w * 10.0 / c.north_engine.w;
+#ifdef PANORAMA
+		float pixel = 0.02;
+#else
+		float pixel = 2.0 * abs(c.inv_projection[1][1]) / c.sizes.y;
+#endif
+		float clear = 1.0 - smoothstep(0.25, 1.0, t * pixel / max(slope, 0.03) / cell);
+		float swing = textureLod(noise_xl, uv * 40.0, 0.0).r;
+		vec2 warp = vec2(textureLod(noise_xl, uv * 130.0, 0.0).r, textureLod(noise_xl, uv * 130.0 + 0.5, 0.0).r) - 0.5;
+		float rows = 6.2831853 * dot(vec2(round(c.north_engine.w * 0.33), round(c.north_engine.w * 0.19)), uv) + swing * 26.0;
+		float grains = clear > 0.0 ? smoothstep(0.1, 0.9, puffs(uv * c.north_engine.w + warp * 2.0, c.north_engine.w, rows)) : 0.0;
+		return c.cirrus.z * field * mix(0.4, 0.1 + 0.9 * grains, clear);
+	}
+	float a = smoothstep(1.0 - cov, 1.0 - cov + 0.3, mix(streaks, detail, 0.3));
+	return mix(a, max(a, 0.45 + 0.55 * streaks), smoothstep(0.7, 0.9, cov)) * c.cirrus.z; // overcast: a veil without holes
 }
 
 // Light that a thin sheet of ice scatters: a small bright glow around the sun, and little change farther away.
@@ -442,6 +635,14 @@ vec3 rainbow(float cos_light) {
 
 // Longest step (m) through the haze of towns.
 #define HAZE_STEP 2500.0
+
+// Shortest step (m) in a cloud of this type.
+float type_step(int type, float shortest, float extinction) {
+	if (type == SEA_FOG) {
+		return clamp(0.4 / max(extinction, 1e-6), 0.2 * shortest, shortest);
+	}
+	return type == ALTOCUMULUS || type == LENS ? shortest * 0.6 : shortest;
+}
 
 // Length of a step (m) through a veil of this extinction (1/m).
 float veil_step(float extinction) {
@@ -496,7 +697,7 @@ float light_optical_depth(vec3 o_centre, vec3 P, vec3 L, float lod) {
 	for (int i = 0; i < int(c.planet.z); i++) {
 		Layer l = c.layers[i];
 		float mid_alt = 0.5 * (l.band.x + l.band.y);
-		if (mid_alt <= end_alt || l.kind.x > 7.5) {
+		if (mid_alt <= end_alt || l.kind.x > 15.5) {
 			continue;
 		}
 		float t_mid = total + (mid_alt - end_alt) / mu;
@@ -644,7 +845,8 @@ void main() {
 				spans[k] = spans[k - 1];
 				k--;
 			}
-			spans[k] = vec3(t0, t1, c.layers[i].kind.x > 8.5 ? c.march.x : c.layers[i].kind.x > 7.5 ? veil_step(c.layers[i].kind.y) : c.march.y);
+			spans[k] = vec3(t0, t1, c.layers[i].kind.x > 16.5 ? c.march.x : c.layers[i].kind.x > 15.5 ? veil_step(c.layers[i].kind.y)
+					: int(c.layers[i].kind.x) >= ALTOCUMULUS ? c.march.x * 0.6 : c.march.y);
 			n_spans++;
 		}
 	}
@@ -700,22 +902,20 @@ void main() {
 				vec3 oc = o + d * t_cirrus;
 				vec3 P = ro + d * t_cirrus;
 				vec2 en = vec2(dot(P, c.east_engine.xyz), dot(P, c.north_engine.xyz)) + c.cirrus_off.xy;
-				float streaks = textureLod(noise_xl, en / (c.cirrus.w * vec2(1.0, 0.22)), 0.0).r;
-				float detail = textureLod(noise_xl, en / (c.cirrus.w * 0.17) + vec2(0.37, 0.71), 0.0).r;
-				float cov = c.cirrus.y;
-				float a = smoothstep(1.0 - cov, 1.0 - cov + 0.3, mix(streaks, detail, 0.3));
-				a = mix(a, max(a, 0.45 + 0.55 * streaks), smoothstep(0.7, 0.9, cov)) * c.cirrus.z; // overcast: a veil without holes
+				float a = sheet(en, t_cirrus, abs(dot(d, normalize(oc))));
 				if (a > 0.0) {
+					// The ripples are drops as well as ice: hardly a ring
+					float rings = c.cirrus_off.w * (int(c.east_engine.w) == CIRROCUMULUS ? 0.1 : 1.0);
 					vec3 up = oc / length(oc);
 					float r_km = length(oc) * 0.001;
 					vec3 S = amb_top * 0.6 + amb_bottom * 0.4;
 					if (ray_sphere(oc * 0.001, sun, p.radii.x) < 0.0) {
 						S += transmittance_to_top(r_km, dot(sun, up)) * p.sun_color.xyz
-								* (ice_phase(cos_sun) + c.cirrus_off.w * halo(d, sun, cos_sun));
+								* (ice_phase(cos_sun) + rings * halo(d, sun, cos_sun));
 					}
 					if (c.moon.w > 0.0 && ray_sphere(oc * 0.001, moon, p.radii.x) < 0.0) {
 						S += transmittance_to_top(r_km, dot(moon, up)) * p.sun_color.xyz * c.moon.w
-								* (ice_phase(cos_moon) + c.cirrus_off.w * halo(d, moon, cos_moon));
+								* (ice_phase(cos_moon) + rings * halo(d, moon, cos_moon));
 					}
 					L += T * S * a;
 					weight_sum += T * a;
@@ -754,9 +954,13 @@ void main() {
 					if (altitude <= band.x || altitude >= band.y) {
 						continue;
 					}
-					if (c.layers[i].kind.x > 8.5) {
+					if (c.layers[i].kind.x > 16.5) {
 						// Thin mist is not to be stepped over
 						step_len = min(step_len, max(over_mist(c.layers[i], P).x * 0.8, 30.0) * growth);
+					}
+					if (int(c.layers[i].kind.x) >= ALTOCUMULUS && int(c.layers[i].kind.x) <= SEA_FOG) {
+						// Thin layers with sharp edges
+						step_len = min(step_len, max((band.y - max(band.x, 0.0)) * 0.22, min_step * 0.5) * growth);
 					}
 					float dens = cloud_density(i, P, altitude, lod);
 					if (dens <= 0.0) {
@@ -764,14 +968,14 @@ void main() {
 					}
 					float si = extinction_at(i, dens);
 					sigma += si;
-					if (c.layers[i].kind.x > 7.5) {
+					if (c.layers[i].kind.x > 15.5) {
 						step_len = min(step_len, veil_step(si) * growth);
-						vec3 colour = c.layers[i].kind.x > 8.5 ? vec3(1.0) : c.layers[i].off_medium.xyz;
+						vec3 colour = c.layers[i].kind.x > 16.5 ? vec3(1.0) : c.layers[i].off_medium.xyz;
 						sunlit += si * c.layers[i].kind.z * colour;
 						ambient += si * mix(amb_bottom, amb_top, 0.5) * c.layers[i].kind.z * colour;
-						drops += c.layers[i].kind.x > 8.5 ? 0.0 : si * c.layers[i].off_large.z;
+						drops += c.layers[i].kind.x > 16.5 ? 0.0 : si * c.layers[i].off_large.z;
 					} else {
-						step_len = min(step_len, mix(max_step, min_step, pow(dens, 0.1)) * growth);
+						step_len = min(step_len, mix(max_step, type_step(int(c.layers[i].kind.x), min_step, si), pow(dens, 0.1)) * growth);
 						cloud += si;
 						white += int(c.layers[i].kind.x) == STORM ? si : 0.0;
 						sunlit += si;
