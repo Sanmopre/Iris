@@ -10,7 +10,7 @@ class_name IrisInterface
 ## the test prints. Iris' configuration types (types/stl/iris/config) are not part of the interface.
 
 const VERSION := "1.11"
-const FINGERPRINT := "d7a6799aa949b9d17f39b97d181adaa8282c969605735f9b71832ae05c3d14ed"
+const FINGERPRINT := "ef654819bb8e62028f836af3025a5f3f49b090214ff7f48c5e27b8549d770fb2"
 ## The bus of Iris' own objects when the configuration (publishBus) names none.
 const DEFAULT_BUS := "iris.control"
 ## The STL packages of the interface, under res://types/stl.
