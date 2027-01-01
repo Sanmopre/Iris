@@ -133,9 +133,13 @@ void fragment() {
 	// Land that the map calls built up is paved here and a garden there: the colour of the photo tells them apart (grey or green and brown)
 	float garden = 0.0;
 	if (row < 0 && r == garden_rows.x && has_albedo) {
-		vec3 seen = (textureLod(albedo_tex, UV, max(textureQueryLod(albedo_tex, UV).y, 1.0)) * albedo_color).rgb;
+		// (a coarser copy of the photo: its colours come in blocks; and a lawn is half earth, dry leaves, bushes)
+		float fine = max(textureQueryLod(albedo_tex, UV).y, 3.0);
+		vec2 step_uv = exp2(fine) * 0.75 / vec2(textureSize(albedo_tex, 0));
+		vec3 seen = (textureLod(albedo_tex, UV + step_uv, fine) + textureLod(albedo_tex, UV - step_uv, fine)
+				+ textureLod(albedo_tex, UV + vec2(step_uv.x, -step_uv.y), fine) + textureLod(albedo_tex, UV + vec2(-step_uv.x, step_uv.y), fine)).rgb * 0.25 * albedo_color.rgb;
 		float most = max(seen.r, max(seen.g, seen.b));
-		garden = smoothstep(0.12, 0.3, (most - min(seen.r, min(seen.g, seen.b))) / max(most, 0.02));
+		garden = 0.65 * smoothstep(0.08, 0.38, (most - min(seen.r, min(seen.g, seen.b))) / max(most, 0.02));
 	}
 	float detail = ir_air.w;
 	vec4 props = texelFetch(ir_table, ivec2(IR_BINS, r), 0);     // eps LWIR, eps MWIR, roughness, solar albedo

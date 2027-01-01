@@ -231,4 +231,41 @@ In EO profiles the keys of the encoder and of the line are in the section `video
 
 ## Compared with real footage
 
-To be written.
+Iris was set against footage of real turrets: for each clip the camera in Iris had the same field of view, slant range, height and turn as the real one. For the clips of 2009 these numbers come from the video itself, which
+carries the camera's pose and lens in every frame (MISB ST 0601). The 1999 video has none; its geometry was judged by eye.
+
+The places are not the same. The clips of 2009 show a test range in Alberta, those of 1999 a village on an island in the Caribbean; Iris shows the San Juan reservoir west of Madrid at the same season and sun. So the
+pictures were compared by how they look and not pixel by pixel.
+
+| Clip | Camera | Field | Distance | In Iris |
+|---|---|---|---|---|
+| Night car | Medium wave, black hot, 2009 | 1.08° | 1.6 to 1.8 km | `turret_mwir_hd`, a parked car on a dirt road |
+| Vehicle close up | The same | 0.36° | 2.1 to 1.7 km | The same, in a dry meadow |
+| Village | Long wave, white hot, 1999 | 2.2° | 1.2 km | `turret_lwir_1999`, houses at a street |
+| Day, close | Colour, 2009 | 0.37° | 9.3 km | `Turret colour HD`, car and trees |
+| Day, wide | The same | 26.7° | 8.3 km | The same, lake and hills to the horizon |
+
+### Measured
+
+@@TABLE@@
+
+- **Greys apart**: how far the distribution of grey levels must be moved to become that of the real clip, in steps of 255 (0: the same).
+- **Spectrum apart**: root mean square difference of the two power spectra between 2 and 200 cycles per 512 pixels, in powers of ten (0: as sharp and as rich in detail as the real one).
+- **Flicker**: change of a pixel from frame to frame in steps of 255, from noise and encoder.
+
+Symbols and borders are left out. The numbers depend on what stands in the picture, so they say whether the character is right, not whether the picture is.
+
+### What still differs
+
+- **Content.** Iris has no pickup truck, so a small SUV stands for it. Real meadows show old tyre tracks, trodden paths and tufts that no data source knows.
+- **Edges of roads** are cut sharply; real dirt roads peter out into the grass.
+- **Trees** are clear shapes with holes, real ones at night are soft clouds.
+- **Warm parts of vehicles** follow simple shapes round the engine. In reality every gap and grille shows.
+- **The encoder's mistakes** of a bad radio link (lost packets, torn lines) are not simulated.
+
+### Sources
+
+- Clips of 2009: `Night Flight IR.mpg` and `Day Flight.mpg`, test files of the Motion Imagery Standards Board, from
+  [samples.ffmpeg.org](https://samples.ffmpeg.org/MPEG2/mpegts-klv/). They come without a licence, so this page shows none of them.
+- Clip of 1999: [NVG/FLIR Footage](https://www.dvidshub.net/video/758421/nvg-flir-footage), U.S. Coast Guard, public domain.
+  The appearance of U.S. Department of Defense visual information does not imply or constitute its endorsement.

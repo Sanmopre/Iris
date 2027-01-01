@@ -10,6 +10,8 @@ matching section below.
   picture, ground that is not equally warm everywhere, surfaces sheltered from the cold sky, warm engines and tyres, and the faults of the video itself: an MPEG-2 encoder
   with motion vectors and a fixed rate, or the analogue line of old cameras. New cameras (`turret_mwir_hd`, `turret_lwir_1999`, `drone_lwir_640`, `Turret colour HD`) with the symbols of a
   turret; a host chooses one with `profile`. Vehicles and people keep their full detail however far away they are, when a long lens shows them large.
+  Lenses below 19 degrees no longer load all the land around in its finest detail: a field of 1 degree loads in seconds instead of running out of memory. The infrared climate no longer jumps
+  while an aircraft flies over hills, and cars have cold roofs at night.
   [How the sensor pictures are made](features/sensor-models.md)
 - **Swell and tides**: long smooth waves from storms far away, with a direction of their own, and a sea that rises and falls as in the nearest ports: low water
   bares beaches and quays, moored ships and jetties move with it. A host sets both with `netn.WaterSurface`. New tilesets are needed for the
