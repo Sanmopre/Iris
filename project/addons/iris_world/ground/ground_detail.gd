@@ -103,7 +103,7 @@ func _process(_delta: float) -> void:
 		return
 	var weather := get_tree().get_first_node_in_group(&"ground_weather") as GroundWeather
 	if weather != null:
-		snow_depth = weather.snow_depth if weather.enabled else 0.0
+		snow_depth = weather.snow_depth_here() if weather.enabled else 0.0
 	RenderingServer.global_shader_parameter_set(&"ground_detail",
 			Vector4(strength, relief, rock, 1.0 - 0.85 * smoothstep(0.0, 0.06, snow_depth)))
 	RenderingServer.global_shader_parameter_set(&"ground_detail_frame", Projection(frame(georeference)))

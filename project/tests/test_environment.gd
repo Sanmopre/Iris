@@ -163,7 +163,7 @@ func run() -> void:
 	check(clouds.cloud_type == CloudLayer.Type.STRATUS and near(clouds.coverage, 1.0) and near(clouds.cloud_floor, 600.0)
 			and near(clouds.cloud_ceiling, 1000.0), "the lowest is the main one: stratus, overcast, 600 to 1000 m")
 	if clouds.extra_layers.size() == 2:
-		check(clouds.extra_layers[0].type == CloudLayer.Type.STRATOCUMULUS and near(clouds.extra_layers[0].coverage, 0.72)
+		check(clouds.extra_layers[0].type == CloudLayer.Type.ALTOCUMULUS and near(clouds.extra_layers[0].coverage, 0.72)
 				and near(clouds.extra_layers[0].top, 3800.0), "then altocumulus, scattered, up to 3800 m")
 		check(clouds.extra_layers[1].type == CloudLayer.Type.CIRRUS, "and a sheet of cirrus")
 	check(clouds.wind.is_equal_approx(Vector2(0, 20)), "with the wind of the layers (%s)" % clouds.wind)
@@ -171,6 +171,23 @@ func run() -> void:
 	for layer in layers:
 		layer.cloud = {"type": Cloud.noCloud, "coverage": 0.0, "density": 0.0}
 	check(await until(func(): return clouds.active_layers().is_empty()), "noCloud in every layer: a clear sky")
+
+	print("== details: snow line, ice, lens clouds, fog on the sea")
+	var details := SenWeather.WeatherDetailsBase.new("details")
+	details.snowLine = 1200.0
+	details.ice = 0.6
+	details.lensClouds = {"base": 4000.0, "thickness": 800.0, "amount": 0.5}
+	details.seaFog = {"thickness": 150.0, "amount": 1.0}
+	check(details.publish(BUS) == OK, "an iris.WeatherDetails published")
+	check(await until(func(): return near(air.snow_line, 1200.0)), "snow begins at 1200 m")
+	check(near(ground.ice, 0.6), "ice on the roads (%.2f)" % ground.ice)
+	var kinds := func() -> Array: return clouds.active_layers().map(func(l): return l.type)
+	check(await until(func(): return CloudLayer.Type.LENTICULAR in kinds.call() and CloudLayer.Type.SEA_FOG in kinds.call()), "lens clouds and fog on the sea")
+	details.snowLine = null
+	details.ice = null
+	details.lensClouds = null
+	details.seaFog = null
+	check(await until(func(): return near(air.snow_line, -1.0) and clouds.active_layers().is_empty()), "and all of it goes again")
 
 	print("== sea")
 	var sea := SenNetnMetoc.WaterSurfaceBase.new("sea")
@@ -220,7 +237,7 @@ func run() -> void:
 	check(await until(func(): return air.areas.size() == 1), "and is gone with its objects")
 
 	print("== the host leaves")
-	for object in layers + [weather, fog, sea, local, sphere]:
+	for object in layers + [weather, details, fog, sea, local, sphere]:
 		object.unpublish()
 	check(await until(func(): return not environment.has_weather() and not environment.has_time()), "no objects left")
 	await process_frame

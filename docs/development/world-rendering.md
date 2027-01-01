@@ -33,6 +33,7 @@ Iris includes a physically based atmosphere in `addons/iris_world/atmosphere/`:
 | | `moon_max_display` | 1.6 | Brightest the Moon's disc is drawn, so that its seas can be seen |
 | | `airglow_luminance` | 0.0002 | Faint glow of the moonless sky; raise it for brighter nights |
 | Exposure | `exposure_key` | 0.85 | Brightness of a white surface at noon |
+| | `day_brightness` | 1.6 | How much brighter the picture is developed by day, as cameras do (1 = not at all); nights and sensors do not change |
 | | `adaptation` | 0.65 | 0 = fixed exposure (black nights), 1 = nights as bright as day |
 | | `min_brightness` | 0.03 | Lowest brightness of a white surface at night; 0 = physically dark |
 | | `adaptation_speed` | 1.5 | Eye adaptation speed (1/s); 0 = instant |
@@ -102,6 +103,11 @@ to (the middle of a `WeatherArea`, or one of a grid of 48 km squares, some of th
 a dome. `storms_near()` works out the same storms in GDScript with the same `storm_hash()`: change both together. `scripts/weather/lightning.gd`
 asks it, decides each flash from the storm's id and the time (`flash_of()`, no state), and hands what glows to `VolumetricClouds.flashes`.
 
+**Lenses, sea fog and the map of the world.** `IrisRelief` reads heights and coasts from `clouds/data/relief.png` and `world_relief.png` (made by
+`tools/make_relief_data.py`), on a worker thread. `VolumetricClouds._with_lenses()` turns a `LENTICULAR` layer into single lenses in the
+lee of the peaks around the camera; each is a layer of the march with its own place, size and number of plates. `SEA_FOG` gets a picture of the
+distance to the coast around the camera (`coast_map`, only in shaders built with `VALLEYS`). `CloudLayer.is_sheet()` says what `sheet()` draws instead of the march.
+
 **Veils.** Rain, haze and fog of an area, scene-wide rain, the air over towns (`IrisTowns`, from the map of night lights) and the
 mist in the valleys are layers of the march too (`VEIL`, `VALLEY`), with a colour, a slant for falling rain and the strength of its rainbow.
 
@@ -136,6 +142,7 @@ Light shafts between houses need finer shadows: near the camera, in haze and les
 - **Lit windows**: textured `window_surfaces` (plaster, stone, brick facades) get an additive pass that lights the glass of their texture (dark, bluish texels; plain facades have none). A share of windows lights up by the local solar time (`window_lit_by_hour`), chosen per window, wall and building; some are cooler (LED, TV). `window_luminance` (cd/m²), at most `window_max_display` on screen.
 - **Lanterns**: every other lamp whose glass is a transparent or emissive material of `lamp_surfaces`, also when it is merged into the mesh of a tile, as in detailed districts. Each one gets an OmniLight3D (`lantern_intensity`, cd, reach `lantern_range`) that lights the walls and the street around it, up to `lantern_distance` from the camera. Flat panels at least `min_panel_width` wide are the lamps of tall road lights and get a SpotLight3D that lights the road below.
 - **Floodlights**: the tileset's own lights whose group ends in one of `flood_groups` (`airport/<code>/apron`, the lamps on the tall masts of an airport) light the ground: one SpotLight3D for each mast, in the middle of its lamps and the way their lenses face (`flood_intensity`, cd, reach `flood_range`), with shadows near the camera (`flood_shadow_distance`).
+- **Road tunnels** (`night/tunnel_lights.gd`): the lamps of tunnels (group `tunnel/lamps`) burn day and night. The 40 nearest within 130 m get a SpotLight3D (`tunnel_intensity`, cd) that shines down from their panel, so that the street over the tunnel stays dark, and a weak OmniLight3D that only the walls and ceilings of the tunnel see. By day the picture is exposed for the sun, in which a real lamp would be drawn black, so a white road under a lamp is kept between `tunnel_min_display` and `tunnel_max_display` on screen.
 - **City glow**: the lamps around the camera light the fog and the clouds from below (`Atmosphere.ground_glow_luminance`); `exposure_weight` of their light counts in the exposure (little of it, or moonlight and stars would be black), and on screen they are at most `ground_glow_max_display`, so the night stays readable.
 
 **Switching.** `set_light_group(group, level)` dims or switches off (0) a group: `city/street_lamps`, `city/windows`,
@@ -182,6 +189,9 @@ camera's ECEF displacement, so the floating origin does not drag them.
 
 - **thick snow** (`thick_snow`): the vertices of what looks up go up by the depth, and those of its edges with them; the fragment shades the rim. The
   meta `plant` and `MOST_SNOW` say what carries less. Vehicles have the same in `vehicle_move.gdshaderinc` (`snowed`);
+- **snow line** (`Atmosphere.snow_line`, `line_width`, `north_slopes`): `gw_lined()` in the shaders and `_above_line()` in GDScript are the same rule: change
+  both together. `ground_at(latitude, longitude, height)` needs the height for it;
+- **ice** (`ice`, `fixed_ice`): `gw_all()` gives it with the other three. It freezes by `air_temperature`;
 - **tracks** (`tracks`): whoever moves over the ground calls `press_snow(from, to, width, shoe)`. **SnowTracks** keeps the newest 6144 marks with their
   places on the Earth and draws those within 32 m of the camera into a picture from above (3 cm a pixel), which the same lines read.
 
@@ -233,6 +243,14 @@ Test: `test_tree_views.gd` (its pictures need a window or xvfb).
 The scans and models come from [Poly Haven](https://polyhaven.com) (CC0); `tools/ground/` makes the textures and the models from them.
 
 Test: `test_ground_cover.gd` and `test_seasons.gd`.
+
+**On vehicles, aircraft and ships.** `EntityWeather` follows the weather where an entity is and keeps its water, dust, mud and snow. Iris' own road
+vehicles show them in their shaders (instance uniforms `weathered`, `stance.w`, `snowed`); `EntityWeatherLooks` lays a `material_overlay` over
+all others, only while there is something to show. Drops are in `wet_surface.gdshaderinc`, timed by the clock that all computers share.
+
+**The weather of a real day.** `RealWeather` asks `GfsArchive` for the fields around the camera (byte ranges of the files, decoded by `Grib2Field`:
+only the packing that GFS uses), `WeatherReport.make()` turns them into layers, rain and snow, and `RealWeather` publishes those as netn objects and an
+`iris.WeatherDetails`. So Iris receives them as from any host, and `send_weather.gd` is such a host.
 
 ## Windows of simple buildings
 

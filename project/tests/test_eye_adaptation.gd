@@ -46,5 +46,18 @@ func _initialize() -> void:
 		ok = false
 	camera.free()
 	eye.free()
+	# By day the picture is developed brighter, as cameras do; the nights stay, and dusk goes evenly from one to the other
+	var sky = load("res://addons/iris_world/atmosphere/atmosphere.gd").new()
+	var last := 0.0
+	for degrees in range(-20, 61, 2):
+		var now: float = sky.develop(sin(deg_to_rad(degrees)))
+		if now < last:
+			printerr("the picture gets darker while the sun rises, at %d degrees" % degrees)
+			ok = false
+		last = now
+	if not is_equal_approx(sky.develop(sin(deg_to_rad(-6.0))), 1.0) or not is_equal_approx(sky.develop(0.5), sky.day_brightness):
+		printerr("nights or days are developed wrongly")
+		ok = false
+	sky.free()
 	print("eye adaptation: ", "ok" if ok else "FAILED")
 	quit(0 if ok else 1)

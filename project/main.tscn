@@ -45,6 +45,7 @@
 
 [ext_resource type="Script" path="res://scripts/weather/lightning.gd" id="lightning"]
 [ext_resource type="Script" path="res://scripts/weather/dust_devils.gd" id="dust_devils"]
+[ext_resource type="Script" path="res://scripts/weather/real_weather.gd" id="real_weather"]
 [ext_resource type="Script" path="res://scripts/wildfires/wildfires.gd" id="wildfires"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
@@ -335,6 +336,11 @@ georeference = NodePath("../CesiumGeoreference")
 ground_weather = NodePath("../GroundWeather")
 hat_hot_service = NodePath("../HatHotService")
 camera = NodePath("../GeoCamera")
+
+[node name="RealWeather" type="Node" parent="." node_paths=PackedStringArray("clock", "atmosphere")]
+script = ExtResource("real_weather")
+clock = NodePath("../CelestialClock")
+atmosphere = NodePath("../Atmosphere")
 
 [node name="Wildfires" type="Node3D" parent="." node_paths=PackedStringArray("tileset", "georeference", "atmosphere", "hat_hot_service", "entity_manager", "camera")]
 script = ExtResource("wildfires")

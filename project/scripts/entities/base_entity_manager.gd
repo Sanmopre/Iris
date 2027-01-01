@@ -200,6 +200,12 @@ var model_registry: IrisModelRegistry
 ## the waves is added to what the host says.
 enum ShipControl { HOST, WAVES, HOST_AND_WAVES }
 
+@export_group("Weather on entities")
+## Rain wets vehicles, aircraft and ships, snow lies on them, and they get dusty and muddy (EntityWeather).
+@export var weather_on_entities := true
+## How dirty they are (0 = just washed, 1 = as usual).
+@export_range(0.0, 2.0, 0.05) var dirt := 1.0
+
 @export_group("Ships")
 ## Height of ships (rpr.SurfaceVessel, and submarines at the surface). Where they are and head always comes from the host.
 @export var ship_height := ShipControl.WAVES
@@ -291,6 +297,11 @@ func _ready() -> void:
 	var light := EntityLight.new()
 	light.name = "EntityLight"
 	add_child(light)
+	if DisplayServer.get_name() != "headless":
+		var looks := EntityWeatherLooks.new()
+		looks.name = "EntityWeatherLooks"
+		looks.manager = self
+		add_child(looks)
 	IrisDebug.watch(self, _set_labels_on)
 	if model_registry == null:
 		model_registry = IrisModelRegistry.shared()

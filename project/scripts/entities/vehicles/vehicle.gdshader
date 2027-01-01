@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Paint, trim, tyres, lamps and number plates of a vehicle of Iris' own: see vehicle_move.gdshaderinc.
 #include "vehicle_move.gdshaderinc"
 #include "vehicle_lamps.gdshaderinc"
+#include "../effects/wet_surface.gdshaderinc"
 
 uniform sampler2D glyphs : filter_linear_mipmap_anisotropic, repeat_disable; // 0-9 A-Z in a row
 uniform sampler2D livery : source_color, filter_linear_mipmap_anisotropic, repeat_disable; // upper half: the left side as seen, lower half: the right side
@@ -113,15 +114,56 @@ void fragment() {
 			glow = LAMP_COLOUR[kind - 10] * clamp(level.x * vehicle_light.x, level.y, level.z) * facing * (1.0 - burnt);
 		}
 	}
-	// Dust and splashes: low on the body, more behind the wheels
-	if (kind < KIND_LAMP && kind != KIND_INTERIOR && kind != KIND_DISPLAY && stance.w > 0.0) {
-		float low = smoothstep(0.85, 0.15, rest.y) * 0.75 + 0.1;
+	float pixel = length(fwidth(rest));
+	bool outside = kind != KIND_INTERIOR && kind != KIND_DISPLAY;
+	if (kind < KIND_LAMP && outside && max(stance.w, weathered.z) > 0.0) {
 		float n = value_noise(rest * vec3(9.0, 14.0, 5.0)) * 0.6 + value_noise(rest * vec3(31.0, 43.0, 23.0)) * 0.4;
-		float dirt = clamp(stance.w * low * (0.35 + 1.1 * n), 0.0, 0.85) * (kind == KIND_PLATE ? 0.3 : 1.0);
-		colour = mix(colour, vec3(0.155, 0.135, 0.11), dirt * 0.8);
-		rough = mix(rough, 0.9, dirt);
-		metal *= 1.0 - dirt;
-		CLEARCOAT *= 1.0 - dirt;
+		float plate = kind == KIND_PLATE ? 0.3 : 1.0;
+		// Dust: a thin veil on all of it, thicker on what looks up and at the rear
+		float dust = weathered.z * plate * (0.16 + 0.4 * smoothstep(0.1, 0.9, looks_up) + 0.3 * smoothstep(0.3, 0.9, -rest_normal.z) + 0.25 * smoothstep(0.9, 0.3, rest.y));
+		dust = clamp(dust * (0.45 + 1.1 * n), 0.0, 0.8) * (1.0 - 0.6 * weathered.x);
+		colour = mix(colour, vec3(0.33, 0.275, 0.20), dust);
+		rough = mix(rough, 0.92, dust);
+		metal *= 1.0 - dust;
+		CLEARCOAT *= 1.0 - dust;
+		// Mud and splashes: along the sills, and in fans behind the wheels
+		float low = smoothstep(0.62, 0.22, rest.y + (n - 0.5) * 0.25);
+		for (int i = 0; i < 4; i++) {
+			vec3 hub = part_pivot[8 + i];
+			vec2 from = rest.zy - hub.zy;
+			if (from.x < 0.15 && rest.x * hub.x > 0.0) {
+				float far = length(from * vec2(0.8, 1.0));
+				low = max(low, smoothstep(1.35, 0.3, far) * smoothstep(1.0, 0.35, rest.y));
+			}
+		}
+		low = max(low, smoothstep(0.35, 0.95, -rest_normal.z) * smoothstep(1.3, 0.4, rest.y) * 0.7); // the rear sucks it in
+		// A film below, specks above it
+		float specks = value_noise(rest * vec3(70.0, 82.0, 64.0)) * 0.55 + n * 0.6;
+		float film = clamp(stance.w * low * (0.6 + 1.2 * n), 0.0, 1.0) * 0.85;
+		float cake = smoothstep(1.02 - 0.85 * stance.w * low, 1.1 - 0.8 * stance.w * low, specks) * step(0.02, stance.w * low);
+		float mud = clamp(max(film, cake), 0.0, 0.96) * plate;
+		vec3 earth = mix(vec3(0.15, 0.115, 0.078), vec3(0.075, 0.056, 0.038), weathered.x) * (0.8 + 0.4 * n);
+		colour = mix(colour, earth, mud);
+		rough = mix(rough, mix(0.93, 0.5, weathered.x), mud);
+		metal *= 1.0 - mud;
+		CLEARCOAT *= 1.0 - mud;
+	}
+	if (weathered.x > 0.02 && outside) {
+		// Water: a film that closes the pores of tyres and trim, and drops that stand on the paint and run down it
+		float wet = weathered.x * smoothstep(-0.7, 0.0, rest_normal.y);
+		float pores = smoothstep(0.4, 0.8, rough) * (1.0 - CLEARCOAT);
+		colour *= mix(1.0, 0.62, pores * wet);
+		colour *= 1.0 - 0.1 * wet;
+		rough = mix(rough, min(rough, 0.2), wet * 0.75);
+		CLEARCOAT = max(CLEARCOAT, 0.55 * wet);
+		CLEARCOAT_ROUGHNESS = mix(0.16, 0.03, wet);
+		vec4 drop = wet_drops(rest, rest_normal, wet, weathered.y, pixel);
+		if (drop.w > 0.0) {
+			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * drop.xyz, 0.0)).xyz);
+			rough = mix(rough, 0.05, drop.w);
+			colour *= 1.0 - 0.12 * drop.w;
+			metal *= 1.0 - 0.7 * drop.w;
+		}
 	}
 	if (burnt > 0.0) {
 		float n = value_noise(rest * 7.0) * 0.7 + value_noise(rest * 29.0) * 0.3;

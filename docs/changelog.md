@@ -9,6 +9,14 @@ matching section below.
 - **Trees at middle distance** are pictures from all sides instead of crossed cards: round from everywhere, lit by the sun of the moment, each
   with a green of its own. New tilesets have them, and with them towns and woods in the first 25 km around their area. Near trees are no longer
   black. [TreeViews](development/world-rendering.md)
+- **More kinds of cloud**: mackerel skies, high ripples, grey and white veils, lens clouds over mountains and banks of sea fog. The middle and
+  high clouds of a host have their own look now. [Kinds of cloud](features/world.md#kinds-of-cloud)
+- **The weather of a real day**: `--weather=2021-01-09T12:00` takes wind, clouds, rain and snow of that hour from the free American forecast, for
+  days since 2021 and up to two weeks ahead. [The weather of a real day](features/world.md#the-weather-of-a-real-day)
+- **Snow line and ice**: snow begins at a height and reaches farther down on north slopes, and ice lies in patches on roads and runways.
+  [Snow line and ice](features/world.md#snow-line-and-ice)
+- **Wet, dusty, muddy and snowy vehicles**, and aircraft and ships with water, dust and snow on them.
+  [Rain, dust, mud and snow](features/vehicles.md#rain-dust-mud-and-snow)
 - **Wildfires**: fronts of flame that run with the wind and up the slopes over what grows there, their smoke columns, and burnt land with embers and black
   trees, by day, at night and in infrared. A host lights and puts them out; burnt areas of earlier fires can be shown too. [Wildfires](features/wildfires.md)
 - **The infrared camera sees what the eye sees**: smoke, steam, dust under rotors, condensation trails, spray, explosions, gas flares and lightning show as they do in
@@ -18,6 +26,8 @@ matching section below.
   (`fa-18e`) for its deck. [The aircraft carrier](features/ships.md#the-aircraft-carrier)
 - **Aircraft stand exactly on a deck** whose height the host asked for: Iris lifted them with the waves a second time, by some centimetres.
   [What stands on a ship](features/ships.md#what-stands-on-a-ship)
+- **The waves of ships have the right height at any frame rate**: between 30 and 60 frames a second, and below 30, they ran slower than the
+  ship and stood too high.
 - **Sharp ground up close**: scanned grass, soil, stones, sand and rock lie over the aerial photo and take its colour, and steep ground is rock.
   [The ground close up](features/world.md#the-ground-close-up)
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`

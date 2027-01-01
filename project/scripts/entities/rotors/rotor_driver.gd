@@ -365,7 +365,7 @@ func _weather() -> Vector3:
 	if weather == null or not weather.enabled:
 		return Vector3.ZERO
 	var lla := entity.get_lla()
-	return weather.ground_at(lla[0], lla[1])
+	return weather.ground_at(lla[0], lla[1], lla[2])
 
 
 ## A deck between the rotor and the sea: nothing to blow up.
