@@ -120,6 +120,7 @@ func _flash_and_light(s: float) -> void:
 	_flash = MeshInstance3D.new()
 	_flash.name = "Flash"
 	_flash.mesh = quad
+	_flash.layers = IrisFx.EFFECT_LAYERS
 	_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flash.custom_aabb = AABB(Vector3.ONE * -200.0, Vector3.ONE * 400.0)
 	add_child(_flash)
@@ -128,7 +129,7 @@ func _flash_and_light(s: float) -> void:
 	_light.light_color = Color(1.0, 0.7, 0.4)
 	_light.omni_attenuation = 2.0
 	_light.shadow_enabled = false
-	_light.light_cull_mask = ~IrisFx.PARTICLE_LAYER
+	_light.light_cull_mask = ~IrisFx.EFFECT_LAYERS
 	add_child(_light)
 
 
@@ -165,7 +166,7 @@ func _sparks(s: float, n: int, upward: float) -> void:
 func _debris(s: float, n: int) -> void:
 	var g := _group("Debris", n, {
 		"lifetime": 3.5, "start_size": s * 0.25, "end_size": s * 0.5, "drag": 0.4, "gravity": 9.8,
-		"heat_time": 0.05, "smoke_color": Color(0.22, 0.18, 0.13), "opacity": 1.0, "growth": 0.02})
+		"heat_time": 0.05, "smoke_color": Color(0.22, 0.18, 0.13), "opacity": 1.0, "growth": 0.02, "ir_look": Vector3(1.0, 1.0, 40.0)})
 	for i in n:
 		var d := (_random_dir() * 0.6 + _up).normalized()
 		_particle(g, i, Vector3.ZERO, d * _rng.randf_range(10.0, 30.0) * sqrt(s / 6.0 + 0.2), 0.0, _rng.randf_range(0.5, 1.5))
@@ -176,7 +177,7 @@ func _debris(s: float, n: int) -> void:
 func _dust_ring(s: float, n: int) -> void:
 	var g := _group("Dust", n, {
 		"lifetime": 14.0, "start_size": s * 1.0, "end_size": s * 4.0, "drag": 1.6, "rise": 0.6,
-		"heat_time": 0.01, "smoke_color": Color(0.55, 0.47, 0.37), "opacity": 0.3, "growth": 0.3})
+		"heat_time": 0.01, "smoke_color": Color(0.55, 0.47, 0.37), "opacity": 0.3, "growth": 0.3, "ir_look": Vector3(0.55, 0.65, 10.0)})
 	var east := _up.cross(Vector3(0, 0, 1)).normalized()
 	if east.length() < 0.1:
 		east = Vector3(1, 0, 0)
@@ -190,10 +191,10 @@ func _dust_ring(s: float, n: int) -> void:
 
 
 ## The smoke the fireball leaves: rising and spreading, carried by the wind.
-func _smoke(s: float, n: int, color: Color, rise: float, spread: float, lifetime: float) -> void:
+func _smoke(s: float, n: int, color: Color, rise: float, spread: float, lifetime: float, infrared := Vector3(0.12, 0.3, 120.0)) -> void:
 	var g := _group("Smoke", n, {
 		"lifetime": lifetime, "start_size": s * 1.6, "end_size": s * 7.0, "drag": 1.5, "rise": rise,
-		"heat_time": 0.01, "smoke_color": color, "opacity": 0.6, "growth": 0.5})
+		"heat_time": 0.01, "smoke_color": color, "opacity": 0.6, "growth": 0.5, "ir_look": infrared})
 	for i in n:
 		_particle(g, i, _random_dir() * s * spread, _random_dir() * s * 0.8 + _up * _rng.randf() * s * 0.3,
 				0.4 + _rng.randf() * 1.2, _rng.randf_range(0.7, 1.3))
@@ -204,7 +205,7 @@ func _smoke(s: float, n: int, color: Color, rise: float, spread: float, lifetime
 func _spray(s: float, n: int) -> void:
 	var g := _group("Spray", n, {
 		"lifetime": 4.5, "start_size": s * 0.8, "end_size": s * 2.6, "drag": 0.5, "gravity": 9.8,
-		"heat_time": 0.01, "smoke_color": Color(0.92, 0.94, 0.96), "opacity": 0.85, "growth": 0.2})
+		"heat_time": 0.01, "smoke_color": Color(0.92, 0.94, 0.96), "opacity": 0.85, "growth": 0.2, "ir_look": Vector3(0.9, 1.0, -1.0)})
 	for i in n:
 		var d := (_random_dir() * 0.25 + _up).normalized()
 		_particle(g, i, _random_dir() * s * 0.2, d * _rng.randf_range(15.0, 35.0) * sqrt(s / 6.0 + 0.3), _rng.randf() * 0.1,
@@ -213,7 +214,7 @@ func _spray(s: float, n: int) -> void:
 
 
 func _mist(s: float, n: int) -> void:
-	_smoke(s, n, Color(0.9, 0.92, 0.94), 0.5, 0.8, 10.0)
+	_smoke(s, n, Color(0.9, 0.92, 0.94), 0.5, 0.8, 10.0, Vector3(0.8, 0.9, -1.0))
 
 
 func _group(group_name: String, n: int, params: Dictionary) -> MultiMesh:
@@ -233,7 +234,7 @@ func _group(group_name: String, n: int, params: Dictionary) -> MultiMesh:
 	node.name = group_name
 	node.multimesh = mm
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.layers = IrisFx.PARTICLE_LAYER
+	node.layers = IrisFx.EFFECT_LAYERS
 	node.custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
 	add_child(node)
 	_groups.append(node)

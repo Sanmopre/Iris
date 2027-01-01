@@ -33,6 +33,13 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+== Version 1.11
+
+Added (a host written for 1.10 works unchanged):
+
+- `WildfireManager` (`wildfires` on the publish bus): lights wildfires, puts them out and shows burnt areas. See
+  Wildfires.
+
 == Version 1.10
 
 Added (a host written for 1.9 works unchanged; a view that sets no `glass` looks as before while it is dry, and gets drops on its

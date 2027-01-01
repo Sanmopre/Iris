@@ -3,6 +3,8 @@ shader_type spatial;
 // sound. A box around the aircraft; the fragment marches through it in the aircraft's own metres (-z ahead, x right, y up).
 render_mode blend_mix, depth_draw_never, depth_test_disabled, cull_front, specular_disabled, skip_vertex_transform;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 #include "res://scripts/entities/effects/smoke_volume.gdshaderinc"
 
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
@@ -158,6 +160,7 @@ void fragment() {
 	LIGHT_VERTEX = seen_at; // the shadows that fall on the cloud, not on the box
 	vec4 clip = PROJECTION_MATRIX * vec4(seen_at, 1.0);
 	DEPTH = clip.z / clip.w;
+	INFRARED(seen_at, 0.5, 0.6, -2.0)
 }
 
 void light() {

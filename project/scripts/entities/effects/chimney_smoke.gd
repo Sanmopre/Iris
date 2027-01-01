@@ -5,7 +5,7 @@ extends Node3D
 ## that rises, bends with the wind of the Atmosphere and streams. Chimneys of homes smoke when it is cold, some of them.
 ##
 ## Which ones smoke, and how, follows from the place on the Earth, and the movement from IrisTime: the same on every computer of a
-## wall. Infrared cameras do not see the plumes: water drops and fine dust that thin out quickly hide little there.
+## wall. In the infrared the same plumes are warm at the mouth; smoke is nearly clear there, steam is not.
 
 @export var tileset: Node
 @export var atmosphere: Atmosphere
@@ -213,11 +213,10 @@ func _choose() -> void:
 		var plume := MeshInstance3D.new()
 		plume.mesh = BoxMesh.new()
 		plume.material_override = _material
-		plume.layers = IrisFx.PARTICLE_LAYER
+		plume.layers = IrisFx.EFFECT_LAYERS
 		plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		plume.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		plume.top_level = true
-		plume.set_meta(&"ir_ignore", true)
 		add_child(plume)
 		_plumes.append(plume)
 

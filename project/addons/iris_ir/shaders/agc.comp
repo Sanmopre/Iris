@@ -43,17 +43,28 @@ void main() {
 		float lo = 0.0;
 		float hi = float(BINS - 1);
 		bool lo_found = false;
+		// Most of the picture lies between these two
+		float some = 0.0;
+		float most = float(BINS);
 		for (int b = 0; b < BINS; b++) {
 			acc += float(S.hist[b]);
 			if (!lo_found && acc >= lo_at) {
 				lo = float(b);
 				lo_found = true;
 			}
+			if (acc < n * 0.05) {
+				some = float(b + 1);
+			}
+			if (acc < n * 0.90) {
+				most = float(b + 2);
+			}
 			if (acc >= hi_at) {
 				hi = float(b + 1);
 				break;
 			}
 		}
+		// A fire or a flare in the picture is white: it does not take the greys from the land around it
+		hi = min(hi, some + max(most - some, 1.0) * 3.5);
 		float full = exp2(P.adc.z) - 1.0;
 		float h_lo = S.st[4];
 		float h_hi = S.st[5] > S.st[4] ? S.st[5] : full;

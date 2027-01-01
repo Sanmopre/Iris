@@ -3,6 +3,8 @@ shader_type spatial;
 // NORMAL: the way of the channel, UV.x: side of the ribbon, UV.y: its strength (branches are fainter).
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, skip_vertex_transform, shadows_disabled;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 uniform float luminance = 1.0; // display units, of a channel 6 m wide
 uniform float air = 0.00001;   // extinction on the way (1/m)
 
@@ -27,4 +29,5 @@ void fragment() {
 	float core = 1.0 - smoothstep(0.12, 0.26, x);
 	float glow = 0.03 * (1.0 - x) * (1.0 - x);
 	ALBEDO = vec3(0.78, 0.86, 1.0) * min(v_light * (core + glow), 4000.0);
+	INFRARED_FLAME(VERTEX, clamp(v_light, 0.0, 1.0) * core, 6000.0)
 }

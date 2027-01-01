@@ -68,6 +68,7 @@ func _ready() -> void:
 	_flame = MeshInstance3D.new()
 	_flame.name = "Flame"
 	_flame.mesh = cone
+	_flame.layers = IrisFx.EFFECT_LAYERS
 	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flame.set_instance_shader_parameter(&"seed", flicker_seed)
 	add_child(_flame)
@@ -83,6 +84,7 @@ func _ready() -> void:
 	_glow = MeshInstance3D.new()
 	_glow.name = "Glow"
 	_glow.mesh = quad
+	_glow.layers = IrisFx.EFFECT_LAYERS
 	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_glow.custom_aabb = AABB(Vector3.ONE * -50.0, Vector3.ONE * 100.0)
 	add_child(_glow)
@@ -93,7 +95,7 @@ func _ready() -> void:
 	_light.omni_attenuation = 2.0
 	_light.shadow_enabled = false
 	_light.light_specular = 0.3
-	_light.light_cull_mask = ~IrisFx.PARTICLE_LAYER
+	_light.light_cull_mask = ~IrisFx.EFFECT_LAYERS
 	add_child(_light)
 	_shape()
 	_apply(0.0)

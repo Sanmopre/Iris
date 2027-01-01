@@ -60,6 +60,10 @@ func build_requests() -> void:
 	if buildings != null:
 		_buildings_page(buildings)
 
+	var wildfires := IrisNodes.find(panel.get_tree(), &"Wildfires") as Wildfires
+	if wildfires != null:
+		_wildfires_page(wildfires)
+
 	if hat_hot != null or requests != null:
 		box = panel.begin_page("Requests")
 		if hat_hot != null:
@@ -109,6 +113,22 @@ func _buildings_page(buildings: IrisBuildings) -> void:
 	ui.info(box, "Buildings", func(): return "%d known, %d changed" % [buildings.buildings.count(), buildings.buildings.get_changed().size()])
 	ui.buttons(box, [["All intact", func(): buildings.buildings.reset()]])
 	ui.properties(box, buildings, ["detonation_damage"])
+
+
+## Wildfires: lit where the free-fly camera looks.
+func _wildfires_page(wildfires: Wildfires) -> void:
+	var box := panel.begin_page("Wildfires")
+	ui.section(box, "In the centre of the view")
+	ui.buttons(box, [["Light a fire", func(): wildfires.ignite_in_view()], ["Burning for 20 min", func(): wildfires.ignite_in_view(1200.0)],
+			["Burning for 2 h", func(): wildfires.ignite_in_view(7200.0)]])
+	ui.section(box, "All")
+	ui.info(box, "Fires", func():
+		if wildfires.fires.is_empty():
+			return "none"
+		return "\n".join(wildfires.fires.map(func(f: Wildfire) -> String:
+			return "%d: %s, %.0f ha burnt" % [f.id, ["burning", "out", "burnt earlier"][wildfires.state_of(f)], f.burnt_area() / 1e4])))
+	ui.buttons(box, [["Put out", func(): wildfires.fires.map(func(f: Wildfire): wildfires.put_out(f.id))], ["Take away", func(): wildfires.clear()]])
+	ui.properties(box, wildfires, ["scorching", "enabled"])
 
 
 ## Effects: the entity effects' settings, test explosions in front of the camera, and the effects demo (a scripted
