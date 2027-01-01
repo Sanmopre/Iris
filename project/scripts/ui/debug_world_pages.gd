@@ -66,10 +66,13 @@ func build() -> void:
 
 	if atmosphere != null or ocean != null or clouds != null:
 		box = panel.begin_page("Weather")
+		var real := IrisNodes.find(panel.get_tree(), &"RealWeather") as RealWeather
+		if real != null:
+			_real_weather(box, real)
 		if atmosphere != null:
 			ui.section(box, "Precipitation and wind")
 			ui.properties(box, atmosphere, ["precipitation", "precipitation_intensity", "wind_speed",
-					"wind_direction", "precipitation_particle_scale"])
+					"wind_direction", "precipitation_particle_scale", "snow_line"])
 			if plants != null:
 				ui.section(box, "Trees and crops in the wind")
 				ui.properties(box, plants, ["breeze", "strength", "enabled"])
@@ -81,7 +84,7 @@ func build() -> void:
 				ui.properties(box, smoke, ["strength", "homes", "enabled"])
 			if ground != null:
 				ui.section(box, "Wet and white ground")
-				ui.properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "speed", "thaw", "thick_snow", "tracks", "enabled"])
+				ui.properties(box, ground, ["automatic", "wetness", "puddles", "snow_depth", "ice", "speed", "thaw", "north_slopes", "thick_snow", "tracks", "enabled"])
 			if seasons != null:
 				ui.section(box, "Seasons")
 				ui.properties(box, seasons, ["fixed_day", "strength", "enabled"])
@@ -273,6 +276,12 @@ func _cloud_layers(box: VBoxContainer, clouds: VolumetricClouds) -> void:
 		["Add stratus", func(): add.call(CloudLayer.Type.STRATUS, CloudLayer.Amount.OVERCAST, 600.0, 900.0)],
 		["Add cumulonimbus", func(): add.call(CloudLayer.Type.CUMULONIMBUS, CloudLayer.Amount.SCATTERED, 1800.0, 12500.0)],
 		["Add cirrus", func(): add.call(CloudLayer.Type.CIRRUS, CloudLayer.Amount.SCATTERED, 9000.0, 9500.0)],
+		["Add mackerel sky", func(): add.call(CloudLayer.Type.ALTOCUMULUS, CloudLayer.Amount.BROKEN, 3800.0, 4150.0)],
+		["Add high ripples", func(): add.call(CloudLayer.Type.CIRROCUMULUS, CloudLayer.Amount.BROKEN, 7500.0, 7800.0)],
+		["Add grey veil", func(): add.call(CloudLayer.Type.ALTOSTRATUS, CloudLayer.Amount.OVERCAST, 3500.0, 5000.0)],
+		["Add high veil", func(): add.call(CloudLayer.Type.CIRROSTRATUS, CloudLayer.Amount.OVERCAST, 8000.0, 8800.0)],
+		["Add lens clouds", func(): add.call(CloudLayer.Type.LENTICULAR, CloudLayer.Amount.SCATTERED, 4200.0, 4900.0)],
+		["Add sea fog", func(): add.call(CloudLayer.Type.SEA_FOG, CloudLayer.Amount.BROKEN, 0.0, 180.0)],
 		["Remove last", func():
 			var layers: Array = clouds.get("extra_layers")
 			if layers.is_empty():
@@ -287,6 +296,23 @@ func _cloud_layers(box: VBoxContainer, clouds: VolumetricClouds) -> void:
 	var existing: Array = clouds.get("extra_layers")
 	for i in existing.size():
 		add_editors.call(existing[i], i)
+
+
+func _real_weather(box: VBoxContainer, real: RealWeather) -> void:
+	ui.section(box, "Weather of a real day")
+	var row := HBoxContainer.new()
+	var day := LineEdit.new()
+	day.placeholder_text = "2021-01-09T12:00"
+	day.tooltip_text = "Day and hour (UTC), from 2021 to two weeks from now: the American forecast, over the internet"
+	day.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	day.text_submitted.connect(func(text): real.start(text))
+	row.add_child(day)
+	box.add_child(row)
+	ui.buttons(box, [
+		["Take it", func(): real.start(day.text if not day.text.is_empty() else day.placeholder_text)],
+		["Stop", func(): real.stop()],
+	])
+	ui.info(box, "Weather", func(): return real.text)
 
 
 func _vsync_row(box: Control) -> void:

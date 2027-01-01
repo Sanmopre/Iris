@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.11, generated"
+!!! note "Interface 1.13, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -26,6 +26,7 @@
         ├───[iris.PlaceNames](#irisplacenames "The names of the tileset: what the place at a point is called, and the names drawn over the picture. Published by Iris on its publish bus as \"places\"")
         ├───[iris.IrisStatus](#irisirisstatus "How Iris runs. Published by Iris on its publish bus as \"status\", updated twice a second while IrisControl.enableStatus is on.")
         ├───[iris.VideoStream](#irisvideostream "Live video of one of Iris' pictures (the godot\_streaming module), published by Iris on its publish bus as \"stream\_\<source\>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).")
+        ├───[iris.WeatherDetails](#irisweatherdetails "What netn.Weather and its kin have no words for. Published by the host on a bus Iris queries (ig.env by default). It holds for the whole scene and is applied together with the netn conditions; with several of these objects the first one counts")
         ├───[iris.WildfireManager](#iriswildfiremanager "Wildfires: fronts that run over what grows there, with the wind (EnvironmentControl's) and up the slopes, and the land they burnt. Shown by day, at night and to infrared cameras. Published by Iris on its publish bus as \"wildfires\".")
         ├───[ig_interface.AirportManager](#ig_interfaceairportmanager "Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by the IG as \"airport\_manager\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain may have been loaded since (Runway.measured)")
         ├───[ig_interface.CelestialSphere](#ig_interfacecelestialsphere "Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough")
@@ -75,7 +76,7 @@
         | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")                    | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")                | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")    | [PlaceInfo](#irisplaceinfo "What a point of the map is called. A text is empty where the tileset knows none")|
         | [MemoryStatus](#irismemorystatus "Use of one kind of memory")                | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")              | [GPUInfo](#irisgpuinfo "Graphics adapter")             | [CPUInfo](#iriscpuinfo "Processor")|
         | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")                  | [EngineInfo](#irisengineinfo "Frame timing")              | [EntityInfo](#irisentityinfo "The entities Iris shows and how their updates come")          | [RequestInfo](#irisrequestinfo "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them")|
-        | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")           | [Wildfire](#iriswildfire "A wildfire, or the land that one burnt")|
+        | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")           | [LensClouds](#irislensclouds "Clouds in the lee of mountains, smooth like lenses. They stand still over the mountains around the camera while the wind (netn.Weather) blows through them")              | [SeaFog](#irisseafog "Fog that lies on the sea and reaches a little over the coast")              | [Wildfire](#iriswildfire "A wildfire, or the land that one burnt")|
 
 
 
@@ -584,6 +585,19 @@ Live video of one of Iris' pictures (the godot\_streaming module), published by 
 | **fps** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Frames per second |
 | **targetBitrateKbps** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Target bitrate (kilobits per second; 0: from the picture size and frame rate) |
 | **status** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.VideoStreamStatus](#irisvideostreamstatus) What the stream does now, updated once a second while enabled |
+
+### iris.WeatherDetails
+
+What netn.Weather and its kin have no words for. Published by the host on a bus Iris queries (ig.env by default). It holds for the whole scene and is applied together with the netn conditions; with several of these objects the first one counts
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **snowLine** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeSnowLine](#irismaybesnowline) Height above mean sea level where snow begins (metres): above it precipitation is snow and the snow on the ground (netn.LandSurface.snow) lies, below it is rain. Not set: everywhere the same |
+| **ice** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeIce](#irismaybeice) Ice in patches on roads and runways (0 = none, 1 = nearly everywhere). Not set: in frost the water on the ground freezes |
+| **lensClouds** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeLensClouds](#irismaybelensclouds) Lens clouds over the mountains |
+| **seaFog** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeSeaFog](#irismaybeseafog) Banks of fog over the sea |
 
 ### iris.WildfireManager
 
@@ -1732,6 +1746,25 @@ What a stream does now
 | **reconnects** | [u32](#u32) Reconnections since the stream started |
 | **encodeMs** | [iris.Milliseconds](#irismilliseconds) Encode time per frame, on the stream's own thread (milliseconds) |
 | **error** | [string](#string) The last error; empty if none |
+
+### iris.LensClouds
+
+Clouds in the lee of mountains, smooth like lenses. They stand still over the mountains around the camera while the wind (netn.Weather) blows through them
+
+| Field     | Description |
+| :-------- | :---------- |
+| **base** | [iris.DistanceM](#irisdistancem) Height of their base above mean sea level (metres) |
+| **thickness** | [iris.DistanceM](#irisdistancem) Thickness of the thickest ones (metres) |
+| **amount** | [iris.Fraction](#irisfraction) How many there are (0 = none, 1 = over all the larger mountains) |
+
+### iris.SeaFog
+
+Fog that lies on the sea and reaches a little over the coast
+
+| Field     | Description |
+| :-------- | :---------- |
+| **thickness** | [iris.DistanceM](#irisdistancem) Its height above the water (metres) |
+| **amount** | [iris.Fraction](#irisfraction) How much of the sea it covers (0 = none, 1 = all) |
 
 ### iris.Wildfire
 
@@ -3558,6 +3591,30 @@ Optional Type: [iris.PlaceKind](#irisplacekind)
 Optional for PlaceInfo
 
 Optional Type: [iris.PlaceInfo](#irisplaceinfo)
+
+### iris.MaybeLensClouds
+
+If not set, none
+
+Optional Type: [iris.LensClouds](#irislensclouds)
+
+### iris.MaybeSeaFog
+
+If not set, none
+
+Optional Type: [iris.SeaFog](#irisseafog)
+
+### iris.MaybeSnowLine
+
+Optional for DistanceM
+
+Optional Type: [iris.DistanceM](#irisdistancem)
+
+### iris.MaybeIce
+
+Optional for Fraction
+
+Optional Type: [iris.Fraction](#irisfraction)
 
 ### ig_interface.MaybeAirport
 

@@ -8,6 +8,9 @@ extends Node
 ## - Only what lies under the open sky gets any of it: a picture from above (256 m around the camera, 25 cm a pixel, taken
 ##   again when the camera has moved on or tiles have loaded) says what is under a roof, an awning, a bridge or a balcony,
 ##   and where the ground is lower than around it: along kerbs and in worn hollows. Farther away all that looks up counts.
+## - With a snow line (Atmosphere.snow_line) the snow begins at that height, lower on north slopes, and it rains below. Snow above
+##   the line does not thaw.
+## - In frost (Atmosphere.air_temperature) the water freezes: patches of ice on roads and runways.
 ## - Places with a weather of their own (Atmosphere.areas) have stores of their own; the nearest four are shown.
 ## - The materials of the tiles keep their StandardMaterial3D; the shader behind them gets the lines for it
 ##   (TileMaterials), and does next to nothing in dry weather.
@@ -65,6 +68,16 @@ const KINDS := {
 @export_range(0.0, 1.0) var puddles := 0.0
 ## Depth of the snow on level ground (m).
 @export_range(0.0, 0.5, 0.001, "suffix:m") var snow_depth := 0.0
+## Ice in patches on roads, runways and where puddles were, and hoar on the rest (0 = none, 1 = nearly all of a road).
+@export_range(0.0, 1.0) var ice := 0.0
+
+@export_group("Mountains")
+## With a snow line: over how many metres of height the snow gets from its first patches to its full depth, and how much lower
+## it begins on north slopes (and higher on south ones).
+@export_range(10.0, 1000.0, 1.0, "suffix:m") var line_width := 180.0
+@export_range(0.0, 1000.0, 1.0, "suffix:m") var north_slopes := 180.0
+## How much more snow stays on north slopes and roofs and how much less on south ones, everywhere (0 = the same on all).
+@export_range(0.0, 1.0) var sun_side := 0.35
 
 @export_group("Thickness")
 ## The snow raises what it lies on by its depth: edges on roofs, kerbs and walls. Off: it is only a colour.
@@ -86,6 +99,7 @@ const KINDS := {
 @export_range(-1.0, 1.0) var fixed_wetness := -1.0
 @export_range(-1.0, 1.0) var fixed_puddles := -1.0
 @export_range(-1.0, 0.5, 0.001) var fixed_snow_depth := -1.0
+@export_range(-1.0, 1.0) var fixed_ice := -1.0
 
 ## Places of their own that the shaders know at a time.
 const MOST_PLACES := 4
@@ -212,16 +226,45 @@ static func _make_noise() -> ImageTexture3D:
 
 ## Whether anything lies on the ground, also in one of the areas.
 func is_dry() -> bool:
-	return maxf(wetness, maxf(puddles, snow_depth)) <= 0.001 \
-			and _areas().all(func(a): return maxf(a.wetness, maxf(a.puddles, a.snow_depth)) <= 0.001)
+	return maxf(maxf(wetness, ice), maxf(puddles, snow_depth)) <= 0.001 \
+			and _areas().all(func(a): return maxf(maxf(a.wetness, a.ice), maxf(a.puddles, a.snow_depth)) <= 0.001)
 
 
-## Film of water, puddles and snow (m) under the open sky at a place.
-func ground_at(latitude: float, longitude: float) -> Vector3:
-	var now := Vector3(wetness, puddles, snow_depth)
+## Film of water, puddles and snow (m) under the open sky at a place. With its height (m above the ellipsoid) the snow line
+## counts too, without its ragged edge and the slopes.
+func ground_at(latitude: float, longitude: float, height := NAN) -> Vector3:
+	var now := Vector3(wetness, puddles, snow_depth) * _above_line(-1.0, latitude, longitude, height, snow_depth)
 	for area in _nearest():
-		now = now.lerp(Vector3(area.wetness, area.puddles, area.snow_depth), area.share_at(latitude, longitude))
+		var share := area.share_at(latitude, longitude)
+		if share > 0.0:
+			now = now.lerp(Vector3(area.wetness, area.puddles, area.snow_depth) * _above_line(area.snow_line, latitude, longitude, height, area.snow_depth), share)
 	return now
+
+
+## Snow (m) at the height of the camera.
+func snow_depth_here() -> float:
+	if atmosphere == null or atmosphere.snow_line < 0.0 or georeference == null:
+		return snow_depth
+	var lla := _lla()
+	return ground_at(lla[0], lla[1], lla[2]).z
+
+
+## Ice at a place: 0..1.
+func ice_at(latitude: float, longitude: float) -> float:
+	var now := ice
+	for area in _nearest():
+		now = lerpf(now, area.ice, area.share_at(latitude, longitude))
+	return now
+
+
+## As gw_lined in the shaders: what the snow line leaves of film, puddles and snow. own: an area's line, below 0 the scene's.
+func _above_line(own: float, latitude: float, longitude: float, height: float, snow: float) -> Vector3:
+	var line := own if own >= 0.0 or atmosphere == null else atmosphere.snow_line
+	if line < 0.0 or is_nan(height) or snow <= 0.0:
+		return Vector3.ONE
+	var high := height - line - Geoid.height(latitude, longitude)
+	var above := smoothstep(-0.5 * line_width, 0.5 * line_width, high)
+	return Vector3(1.0 - 0.85 * above, 1.0 - 0.85 * above, above * above * above)
 
 
 func _areas() -> Array[WeatherArea]:
@@ -270,6 +313,8 @@ func _process(delta: float) -> void:
 		puddles = fixed_puddles
 	if fixed_snow_depth >= 0.0:
 		snow_depth = fixed_snow_depth
+	if fixed_ice >= 0.0:
+		ice = fixed_ice
 	for area in _areas():
 		if area.fixed_wetness >= 0.0:
 			area.wetness = area.fixed_wetness
@@ -277,6 +322,8 @@ func _process(delta: float) -> void:
 			area.puddles = area.fixed_puddles
 		if area.fixed_snow_depth >= 0.0:
 			area.snow_depth = area.fixed_snow_depth
+		if area.fixed_ice >= 0.0:
+			area.ice = area.fixed_ice
 	if _tile_materials == null:
 		return
 	_update_map(delta)
@@ -300,6 +347,7 @@ func _advance_areas(delta: float, scene_rain: float, scene_snow: float) -> void:
 			area.wetness = wetness
 			area.puddles = puddles
 			area.snow_depth = snow_depth
+			area.ice = ice
 			if _age < START_SECONDS and rain + snow > 0.0:
 				seconds = 3600.0
 		seen[area] = true
@@ -321,11 +369,23 @@ func _advance_store(store: Object, seconds: float, rain: float, snow: float, win
 	if atmosphere != null and atmosphere.celestial_lights != null:
 		sun = clampf(atmosphere.celestial_lights.sun_direction.y * 2.0, 0.0, 1.0) * atmosphere.cloud_sun_share
 	var depth: float = store.snow_depth
+	var line := atmosphere.snow_line if atmosphere != null else -1.0
+	if store != self and store.snow_line >= 0.0:
+		line = store.snow_line
+	# Below 0 degrees water turns to ice, in an hour at -5; above, ice melts
+	var degrees := atmosphere.air_temperature if atmosphere != null else 15.0
+	var cold := clampf(-degrees / 5.0, -3.0, 2.0)
+	if cold > 0.0:
+		store.ice = move_toward(store.ice, maxf(store.ice, maxf(store.puddles, store.wetness * 0.6)), cold * hours)
+	else:
+		store.ice = maxf(store.ice + cold * hours, 0.0)
 	if store == self:
 		fallen += snow * hours * SNOW_PER_WATER / 1000.0
 	if snow > 0.0:
 		store.snow_depth = minf(depth + snow * hours * SNOW_PER_WATER / 1000.0, DEEPEST_SNOW)
-	else:
+		if line >= 0.0:
+			rain += snow # below the line
+	elif line < 0.0:
 		var melted := minf(depth, (thaw * lerpf(0.6, 1.6, sun) + rain * 0.4) / 100.0 * hours)
 		if melted > 0.0:
 			store.snow_depth = depth - melted
@@ -349,6 +409,7 @@ func _publish() -> void:
 			Vector4(wetness, puddles, snow_depth, 1.0 if there else 0.0) if enabled else Vector4.ZERO)
 	var places := Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO)
 	var stores := places
+	var lines := places
 	var nearest: Array[WeatherArea] = []
 	if enabled and georeference != null:
 		nearest = _nearest()
@@ -356,8 +417,14 @@ func _publish() -> void:
 		var a := nearest[i]
 		places[i] = a.box_in_engine(georeference)
 		stores[i] = Vector4(a.wetness, a.puddles, a.snow_depth, a.border() * (1.0 if a.is_round else -1.0))
+		var own := _line(a.snow_line if a.snow_line >= 0.0 else atmosphere.snow_line)
+		lines[i] = Vector4(own.x, own.y, a.ice, 0.0)
 	RenderingServer.global_shader_parameter_set(&"ground_weather_places", places)
 	RenderingServer.global_shader_parameter_set(&"ground_weather_stores", stores)
+	RenderingServer.global_shader_parameter_set(&"ground_weather_place_lines", lines)
+	var line := _line(atmosphere.snow_line if atmosphere != null else -1.0)
+	RenderingServer.global_shader_parameter_set(&"ground_weather_line", Vector4(line.x, line.y, north_slopes, 0.0))
+	RenderingServer.global_shader_parameter_set(&"ground_weather_ice", Vector4(ice if enabled else 0.0, sun_side, 0.0, 0.0))
 	if not enabled or is_dry():
 		return
 	var to_earth := turn.inverse()
@@ -376,12 +443,20 @@ func _publish() -> void:
 	RenderingServer.global_shader_parameter_set(&"ground_weather_rain", Vector4(from.x, from.y, from.z, _time))
 
 
+## A snow line (m above the sea) for the shaders: its height in the engine where its origin is, and its width; 0, 0: none.
+func _line(height: float) -> Vector2:
+	if height < 0.0 or georeference == null:
+		return Vector2.ZERO
+	var lla := _lla()
+	return Vector2(height + Geoid.height(lla[0], lla[1]) - lla[2], line_width)
+
+
 ## A white or a dark ground lights the walls differently.
 func _tell_bounced_light() -> void:
 	var here := Vector3(wetness, puddles, snow_depth)
-	if not _areas().is_empty():
+	if not _areas().is_empty() or (atmosphere != null and atmosphere.snow_line >= 0.0):
 		var lla := _lla()
-		here = ground_at(lla[0], lla[1])
+		here = ground_at(lla[0], lla[1], lla[2])
 	var white := smoothstep(0.0, 0.03, here.z)
 	if absf(white - _whiteness) < 0.2 and absf(here.x - _wet_told) < 0.35:
 		return

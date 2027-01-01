@@ -46,10 +46,14 @@ const METRES_PER_DEGREE := 111320.0
 @export var fixed_wetness := -1.0
 @export var fixed_puddles := -1.0
 @export var fixed_snow_depth := -1.0
+@export var fixed_ice := -1.0
+## Height from which its precipitation is snow and its snow lies (m above the sea; -1: the scene's, Atmosphere.snow_line).
+@export var snow_line := -1.0
 ## How the ground is now (GroundWeather works it out).
 @export var wetness := 0.0
 @export var puddles := 0.0
 @export var snow_depth := 0.0
+@export var ice := 0.0
 
 
 ## The share of its weather at a place: 0 outside, 1 inside of the border.

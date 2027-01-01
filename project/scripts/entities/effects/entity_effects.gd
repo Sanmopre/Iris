@@ -615,7 +615,7 @@ func _look_for_spray() -> void:
 		var weather := IrisNodes.find(get_tree(), &"GroundWeather") as GroundWeather
 		if weather != null and weather.enabled and not weather.is_dry():
 			var lla := _entity.get_lla()
-			var lies := weather.ground_at(lla[0], lla[1])
+			var lies := weather.ground_at(lla[0], lla[1], lla[2])
 			if lies.z < 0.01: # snow is not water
 				share = clampf(smoothstep(0.25, 0.8, lies.x) * 0.6 + lies.y * 0.6, 0.0, 1.0) * smoothstep(SPRAY_FROM, SPRAY_FULL, speed)
 	if share > 0.02 and _is_aircraft and not _on_wheels():
