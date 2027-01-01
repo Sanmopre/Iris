@@ -62,6 +62,10 @@ const TWILIGHT_LOG_LUX := [[-18.0, -3.3], [-15.0, -3.0], [-12.0, -2.1], [-10.0, 
 @export_group("Exposure")
 ## Display value of a white surface under the reference (noon) illuminance.
 @export var exposure_key := 0.85
+## How much brighter than that the finished picture is developed by day (1 = not at all). Cameras show a sunlit town
+## brighter than the plain numbers do: measured against photos of Madrid at the same place, date and hour. It is applied
+## with the tone curve, so lights, sensors and measurements do not change, and neither do the nights.
+@export_range(0.5, 3.0) var day_brightness := 1.6
 ## How much the exposure compensates for darkness: 0 = fixed exposure (nights are black),
 ## 1 = full compensation (nights look like days). Eyes and cameras are in between.
 @export_range(0.0, 1.0) var adaptation := 0.65
@@ -734,6 +738,14 @@ func _update_exposure(delta: float) -> void:
 	else:
 		var k := 1.0 - exp(-delta * adaptation_speed)
 		exposure = exp(lerpf(log(exposure), log(target), k))
+	if world_environment != null and world_environment.environment != null:
+		world_environment.environment.tonemap_exposure = develop(celestial_lights.sun_direction.y)
+
+
+## How bright the picture is developed for a height of the sun (sine of its elevation): day_brightness from 8 degrees up,
+## 1 from 4 degrees below the horizon down.
+func develop(sun_height: float) -> float:
+	return lerpf(1.0, day_brightness, smoothstep(sin(deg_to_rad(-4.0)), sin(deg_to_rad(8.0)), sun_height))
 
 
 # ---------------------------------------------------------------- setup

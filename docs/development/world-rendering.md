@@ -33,6 +33,7 @@ Iris includes a physically based atmosphere in `addons/iris_world/atmosphere/`:
 | | `moon_max_display` | 1.6 | Brightest the Moon's disc is drawn, so that its seas can be seen |
 | | `airglow_luminance` | 0.0002 | Faint glow of the moonless sky; raise it for brighter nights |
 | Exposure | `exposure_key` | 0.85 | Brightness of a white surface at noon |
+| | `day_brightness` | 1.6 | How much brighter the picture is developed by day, as cameras do (1 = not at all); nights and sensors do not change |
 | | `adaptation` | 0.65 | 0 = fixed exposure (black nights), 1 = nights as bright as day |
 | | `min_brightness` | 0.03 | Lowest brightness of a white surface at night; 0 = physically dark |
 | | `adaptation_speed` | 1.5 | Eye adaptation speed (1/s); 0 = instant |
@@ -141,6 +142,7 @@ Light shafts between houses need finer shadows: near the camera, in haze and les
 - **Lit windows**: textured `window_surfaces` (plaster, stone, brick facades) get an additive pass that lights the glass of their texture (dark, bluish texels; plain facades have none). A share of windows lights up by the local solar time (`window_lit_by_hour`), chosen per window, wall and building; some are cooler (LED, TV). `window_luminance` (cd/m²), at most `window_max_display` on screen.
 - **Lanterns**: every other lamp whose glass is a transparent or emissive material of `lamp_surfaces`, also when it is merged into the mesh of a tile, as in detailed districts. Each one gets an OmniLight3D (`lantern_intensity`, cd, reach `lantern_range`) that lights the walls and the street around it, up to `lantern_distance` from the camera. Flat panels at least `min_panel_width` wide are the lamps of tall road lights and get a SpotLight3D that lights the road below.
 - **Floodlights**: the tileset's own lights whose group ends in one of `flood_groups` (`airport/<code>/apron`, the lamps on the tall masts of an airport) light the ground: one SpotLight3D for each mast, in the middle of its lamps and the way their lenses face (`flood_intensity`, cd, reach `flood_range`), with shadows near the camera (`flood_shadow_distance`).
+- **Road tunnels** (`night/tunnel_lights.gd`): the lamps of tunnels (group `tunnel/lamps`) burn day and night. The 40 nearest within 130 m get a SpotLight3D (`tunnel_intensity`, cd) that shines down from their panel, so that the street over the tunnel stays dark, and a weak OmniLight3D that only the walls and ceilings of the tunnel see. By day the picture is exposed for the sun, in which a real lamp would be drawn black, so a white road under a lamp is kept between `tunnel_min_display` and `tunnel_max_display` on screen.
 - **City glow**: the lamps around the camera light the fog and the clouds from below (`Atmosphere.ground_glow_luminance`); `exposure_weight` of their light counts in the exposure (little of it, or moonlight and stars would be black), and on screen they are at most `ground_glow_max_display`, so the night stays readable.
 
 **Switching.** `set_light_group(group, level)` dims or switches off (0) a group: `city/street_lamps`, `city/windows`,
