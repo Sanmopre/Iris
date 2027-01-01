@@ -7,6 +7,9 @@ Iris uses for them, in the order in which the light and the signal pass through 
 - What the two cameras are for, and how a host uses them: [Sensors](sensors.md) and [EO camera](eo-camera.md).
 - How close the pictures come to real ones: [Compared with real footage](#compared-with-real-footage).
 
+![Infrared turret at night, 1.8 km, field of 1.08 degrees](../images/sensor_night_car.jpg){ width="49%" } ![The same turret with its widest field](../images/sensor_night_wide.jpg){ width="49%" }
+![Day camera at 9.3 km, field of 0.37 degrees](../images/sensor_day_9km.jpg){ width="49%" } ![The same with its widest field](../images/sensor_day_wide.jpg){ width="49%" }
+
 Code: `project/addons/iris_ir` (infrared), `project/addons/iris_eo` (electro-optical), `project/addons/iris_sensor` (what both share: turbulence, motion, video, symbols).
 
 ## The way of the signal
@@ -241,19 +244,41 @@ pictures were compared by how they look and not pixel by pixel.
 |---|---|---|---|---|
 | Night car | Medium wave, black hot, 2009 | 1.08° | 1.6 to 1.8 km | `turret_mwir_hd`, a parked car on a dirt road |
 | Vehicle close up | The same | 0.36° | 2.1 to 1.7 km | The same, in a dry meadow |
-| Village | Long wave, white hot, 1999 | 2.2° | 1.2 km | `turret_lwir_1999`, houses at a street |
+| Village | Long wave, white hot, 1999 | 2.2° | 1.2 km | `turret_lwir_1999`, houses at a street, before sunrise |
 | Day, close | Colour, 2009 | 0.37° | 9.3 km | `Turret colour HD`, car and trees |
 | Day, wide | The same | 26.7° | 8.3 km | The same, lake and hills to the horizon |
 
+The village, real on the left (U.S. Coast Guard, public domain) and Iris on the right:
+
+![A village at night through a turret of 1999, real and in Iris](../images/sensor_village.jpg)
+
+The vehicle close up in Iris, at 1.9 km through a field of 0.36°, engine and tyres hot, roof colder than the meadow:
+
+![A car at night from 1.9 km](../images/sensor_night_close.jpg)
+
 ### Measured
 
-@@TABLE@@
+| Clip | Greys apart, before | Greys apart, now | Spectrum apart, before | Spectrum apart, now | Flicker, real | Flicker, before | Flicker, now |
+|---|---|---|---|---|---|---|---|
+| Night car | 39.5 | 18.5 | 1.29 | 0.56 | 1.0 | 9.4 | 2.1 |
+| Vehicle close up | 23.4 | 14.7 | 1.60 | 0.62 | 2.1 | 17.8 | 2.1 |
+| Village | 14.0 | 20.6 | 1.41 | 1.03 | 6.3 | 0.0 | 6.3 |
+| Day, close | - | 14.2 | - | 0.46 | 2.1 | - | 1.0 |
+| Day, wide | 11.8 | 18.2 | 0.97 | 0.43 | 0.0 | 2.1 | 1.0 |
+
+"Before" is Iris as it was with the infrared profiles `mwir_long_range_1280` (2009) and `lwir_legacy_320` (1999), and with the drone's colour camera by day. No colour camera had a lens as long as
+the close day clip needs (0.37°). Sharpness came closer in every clip, noise in every night clip. The grey levels came closer in both night clips of 2009, but not in the village
+and the wide day view: there the numbers mostly compare what stands in the picture (a white road and palms, a dark forest and a wide lake).
 
 - **Greys apart**: how far the distribution of grey levels must be moved to become that of the real clip, in steps of 255 (0: the same).
 - **Spectrum apart**: root mean square difference of the two power spectra between 2 and 200 cycles per 512 pixels, in powers of ten (0: as sharp and as rich in detail as the real one).
 - **Flicker**: change of a pixel from frame to frame in steps of 255, from noise and encoder.
 
 Symbols and borders are left out. The numbers depend on what stands in the picture, so they say whether the character is right, not whether the picture is.
+
+The hour matters as much as the camera. At half past midnight the lawns of the village still hold the day's heat and are lighter than the trees. Just before sunrise, the hour of the
+real clip, they have cooled under the clear sky, while the leaves keep to the temperature of the air: light trees, dark lawns and black roofs, in both pictures. The haze of the two
+day views is set by hand (`visibility_km` 140 and 110), because nobody wrote down the weather of 2009.
 
 ### What still differs
 
