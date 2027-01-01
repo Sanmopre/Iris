@@ -52,13 +52,14 @@ const SHARED := {
 	"PlaceNames": {"not": ["object_name"]},
 	"Lightning": {"not": []}, # its flashes follow from the storms and the time
 	"DustDevils": {"not": []},
+	"Wildfires": {"not": []}, # everything about a fire follows from its numbers in `situation`, and the time
 	"CelestialLights": {"not": []},
 	"GasFlares": {"not": []},
 	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card
 	"BaseEntityManager": {"only": ["detonations_enabled", "detonation_scale", "effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale", "vapour", "shock_waves",
 		"vehicles_follow_ground", "vehicle_body_movement", "vehicle_brake_lamps", "people_follow_ground",
 		"rotors_turn_in_flight", "rotor_wash", "lights_enabled", "light_brightness", "ship_height", "ship_rotation", "ship_buoyancy",
-		"ship_wake"]},
+		"ship_wake", "deck_carry"]},
 }
 
 @export var entity_manager: BaseEntityManager

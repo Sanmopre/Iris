@@ -40,6 +40,8 @@ Added (a host written for 1.10 works unchanged):
 - `iris.PlaceNames`, published as `places`: what a point of the map is called (`getPlaceAt`: street, house number, postcode, neighbourhood,
   district, town, region, country, and the square, park or building there), and the names written over the picture (`showLabels`).
   See [Names of places](../features/places.md).
+- `WildfireManager` (`wildfires` on the publish bus): lights wildfires, puts them out and shows burnt areas. See
+  [Wildfires](../features/wildfires.md).
 
 ## 1.10
 

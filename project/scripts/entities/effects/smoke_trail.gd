@@ -46,6 +46,14 @@ var fire_brightness_range := Vector2(3.0, 16.0)
 var rise := 0.5
 ## Random scatter of the birth positions, metres.
 var scatter := 0.0
+## To infrared cameras: how thick it is in LWIR and MWIR (1: as to the eye), how much warmer than the air it is born (K), and
+## seconds until it has mixed with as much air again (negative: dust, as warm as the ground). See flare_smoke.gdshader.
+var infrared := SMOKE
+## Kinds of it: smoke of something hot; what an aircraft's trail of ice, dust and drops of water look like.
+const SMOKE := Vector4(0.08, 0.22, 60.0, 2.0)
+const ICE := Vector4(0.5, 0.6, 0.0, 1.0)
+const DUST := Vector4(0.55, 0.65, 0.0, -1.0)
+const DROPS := Vector4(0.85, 0.95, -1.5, 1.0)
 ## Where the puffs' random numbers come from.
 var rng := RandomNumberGenerator.new()
 
@@ -68,7 +76,7 @@ func _init() -> void:
 	process_priority = IrisOrder.TRAILS
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	layers = IrisFx.PARTICLE_LAYER
+	layers = IrisFx.EFFECT_LAYERS
 	visible = false
 
 
@@ -103,6 +111,7 @@ func apply_look() -> void:
 	_material.set_shader_parameter("smoke_color", color)
 	_material.set_shader_parameter("opacity", opacity)
 	_material.set_shader_parameter("fire_color", fire_color)
+	_material.set_shader_parameter("ir_look", infrared)
 	_material.set_shader_parameter("white_hot", fire_color.lerp(Color(1.0, 0.92, 0.75), 0.6))
 	IrisFx.cloud_mask(_material)
 

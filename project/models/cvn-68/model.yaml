@@ -1,0 +1,52 @@
+# Written by tools/carrier/make_carrier.py
+irisModel: 1
+description: "Aircraft carrier of the Nimitz class (CVN-68), 332 m"
+author: "Iris"
+file: cvn-68.glb
+transform:
+  forward: -Z
+  up: +Y
+  origin: [0, 0, 0]   # amidships at the waterline; the flight deck lies 18.6 m above it
+hull:
+  waterline: 0
+  metacentric_height: 2.8
+articulations:
+  # RPR names two elevators, catapults and deflectors and three wires; `Extension` of the same part is the one after the last of them
+  # 0 up at the flight deck, 1 down at the hangar
+  - { part: DeckElevator1, metric: Position, animation: Elevator_1, travel: 15 }
+  - { part: DeckElevator2, metric: Position, animation: Elevator_2, travel: 15 }
+  - { part: DeckElevator1, metric: Extension, animation: Elevator_3, travel: 15 }
+  - { part: DeckElevator2, metric: Extension, animation: Elevator_4, travel: 15 }
+  # 0 flat, 1 raised
+  - { part: JetBlastDeflector1, metric: Position, animation: Deflector_1, travel: 5 }
+  - { part: JetBlastDeflector2, metric: Position, animation: Deflector_2, travel: 5 }
+  - { part: JetBlastDeflector1, metric: Extension, animation: Deflector_3, travel: 5 }
+  - { part: JetBlastDeflector2, metric: Extension, animation: Deflector_4, travel: 5 }
+  # Shuttle: 0 ready for an aircraft, 1 at the end of its track
+  - { part: Catapult1, metric: Position, animation: Shuttle_1 }
+  - { part: Catapult2, metric: Position, animation: Shuttle_2 }
+  - { part: Catapult1, metric: Extension, animation: Shuttle_3 }
+  - { part: Catapult2, metric: Extension, animation: Shuttle_4 }
+  # Wires from the stern: 0 across the deck, 1 pulled out 104 m along the landing area's centre line
+  - { part: ArrestorWires1, metric: Position, animation: Wire_1 }
+  - { part: ArrestorWires2, metric: Position, animation: Wire_2 }
+  - { part: ArrestorWires3, metric: Position, animation: Wire_3 }
+  - { part: ArrestorWires1, metric: Extension, animation: Wire_4 }
+  # Missile launchers and guns: against how they lie at rest, to starboard positive
+  - { part: PrimaryLauncher1, metric: Azimuth, node: Launcher_1, frame: local, axis: [0, -1, 0], smoothing: 0.6 }
+  - { part: PrimaryLauncher2, metric: Azimuth, node: Launcher_2, frame: local, axis: [0, -1, 0], smoothing: 0.6 }
+  - { part: PrimaryLauncher3, metric: Azimuth, node: Launcher_3, frame: local, axis: [0, -1, 0], smoothing: 0.6 }
+  - { part: PrimaryLauncher4, metric: Azimuth, node: Launcher_4, frame: local, axis: [0, -1, 0], smoothing: 0.6 }
+  - { part: PrimaryDefenseSystems1, metric: Azimuth, node: Turret_1, frame: local, axis: [0, -1, 0], smoothing: 0.6 }
+  - { part: PrimaryDefenseSystems2, metric: Azimuth, node: Turret_2, frame: local, axis: [0, -1, 0], smoothing: 0.6 }
+  - { part: PrimaryDefenseSystems3, metric: Azimuth, node: Turret_3, frame: local, axis: [0, -1, 0], smoothing: 0.6 }
+rotors:
+  - { kind: other, node: Radar_SPS48, axis: [0, 1, 0], rpm: 15, spin_up: 10 }
+  - { kind: other, node: Radar_SPS49, axis: [0, 1, 0], rpm: 6, spin_up: 15 }
+  - { kind: other, node: Radar_Navigation, axis: [0, 1, 0], rpm: 24, spin_up: 4 }
+effects:
+  - { kind: wake, position: [0, 0, 0], size: 40.8 }
+lights:
+  - { kind: navigation_left, position: [25.0, 34.0, 41.0] }
+  - { kind: navigation_right, position: [37.4, 34.0, 41.0] }
+  - { kind: navigation_tail, position: [0, 17.5, 163.2] }

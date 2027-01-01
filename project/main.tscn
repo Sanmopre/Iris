@@ -45,6 +45,7 @@
 [ext_resource type="Script" path="res://scripts/weather/lightning.gd" id="lightning"]
 [ext_resource type="Script" path="res://scripts/weather/dust_devils.gd" id="dust_devils"]
 [ext_resource type="Script" path="res://scripts/places/iris_place_names.gd" id="60_places"]
+[ext_resource type="Script" path="res://scripts/wildfires/wildfires.gd" id="wildfires"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_0vrdt"]
 
@@ -336,6 +337,15 @@ atmosphere = NodePath("../Atmosphere")
 georeference = NodePath("../CesiumGeoreference")
 ground_weather = NodePath("../GroundWeather")
 hat_hot_service = NodePath("../HatHotService")
+camera = NodePath("../GeoCamera")
+
+[node name="Wildfires" type="Node3D" parent="." node_paths=PackedStringArray("tileset", "georeference", "atmosphere", "hat_hot_service", "entity_manager", "camera")]
+script = ExtResource("wildfires")
+tileset = NodePath("../CesiumGeoreference/LocalTileset")
+georeference = NodePath("../CesiumGeoreference")
+atmosphere = NodePath("../Atmosphere")
+hat_hot_service = NodePath("../HatHotService")
+entity_manager = NodePath("../BaseEntityManager")
 camera = NodePath("../GeoCamera")
 
 [node name="QuitDialog" type="CanvasLayer" parent="."]

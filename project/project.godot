@@ -67,6 +67,34 @@ vehicle_light={
 "type": "vec4",
 "value": Vector4(8.5e-06, 0, 0, 0)
 }
+ir_table={
+"type": "sampler2D",
+"value": ""
+}
+ir_classes={
+"type": "sampler2D",
+"value": ""
+}
+ir_up={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+ir_north={
+"type": "vec4",
+"value": Vector4(0, 0, -1, 0)
+}
+ir_sun={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+ir_air={
+"type": "vec4",
+"value": Vector4(290, 280, 0, 1)
+}
+ir_bands={
+"type": "sampler2D",
+"value": ""
+}
 
 [sen]
 

@@ -19,6 +19,7 @@
 | [Birds](birds.md) | Flocks on squares and lawns, gulls, storks, swifts, geese and cranes in a V, wherever the camera is | |
 | [Collision detection](collisions.md) | Segments and volumes of the host's vehicles against terrain, models and each other, as CIGI defines it, reported over Sen | |
 | [Terrain queries](terrain-queries.md) | HAT/HOT and line-of-sight answers to the host's `RequestManager` calls and persistent requests, drawn in debug mode | A tileset |
+| [Wildfires](wildfires.md) | Fires that run with the wind and up the slopes, their smoke, and burnt land, by day, at night and in infrared | A tileset with land cover |
 | [Buildings](buildings.md) | The single buildings of detailed districts: which one it is, and damaged or collapsed versions switched by the host, by explosions or by hand | A tileset with detailed districts |
 | [Names of places](places.md) | Town, district, street and house number of any point, for the host and written over the picture | A new tileset |
 | [Airports](airports.md) | The airports and runways of the world for hosts: take-off, landing and where to start an aircraft | |

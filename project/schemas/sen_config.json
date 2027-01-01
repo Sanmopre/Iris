@@ -9636,6 +9636,16 @@
   },
   "x-unit": "deg"
 },
+"iris.AreaM2":
+{
+  "$id": "iris.AreaM2",
+  "description": "Area on the ground (square metres, >= 0)",
+  "minimum": 0.0,
+  "type": "number",
+  "x-element-type": {
+    "type": "number"
+  }
+},
 "iris.AttachView":
 {
   "$id": "iris.AttachView",
@@ -13011,6 +13021,15 @@
   },
   "type": "object"
 },
+"iris.Outline":
+{
+  "$id": "iris.Outline",
+  "description": "Corners of an area on the map; their height does not matter",
+  "items": {
+    "$ref": "iris.GeodeticPosition"
+  },
+  "type": "array"
+},
 "iris.Percentage":
 {
   "$id": "iris.Percentage",
@@ -13298,6 +13317,17 @@
     "drRVB": 7,
     "drRVW": 3,
     "drStatic": 0
+  }
+},
+"iris.SpreadFactor":
+{
+  "$id": "iris.SpreadFactor",
+  "description": "How fast a fire spreads, compared with what the land, the slope and the wind give (1 = as fast)",
+  "maximum": 20.0,
+  "minimum": 0.05,
+  "type": "number",
+  "x-element-type": {
+    "type": "number"
   }
 },
 "iris.StringList":
@@ -13707,6 +13737,257 @@
     "$ref": "iris.Viewport"
   },
   "type": "array"
+},
+"iris.Wildfire":
+{
+  "$id": "iris.Wildfire",
+  "description": "A wildfire, or the land that one burnt",
+  "properties": {
+    "burntArea": {
+      "$ref": "iris.AreaM2",
+      "description": "Land burnt when the state last changed (square metres); getBurntArea() gives it now"
+    },
+    "id": {
+      "$ref": "iris.WildfireId",
+      "description": "Its number"
+    },
+    "position": {
+      "$ref": "iris.GeodeticPosition",
+      "description": "Where it started (burnt area: the middle), at the height of the ground (WGS84 ellipsoid)"
+    },
+    "state": {
+      "$ref": "iris.WildfireState",
+      "description": "What there is to see of it"
+    }
+  },
+  "type": "object"
+},
+"iris.WildfireId":
+{
+  "$id": "iris.WildfireId",
+  "description": "Number of a wildfire or a burnt area, given by Iris (1, 2, ...)",
+  "type": "number",
+  "x-element-type": {
+    "type": "integer"
+  }
+},
+"iris.WildfireList":
+{
+  "$id": "iris.WildfireList",
+  "description": "List of wildfires",
+  "items": {
+    "$ref": "iris.Wildfire"
+  },
+  "type": "array"
+},
+"iris.WildfireManager":
+{
+  "$id": "iris.WildfireManager",
+  "description": "Wildfires: fronts that run over what grows there, with the wind (EnvironmentControl's) and up the slopes, and the land they burnt. Shown by day, at night and to infrared cameras. Published by Iris on its publish bus as \"wildfires\".",
+  "properties": {
+    "wildfires": {
+      "$ref": "iris.WildfireList",
+      "description": "The fires and burnt areas there are",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    }
+  },
+  "required": [],
+  "type": "object",
+  "x-constructor": {
+    "args": [],
+    "name": "constructorWildfireManager"
+  },
+  "x-events": [
+    {
+      "args": [
+        {
+          "name": "id",
+          "type": {
+            "$ref": "iris.WildfireId"
+          }
+        },
+        {
+          "name": "state",
+          "type": {
+            "$ref": "iris.WildfireState"
+          }
+        }
+      ],
+      "description": "A fire was lit or put out, or a burnt area was added",
+      "name": "wildfireChanged",
+      "transportMode": "::sen::TransportMode::multicast"
+    }
+  ],
+  "x-is-interface": false,
+  "x-methods": [
+    {
+      "args": [
+        {
+          "name": "position",
+          "type": {
+            "$ref": "iris.GeodeticPosition"
+          }
+        },
+        {
+          "name": "burningFor",
+          "type": {
+            "$ref": "iris.Seconds"
+          }
+        },
+        {
+          "name": "spread",
+          "type": {
+            "$ref": "iris.SpreadFactor"
+          }
+        },
+        {
+          "name": "size",
+          "type": {
+            "$ref": "iris.DistanceM"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Lights a fire. The height of the position does not matter. burningFor: it is shown as if it had started so long ago, with the wind of now. size: side of the square of land around it that it can take (400 .. 12000 m); the larger, the coarser its front. Returns its number",
+      "localOnly": false,
+      "name": "ignite",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.WildfireId"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "id",
+          "type": {
+            "$ref": "iris.WildfireId"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "The front stops and the flames die down. Fails if there is no such fire",
+      "localOnly": false,
+      "name": "extinguish",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeError"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "corners",
+          "type": {
+            "$ref": "iris.Outline"
+          }
+        },
+        {
+          "name": "hoursAgo",
+          "type": {
+            "type": "number"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Shows land that burnt `hoursAgo` inside an outline of at least 3 corners (e.g. a burnt area of EFFIS). Returns its number, 0 when the outline is none",
+      "localOnly": false,
+      "name": "addBurntArea",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.WildfireId"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "id",
+          "type": {
+            "$ref": "iris.WildfireId"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Land burnt by now (square metres); 0 when there is no such fire",
+      "localOnly": false,
+      "name": "getBurntArea",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.AreaM2"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [
+        {
+          "name": "id",
+          "type": {
+            "$ref": "iris.WildfireId"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "Takes a fire and its burnt land away, as if it had never been there. Fails if there is no such fire",
+      "localOnly": false,
+      "name": "remove",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybeError"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    },
+    {
+      "args": [],
+      "constant": false,
+      "deferred": false,
+      "description": "Takes all away",
+      "localOnly": false,
+      "name": "clear",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "type": "null"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    }
+  ]
+},
+"iris.WildfireState":
+{
+  "$id": "iris.WildfireState",
+  "description": "What there is to see of a wildfire",
+  "enum": [
+    "burning",
+    "out",
+    "burntArea"
+  ],
+  "x-enum": {
+    "burning": 0,
+    "burntArea": 2,
+    "out": 1
+  }
 },
 "iris.WiperMode":
 {

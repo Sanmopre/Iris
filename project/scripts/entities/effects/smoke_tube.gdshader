@@ -8,6 +8,16 @@ shader_type spatial;
 // z = the way at its end. INSTANCE_CUSTOM: birth of both ends, strength of both. COLOR: life of both ends as a share of `lifetime`.
 render_mode blend_mix, depth_draw_never, depth_test_disabled, cull_front, specular_disabled, skip_vertex_transform;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
+// To infrared cameras: how thick it is (LWIR, MWIR; 1: as to the eye), how much warmer than the air it leaves (K), seconds in which it
+// has mixed with as much air again (negative: dust, half as warm as the ground)
+uniform vec4 ir_look = vec4(0.08, 0.22, 60.0, 2.0);
+
+float ir_warmth(float age) {
+	return ir_look.w < 0.0 ? 0.5 * ir_ground_warmth() : ir_look.z / pow(1.0 + max(age, 0.0) / ir_look.w, 2.0);
+}
+
 #include "res://scripts/entities/effects/smoke_volume.gdshaderinc"
 
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
@@ -183,7 +193,7 @@ void fragment() {
 			mean_radius += w * radius;
 			weight += w;
 			clear *= 1.0 - met;
-			if (clear < 0.01) { break; }
+			if (clear < (IR_CAMERA ? 0.0005 : 0.01)) { break; }
 		}
 		s += step_long;
 	}
@@ -214,6 +224,8 @@ void fragment() {
 	LIGHT_VERTEX = at;
 	vec4 clip = PROJECTION_MATRIX * vec4(at, 1.0);
 	DEPTH = clip.z / clip.w;
+	float ir_hot = smoothstep(0.02, 0.6, heat * heat);
+	INFRARED(at, mix(ir_look.x, 0.7, ir_hot), mix(ir_look.y, 1.0, ir_hot), ir_warmth(mean_age / weight) + 1000.0 * heat * heat)
 }
 
 void light() {

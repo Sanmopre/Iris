@@ -63,6 +63,10 @@ func build_requests() -> void:
 	if names != null:
 		_names_page(names)
 
+	var wildfires := IrisNodes.find(panel.get_tree(), &"Wildfires") as Wildfires
+	if wildfires != null:
+		_wildfires_page(wildfires)
+
 	if hat_hot != null or requests != null:
 		box = panel.begin_page("Requests")
 		if hat_hot != null:
@@ -134,6 +138,21 @@ func _names_page(names: IrisPlaceNames) -> void:
 	ui.properties(box, names, ["show_labels", "label_scale"])
 	ui.info(box, "Source", func(): return names.directory.attribution if not names.directory.is_empty() else "the tileset has no names")
 
+## Wildfires: lit where the free-fly camera looks.
+func _wildfires_page(wildfires: Wildfires) -> void:
+	var box := panel.begin_page("Wildfires")
+	ui.section(box, "In the centre of the view")
+	ui.buttons(box, [["Light a fire", func(): wildfires.ignite_in_view()], ["Burning for 20 min", func(): wildfires.ignite_in_view(1200.0)],
+			["Burning for 2 h", func(): wildfires.ignite_in_view(7200.0)]])
+	ui.section(box, "All")
+	ui.info(box, "Fires", func():
+		if wildfires.fires.is_empty():
+			return "none"
+		return "\n".join(wildfires.fires.map(func(f: Wildfire) -> String:
+			return "%d: %s, %.0f ha burnt" % [f.id, ["burning", "out", "burnt earlier"][wildfires.state_of(f)], f.burnt_area() / 1e4])))
+	ui.buttons(box, [["Put out", func(): wildfires.fires.map(func(f: Wildfire): wildfires.put_out(f.id))], ["Take away", func(): wildfires.clear()]])
+	ui.properties(box, wildfires, ["scorching", "enabled"])
+
 
 ## Effects: the entity effects' settings, test explosions in front of the camera, and the effects demo (a scripted
 ## battle published by Iris itself, no host needed).
@@ -150,7 +169,7 @@ func _effects_page(entities: BaseEntityManager) -> void:
 	ui.section(box, "Rotors and propellers: whether they turn in flight without powerPlantOn, and the dust, snow and spray they raise")
 	ui.properties(box, entities, ["rotors_turn_in_flight", "rotor_wash"])
 	ui.section(box, "Ships: who decides their height, and their roll and pitch; how much they feel the waves; the waves and trail they make")
-	ui.properties(box, entities, ["ship_height", "ship_rotation", "ship_buoyancy", "ship_wake"])
+	ui.properties(box, entities, ["ship_height", "ship_rotation", "ship_buoyancy", "ship_wake", "deck_carry"])
 	ui.section(box, "Detonations (MunitionDetonation events)")
 	ui.properties(box, entities, ["detonations_enabled", "detonation_scale"])
 	var ahead := func(kind: int, size: float, distance: float) -> void:

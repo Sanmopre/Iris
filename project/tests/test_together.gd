@@ -94,7 +94,7 @@ func _infrared(world: Node3D) -> void:
 
 	# Explosions stay where they were
 	var ecef := CesiumGeoreference.lla_to_ecef(LAT + 0.018, LON, 60.0)
-	ir._on_detonation(ecef, 10.0, 0)
+	ir._on_detonation(ecef, 10.0, DetonationEffect.Kind.GROUND)
 	var ball: MeshInstance3D = ir._fireballs[0].node
 	check(ball.global_position.distance_to(_engine(ecef)) < 0.1, "fireball where it went off")
 	georef.set_origin_lla(LAT, LON, 0.0)

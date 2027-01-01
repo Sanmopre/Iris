@@ -97,6 +97,20 @@ What the places of the tileset are called. See [Names of places](../features/pla
 | `showLabels` [writable] | Writes them over the free view and the host's views |
 | `getPlaceAt(position)` | A `PlaceInfo` (street, house number, postcode, areas, in one line too), or not set when the tileset has no names |
 
+## `wildfires` (`iris.WildfireManager`)
+
+Wildfires and burnt land. See [Wildfires](../features/wildfires.md).
+
+| Member | Behaviour |
+|---|---|
+| `wildfires` | Every fire and burnt area: number, `burning`, `out` or `burntArea`, position, land burnt when its state last changed |
+| `ignite(position, burningFor, spread, size)` | Lights a fire, as if it had been burning for so many seconds. Returns its number |
+| `extinguish(id)` | The front stops, the flames die down. Error: no such fire |
+| `addBurntArea(corners, hoursAgo)` | Land that burnt earlier. Returns its number, 0 for an outline of less than 3 corners |
+| `getBurntArea(id)` | Land burnt by now (m2) |
+| `remove(id)`, `clear()` | Takes a fire and its burnt land away, or all |
+| `wildfireChanged(id, state)` | Event: a fire was lit or is out, a burnt area was added |
+
 ## `airport_manager` (`ig_interface.AirportManager`)
 
 The airports of the world for hosts that take off, land and place aircraft: `getAirport`, `findAirports`,

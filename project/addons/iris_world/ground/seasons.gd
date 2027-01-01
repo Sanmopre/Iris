@@ -227,7 +227,11 @@ func patches_materials() -> bool:
 
 ## "" (nothing to do), "tree", "far" (pictures of trees) or "field".
 func material_key(m: BaseMaterial3D) -> String:
-	var plant := str(m.get_meta(&"plant_name", ""))
+	return key_of(str(m.get_meta(&"plant_name", "")))
+
+
+## "tree", "far" (a tree far away), "field", or "" for what stays as it is.
+static func key_of(plant: String) -> String:
 	if plant == "" or plant.contains("bark"):
 		return ""
 	if _growth(plant) != Growth.NONE:
@@ -245,6 +249,10 @@ static func deciduous(plant: String) -> Array:
 		if plant.contains(kind):
 			return DECIDUOUS[kind]
 	return []
+
+
+static func blooms(plant: String) -> bool:
+	return BLOSSOM.any(func(b): return plant.contains(b))
 
 
 static func _growth(plant: String) -> Growth:
@@ -265,5 +273,5 @@ func material_patched(m: BaseMaterial3D) -> void:
 	if not kind.is_empty():
 		var c: Color = (kind[0] as Color).srgb_to_linear()
 		RenderingServer.material_set_param(m.get_rid(), &"season_autumn", Vector4(c.r, c.g, c.b, kind[1]))
-		RenderingServer.material_set_param(m.get_rid(), &"season_blossoms", BLOSSOM.any(func(b): return plant.contains(b)))
+		RenderingServer.material_set_param(m.get_rid(), &"season_blossoms", blooms(plant))
 	RenderingServer.material_set_param(m.get_rid(), &"season_growth", _growth(plant))

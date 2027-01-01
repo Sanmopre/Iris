@@ -8,6 +8,15 @@ matching section below.
 
 - **Names of places**: Iris knows the town, district, street and house number of any point. A host asks for them (`iris.PlaceNames`, object
   `places`), and they can be written over the picture. It needs a new tileset. [Names of places](features/places.md)
+- **Wildfires**: fronts of flame that run with the wind and up the slopes over what grows there, their smoke columns, and burnt land with embers and black
+  trees, by day, at night and in infrared. A host lights and puts them out; burnt areas of earlier fires can be shown too. [Wildfires](features/wildfires.md)
+- **The infrared camera sees what the eye sees**: smoke, steam, dust under rotors, condensation trails, spray, explosions, gas flares and lightning show as they do in
+  the infrared; grass, puddles and trees without leaves are there; closed dam gates no longer show falling water.
+  A fire or a flare in the picture no longer washes out the land around it. [Infrared](features/sensors.md)
+- **An aircraft carrier** of the Nimitz class (`cvn-68`) with elevators, blast deflectors, catapults and wires that move, and an F/A-18E
+  (`fa-18e`) for its deck. [The aircraft carrier](features/ships.md#the-aircraft-carrier)
+- **Aircraft stand exactly on a deck** whose height the host asked for: Iris lifted them with the waves a second time, by some centimetres.
+  [What stands on a ship](features/ships.md#what-stands-on-a-ship)
 - **Sharp ground up close**: scanned grass, soil, stones, sand and rock lie over the aerial photo and take its colour, and steep ground is rock.
   [The ground close up](features/world.md#the-ground-close-up)
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`

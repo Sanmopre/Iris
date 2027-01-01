@@ -247,6 +247,9 @@ DEFINES
 
 SEASON_HEAD
 WIND_HEAD
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+#include "res://addons/iris_world/fire/fire_ground.gdshaderinc"
+uniform ivec2 ir_rows = ivec2(0); // what it is made of, and snow (IRMaterials)
 global uniform mat4 ground_detail_frame;
 global uniform vec4 ground_weather;
 global uniform mat4 ground_cover_rotors;   // up to four places where a rotor's wind reaches the ground, and how wide it is
@@ -259,6 +262,7 @@ varying vec3 ground;                   // colour of the ground there
 varying vec4 own;                      // random numbers of this thing
 varying float up_plant;                // 0 at the foot, 1 at the top
 varying vec3 tint;
+varying vec3 fire_here;                // burnt 0..1, what glows, hotter than the air (K)
 
 float hash1(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -321,6 +325,15 @@ void vertex() {
 #ifdef SEASONAL
 	grown *= SEASONAL;
 #endif
+	// Where a wildfire passed, stalks a hand high are left, black
+	FireMark fire = fire_mark(root);
+	fire_here = vec3(fire.burnt * smoothstep(1.0, 15.0, fire.age), 0.0, 0.0);
+	if (fire.burnt > 0.0) {
+		fire_here.yz = vec2(exp(-fire.age / 90.0) * step(0.6, own.y), fire_heat(fire) * 0.5);
+#ifndef ROCK
+		grown.y *= mix(1.0, 0.1 + 0.15 * own.z, fire_here.x);
+#endif
+	}
 	vec3 arm = mat3(MODEL_MATRIX) * (v * grown);
 	vec3 at = root + arm;
 	vec3 n = mat3(MODEL_MATRIX) * NORMAL;
@@ -406,8 +419,23 @@ void fragment() {
 	ALBEDO = mix(old, fresh, season_leaves.y * step(0.3, own.y)) * (0.8 + 0.3 * smoothstep(0.0, 0.1, abs(q.x)));
 #endif
 	ALBEDO = mix(ALBEDO, vec3(0.82, 0.85, 0.9), snow * SNOWY);
+	if (fire_here.x > 0.0) {
+#ifdef ROCK
+		ALBEDO *= 1.0 - 0.6 * fire_here.x * fire_light.w;
+#else
+		ALBEDO = mix(ALBEDO, vec3(0.02, 0.018, 0.016) * (0.6 + own.x), fire_here.x * fire_light.w);
+		BACKLIGHT *= 1.0 - fire_here.x;
+		EMISSION += fire_ember_light(fire_here.y * fire_here.x);
+#endif
+	}
 	ROUGHNESS = mix(ROUGHNESS, 0.45, ground_weather.x * 0.6 * (1.0 - snow));
 	ALBEDO *= mix(1.0, 0.78, ground_weather.x * (1.0 - snow));
+	// Thin blades have the air's warmth rather than the ground's, most of all at their tips
+#ifdef ROCK
+	INFRARED_SURFACE(snow * SNOWY > 0.5 ? ir_rows.y : ir_rows.x, fire_here.z)
+#else
+	INFRARED_SURFACE(snow * SNOWY > 0.5 ? ir_rows.y : ir_rows.x, 0.8 * (0.5 - up_plant) + fire_here.z)
+#endif
 }
 """
 

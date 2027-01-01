@@ -2,14 +2,14 @@
 
 = Model overview
 
-#prose("253 types in 2 packages. 30 classes in 22 independent hierarchies.")
+#prose("261 types in 2 packages. 31 classes in 23 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
   ([#h(0pt)#"ig_interface"], [97], [14], [29], [7], [3], [13], [16], [15]),
-  ([#h(0pt)#"iris"], [156], [16], [53], [19], [1], [10], [43], [14]),
+  ([#h(0pt)#"iris"], [164], [17], [54], [20], [1], [12], [46], [14]),
 )
 
 *Class hierarchy across all packages*
@@ -45,6 +45,7 @@
   ("", link(<t-iris-PlaceNames>)[#"iris.​Place​Names"], <t-iris-PlaceNames>),
   ("", link(<t-iris-VideoStream>)[#"iris.​Video​Stream"], <t-iris-VideoStream>),
   ("", link(<t-iris-ViewFeedback>)[#"iris.​View​Feedback"], <t-iris-ViewFeedback>),
+  ("", link(<t-iris-WildfireManager>)[#"iris.​Wildfire​Manager"], <t-iris-WildfireManager>),
 )
 
 = Reading the tables
@@ -1101,7 +1102,7 @@
 
 = #"iris"
 
-#prose[156 types.]
+#prose[164 types.]
 
 #section("Object classes", "classes")
 
@@ -1122,6 +1123,7 @@
   (link(<t-iris-PlaceNames>)[#"Place​Names"], "The names of the tileset: what the place at a point is called, and the names drawn over the picture. Published by Iris on its publish bus as \"places\"", <t-iris-PlaceNames>),
   (link(<t-iris-VideoStream>)[#"Video​Stream"], "Live video of one of Iris' pictures (the godot_streaming module), published by Iris on its publish bus as \"stream_<source>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).", <t-iris-VideoStream>),
   (link(<t-iris-ViewFeedback>)[#"View​Feedback"], "What Iris makes of one of the host's views. Published by Iris on its publish bus as \"<view>_feedback\" for every view it renders, and removed with the view.", <t-iris-ViewFeedback>),
+  (link(<t-iris-WildfireManager>)[#"Wildfire​Manager"], "Wildfires: fronts that run over what grows there, with the wind (EnvironmentControl's) and up the slopes, and the land they burnt. Shown by day, at night and to infrared cameras. Published by Iris on its publish bus as \"wildfires\".", <t-iris-WildfireManager>),
 )
 
 ==== #"AttachView" #chip("classes", "class") <t-iris-AttachView>
@@ -1350,6 +1352,29 @@
   [#mono("gimbal")], link(<t-iris-GimbalFeedback>)[#"Gimbal​Feedback"], [RO D C], "The gimbal's profile, configuration and state, ten times a second; set for a GimbalView",
 )
 
+==== #"WildfireManager" #chip("classes", "class") <t-iris-WildfireManager>
+#prose("Wildfires: fronts that run over what grows there, with the wind (EnvironmentControl's) and up the slopes, and the land they burnt. Shown by day, at night and to infrared cameras. Published by Iris on its publish bus as \"wildfires\".")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
+  table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
+  [#mono("wildfires")], link(<t-iris-WildfireList>)[#"Wildfire​List"], [RO D C], "The fires and burnt areas there are",
+)
+#sen-table(
+  columns: (COL-NAME, 1.22222fr, 1fr),
+  table.header([*Method*], [*Signature*], [*Description*]),
+  [#mono("ignite")], [#mono[(#"position": #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"], #"burning​For": #link(<t-iris-Seconds>)[#"Seconds"], #"spread": #link(<t-iris-SpreadFactor>)[#"Spread​Factor"], #"size": #link(<t-iris-DistanceM>)[#"Distance​M"]) \u{2192} #link(<t-iris-WildfireId>)[#"Wildfire​Id"]]], "Lights a fire. The height of the position does not matter. burningFor: it is shown as if it had started so long ago, with the wind of now. size: side of the square of land around it that it can take (400 .. 12000 m); the larger, the coarser its front. Returns its number",
+  [#mono("extinguish")], [#mono[(#"id": #link(<t-iris-WildfireId>)[#"Wildfire​Id"]) \u{2192} #link(<t-string>)[#"string"]]], "The front stops and the flames die down. Fails if there is no such fire",
+  [#mono("add​Burnt​Area")], [#mono[(#"corners": #link(<t-iris-Outline>)[#"Outline"], #"hours​Ago": #link(<t-f64>)[#"f64"]) \u{2192} #link(<t-iris-WildfireId>)[#"Wildfire​Id"]]], "Shows land that burnt `hoursAgo` inside an outline of at least 3 corners (e.g. a burnt area of EFFIS). Returns its number, 0 when the outline is none",
+  [#mono("get​Burnt​Area")], [#mono[(#"id": #link(<t-iris-WildfireId>)[#"Wildfire​Id"]) \u{2192} #link(<t-iris-AreaM2>)[#"Area​M2"]]], "Land burnt by now (square metres); 0 when there is no such fire",
+  [#mono("remove")], [#mono[(#"id": #link(<t-iris-WildfireId>)[#"Wildfire​Id"]) \u{2192} #link(<t-string>)[#"string"]]], "Takes a fire and its burnt land away, as if it had never been there. Fails if there is no such fire",
+  [#mono("clear")], [#mono[()]], "Takes all away",
+)
+#sen-table(
+  columns: (COL-NAME, 1fr, 1fr),
+  table.header([*Event*], [*Payload*], [*Description*]),
+  [#mono("wildfire​Changed")], [#mono[(#"id": #link(<t-iris-WildfireId>)[#"Wildfire​Id"], #"state": #link(<t-iris-WildfireState>)[#"Wildfire​State"])]], "A fire was lit or put out, or a burnt area was added",
+)
+
 #section("Fixed records", "structures")
 
 #summary(
@@ -1406,6 +1431,7 @@
   (link(<t-iris-VideoStreamStatus>)[#"Video​Stream​Status"], "What a stream does now", <t-iris-VideoStreamStatus>),
   (link(<t-iris-ViewGlass>)[#"View​Glass"], "The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity", <t-iris-ViewGlass>),
   (link(<t-iris-Viewport>)[#"Viewport"], "A rectangle of Iris' window that shows one view", <t-iris-Viewport>),
+  (link(<t-iris-Wildfire>)[#"Wildfire"], "A wildfire, or the land that one burnt", <t-iris-Wildfire>),
 )
 
 ==== #"BuildingInfo" #chip("structures", "structure") <t-iris-BuildingInfo>
@@ -1660,7 +1686,7 @@
   [#mono("lon")], link(<t-iris-LongitudeDeg>)[#"Longitude​Deg"], "Longitude (degrees, positive east)",
   [#mono("alt")], link(<t-iris-MetersF64>)[#"Meters​F64"], "Height above the WGS84 ellipsoid (metres)",
 )
-#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-FreeView>)[#"Free​View"], #link(<t-iris-GimbalLookAt>)[#"Gimbal​Look​At"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-PlaceNames>)[#"Place​Names"].]
+#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-FreeView>)[#"Free​View"], #link(<t-iris-GimbalLookAt>)[#"Gimbal​Look​At"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-Outline>)[#"Outline"], #link(<t-iris-PlaceNames>)[#"Place​Names"], #link(<t-iris-Wildfire>)[#"Wildfire"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
 
 ==== #"GimbalAngles" #chip("structures", "structure") <t-iris-GimbalAngles>
 #prose("Function angles: holds pan and tilt relative to the mount")
@@ -2093,6 +2119,18 @@
 )
 #facts[Named by #link(<t-iris-Viewports>)[#"Viewports"].]
 
+==== #"Wildfire" #chip("structures", "structure") <t-iris-Wildfire>
+#prose("A wildfire, or the land that one burnt")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("id")], link(<t-iris-WildfireId>)[#"Wildfire​Id"], "Its number",
+  [#mono("state")], link(<t-iris-WildfireState>)[#"Wildfire​State"], "What there is to see of it",
+  [#mono("position")], link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"], "Where it started (burnt area: the middle), at the height of the ground (WGS84 ellipsoid)",
+  [#mono("burnt​Area")], link(<t-iris-AreaM2>)[#"Area​M2"], "Land burnt when the state last changed (square metres); getBurntArea() gives it now",
+)
+#facts[Named by #link(<t-iris-WildfireList>)[#"Wildfire​List"].]
+
 #section("Enumerations", "enumerations")
 
 #summary(
@@ -2114,6 +2152,7 @@
   (link(<t-iris-SuperResolutionValue>)[#"Super​Resolution​Value"], "Upscaling method of the 3D image", <t-iris-SuperResolutionValue>),
   (link(<t-iris-VideoCodec>)[#"Video​Codec"], "Video codec of a stream", <t-iris-VideoCodec>),
   (link(<t-iris-VideoQuality>)[#"Video​Quality"], "Encoder tuning of a stream", <t-iris-VideoQuality>),
+  (link(<t-iris-WildfireState>)[#"Wildfire​State"], "What there is to see of a wildfire", <t-iris-WildfireState>),
   (link(<t-iris-WiperMode>)[#"Wiper​Mode"], "Wipers of a windscreen", <t-iris-WiperMode>),
 )
 
@@ -2325,6 +2364,16 @@
 )
 #facts[Named by #link(<t-iris-VideoStream>)[#"Video​Stream"].]
 
+==== #"WildfireState" #chip("enumerations", "enumeration") <t-iris-WildfireState>
+#prose("What there is to see of a wildfire")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("burning", [0]),
+  ("out", [1]),
+  ("burnt​Area", [2]),
+)
+#facts[Named by #link(<t-iris-Wildfire>)[#"Wildfire"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
+
 ==== #"WiperMode" #chip("enumerations", "enumeration") <t-iris-WiperMode>
 #prose("Wipers of a windscreen")
 #facts[Held as #mono("u8").]
@@ -2372,8 +2421,10 @@
   (link(<t-iris-EntityMappings>)[#"Entity​Mappings"], "List of entity mappings", <t-iris-EntityMappings>),
   (link(<t-iris-LightAreas>)[#"Light​Areas"], "List of light areas", <t-iris-LightAreas>),
   (link(<t-iris-LightGroupLevels>)[#"Light​Group​Levels"], "List of light groups", <t-iris-LightGroupLevels>),
+  (link(<t-iris-Outline>)[#"Outline"], "Corners of an area on the map; their height does not matter", <t-iris-Outline>),
   (link(<t-iris-StringList>)[#"String​List"], "List of strings", <t-iris-StringList>),
   (link(<t-iris-Viewports>)[#"Viewports"], "List of viewports", <t-iris-Viewports>),
+  (link(<t-iris-WildfireList>)[#"Wildfire​List"], "List of wildfires", <t-iris-WildfireList>),
 )
 
 ==== #"BuildingList" #chip("sequences", "sequence") <t-iris-BuildingList>
@@ -2416,6 +2467,11 @@
 #declared[#kw[sequence]\<#link(<t-iris-LightGroupLevel>)[#"Light​Group​Level"]\> #"Light​Group​Levels"#";"]
 #facts[Named by #link(<t-iris-IrisControl>)[#"Iris​Control"].]
 
+==== #"Outline" #chip("sequences", "sequence") <t-iris-Outline>
+#prose("Corners of an area on the map; their height does not matter")
+#declared[#kw[sequence]\<#link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"]\> #"Outline"#";"]
+#facts[Named by #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
+
 ==== #"StringList" #chip("sequences", "sequence") <t-iris-StringList>
 #prose("List of strings")
 #declared[#kw[sequence]\<#link(<t-string>)[#"string"]\> #"String​List"#";"]
@@ -2426,10 +2482,16 @@
 #declared[#kw[sequence]\<#link(<t-iris-Viewport>)[#"Viewport"]\> #"Viewports"#";"]
 #facts[Named by #link(<t-iris-DisplayConfiguration>)[#"Display​Configuration"].]
 
+==== #"WildfireList" #chip("sequences", "sequence") <t-iris-WildfireList>
+#prose("List of wildfires")
+#declared[#kw[sequence]\<#link(<t-iris-Wildfire>)[#"Wildfire"]\> #"Wildfire​List"#";"]
+#facts[Named by #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
+
 #section("Quantities", "quantities")
 
 #summary(
   (link(<t-iris-AngleErrorDeg>)[#"Angle​Error​Deg"], "Angle between two directions (degrees)", <t-iris-AngleErrorDeg>),
+  (link(<t-iris-AreaM2>)[#"Area​M2"], "Area on the ground (square metres, >= 0)", <t-iris-AreaM2>),
   (link(<t-iris-AzimuthDeg>)[#"Azimuth​Deg"], "Azimuth from true north (degrees, positive east)", <t-iris-AzimuthDeg>),
   (link(<t-iris-Celsius>)[#"Celsius"], "Quantities: other Temperature (degrees Celsius)", <t-iris-Celsius>),
   (link(<t-iris-Damping>)[#"Damping"], "Damping coefficient of a smoothing filter (>= 0; higher settles with less overshoot)", <t-iris-Damping>),
@@ -2469,8 +2531,10 @@
   (link(<t-iris-ScreenPercentage>)[#"Screen​Percentage"], "Quantities: rendering 3D rendering resolution (percent of the window's; Iris clamps it to 25 .. 200)", <t-iris-ScreenPercentage>),
   (link(<t-iris-Seconds>)[#"Seconds"], "Quantities: times and frequencies Duration (seconds, >= 0)", <t-iris-Seconds>),
   (link(<t-iris-SectorWidthDeg>)[#"Sector​Width​Deg"], "Width of a scanned sector (degrees)", <t-iris-SectorWidthDeg>),
+  (link(<t-iris-SpreadFactor>)[#"Spread​Factor"], "How fast a fire spreads, compared with what the land, the slope and the wind give (1 = as fast)", <t-iris-SpreadFactor>),
   (link(<t-iris-TimeScale>)[#"Time​Scale"], "Speed of time (1 = real time)", <t-iris-TimeScale>),
   (link(<t-iris-Turbulence>)[#"Turbulence"], "Strength of the air's turbulence (0 none, 1 moderate, 3 strong)", <t-iris-Turbulence>),
+  (link(<t-iris-WildfireId>)[#"Wildfire​Id"], "Number of a wildfire or a burnt area, given by Iris (1, 2, ...)", <t-iris-WildfireId>),
   (link(<t-iris-YawDeg>)[#"Yaw​Deg"], "Yaw angle (degrees, positive right)", <t-iris-YawDeg>),
 )
 
@@ -2478,6 +2542,11 @@
 #prose("Angle between two directions (degrees)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Angle​Error​Deg"#";"#text(fill: luma(140), "// min 0, max 180")]
 #facts[Named by #link(<t-iris-GimbalConfiguration>)[#"Gimbal​Configuration"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"].]
+
+==== #"AreaM2" #chip("quantities", "quantity") <t-iris-AreaM2>
+#prose("Area on the ground (square metres, >= 0)")
+#declared[#kw[quantity]\<#link(<t-f64>)[#"f64"]\> #"Area​M2"#";"#text(fill: luma(140), "// min 0")]
+#facts[Named by #link(<t-iris-Wildfire>)[#"Wildfire"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
 
 ==== #"AzimuthDeg" #chip("quantities", "quantity") <t-iris-AzimuthDeg>
 #prose("Azimuth from true north (degrees, positive east)")
@@ -2522,7 +2591,7 @@
 ==== #"DistanceM" #chip("quantities", "quantity") <t-iris-DistanceM>
 #prose("Distance (metres, >= 0)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"m"$)\> #"Distance​M"#";"#text(fill: luma(140), "// min 0")]
-#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-PlaceInfo>)[#"Place​Info"].]
+#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-PlaceInfo>)[#"Place​Info"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
 
 ==== #"ElevationDeg" #chip("quantities", "quantity") <t-iris-ElevationDeg>
 #prose("Elevation from the local horizon (degrees, positive up)")
@@ -2667,12 +2736,17 @@
 ==== #"Seconds" #chip("quantities", "quantity") <t-iris-Seconds>
 #prose("Quantities: times and frequencies Duration (seconds, >= 0)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"s"$)\> #"Seconds"#";"#text(fill: luma(140), "// min 0")]
-#facts[Named by #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalConfiguration>)[#"Gimbal​Configuration"].]
+#facts[Named by #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalConfiguration>)[#"Gimbal​Configuration"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
 
 ==== #"SectorWidthDeg" #chip("quantities", "quantity") <t-iris-SectorWidthDeg>
 #prose("Width of a scanned sector (degrees)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Sector​Width​Deg"#";"#text(fill: luma(140), "// min 0, max 360")]
 #facts[Named by #link(<t-iris-GimbalScan>)[#"Gimbal​Scan"].]
+
+==== #"SpreadFactor" #chip("quantities", "quantity") <t-iris-SpreadFactor>
+#prose("How fast a fire spreads, compared with what the land, the slope and the wind give (1 = as fast)")
+#declared[#kw[quantity]\<#link(<t-f64>)[#"f64"]\> #"Spread​Factor"#";"#text(fill: luma(140), "// min 0.05, max 20")]
+#facts[Named by #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
 
 ==== #"TimeScale" #chip("quantities", "quantity") <t-iris-TimeScale>
 #prose("Speed of time (1 = real time)")
@@ -2683,6 +2757,11 @@
 #prose("Strength of the air's turbulence (0 none, 1 moderate, 3 strong)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"]\> #"Turbulence"#";"#text(fill: luma(140), "// min 0, max 3")]
 #facts[Named by #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"].]
+
+==== #"WildfireId" #chip("quantities", "quantity") <t-iris-WildfireId>
+#prose("Number of a wildfire or a burnt area, given by Iris (1, 2, ...)")
+#declared[#kw[quantity]\<#link(<t-u32>)[#"u32"]\> #"Wildfire​Id"#";"]
+#facts[Named by #link(<t-iris-Wildfire>)[#"Wildfire"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
 
 ==== #"YawDeg" #chip("quantities", "quantity") <t-iris-YawDeg>
 #prose("Yaw angle (degrees, positive right)")
@@ -2883,6 +2962,7 @@
   (link(<t-ig_interface-VolumeCollisionList>)[#"ig_interface.​Volume​Collision​List"], <t-ig_interface-VolumeCollisionList>),
   (link(<t-ig_interface-YawDeg>)[#"ig_interface.​Yaw​Deg"], <t-ig_interface-YawDeg>),
   (link(<t-iris-AngleErrorDeg>)[#"iris.​Angle​Error​Deg"], <t-iris-AngleErrorDeg>),
+  (link(<t-iris-AreaM2>)[#"iris.​Area​M2"], <t-iris-AreaM2>),
   (link(<t-iris-AttachView>)[#"iris.​Attach​View"], <t-iris-AttachView>),
   (link(<t-iris-AzimuthDeg>)[#"iris.​Azimuth​Deg"], <t-iris-AzimuthDeg>),
   (link(<t-iris-BaseSensor>)[#"iris.​Base​Sensor"], <t-iris-BaseSensor>),
@@ -3002,6 +3082,7 @@
   (link(<t-iris-MillisecondsU64>)[#"iris.​Milliseconds​U64"], <t-iris-MillisecondsU64>),
   (link(<t-iris-MirrorMode>)[#"iris.​Mirror​Mode"], <t-iris-MirrorMode>),
   (link(<t-iris-Orientation>)[#"iris.​Orientation"], <t-iris-Orientation>),
+  (link(<t-iris-Outline>)[#"iris.​Outline"], <t-iris-Outline>),
   (link(<t-iris-Percentage>)[#"iris.​Percentage"], <t-iris-Percentage>),
   (link(<t-iris-PitchDeg>)[#"iris.​Pitch​Deg"], <t-iris-PitchDeg>),
   (link(<t-iris-PixelLength>)[#"iris.​Pixel​Length"], <t-iris-PixelLength>),
@@ -3022,6 +3103,7 @@
   (link(<t-iris-SectorWidthDeg>)[#"iris.​Sector​Width​Deg"], <t-iris-SectorWidthDeg>),
   (link(<t-iris-Situation>)[#"iris.​Situation"], <t-iris-Situation>),
   (link(<t-iris-SpatialAlgorithm>)[#"iris.​Spatial​Algorithm"], <t-iris-SpatialAlgorithm>),
+  (link(<t-iris-SpreadFactor>)[#"iris.​Spread​Factor"], <t-iris-SpreadFactor>),
   (link(<t-iris-StringList>)[#"iris.​String​List"], <t-iris-StringList>),
   (link(<t-iris-SuperResolutionConfiguration>)[#"iris.​Super​Resolution​Configuration"], <t-iris-SuperResolutionConfiguration>),
   (link(<t-iris-SuperResolutionValue>)[#"iris.​Super​Resolution​Value"], <t-iris-SuperResolutionValue>),
@@ -3036,6 +3118,11 @@
   (link(<t-iris-ViewGlass>)[#"iris.​View​Glass"], <t-iris-ViewGlass>),
   (link(<t-iris-Viewport>)[#"iris.​Viewport"], <t-iris-Viewport>),
   (link(<t-iris-Viewports>)[#"iris.​Viewports"], <t-iris-Viewports>),
+  (link(<t-iris-Wildfire>)[#"iris.​Wildfire"], <t-iris-Wildfire>),
+  (link(<t-iris-WildfireId>)[#"iris.​Wildfire​Id"], <t-iris-WildfireId>),
+  (link(<t-iris-WildfireList>)[#"iris.​Wildfire​List"], <t-iris-WildfireList>),
+  (link(<t-iris-WildfireManager>)[#"iris.​Wildfire​Manager"], <t-iris-WildfireManager>),
+  (link(<t-iris-WildfireState>)[#"iris.​Wildfire​State"], <t-iris-WildfireState>),
   (link(<t-iris-WiperMode>)[#"iris.​Wiper​Mode"], <t-iris-WiperMode>),
   (link(<t-iris-YawDeg>)[#"iris.​Yaw​Deg"], <t-iris-YawDeg>),
 )
