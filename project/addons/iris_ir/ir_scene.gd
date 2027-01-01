@@ -471,6 +471,7 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	m.set_shader_parameter(&"scissor", threshold)
 	if class_map != null:
 		m.set_shader_parameter(&"class_map", class_map)
+		m.set_shader_parameter(&"garden_rows", Vector2i(materials.row("concrete"), materials.row("grass")))
 	if src != null:
 		src.set_meta(key, m)
 	return m
@@ -521,7 +522,11 @@ func _update_environment() -> void:
 		elif not _ground_at.is_empty() and absf(_ground_at[0] - env.latitude) + absf(_ground_at[1] - env.longitude) < 0.2:
 			ground = _ground_at[2]
 		env.height_over_ground_m = maxf(llh.z - ground, 0.0) if not is_nan(ground) else 0.0
-		env.ground_height_m = clampf(llh.z if is_nan(ground) else ground, 0.0, 3000.0)
+		# In steps, for an aircraft flies over hills: with each new height the model works out its history again, and the land would
+		# become warmer or colder at once. While nobody knows the ground, it is not taken to be where the aircraft is.
+		var base := clampf(minf(llh.z, maxf(env.ground_height_m, 0.0)) if is_nan(ground) else ground, 0.0, 3000.0)
+		if absf(base - env.ground_height_m) > 75.0 or env.ground_height_m == 0.0:
+			env.ground_height_m = base
 	if not weather_from_scene:
 		return
 	if atmosphere != null and is_instance_valid(atmosphere):
@@ -604,7 +609,8 @@ func _upload_table() -> void:
 			img.set_pixel(b, m, Color(sun, shade, 0, 0))
 		img.set_pixel(IRThermalModel.BINS, m, Color(p.eps_lw, p.eps_mw, p.roughness, p.albedo))
 		img.set_pixel(IRThermalModel.BINS + 1, m, Color(1.0 if p.flags & IRMaterials.WATER else 0.0,
-				1.0 if p.flags & IRMaterials.METAL else 0.0, 0, 0))
+				1.0 if p.flags & IRMaterials.METAL else 0.0,
+				float(IRMaterials.UNEVEN.get(materials.ids[m], 0.0)), IRMaterials.LEAVES.get(materials.ids[m], 0.0)))
 	if _table == null or _table.get_width() != w or _table.get_height() != n:
 		_table = ImageTexture.create_from_image(img)
 		RenderingServer.global_shader_parameter_set(&"ir_table", _table)

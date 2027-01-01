@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.13, generated"
+!!! note "Interface 1.14, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -135,7 +135,7 @@
         | [Percentage](#irispercentage "Percentage (100 = all)")      | [PixelLength](#irispixellength "Quantities: the screen Length on the screen (pixels, \>= 1)")        | [PixelPosition](#irispixelposition "Position on the screen (pixels from the top left corner)")    | [ScreenPercentage](#irisscreenpercentage "Quantities: rendering 3D rendering resolution (percent of the window's; Iris clamps it to 25 .. 200)")|
         | [TimeScale](#iristimescale "Speed of time (1 = real time)")       | [Damping](#irisdamping "Damping coefficient of a smoothing filter (\>= 0; higher settles with less overshoot)")            | [GimbalAngleDeg](#irisgimbalangledeg "Quantities of a gimbal Pan or tilt relative to the mount (degrees)")   | [DegreesPerSecondSquared](#irisdegreespersecondsquared "Angular acceleration (degrees per second squared, \>= 0)")|
         | [Microradians](#irismicroradians "Small angle, RMS of a jitter or a noise (microradians, \>= 0)")    | [JoystickAxis](#irisjoystickaxis "Deflection of a joystick axis (-1 .. 1, 0 centred)")       | [SectorWidthDeg](#irissectorwidthdeg "Width of a scanned sector (degrees)")   | [Decibels](#irisdecibels "Quantities of an EO camera Gain (decibels)")|
-        | [EoGainDb](#iriseogaindb "Gain of the camera's amplifier (decibels)")        | [ExposureValue](#irisexposurevalue "Exposure shift (EV: stops, +1 = twice the light)")      | [FNumber](#irisfnumber "Aperture as focal length over pupil diameter (f-number)")          | [Turbulence](#iristurbulence "Strength of the air's turbulence (0 none, 1 moderate, 3 strong)")|
+        | [EoGainDb](#iriseogaindb "Gain of the camera's amplifier (decibels)")        | [ExposureValue](#irisexposurevalue "Exposure shift (EV: stops, +1 = twice the light)")      | [FNumber](#irisfnumber "Aperture as focal length over pupil diameter (f-number)")          | [Turbulence](#iristurbulence "Quantities of every camera Strength of the air's turbulence (0 none, 1 moderate, 3 strong)")|
         | [IrGain](#irisirgain "Quantities of an IR camera Contrast over the sensor's scene range (1 = all of it, higher stretches a narrower span)")          | [GigaBytes](#irisgigabytes "Quantities of the status Memory size (gigabytes, 2^30 bytes)")          | [KilobitsPerSecond](#iriskilobitspersecond "Quantities of a stream Bitrate (kilobits per second)")| [WildfireId](#iriswildfireid "Number of a wildfire or a burnt area, given by Iris (1, 2, ...)")|
         | [AreaM2](#irisaream2 "Area on the ground (square metres, \>= 0)")          | [SpreadFactor](#irisspreadfactor "How fast a fire spreads, compared with what the land, the slope and the wind give (1 = as fast)")|
 
@@ -392,6 +392,7 @@ Simulated electro-optical camera (the iris\_eo module): the image of the views t
 | **visibilityKm** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Kilometers](#iriskilometers) Meteorological visibility of the air (kilometres); 0: no haze |
 | **turbulence** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Turbulence](#iristurbulence) Strength of the air's turbulence (0 none .. 3 strong) |
 | **stages** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeEoStages](#irismaybeeostages) Stages of the image pipeline on / off; not set: all but symbology |
+| **profile** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Which camera it is: the name of a profile, such as \\"Turret colour HD\\"; empty: Iris' choice |
 
 ### iris.InfraredSensor
 
@@ -413,6 +414,9 @@ Thermal infrared camera (the iris\_ir module): the views that name it in sensorO
 | **temperatureMaxC** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Celsius](#iriscelsius) Display temperature: temperature at the hot end of the colour scale (degrees Celsius) |
 | **visibilityKm** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Kilometers](#iriskilometers) Meteorological visibility of the air (kilometres); 0: the scene's |
 | **stages** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.MaybeIrStages](#irismaybeirstages) Stages of the image pipeline on / off; not set: all but symbology |
+| **profile** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Which camera it is: the name of a profile, such as \\"turret\_mwir\_hd\\"; empty: Iris' choice |
+| **horizontalFovDeg** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.FieldOfViewDeg](#irisfieldofviewdeg) Zoom as a horizontal field of view (degrees); turrets with a few fields take the nearest. 0: the widest. Ignored while the view sets its fov |
+| **turbulence** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [iris.Turbulence](#iristurbulence) Strength of the air's turbulence (0 none .. 3 strong) |
 
 ### iris.IrisControl
 
@@ -1543,6 +1547,8 @@ The EO camera's pipeline stages, each one on or off
 | **compression** | [bool](#bool) Video compression artefacts |
 | **interlacing** | [bool](#bool) Interlaced video |
 | **symbology** | [bool](#bool) Settings readout drawn over the image |
+| **motionBlur** | [bool](#bool) Smear while the shutter is open and the camera turns |
+| **analogue** | [bool](#bool) The analogue video line of old cameras (bandwidth, late lines, noise) |
 
 ### iris.EoStatus
 
@@ -1591,6 +1597,12 @@ The IR camera's pipeline stages, each one on or off
 | **symbology** | [bool](#bool) Settings readout drawn over the image |
 | **nuc** | [bool](#bool) Shutter non-uniformity corrections (the image freezes for a moment) |
 | **frameRate** | [bool](#bool) The sensor's frame rate (frames held between its frames) |
+| **exchange** | [bool](#bool) Surfaces that walls, trees and vehicles shelter from the cold sky |
+| **turbulence** | [bool](#bool) Shimmer and blur of turbulent air (the sensor's turbulence) |
+| **motionBlur** | [bool](#bool) Smear while the detector integrates and the camera turns |
+| **localContrast** | [bool](#bool) Every part of the picture has its own grey levels |
+| **analogue** | [bool](#bool) The analogue video line of old cameras (bandwidth, late lines, noise, two fields) |
+| **compression** | [bool](#bool) The video encoder of the camera's data link |
 
 ### iris.IrStatus
 
@@ -2698,7 +2710,7 @@ Min value: 0.0
 
 ### iris.Turbulence
 
-Strength of the air's turbulence (0 none, 1 moderate, 3 strong)
+Quantities of every camera Strength of the air's turbulence (0 none, 1 moderate, 3 strong)
 
 Representation: f64
 

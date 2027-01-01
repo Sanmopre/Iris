@@ -187,7 +187,7 @@ func place() -> void:
 	_choose_act()
 	_step()
 	_stand(up)
-	var distance := nearest_viewer(entity.global_position)
+	var distance := apparent_distance(entity.global_position)
 	# By the time all computers share, so that they show the same poses
 	var interval := 0.0
 	for limit in UPDATE_DISTANCES:

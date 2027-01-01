@@ -32,7 +32,7 @@ const RESIDUE_SECONDS := 60.0
 			"hot": [[Vector3(0.0, 0.0, 0.45), 0.08, 650.0]], "plume": [700.0, 1.2, 0.7]},
 	"helicopter": {"material": "vehicle_paint", "warm": 4.0, "recovery": 0.85,
 			"hot": [[Vector3(0.0, 0.12, 0.07), 0.025, 520.0]]}, # (its engines blow into the rotor's wind: no plume behind it)
-	"rpr.GroundVehicle": {"material": "vehicle_paint", "warm": 6.0, "recovery": 0.0,
+	"rpr.GroundVehicle": {"material": "vehicle_paint", "warm": 0.5, "recovery": 0.0,
 			"hot": [[Vector3(0.0, 0.25, 0.3), 0.18, 360.0], [Vector3(0.35, -0.2, 0.48), 0.05, 430.0]]},
 	"rpr.SurfaceVessel": {"material": "vehicle_paint", "warm": 3.0, "recovery": 0.0,
 			"hot": [[Vector3(0.0, 0.45, 0.1), 0.06, 420.0]]},
@@ -147,6 +147,8 @@ func _process(delta: float) -> void:
 	var sensors := _living()
 	for camera in sensors:
 		(sensors[camera] as IRSensor).shared_clock = IrisTime.now()
+		if sensors[camera].is_enabled():
+			_follow(camera, sensors[camera])
 	if not _geo_saved.is_empty():
 		(sensor_for(geo_camera, false) as IRSensor).zoom = (geo_camera as GeoCamera).zoom
 	_heat_wait -= delta

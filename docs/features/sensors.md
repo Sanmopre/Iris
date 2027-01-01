@@ -40,6 +40,11 @@ ships are there too: snow is as cold as the snow on the ground, and dust on bare
 as warm as `air_temperature` of `Atmosphere` says (a host, or [the weather of a real day](world.md#the-weather-of-a-real-day)); while nobody has set it, as usual at
 the place in that season.
 
+**Which camera.** `profile` of the `iris.InfraredSensor` names one: an uncooled one, a cooled turret with fixed fields of view and MPEG-2 video, a turret of the nineties on
+analogue video, or your own file. `horizontalFovDeg` and `turbulence` set the zoom and the air.
+
+[How the sensor pictures are made](sensor-models.md) explains every model with its formulas, and compares the result with real footage.
+
 ## EO
 
 A view whose `sensorObject` is an `iris.ElectroOpticSensor` gets a complete EO camera simulation: see

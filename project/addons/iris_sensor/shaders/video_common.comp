@@ -1,0 +1,47 @@
+#version 450
+// GLSL compute shaders of the video that leaves Iris' cameras (SensorVideo), after the image chain of the sensor. Every pass declares the
+// same Params (binding 0) and State (binding 1).
+//
+// analog    an old composite line: bandwidth, ringing, lines that start late, noise, two fields
+// split     the coded picture to luma and chroma (0..255), and a quarter of the luma for the search
+// search    a motion vector for each macroblock of 16 x 16: a wide search in the quarter, then to half a pixel
+// codec     a block codec with its decoder in the loop (MPEG-2, H.264): prediction from the decoded frame before, 8 x 8 cosine
+//           transform of what is left, quantisation, and back
+// rate      one work group: the quantiser follows the bits that the frame took
+// present   the decoded picture (edges of the blocks smoothed for H.264) to the screen; keeps it for frames that are held
+
+layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
+	vec4 size;    // w, h, 1/w, 1/h
+	vec4 line;    // blur of the line (px, 1 sigma), ringing, late lines (px, 1 sigma), noise
+	vec4 field;   // 1 interlaced, field now, frame, seed
+	vec4 code;    // bits per frame (0: the quantiser stays), quantiser, frames between two complete ones, deblocking 0..1
+	vec4 flow;    // 1: every block is coded by itself (first frame), -, -, -
+} V;
+
+#define MOVES 33000
+layout(set = 0, binding = 1, std430) restrict buffer State {
+	float quantiser;
+	uint bits;
+	uint frames;
+	float took;  // bits of the frame before
+	float debt;  // bits spent over the rate so far
+	float spare;
+	ivec2 move[MOVES]; // in half pixels
+} T;
+
+uint v_hash(uint x) {
+	x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16;
+	return x;
+}
+
+float v_rand(uvec3 v) {
+	return float(v_hash(v.x * 1973u + v_hash(v.y * 9277u + v_hash(v.z * 26699u)))) / 4294967295.0;
+}
+
+float v_gauss(uvec3 v) {
+	return sqrt(-2.0 * log(max(v_rand(v), 1e-7))) * cos(6.2831853 * v_rand(v + uvec3(7u, 13u, 101u)));
+}
+
+int blocks_wide() {
+	return (int(V.size.x) + 15) / 16;
+}

@@ -13,8 +13,6 @@ const SEN_PACKAGE := "iris"
 
 # quantity FNumber -> f64
 
-# quantity Turbulence -> f64
-
 ## Gain control of an EO camera
 ## Sen enum `iris.EoGainMode`
 enum EoGainMode {
@@ -81,6 +79,10 @@ class EoStages extends SenStruct:
 	var interlacing: bool = false
 	## Settings readout drawn over the image
 	var symbology: bool = false
+	## Smear while the shutter is open and the camera turns
+	var motionBlur: bool = false
+	## The analogue video line of old cameras (bandwidth, late lines, noise)
+	var analogue: bool = false
 
 	static func from_dict(d: Dictionary) -> EoStages:
 		var s := EoStages.new()
@@ -138,10 +140,14 @@ class EoStages extends SenStruct:
 			s.interlacing = d["interlacing"]
 		if d.has("symbology"):
 			s.symbology = d["symbology"]
+		if d.has("motionBlur"):
+			s.motionBlur = d["motionBlur"]
+		if d.has("analogue"):
+			s.analogue = d["analogue"]
 		return s
 
 	func to_dict() -> Dictionary:
-		return {"geometry": _plain(geometry), "exposure": _plain(exposure), "haze": _plain(haze), "turbulence": _plain(turbulence), "blur": _plain(blur), "depthOfField": _plain(depthOfField), "distortion": _plain(distortion), "vignetting": _plain(vignetting), "chromaticAberration": _plain(chromaticAberration), "veilingGlare": _plain(veilingGlare), "bloom": _plain(bloom), "starburst": _plain(starburst), "ghosts": _plain(ghosts), "blooming": _plain(blooming), "smear": _plain(smear), "spectral": _plain(spectral), "bayer": _plain(bayer), "noise": _plain(noise), "fixedPattern": _plain(fixedPattern), "defects": _plain(defects), "agc": _plain(agc), "response": _plain(response), "quantization": _plain(quantization), "sharpening": _plain(sharpening), "compression": _plain(compression), "interlacing": _plain(interlacing), "symbology": _plain(symbology)}
+		return {"geometry": _plain(geometry), "exposure": _plain(exposure), "haze": _plain(haze), "turbulence": _plain(turbulence), "blur": _plain(blur), "depthOfField": _plain(depthOfField), "distortion": _plain(distortion), "vignetting": _plain(vignetting), "chromaticAberration": _plain(chromaticAberration), "veilingGlare": _plain(veilingGlare), "bloom": _plain(bloom), "starburst": _plain(starburst), "ghosts": _plain(ghosts), "blooming": _plain(blooming), "smear": _plain(smear), "spectral": _plain(spectral), "bayer": _plain(bayer), "noise": _plain(noise), "fixedPattern": _plain(fixedPattern), "defects": _plain(defects), "agc": _plain(agc), "response": _plain(response), "quantization": _plain(quantization), "sharpening": _plain(sharpening), "compression": _plain(compression), "interlacing": _plain(interlacing), "symbology": _plain(symbology), "motionBlur": _plain(motionBlur), "analogue": _plain(analogue)}
 
 # optional MaybeEoStages -> iris.EoStages
 
@@ -232,6 +238,7 @@ class ElectroOpticSensor extends SenSensor.BaseSensor:
 	signal visibilityKm_changed(value: float)
 	signal turbulence_changed(value: float)
 	signal stages_changed(value)
+	signal profile_changed(value: String)
 
 	## Zoom as a focal length (millimetres, clamped to the lens' range, see the feedback); 0: zoom from horizontalFovDeg
 	var focalLengthMm: float:
@@ -283,6 +290,11 @@ class ElectroOpticSensor extends SenSensor.BaseSensor:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"stages"), func(o0): return SenEo.EoStages.from_dict(SenStruct._as_dict(o0)))
 
+	## Which camera it is: the name of a profile, such as "Turret colour HD"; empty: Iris' choice
+	var profile: String:
+		get:
+			return sen_object.get_property(&"profile")
+
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"focalLengthMm": focalLengthMm_changed.emit(value)
@@ -295,6 +307,7 @@ class ElectroOpticSensor extends SenSensor.BaseSensor:
 			&"visibilityKm": visibilityKm_changed.emit(value)
 			&"turbulence": turbulence_changed.emit(value)
 			&"stages": stages_changed.emit(SenStruct._opt(value, func(o0): return SenEo.EoStages.from_dict(SenStruct._as_dict(o0))))
+			&"profile": profile_changed.emit(value)
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -377,6 +390,13 @@ class ElectroOpticSensorBase extends SenSensor.BaseSensorBase:
 			return SenStruct._opt(_get_prop(&"stages"), func(o0): return SenEo.EoStages.from_dict(SenStruct._as_dict(o0)))
 		set(value):
 			_set_prop(&"stages", value)
+
+	## Which camera it is: the name of a profile, such as "Turret colour HD"; empty: Iris' choice
+	var profile: String:
+		get:
+			return _get_prop(&"profile")
+		set(value):
+			_set_prop(&"profile", value)
 
 	func _sen_bind() -> void:
 		super()

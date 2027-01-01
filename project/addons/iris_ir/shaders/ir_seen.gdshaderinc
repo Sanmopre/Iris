@@ -21,6 +21,7 @@
 //
 // How thick: what the eye sees is light scattered by grains; in the infrared, grains much smaller than the wavelength are as good as
 // gone. Smoke 0.05 to 0.1 (LWIR), 0.15 to 0.3 (MWIR); dust 0.5; drops of water (steam, spray, fog) 0.7 to 1; ice trails 0.5.
+// The macros below need LF line ends, on Windows too (.gitattributes).
 #ifndef IR_SEEN
 #define IR_SEEN
 

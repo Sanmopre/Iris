@@ -90,6 +90,7 @@ nav:
       - World, sky and weather: features/world.md
       - Sensors (NVG, infrared): features/sensors.md
       - EO camera: features/eo-camera.md
+      - How the sensor pictures are made: features/sensor-models.md
       - Video streaming: features/streaming.md
       - Terrain queries (HAT/HOT, line of sight): features/terrain-queries.md
       - Collision detection: features/collisions.md

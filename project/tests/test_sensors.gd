@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func run() -> void:
 	print("== sensors")
-	_shaders(EOCompositorEffect.new(), 12)
-	_shaders(IRCompositorEffect.new(), 9)
+	_shaders(EOCompositorEffect.new(), 20)
+	_shaders(IRCompositorEffect.new(), 20)
 	_hosts()
 	_small_views()
 	await process_frame

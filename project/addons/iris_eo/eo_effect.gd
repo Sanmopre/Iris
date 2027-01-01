@@ -9,13 +9,13 @@ var _nearest := RID()
 var _columns := RID()
 var _t0 := RID()
 var _t1 := RID()
-var _history := RID()
 var _flare := RID()
 var _mips: Array[RID] = []
 var _mip_sizes: Array[Vector2i] = []
 var _size := Vector2i.ZERO
 
 var _flags := PackedInt32Array([0, 0, 0, 0])
+var _out := {}
 
 const FORMAT := RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
 const MIP_LEVELS := 6
@@ -23,6 +23,9 @@ const MAX_COLUMNS := 4096
 const STATE_FLOATS := 16
 ## Stage bits (EOSensor.STAGES order)
 const GEOMETRY := 1 << 0
+const COMPRESSION := 1 << 24
+const INTERLACING := 1 << 25
+const ANALOGUE := 1 << 27
 const BLUR_STAGES := (1 << 3) | (1 << 4) | (1 << 5) # turbulence, blur, depth of field
 const BLOOM := 1 << 10
 const GHOSTS := 1 << 12
@@ -51,27 +54,28 @@ func _make_buffers() -> void:
 	_columns = _own(_rd.storage_buffer_create(MAX_COLUMNS * 4))
 
 
-## Values for the next frames (EOSensor). flags: stage bits, seed, ghost count; values: Params from sun_view on.
-func set_frame(flags: int, seed: int, ghost_count: int, values: PackedFloat32Array) -> void:
+## Values for the next frames (EOSensor). flags: stage bits, seed, ghost count; values: Params from sun_view on; out: the settings of
+## SensorVideo.
+func set_frame(flags: int, seed: int, ghost_count: int, values: PackedFloat32Array, out := {}) -> void:
 	_mutex.lock()
+	_out = out
 	_flags = PackedInt32Array([flags, seed, 0, ghost_count])
 	_values = values
 	_mutex.unlock()
 
 
 static func _params_bytes() -> int:
-	# mat4 + size + frame + flags + 23 vec4 + 16 ghost vec4
-	return (16 + 4 + 4 + 4 + (24 + 16) * 4) * 4
+	# 2 mat4 + size + frame + flags + 23 vec4 + 16 ghost vec4
+	return (16 + 16 + 4 + 4 + 4 + (24 + 16) * 4) * 4
 
 
 func _free_images() -> void:
-	for rid in [_t0, _t1, _history, _flare] + _mips:
+	for rid in [_t0, _t1, _flare] + _mips:
 		_release(rid)
 	_mips.clear()
 	_mip_sizes.clear()
 	_t0 = RID()
 	_t1 = RID()
-	_history = RID()
 	_flare = RID()
 
 
@@ -82,7 +86,6 @@ func _ensure_images(size: Vector2i) -> void:
 	_size = size
 	_t0 = _image(size, "a", FORMAT)
 	_t1 = _image(size, "b", FORMAT)
-	_history = _image(size, "history", FORMAT)
 	for i in MIP_LEVELS:
 		var s := Vector2i(maxi(ceili(size.x / pow(2.0, i + 1)), 1), maxi(ceili(size.y / pow(2.0, i + 1)), 1))
 		_mip_sizes.append(s)
@@ -118,6 +121,7 @@ func _render_callback(callback_type: int, render_data: RenderData) -> void:
 	_mutex.lock()
 	var flags := _flags
 	var values := _values
+	var out := _out
 	var reset := _reset
 	_reset = false
 	_mutex.unlock()
@@ -125,18 +129,17 @@ func _render_callback(callback_type: int, render_data: RenderData) -> void:
 		return
 	_read_timestamps()
 	_ensure_images(size)
+	video.ensure(size)
 	if reset:
+		video.reset()
 		var init := _initial_state()
 		_rd.buffer_update(_state, 0, init.size(), init)
 
 	var dt := _advance()
 	var px_scale := float(size.y) / maxf(values[values.size() - 1], 1.0) # internal px per sensor px
 	var projection := scene_data.get_view_projection(0)
-	var inv := projection.inverse()
-	var head := PackedFloat32Array()
-	for c in 4:
-		var column: Vector4 = inv[c]
-		head.append_array([column.x, column.y, column.z, column.w])
+	var head := floats(projection.inverse())
+	head.append_array(_to_previous(projection))
 	var tan_half_y := 1.0 / maxf(absf(projection.y.y), 1e-6)
 	head.append_array([size.x, size.y, 1.0 / size.x, 1.0 / size.y, _time, dt, px_scale, tan_half_y])
 	var stages: int = flags[0]
@@ -150,6 +153,7 @@ func _render_callback(callback_type: int, render_data: RenderData) -> void:
 	var color := buffers.get_color_layer(0)
 	var depth := buffers.get_depth_layer(0)
 	var full := _groups(size)
+	var plan := video.prepare(out, stages & ANALOGUE, stages & COMPRESSION, stages & INTERLACING, 1.0 / maxf(dt, 1e-3), flags[1])
 	_begin_passes()
 	_dispatch("probe", [_sampled(2, _nearest, depth)], Vector3i(1, 1, 1))
 	_dispatch("optics", [_sampled(2, _linear, color), _sampled(3, _nearest, depth), _img(4, _t0)], full)
@@ -172,7 +176,8 @@ func _render_callback(callback_type: int, render_data: RenderData) -> void:
 	_dispatch("sensor", [_img(2, _t0), _sampled(3, _linear, _mips[0]), _sampled(4, _linear, _flare),
 			_sampled(5, _nearest, depth), _buffer(6, _columns), _img(7, _t1)], full)
 	_dispatch("isp", [_img(2, _t1), _img(3, _t0)], full)
-	_dispatch("video", [_img(2, _t0), _img(3, _history), _img(4, color)], full, false)
+	_dispatch("video", [_img(2, _t0), _img(3, video.picture)], full)
+	video.run(plan, color)
 	_end_passes(STATE_FLOATS * 4)
 
 
@@ -184,5 +189,6 @@ func _read_state(f: PackedFloat32Array) -> void:
 	status.sun_visibility = f[1]
 	status.mean_level = f[2]
 	status.focus = f[3]
+	status.range = f[3]
 	status.ambient = f[7]
 	status.iris = f[8]

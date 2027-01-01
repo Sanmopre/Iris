@@ -60,6 +60,8 @@ const TRACK_PIECE := 0.45
 
 var model: VehicleModel
 var speed := 0.0 # m/s, forwards +
+## How warm the engine is, 0..1: infrared cameras see it (vehicle_look.gdshaderinc).
+var warmth := 0.0
 var acceleration := 0.0
 var yaw_rate := 0.0 # rad/s, to the left +
 var steering := 0.0 # rad, to the left +
@@ -100,6 +102,9 @@ var _given_ground := Vector3(NAN, 0.0, 0.0) # from the main computer of several
 var _given := 0 # lamps the host switched on
 var _indicators := 0
 var _hazard_phase := 0.0
+var _seen := 0.0 # s since it came
+var _warm_shown := 0.0
+var _closely := false
 var _door_target := PackedFloat32Array()
 var _door := PackedFloat32Array()
 var _doors_moving := false
@@ -139,6 +144,7 @@ func visual_changed() -> void:
 	model = null
 	_meshes.clear()
 	_contact = null
+	_closely = false
 	_rids.clear()
 	_shown = [{}, {}]
 	_doors_shown = [false, false]
@@ -166,7 +172,8 @@ func visual_changed() -> void:
 func place() -> void:
 	if model == null:
 		return
-	distance = entity.global_position.distance_to(camera_position)
+	distance = minf(entity.global_position.distance_to(camera_position), apparent_distance(entity.global_position))
+	_show_closely(distance < VehicleModel.FAR and nearest_viewer(entity.global_position) > VehicleModel.FAR - VehicleModel.FAR_MARGIN)
 	# What is far away is not seen in every frame: every second, fourth or eighth is enough. Of what is out of view, wheels, springs
 	# and lamps every eighth; the vehicle itself moves in every frame
 	_skipped += delta
@@ -187,13 +194,14 @@ func place() -> void:
 	_spring(dt)
 	_take_weather(dt)
 	_light(dt)
+	_warm_up(dt)
 	if _doors_moving:
 		_move_doors(dt)
 	if distance < DETAIL:
 		_show_all(0 if distance < VehicleModel.FAR else 1)
-		if absf(distance - VehicleModel.FAR) < VehicleModel.FAR_MARGIN * 2.0:
+		if _closely or absf(distance - VehicleModel.FAR) < VehicleModel.FAR_MARGIN * 2.0:
 			_show_all(1 if distance < VehicleModel.FAR else 0)
-	elif _marks_changed():
+	elif _marks_changed() or absf(warmth - _warm_shown) > 0.1:
 		_show_all(1)
 
 
@@ -478,6 +486,16 @@ func _light(dt: float) -> void:
 	lamps = on
 
 
+## An engine that runs is warm after some minutes, and stays so for an hour when it is off. It runs while the vehicle moves, its lights are on
+## or the host says so (powerPlantOn). A vehicle that drives when it is first seen has been on the road for a while.
+func _warm_up(dt: float) -> void:
+	var running := absf(speed) > 0.3 or lamps & 3 != 0 or bool(attribute(&"powerPlantOn", false))
+	_seen += dt
+	if running and _seen < 5.0:
+		warmth = 1.0
+	warmth = clampf(lerpf(warmth, 1.0 if running else 0.0, 1.0 - exp(-dt / (240.0 if running else 2400.0))), 0.0, 1.0)
+
+
 func _move_doors(dt: float) -> void:
 	_doors_moving = false
 	for i in 8:
@@ -492,14 +510,33 @@ func _marks_changed() -> bool:
 	return _marks.w != lamps
 
 
+## Seen large through a long lens: the near mesh, however far away it is (the distances of the renderer know no lens).
+func _show_closely(on: bool) -> void:
+	if on == _closely or _meshes.size() < 2:
+		return
+	_closely = on
+	var meshes: Array[MeshInstance3D] = [_meshes[0], _contact, _meshes[1]]
+	for twin: Variant in _twins:
+		if is_instance_valid(twin):
+			meshes.append(twin as MeshInstance3D)
+	for mesh in meshes:
+		if mesh == null:
+			continue
+		if mesh == _meshes[1] or mesh.get_parent() == _meshes[1]:
+			mesh.visibility_range_begin = 1.0e6 if on else VehicleModel.FAR
+		else:
+			mesh.visibility_range_end = 0.0 if on else VehicleModel.FAR
+
+
 func _show_all(mesh: int) -> void:
 	if mesh >= _meshes.size():
 		return
+	_warm_shown = warmth
 	if (Engine.get_process_frames() + _turn) % 16 == 0 and not is_instance_valid(_twins[mesh]):
 		_find_twin(mesh)
 	_give(mesh, P_MOTION, Vector4(_turned, steering, _springs.x, _springs.y))
 	_give(mesh, P_STANCE, Vector4(-0.07 if _burnt >= 1.0 else 0.0, _burnt, bend, _on_it.w))
-	_give(mesh, P_WEATHERED, Vector4(_on_it.x, _on_it.y, _on_it.z, 0.0))
+	_give(mesh, P_WEATHERED, Vector4(_on_it.x, _on_it.y, _on_it.z, snappedf(warmth, 0.02)))
 	if distance < NEAR * 1.5 or not _shown[mesh].has(P_SUSPENSION):
 		_give(mesh, P_SUSPENSION, Vector4(_wheel_height[0], _wheel_height[1], _wheel_height[2], _wheel_height[3]))
 	if _doors_moving or not _doors_shown[mesh]:
@@ -533,6 +570,8 @@ func _find_twin(mesh: int) -> void:
 	for child in _meshes[mesh].get_children(true):
 		if child.has_meta(&"ir_twin"):
 			_twins[mesh] = child
+			(child as GeometryInstance3D).visibility_range_begin = _meshes[mesh].visibility_range_begin
+			(child as GeometryInstance3D).visibility_range_end = _meshes[mesh].visibility_range_end
 			var known: Dictionary = _shown[mesh]
 			_shown[mesh] = {}
 			for parameter in known:

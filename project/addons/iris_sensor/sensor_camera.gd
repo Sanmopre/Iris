@@ -40,6 +40,16 @@ signal profile_changed(profile: RefCounted)
 var _saved := {} # the camera's state; empty while disabled
 var _pending_enable := false
 var _missing_camera_warned := false
+## Where the camera was a frame before, in the coordinates of now (a host whose origin moves along gives it every frame); null: what its
+## transform was.
+var previous_pose: Variant = null
+var _pose: Variant = null
+## Where the camera is and what it looks at, for the turret's symbols (a host gives it): time (unix, UTC), latitude, longitude, height (m),
+## heading, azimuth, relative_azimuth, depression (degrees), range (m), target_latitude, target_longitude, target_height.
+var place := {}
+var _symbols_layer: CanvasLayer
+var _symbols: Control
+var _framed := false # the camera's projection is this sensor's (_set_field_of_view)
 var _attributes := CameraAttributesPractical.new()
 var _compositor := Compositor.new()
 
@@ -93,6 +103,40 @@ func available_profiles() -> PackedStringArray:
 ## By name or path; false if there is none.
 func load_profile(_name_or_path: String) -> bool:
 	return false
+
+
+## What the turret's symbols say about the camera itself: channel, focal_mm, auto, polarity.
+func get_symbol_data() -> Dictionary:
+	return {}
+
+
+## Distance (m) to what is in the middle of the picture, 0 while unknown.
+func range_m() -> float:
+	return float(get_effect().get_status().get("range", 0.0))
+
+
+## A drawing over the image for as long as `shown`: `make` returns the Control when it is first needed.
+func _show_symbols(shown: bool, make: Callable) -> void:
+	if shown and _symbols == null and is_inside_tree():
+		_symbols_layer = CanvasLayer.new()
+		_symbols_layer.name = "Symbols"
+		_symbols_layer.layer = 10
+		_symbols = make.call()
+		_symbols.sensor = self
+		_symbols_layer.add_child(_symbols)
+		add_child(_symbols_layer, false, Node.INTERNAL_MODE_BACK)
+	if _symbols_layer != null:
+		if shown and camera != null and camera.get_viewport() != get_viewport():
+			_symbols_layer.custom_viewport = camera.get_viewport()
+		_symbols_layer.visible = shown
+
+
+## Another kind of symbols with the next profile.
+func _forget_symbols() -> void:
+	if _symbols_layer != null:
+		_symbols_layer.queue_free()
+	_symbols_layer = null
+	_symbols = null
 
 
 ## What the camera is doing.
@@ -181,7 +225,10 @@ func _restore() -> void:
 		cam.environment = _saved.environment
 		cam.attributes = _saved.attributes
 		cam.compositor = _saved.compositor
+		_restore_projection(cam)
+	_framed = false
 	_switch_off(cam)
+	_pose = null
 	var vp := _viewport()
 	if vp != null:
 		vp.scaling_3d_mode = _saved.scaling_3d_mode
@@ -207,6 +254,46 @@ func _set_render_scale(mode: Viewport.Scaling3DMode, scale: float) -> void:
 		vp.scaling_3d_scale = scale
 	if vp.use_taa:
 		vp.use_taa = false
+
+
+# --- Field of view and movement ------------------------------------------------------------------------------
+
+## The camera's vertical field of view (degrees), as a frustum: Camera3D.fov stops at 1 degree, and turrets look through a third of one.
+func _set_field_of_view(vertical: float) -> void:
+	var h := 2.0 * camera.near * tan(deg_to_rad(vertical) * 0.5)
+	if camera.projection != Camera3D.PROJECTION_FRUSTUM or absf(camera.size - h) > h * 1e-6 \
+			or camera.keep_aspect != Camera3D.KEEP_HEIGHT or camera.frustum_offset != Vector2.ZERO:
+		camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		camera.set_frustum(h, Vector2.ZERO, camera.near, camera.far)
+	_framed = true
+
+
+## Gives back the projection that the camera had, if the sensor has set its own.
+func _restore_projection(cam: Camera3D = camera) -> void:
+	if not _framed:
+		return # (its owner kept setting it: left as it is now)
+	_framed = false
+	cam.projection = _saved.projection
+	cam.fov = _saved.fov
+	cam.size = _saved.size
+	cam.frustum_offset = _saved.frustum_offset
+	cam.keep_aspect = _saved.keep_aspect
+
+
+## Degrees across and down, whatever projection the camera has.
+func field_of_view() -> Vector2:
+	if not is_instance_valid(camera) or not camera.is_inside_tree():
+		return Vector2.ZERO
+	var p := camera.get_camera_projection()
+	return Vector2(rad_to_deg(2.0 * atan(1.0 / maxf(p.x.x, 1e-9))), rad_to_deg(2.0 * atan(1.0 / maxf(p.y.y, 1e-9))))
+
+
+## From the camera's view space now to its view space a frame (of the sensor) before.
+func _movement() -> Transform3D:
+	var now := camera.get_camera_transform()
+	var before: Transform3D = previous_pose if previous_pose is Transform3D else (_pose if _pose is Transform3D else now)
+	_pose = now
+	return before.affine_inverse() * now
 
 
 # --- Profiles -----------------------------------------------------------------------------------------------

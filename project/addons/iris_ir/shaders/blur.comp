@@ -1,7 +1,8 @@
-// Separable Gaussian on R (DIR is defined as the axis), sigma in Params.optics.x (blur) or 2.5 px (low-pass)
+// Separable Gaussian on R (DIR is defined as the axis, SIGMA as its width; AIR: wider by the turbulence on the way)
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(set = 0, binding = 2, rgba32f) uniform restrict readonly image2D src;
 layout(set = 0, binding = 3, rgba32f) uniform restrict writeonly image2D dst;
+#shared air
 
 void main() {
 	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
@@ -11,11 +12,19 @@ void main() {
 	}
 	float sigma = SIGMA;
 	vec4 c = imageLoad(src, id);
+#ifdef AIR
+	if (stage(ST_TURBULENCE) && P.turb.x > 0.0) { // (about level with the middle of the picture)
+		float i = 2.0 * length(P.inv_projection[1].xyz) / P.size.y;
+		float depth_at = min(c.a, 60000.0);
+		float h = max(P.up.w + dot(-P.camera[2].xyz, P.up.xyz) * depth_at, 2.0);
+		sigma = length(vec2(sigma, air_turbulence(depth_at, max(P.up.w, 2.0), h, P.turb).y / i));
+	}
+#endif
 	if (sigma < 0.25) {
 		imageStore(dst, id, c);
 		return;
 	}
-	int r = min(int(ceil(sigma * 3.0)), 12);
+	int r = min(int(ceil(sigma * 2.6)), 24);
 	float sum = 0.0;
 	float w_sum = 0.0;
 	for (int i = -r; i <= r; i++) {

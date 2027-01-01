@@ -244,7 +244,7 @@ func _make_cameras() -> void:
 
 ## For GeoViews: the cameras that need tiles without drawing them, per tileset.
 func tile_views() -> Dictionary:
-	if not is_active() or tileset == null or _tile_camera == null:
+	if not is_active() or tileset == null or _tile_camera == null or SunShade.through_a_long_lens(get_tree()): # (SunShade says why)
 		return {}
 	var eye := _camera()
 	if eye == null or _height_above_ground(eye) > 250.0:

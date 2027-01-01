@@ -1,0 +1,47 @@
+{
+	"name": "Drone LWIR 640",
+	"description": "Uncooled camera of a small drone: 640x512 at 12 um, 13.5 mm f/1, 8-14 um, strong detail enhancement, H.264 stream.",
+	"band_um": [
+		8.0,
+		14.0
+	],
+	"resolution": [
+		640,
+		512
+	],
+	"pixel_pitch_um": 12.0,
+	"focal_length_mm": 13.5,
+	"f_number": 1.0,
+	"aberration_px": 0.45,
+	"netd_mk": 45.0,
+	"time_constant_ms": 9.0,
+	"frame_rate_hz": 30.0,
+	"fpn_offset_mk": 25.0,
+	"fpn_gain": 0.003,
+	"drift_mk_per_min": 20.0,
+	"column_noise_mk": 8.0,
+	"dead_pixel_fraction": 0.0,
+	"nuc_interval_s": 240.0,
+	"nuc_duration_s": 0.5,
+	"adc_bits": 14,
+	"scene_range_c": [
+		-40.0,
+		150.0
+	],
+	"agc": {
+		"plateau": 0.01,
+		"histogram_share": 0.55,
+		"damping": 0.08,
+		"detail_gain": 1.1,
+		"detail_px": 5.0,
+		"local_share": 0.2,
+		"local_limit": 2.5
+	},
+	"video": {
+		"bitrate_mbps": 4.0,
+		"gop": 30,
+		"deblocking": 1.0
+	},
+	"symbols": "reticle",
+	"palette": "white_hot"
+}

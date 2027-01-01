@@ -11,7 +11,8 @@ const STAGE_FIELDS := {
 	"atmosphere": "atmosphere", "clouds": "clouds", "optics": "optics", "lag": "lag", "noise": "noise",
 	"fixed_pattern": "fixedPattern", "drift": "drift", "column_noise": "columnNoise", "defects": "defects",
 	"quantization": "quantization", "agc": "agc", "dde": "dde", "symbology": "symbology", "nuc": "nuc",
-	"frame_rate": "frameRate",
+	"frame_rate": "frameRate", "exchange": "exchange", "turbulence": "turbulence", "motion_blur": "motionBlur",
+	"local_contrast": "localContrast", "analogue": "analogue", "compression": "compression",
 }
 ## IrPalette -> IRProfile.PALETTES name.
 const PALETTES := ["white_hot", "ironbow", "rainbow", "green"]
@@ -24,6 +25,11 @@ const DEFAULT_TEMPERATURE_RANGE := Vector2(-10.0, 60.0)
 ## Gives the IR camera `s` the settings of the sensor object `obj`. view_has_fov: the view sets its field of view (else
 ## the sensor's optics do).
 static func apply(s: IRSensor, obj: Object, view_has_fov: bool) -> void:
+	IrisEoSen._choose(s, str(IrisEoSen._value(obj, &"profile", "")))
+	var hfov := float(IrisEoSen._value(obj, &"horizontalFovDeg", 0.0))
+	IrisEoSen._assign(s, &"zoom", tan(deg_to_rad(s.profile.horizontal_fov()) * 0.5) / tan(deg_to_rad(clampf(hfov, 0.01, 170.0)) * 0.5)
+			if hfov > 0.0 and s.profile != null else 1.0)
+	IrisEoSen._assign(s, &"turbulence", float(IrisEoSen._value(obj, &"turbulence", 0.0)))
 	var stages: Variant = IrisEoSen._value(obj, &"stages")
 	for stage in STAGE_FIELDS:
 		var on: bool = stage != "symbology"
@@ -56,18 +62,13 @@ static func apply(s: IRSensor, obj: Object, view_has_fov: bool) -> void:
 ## iris.InfraredFeedback of the IR camera `s` on `camera` (a Dictionary for ViewFeedback.infrared).
 static func feedback(s: IRSensor, camera: Camera3D) -> Dictionary:
 	var st: Dictionary = s.get_status() if s.is_enabled() else {}
-	var vfov := camera.fov if camera != null else 0.0
-	var aspect := 1.0
-	if camera != null and camera.is_inside_tree():
-		var size := camera.get_viewport().get_visible_rect().size
-		aspect = size.x / size.y if size.y > 0.0 else 1.0
-	var hfov := rad_to_deg(2.0 * atan(tan(deg_to_rad(vfov) * 0.5) * aspect))
+	var fov := s.field_of_view() if s.camera == camera else Vector2.ZERO
 	var span: Vector2 = st.get("agc_span_c", Vector2.ZERO)
 	# Within the ranges of ir.stl's quantities (Sen reports a value out of its range as an error)
 	return {
 		"status": {
-			"horizontalFovDeg": clampf(float(hfov), 0.0, 180.0),
-			"verticalFovDeg": clampf(float(vfov), 0.0, 180.0),
+			"horizontalFovDeg": clampf(fov.x, 0.0, 180.0),
+			"verticalFovDeg": clampf(fov.y, 0.0, 180.0),
 			"spanMinC": maxf(float(span.x), -273.15),
 			"spanMaxC": maxf(float(span.y), -273.15),
 			"airC": maxf(float(st.get("air_c", 0.0)), -273.15),

@@ -16,6 +16,7 @@ const STAGE_FIELDS := {
 	"bayer": "bayer", "noise": "noise", "fixed_pattern": "fixedPattern", "defects": "defects", "agc": "agc",
 	"response": "response", "quantization": "quantization", "sharpening": "sharpening",
 	"compression": "compression", "interlacing": "interlacing", "symbology": "symbology",
+	"motion_blur": "motionBlur", "analogue": "analogue",
 }
 ## Exposure time of the manual mode when the host leaves it at 0 (s).
 const DEFAULT_EXPOSURE_S := 0.002
@@ -24,6 +25,7 @@ const DEFAULT_EXPOSURE_S := 0.002
 ## Gives the EO camera `s` the settings of the sensor object `obj`. view_has_fov: the view sets its field of view (the
 ## geometry stage is then off: the focal length does not change the image).
 static func apply(s: EOSensor, obj: Object, view_has_fov: bool) -> void:
+	_choose(s, str(_value(obj, &"profile", "")))
 	var stages: Variant = _value(obj, &"stages")
 	var eo := s.get_parent() as IrisEo
 	var symbology_default: bool = eo.symbology_on_views if eo != null else false
@@ -76,6 +78,14 @@ static func feedback(s: EOSensor) -> Dictionary:
 			"gpuMs": maxf(float(st.get("gpu_ms", 0.0)), 0.0),
 		},
 	}
+
+
+## Loads the profile that a host names, once: one that is not there is asked for only the first time.
+static func _choose(s: SensorCamera, wanted: String) -> void:
+	if wanted.is_empty() or str(s.get_meta(&"asked_for", "")) == wanted:
+		return
+	s.set_meta(&"asked_for", wanted)
+	s.load_profile(wanted)
 
 
 ## A property of a Sen object as plain data (structs as Dictionaries), or `default` when it has none.

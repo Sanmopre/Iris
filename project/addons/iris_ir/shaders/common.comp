@@ -2,16 +2,19 @@
 // GLSL compute shaders of the IR camera (IRCompositorEffect). Every pass declares the same Params (binding 0)
 // and State (binding 1) buffers; the stages are bits of Params.flags.x (IRSensor.STAGES order).
 //
-// radiance   twin buffer (+ depth) -> radiance at the aperture: the surface's (or the sky's, with a cloud layer),
-//            through the air (transmission and path radiance over the slant path)
-// blur_h/v   the optics' point spread (diffraction + aberrations: a Gaussian of the profile's width)
+// radiance   twin buffer (+ depth) -> radiance at the aperture: the surface's, warmed or cooled by what stands around it instead of the
+//            sky (or the sky's, with a cloud layer), through the air (transmission and path radiance over the slant path)
+// shake      what moves the image while a frame is taken: the camera, and the turbulence of the air
+// blur_h/v   the optics' point spread (diffraction + aberrations: a Gaussian of the profile's width), and the turbulence's
 // detector   thermal lag (microbolometer time constant), responsivity and offset fixed patterns, their drift
 //            since the last non-uniformity correction, temporal and column noise, dead and hot pixels, the ADC
 // lp_h/v     low-pass of the counts (for detail enhancement)
+// tiles,     histogram and equalisation table of each of TILES_X x TILES_Y parts of the picture (local contrast)
+// tile_lut
 // agc        one work group: plateau histogram equalisation, the linear span (percentiles, damped), clears the
 //            histogram for the next frame
 // display    the counts to grey levels (auto: histogram + linear; manual: gain and level), detail enhancement,
-//            polarity, palette, 8 bits, symbology; holds the frame while the shutter is closed (NUC)
+//            polarity, palette, 8 bits, symbology. The coded picture then goes through SensorVideo
 
 #define ST_ATMOSPHERE 0
 #define ST_CLOUDS 1
@@ -26,11 +29,20 @@
 #define ST_AGC 10
 #define ST_DDE 11
 #define ST_SYMBOLOGY 12
+#define ST_EXCHANGE 13
+#define ST_TURBULENCE 14
+#define ST_MOTION 15
+#define ST_LOCAL 16
+
+#define TILES_X 8
+#define TILES_Y 6
+#define TILE_BINS 64
 
 #define BINS 1024
 
 layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
 	mat4 inv_projection;
+	mat4 to_previous; // view space to the clip space of the frame before
 	mat4 camera;   // camera to world
 	vec4 size;     // w, h, 1/w, 1/h
 	vec4 timing;   // time, dt, frame, seed
@@ -46,11 +58,16 @@ layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
 	vec4 agc;      // plateau (fraction of pixels per bin), histogram share, damping, detail gain
 	vec4 manual;   // manual (1) or auto (0), gain, level (0..1), black hot (1)
 	vec4 view;     // temperature view: lo, hi (K); clouds: wind offset (m) x, y
-	vec4 reticle;  // size (px), thickness, -, -
+	vec4 reticle;  // size (px), thickness, corrections done, -
+	vec4 turb;     // strength, aperture (m), wavelength (m), wind across (m/s): air.comp
+	vec4 moving;   // share of a frame that the detector integrates, where the gain control puts the mean of the picture, -, -
+	vec4 around;   // how much of a change of the radiation from above ends up in the temperature, temperature of the sky as a black body (K),
+	               // reach (m), strength
+	vec4 shape;    // cold reflection of the detector (radiance), blur of the detail enhancement (px), share of the local contrast, its limit
 } P;
 
 layout(set = 0, binding = 1, std430) restrict buffer State {
-	float st[16]; // 0 lo, 1 hi (linear span, counts, damped), 2 frames, 3 -, 4 5 histogram range of this frame
+	float st[16]; // 0 lo, 1 hi (linear span, counts, damped), 2 frames, 3 distance in the middle (m), 4 5 histogram range of this frame
 	              // (counts; 0 0: the whole ADC), 6 7 range of the equalisation table
 	float lut[BINS];
 	uint hist[BINS];

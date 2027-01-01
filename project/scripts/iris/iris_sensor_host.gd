@@ -15,6 +15,9 @@ const FREE_CAMERA := "free"
 
 signal sensors_changed
 
+## What the symbols say about the aircraft that carries the turret, if the camera does not know: heading (degrees) and the like.
+var own_place := {}
+
 @export var geo_camera: Camera3D
 @export var toggle_key := KEY_NONE
 ## Profile of new sensors ("" = the module's first one).
@@ -22,6 +25,7 @@ signal sensors_changed
 @export var verbose := true
 
 var _sensors: Dictionary[Camera3D, SensorCamera] = {}
+var _before := {} # Camera3D -> [ECEF, basis in ECEF]: where it was a frame before
 var _names := {} # Camera3D -> name (FREE_CAMERA or the view's)
 
 
@@ -148,6 +152,49 @@ func attach_view(camera: Camera3D, view_name: String) -> SensorCamera:
 
 func detach_view(camera: Camera3D) -> void:
 	set_on(camera, false)
+
+
+## Every frame, for a sensor that is on: where its camera was the frame before (Iris' origin moves along with the eye, so that the engine's
+## coordinates do not tell), and what the turret's symbols say about the place.
+func _follow(camera: Camera3D, s: SensorCamera) -> void:
+	var geo := IrisNodes.georeference(get_tree())
+	if geo == null:
+		return
+	var to_engine := geo.get_tx_ecef_to_engine().basis
+	var pose := camera.get_camera_transform()
+	var ecef := IrisFx.engine_to_ecef(geo, pose.origin)
+	var turned := to_engine.inverse() * pose.basis
+	var was: Array = _before.get(camera, [ecef, turned])
+	_before[camera] = [ecef, turned]
+	s.previous_pose = Transform3D(to_engine * (was[1] as Basis), IrisFx.ecef_to_engine(geo, was[0]))
+	if not s.get(&"stage_symbology"):
+		return
+	var here := CesiumGeoreference.ecef_to_lla(ecef[0], ecef[1], ecef[2])
+	var looks := _angles(here, -turned.z)
+	var place := {"latitude": here[0], "longitude": here[1], "height": here[2], "azimuth": looks.x, "depression": -looks.y, "heading": looks.x,
+			"relative_azimuth": 0.0}
+	var clock := get_tree().get_first_node_in_group(&"celestial_clock")
+	if clock != null:
+		place.time = clock.get(&"unix_time")
+	place.merge(own_place, true) # (what carries the turret, from whoever flies it)
+	if own_place.has("heading"):
+		place.relative_azimuth = angle_difference(deg_to_rad(float(own_place.heading)), deg_to_rad(looks.x)) * 180.0 / PI
+	var far := s.range_m()
+	if far > 0.0 and far < 2.0e5:
+		var there := IrisFx.engine_to_ecef(geo, pose.origin - pose.basis.z * far)
+		var seen := CesiumGeoreference.ecef_to_lla(there[0], there[1], there[2])
+		place.merge({"range": far, "target_latitude": seen[0], "target_longitude": seen[1], "target_height": seen[2]})
+	s.place = place
+
+
+## Azimuth and elevation (degrees) of a direction in ECEF, seen from a place.
+static func _angles(lla: PackedFloat64Array, d: Vector3) -> Vector2:
+	var lat := deg_to_rad(lla[0])
+	var lon := deg_to_rad(lla[1])
+	var east := Vector3(-sin(lon), cos(lon), 0.0)
+	var north := Vector3(-sin(lat) * cos(lon), -sin(lat) * sin(lon), cos(lat))
+	var up := Vector3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
+	return Vector2(fposmod(rad_to_deg(atan2(d.dot(east), d.dot(north))), 360.0), rad_to_deg(asin(clampf(d.dot(up), -1.0, 1.0))))
 
 
 ## The sensors of the cameras that are still there: {Camera3D: SensorCamera}.

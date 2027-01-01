@@ -28,11 +28,13 @@
 #define ST_SHARPENING 23
 #define ST_COMPRESSION 24
 #define ST_INTERLACING 25
+#define ST_MOTION 26
 
 #define PI 3.14159265
 
 layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
 	mat4 inv_projection;
+	mat4 to_previous; // view space to the clip space of the frame before
 	vec4 size;       // W, H, 1/W, 1/H (internal render size)
 	vec4 frame;      // time (s), dt (s), internal px per sensor px, tan(half vertical fov)
 	uvec4 flags;     // stage bits, seed, frame index, ghost count
@@ -42,7 +44,7 @@ layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
 	vec4 up_view;    // xyz local vertical (view space), w camera height above the ground (m)
 	vec4 haze;       // extinction (1/m), scale height (m, 0 uniform), brightness, forward scattering g
 	vec4 haze_tint;  // rgb, w ambient weight
-	vec4 turb;       // strength, tilt (rad per sqrt(km)), coherence angle (rad), unused
+	vec4 turb;       // strength, aperture (m), wavelength (m), wind across (m/s): air.comp
 	vec4 lens;       // psf sigma (sensor px), k1, k2, fill scale
 	vec4 lens2;      // vignetting, unused, chromatic aberration (sensor px at the corner), blades
 	vec4 dof;        // aperture diameter (m), focal length (m), pixel pitch (m), focus distance (m, <= 0 auto)
@@ -57,8 +59,8 @@ layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
 	vec4 expo;       // mode (0 auto, 1 manual), manual shutter (s), manual gain (linear), target level
 	vec4 expo2;      // shutter min, shutter max, gain max (linear), response time (s)
 	vec4 video;      // gamma, knee point, knee slope, black level
-	vec4 video2;     // sharpening, sharpening radius (sensor px), compression, output max code
-	vec4 video3;     // interlace field, saturation, smallest auto-iris transmission (1 = none), exposure compensation (EV)
+	vec4 video2;     // sharpening, sharpening radius (sensor px), colour noise (chroma, 1 sigma), output max code
+	vec4 video3;     // unused, saturation, smallest auto-iris transmission (1 = none), exposure compensation (EV)
 	vec4 video4;     // contrast (S-curve strength, 0 = none), unused, unused, unused
 	vec4 ghosts[8];  // position, size (fraction of H), intensity, unused
 	vec4 ghost_tints[8];

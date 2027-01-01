@@ -1,0 +1,158 @@
+layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba16f) uniform restrict readonly image2D now;
+layout(set = 0, binding = 3, rgba16f) uniform restrict readonly image2D decoded;
+layout(set = 0, binding = 4, rgba16f) uniform restrict writeonly image2D dst;
+
+// Cosine transform: [frequency][place]
+const float C[64] = float[](
+		0.3535534, 0.3535534, 0.3535534, 0.3535534, 0.3535534, 0.3535534, 0.3535534, 0.3535534,
+		0.4903926, 0.4157348, 0.2777851, 0.0975452, -0.0975452, -0.2777851, -0.4157348, -0.4903926,
+		0.4619398, 0.1913417, -0.1913417, -0.4619398, -0.4619398, -0.1913417, 0.1913417, 0.4619398,
+		0.4157348, -0.0975452, -0.4903926, -0.2777851, 0.2777851, 0.4903926, 0.0975452, -0.4157348,
+		0.3535534, -0.3535534, -0.3535534, 0.3535534, 0.3535534, -0.3535534, -0.3535534, 0.3535534,
+		0.2777851, -0.4903926, 0.0975452, 0.4157348, -0.4157348, -0.0975452, 0.4903926, -0.2777851,
+		0.1913417, -0.4619398, 0.4619398, -0.1913417, -0.1913417, 0.4619398, -0.4619398, 0.1913417,
+		0.0975452, -0.2777851, 0.4157348, -0.4903926, 0.4903926, -0.4157348, 0.2777851, -0.0975452);
+// Steps of complete blocks (MPEG-2's own matrix): the finer the detail, the coarser
+const float W[64] = float[](
+		8.0, 16.0, 19.0, 22.0, 26.0, 27.0, 29.0, 34.0,
+		16.0, 16.0, 22.0, 24.0, 27.0, 29.0, 34.0, 37.0,
+		19.0, 22.0, 26.0, 27.0, 29.0, 34.0, 34.0, 38.0,
+		22.0, 22.0, 26.0, 27.0, 29.0, 34.0, 37.0, 40.0,
+		22.0, 26.0, 27.0, 29.0, 32.0, 35.0, 40.0, 48.0,
+		26.0, 27.0, 29.0, 32.0, 35.0, 40.0, 48.0, 58.0,
+		26.0, 27.0, 29.0, 34.0, 38.0, 46.0, 56.0, 69.0,
+		27.0, 29.0, 35.0, 38.0, 46.0, 56.0, 69.0, 83.0);
+
+// Four blocks of luma, then blue and red at half the resolution
+shared float a[384];
+shared float b[384];
+shared float guess[384];
+shared uint left;   // (times 16)
+shared uint spread;
+shared uint mean;
+shared uint used;
+
+vec3 old_at(ivec2 p) {
+	return imageLoad(decoded, clamp(p, ivec2(0), ivec2(V.size.xy) - 1)).xyz;
+}
+
+vec3 old_half(ivec2 p2) {
+	ivec2 p = p2 >> 1;
+	ivec2 f = p2 & 1;
+	return 0.25 * (old_at(p) + old_at(p + ivec2(f.x, 0)) + old_at(p + ivec2(0, f.y)) + old_at(p + f));
+}
+
+// Place of a pixel of the macroblock in the arrays
+int luma_at(ivec2 p) {
+	return (p.y >> 3) * 128 + (p.x >> 3) * 64 + (p.y & 7) * 8 + (p.x & 7);
+}
+
+void main() {
+	ivec2 mb = ivec2(gl_WorkGroupID.xy);
+	ivec2 at = mb * 16;
+	ivec2 size = ivec2(V.size.xy);
+	ivec2 in_mb = ivec2(gl_LocalInvocationID.xy);
+	int i = int(gl_LocalInvocationIndex);
+	if (i == 0) {
+		left = 0u;
+		spread = 0u;
+		mean = 0u;
+		used = 0u;
+	}
+	barrier();
+	ivec2 v = T.move[min(mb.y * blocks_wide() + mb.x, MOVES - 1)];
+	int y_i = luma_at(in_mb);
+	vec3 c = imageLoad(now, min(at + in_mb, size - 1)).xyz;
+	vec3 g = old_half((at + in_mb) * 2 + v);
+	a[y_i] = c.x;
+	guess[y_i] = g.x;
+	atomicAdd(left, uint(abs(c.x - g.x) * 16.0));
+	atomicAdd(mean, uint(c.x * 16.0));
+	if ((in_mb.x & 1) == 0 && (in_mb.y & 1) == 0) {
+		vec2 cc = vec2(0.0);
+		vec2 gg = vec2(0.0);
+		for (int k = 0; k < 4; k++) {
+			ivec2 p = at + in_mb + ivec2(k & 1, k >> 1);
+			cc += imageLoad(now, min(p, size - 1)).yz * 0.25;
+			gg += old_at(p + (v >> 1)).yz * 0.25;
+		}
+		int c_i = (in_mb.y >> 1) * 8 + (in_mb.x >> 1);
+		a[256 + c_i] = cc.x;
+		a[320 + c_i] = cc.y;
+		guess[256 + c_i] = gg.x;
+		guess[320 + c_i] = gg.y;
+	}
+	barrier();
+	float middle = float(mean) / 4096.0;
+	atomicAdd(spread, uint(abs(a[i] - middle) * 16.0));
+	barrier();
+	bool whole = V.flow.x > 0.5 || left > spread + 8192u; // nothing like it in the frame before: coded by itself
+	int n = i < 128 ? 2 : 1;
+	for (int k = 0; k < n; k++) {
+		int e = i + k * 256;
+		if (whole) {
+			guess[e] = 128.0;
+		}
+		a[e] -= guess[e];
+	}
+	barrier();
+	for (int k = 0; k < n; k++) { // along the rows
+		int e = i + k * 256;
+		int row = e & ~7;
+		float s = 0.0;
+		for (int x = 0; x < 8; x++) {
+			s += C[(e & 7) * 8 + x] * a[row + x];
+		}
+		b[e] = s;
+	}
+	barrier();
+	float q = T.quantiser;
+	uint cost = 0u;
+	for (int k = 0; k < n; k++) { // down the columns, and quantised
+		int e = i + k * 256;
+		int block = e & ~63;
+		int f = (e & 63) >> 3;
+		float s = 0.0;
+		for (int y = 0; y < 8; y++) {
+			s += C[f * 8 + y] * b[block + y * 8 + (e & 7)];
+		}
+		float stride = whole ? ((e & 63) == 0 ? 8.0 : W[e & 63] * q / 16.0) : q;
+		float level = floor(abs(s) / stride + (whole ? 0.4 : 0.2));
+		if (level > 0.0) {
+			cost += 3u + 2u * uint(log2(level + 0.5) + 0.5);
+		}
+		a[e] = sign(s) * level * stride;
+	}
+	atomicAdd(used, cost);
+	barrier();
+	for (int k = 0; k < n; k++) {
+		int e = i + k * 256;
+		int block = e & ~63;
+		int y = (e & 63) >> 3;
+		float s = 0.0;
+		for (int f = 0; f < 8; f++) {
+			s += C[f * 8 + y] * a[block + f * 8 + (e & 7)];
+		}
+		b[e] = s;
+	}
+	barrier();
+	for (int k = 0; k < n; k++) {
+		int e = i + k * 256;
+		int row = e & ~7;
+		float s = 0.0;
+		for (int f = 0; f < 8; f++) {
+			s += C[f * 8 + (e & 7)] * b[row + f];
+		}
+		a[e] = clamp(floor(s + guess[e] + 0.5), 0.0, 255.0);
+	}
+	barrier();
+	if (i == 0) {
+		atomicAdd(T.bits, used + 6u);
+	}
+	ivec2 p = at + in_mb;
+	if (p.x < size.x && p.y < size.y) {
+		int c_i = (in_mb.y >> 1) * 8 + (in_mb.x >> 1);
+		imageStore(dst, p, vec4(a[y_i], a[256 + c_i], a[320 + c_i], q / 62.0));
+	}
+}

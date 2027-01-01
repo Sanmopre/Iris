@@ -47,7 +47,13 @@ struct IrStages
   dde          : bool,  // Digital detail enhancement
   symbology    : bool,  // Settings readout drawn over the image
   nuc          : bool,  // Shutter non-uniformity corrections (the image freezes for a moment)
-  frameRate    : bool   // The sensor's frame rate (frames held between its frames)
+  frameRate    : bool,  // The sensor's frame rate (frames held between its frames)
+  exchange     : bool,  // Surfaces that walls, trees and vehicles shelter from the cold sky
+  turbulence   : bool,  // Shimmer and blur of turbulent air (the sensor's turbulence)
+  motionBlur   : bool,  // Smear while the detector integrates and the camera turns
+  localContrast: bool,  // Every part of the picture has its own grey levels
+  analogue     : bool,  // The analogue video line of old cameras (bandwidth, late lines, noise, two fields)
+  compression  : bool   // The video encoder of the camera's data link
 }
 
 // If not set, every stage is on but symbology
@@ -87,4 +93,7 @@ class InfraredSensor : extends BaseSensor
   var temperatureMaxC   : Celsius;        // Display temperature: temperature at the hot end of the colour scale (degrees Celsius)
   var visibilityKm      : Kilometers;     // Meteorological visibility of the air (kilometres); 0: the scene's
   var stages            : MaybeIrStages;  // Stages of the image pipeline on / off; not set: all but symbology
+  var profile           : string [confirmed];         // Which camera it is: the name of a profile, such as "turret_mwir_hd"; empty: Iris' choice
+  var horizontalFovDeg  : FieldOfViewDeg; // Zoom as a horizontal field of view (degrees); turrets with a few fields take the nearest. 0: the widest. Ignored while the view sets its fov
+  var turbulence        : Turbulence;     // Strength of the air's turbulence (0 none .. 3 strong)
 }

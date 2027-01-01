@@ -1,0 +1,57 @@
+{
+	"name": "Turret MWIR HD",
+	"description": "Cooled MWIR channel of a stabilised airborne turret of about 2009: 1280x720 video, four fixed fields of view from 26.7 down to 0.36 degrees through a 170 mm lens, MPEG-2 over a data link.",
+	"band_um": [
+		3.4,
+		5.0
+	],
+	"resolution": [
+		1280,
+		720
+	],
+	"pixel_pitch_um": 10.0,
+	"focal_length_mm": 27.0,
+	"f_number": 4.0,
+	"aperture_mm": 170.0,
+	"fields_deg": [
+		26.67,
+		5.4273,
+		1.0849,
+		0.3626
+	],
+	"aberration_px": 2.3,
+	"netd_mk": 10.0,
+	"time_constant_ms": 0.0,
+	"integration_ms": 9.0,
+	"frame_rate_hz": 30.0,
+	"fpn_offset_mk": 4.0,
+	"fpn_gain": 0.0007,
+	"drift_mk_per_min": 3.0,
+	"column_noise_mk": 2.0,
+	"dead_pixel_fraction": 0.0,
+	"nuc_interval_s": 0.0,
+	"nuc_duration_s": 0.0,
+	"narcissus_mk": 60.0,
+	"adc_bits": 14,
+	"scene_range_c": [
+		-40.0,
+		120.0
+	],
+	"agc": {
+		"plateau": 0.012,
+		"histogram_share": 0.15,
+		"middle": 0.32,
+		"damping": 0.05,
+		"detail_gain": 0.35,
+		"detail_px": 9.0,
+		"local_share": 0.15,
+		"local_limit": 2.5
+	},
+	"video": {
+		"bitrate_mbps": 3.5,
+		"gop": 15,
+		"deblocking": 0.0
+	},
+	"symbols": "turret",
+	"palette": "white_hot"
+}

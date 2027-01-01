@@ -55,6 +55,7 @@ uniform bool lamp_by_day = false;          // it burns day and night (road tunne
 uniform int water_row = 0;
 uniform int snow_row = -1;                 // the row of snow: rain and snow reach this surface (GroundWeather); -1: not
 uniform float ice_kind = 0.0;              // how easily puddles and ice stay on this surface (GroundWeather)
+uniform ivec2 garden_rows = ivec2(-2, 0);  // what built-up land is made of, and what its gardens are
 uniform ivec3 lying_rows = ivec3(0);       // water, soil, snow: what lies on an entity
 #include_weather
 #include_move
@@ -62,6 +63,12 @@ uniform ivec3 lying_rows = ivec3(0);       // water, soil, snow: what lies on an
 #include_wind
 #include_leaves
 #include_fire
+
+float ir_hash(vec2 p) {
+	p = fract(p * vec2(0.1031, 0.1030));
+	p += dot(p, p.yx + 33.33);
+	return fract((p.x + p.y) * p.x);
+}
 
 varying float v_dl;
 varying float v_dt;
@@ -72,6 +79,27 @@ varying float v_sun;
 varying vec3 v_rest;
 varying vec3 v_rest_normal;
 varying float v_top;
+#endif
+
+#ifdef GROUND_WEATHER_NOISE
+// Patches that are warmer or colder than the rest, from 80 m down to 6 cm, about 1 sigma wide; those smaller than a pixel drop out.
+// e: coordinates fixed to the Earth, wide: a pixel there (m)
+float ir_patches(vec3 e, float wide) {
+	float sum = 0.0;
+	float tile = 400.0;
+	float share = 0.45;
+	for (int i = 0; i < 6; i++) {
+		float there = 1.0 - smoothstep(tile * 0.05, tile * 0.16, wide);
+		if (there <= 0.0) {
+			break;
+		}
+		vec4 n = textureLod(ground_weather_noise, e / tile, 0.0) - 0.5;
+		sum += share * there * (i % 2 == 0 ? n.r + n.b : n.g + n.a);
+		tile *= 0.235;
+		share *= i < 2 ? 1.35 : 0.88; // (wide differences are those between kinds of ground: the map has them)
+	}
+	return sum * 1.6;
+}
 #endif
 
 void vertex() {
@@ -94,14 +122,36 @@ void fragment() {
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	int r = row;
 	if (r < 0) {
-		float cls = textureLod(class_map, UV, 0.0).r * 255.0;
+		// The map's squares end in steps: in nature one kind of ground peters out into the next
+		vec2 cells = vec2(textureSize(class_map, 0));
+		vec2 q = UV * cells;
+		vec2 fray = vec2(ir_hash(floor(q * 1.7)), ir_hash(floor(q * 1.7) + 17.0)) - 0.5;
+		fray = fray * 0.9 + (vec2(ir_hash(q * 37.0), ir_hash(q * 37.0 + 5.0)) - 0.5) * 1.3;
+		float cls = textureLod(class_map, UV + fray / cells, 0.0).r * 255.0;
 		r = int(texelFetch(ir_classes, ivec2(int(cls + 0.5), 0), 0).r + 0.5);
+	}
+	// Land that the map calls built up is paved here and a garden there: the colour of the photo tells them apart (grey or green and brown)
+	float garden = 0.0;
+	if (row < 0 && r == garden_rows.x && has_albedo) {
+		// (a coarser copy of the photo: its colours come in blocks; and a lawn is half earth, dry leaves, bushes)
+		float fine = max(textureQueryLod(albedo_tex, UV).y, 3.0);
+		vec2 step_uv = exp2(fine) * 0.75 / vec2(textureSize(albedo_tex, 0));
+		vec3 seen = (textureLod(albedo_tex, UV + step_uv, fine) + textureLod(albedo_tex, UV - step_uv, fine)
+				+ textureLod(albedo_tex, UV + vec2(step_uv.x, -step_uv.y), fine) + textureLod(albedo_tex, UV + vec2(-step_uv.x, step_uv.y), fine)).rgb * 0.25 * albedo_color.rgb;
+		float most = max(seen.r, max(seen.g, seen.b));
+		garden = 0.65 * smoothstep(0.08, 0.38, (most - min(seen.r, min(seen.g, seen.b))) / max(most, 0.02));
 	}
 	float detail = ir_air.w;
 	vec4 props = texelFetch(ir_table, ivec2(IR_BINS, r), 0);     // eps LWIR, eps MWIR, roughness, solar albedo
-	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal
+	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal, how uneven (K)
+	flags.w *= row < 0 ? 0.0 : 1.0; // (a meadow on the land-cover map is ground, not a crown)
 	IR_BAND
 	vec2 t = ir_state(r, n) + temperature_offset + lamp_warmth * (lamp_by_day ? 1.0 : 1.0 - smoothstep(-0.1, 0.03, dot(ir_sun.xyz, ir_up.xyz)));
+	t = mix(t, ir_state(garden_rows.y, n), garden);
+	// A leaf is as warm as the air that blows through the crown, much the same above and below
+	if (flags.w > 0.0) {
+		t = mix(t, 0.35 * ir_state(r, ir_up.xyz) + 0.65 * ir_state(r, -ir_up.xyz), flags.w);
+	}
 	SNOW_LINES
 #ifdef IR_LYING
 	// What the weather left on an entity. A film of water takes the sun's warmth out of the skin, dust and mud hide bare metal, and
@@ -110,6 +160,9 @@ void fragment() {
 	props.xyz = mix(props.xyz, texelFetch(ir_table, ivec2(IR_BINS, lying_rows.y), 0).xyz, lies_on.y);
 	t.x = mix(t.x, t.y, 0.5 * lies_on.x);
 	t -= 2.0 * lies_on.x * lies_on.z; // wet mud dries
+#ifdef IR_HEAT
+	t += ir_heat(v_rest, v_rest_normal, UV2);
+#endif
 	props.xyz = mix(props.xyz, texelFetch(ir_table, ivec2(IR_BINS, lying_rows.x), 0).xyz, 0.7 * lies_on.x);
 	t = mix(t, ir_state(lying_rows.z, n), lies_on.w);
 	props = mix(props, texelFetch(ir_table, ivec2(IR_BINS, lying_rows.z), 0), lies_on.w);
@@ -126,7 +179,17 @@ void fragment() {
 		float k = clamp((1.0 - lum) / max(1.0 - props.w, 0.05), 0.4, 1.5);
 		t.x = t.y + (t.x - t.y) * mix(1.0, k, detail);
 		t.y += detail * (0.25 - lum) * 1.5 * clamp((t.x - t.y) * 0.2 + 0.3, 0.0, 1.0);
+		// At night what is darker than its surroundings is still a little warmer: it took more sun, it is damp or overgrown
+		float usual = dot((textureLod(albedo_tex, UV, 7.0) * albedo_color).rgb, vec3(0.2126, 0.7152, 0.0722));
+		t -= detail * clamp((lum - usual) * 5.0, -1.2, 1.2) * ir_sun.w * (1.0 - flags.w) * step(0.3, flags.z); // (ground; the paint of a car keeps no warmth)
 	}
+#ifdef GROUND_WEATHER_NOISE
+	if (flags.z > 0.0) {
+		vec3 earth = (ground_weather_earth * INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float patches = ir_patches(earth, length(fwidth(earth)) * 0.6) * flags.z * detail;
+		t += patches * vec2(1.0 + 0.1 * max(t.x - t.y, 0.0), 1.0);
+	}
+#endif
 	FIRE_LINES
 	SCISSOR_LINE
 	// No shadow information (the sun is down): most of the surfaces carry the day's sun

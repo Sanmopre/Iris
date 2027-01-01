@@ -73,6 +73,18 @@ class IrStages extends SenStruct:
 	var nuc: bool = false
 	## The sensor's frame rate (frames held between its frames)
 	var frameRate: bool = false
+	## Surfaces that walls, trees and vehicles shelter from the cold sky
+	var exchange: bool = false
+	## Shimmer and blur of turbulent air (the sensor's turbulence)
+	var turbulence: bool = false
+	## Smear while the detector integrates and the camera turns
+	var motionBlur: bool = false
+	## Every part of the picture has its own grey levels
+	var localContrast: bool = false
+	## The analogue video line of old cameras (bandwidth, late lines, noise, two fields)
+	var analogue: bool = false
+	## The video encoder of the camera's data link
+	var compression: bool = false
 
 	static func from_dict(d: Dictionary) -> IrStages:
 		var s := IrStages.new()
@@ -106,10 +118,22 @@ class IrStages extends SenStruct:
 			s.nuc = d["nuc"]
 		if d.has("frameRate"):
 			s.frameRate = d["frameRate"]
+		if d.has("exchange"):
+			s.exchange = d["exchange"]
+		if d.has("turbulence"):
+			s.turbulence = d["turbulence"]
+		if d.has("motionBlur"):
+			s.motionBlur = d["motionBlur"]
+		if d.has("localContrast"):
+			s.localContrast = d["localContrast"]
+		if d.has("analogue"):
+			s.analogue = d["analogue"]
+		if d.has("compression"):
+			s.compression = d["compression"]
 		return s
 
 	func to_dict() -> Dictionary:
-		return {"atmosphere": _plain(atmosphere), "clouds": _plain(clouds), "optics": _plain(optics), "lag": _plain(lag), "noise": _plain(noise), "fixedPattern": _plain(fixedPattern), "drift": _plain(drift), "columnNoise": _plain(columnNoise), "defects": _plain(defects), "quantization": _plain(quantization), "agc": _plain(agc), "dde": _plain(dde), "symbology": _plain(symbology), "nuc": _plain(nuc), "frameRate": _plain(frameRate)}
+		return {"atmosphere": _plain(atmosphere), "clouds": _plain(clouds), "optics": _plain(optics), "lag": _plain(lag), "noise": _plain(noise), "fixedPattern": _plain(fixedPattern), "drift": _plain(drift), "columnNoise": _plain(columnNoise), "defects": _plain(defects), "quantization": _plain(quantization), "agc": _plain(agc), "dde": _plain(dde), "symbology": _plain(symbology), "nuc": _plain(nuc), "frameRate": _plain(frameRate), "exchange": _plain(exchange), "turbulence": _plain(turbulence), "motionBlur": _plain(motionBlur), "localContrast": _plain(localContrast), "analogue": _plain(analogue), "compression": _plain(compression)}
 
 # optional MaybeIrStages -> iris.IrStages
 
@@ -188,6 +212,9 @@ class InfraredSensor extends SenSensor.BaseSensor:
 	signal temperatureMaxC_changed(value: float)
 	signal visibilityKm_changed(value: float)
 	signal stages_changed(value)
+	signal profile_changed(value: String)
+	signal horizontalFovDeg_changed(value: float)
+	signal turbulence_changed(value: float)
 
 	## Automatic or manual gain and level
 	var gainMode: SenIr.IrGainMode:
@@ -239,6 +266,21 @@ class InfraredSensor extends SenSensor.BaseSensor:
 		get:
 			return SenStruct._opt(sen_object.get_property(&"stages"), func(o0): return SenIr.IrStages.from_dict(SenStruct._as_dict(o0)))
 
+	## Which camera it is: the name of a profile, such as "turret_mwir_hd"; empty: Iris' choice
+	var profile: String:
+		get:
+			return sen_object.get_property(&"profile")
+
+	## Zoom as a horizontal field of view (degrees); turrets with a few fields take the nearest. 0: the widest. Ignored while the view sets its fov
+	var horizontalFovDeg: float:
+		get:
+			return sen_object.get_property(&"horizontalFovDeg")
+
+	## Strength of the air's turbulence (0 none .. 3 strong)
+	var turbulence: float:
+		get:
+			return sen_object.get_property(&"turbulence")
+
 	func _sen_dispatch_property(name: StringName, value: Variant) -> void:
 		match name:
 			&"gainMode": gainMode_changed.emit(value)
@@ -251,6 +293,9 @@ class InfraredSensor extends SenSensor.BaseSensor:
 			&"temperatureMaxC": temperatureMaxC_changed.emit(value)
 			&"visibilityKm": visibilityKm_changed.emit(value)
 			&"stages": stages_changed.emit(SenStruct._opt(value, func(o0): return SenIr.IrStages.from_dict(SenStruct._as_dict(o0))))
+			&"profile": profile_changed.emit(value)
+			&"horizontalFovDeg": horizontalFovDeg_changed.emit(value)
+			&"turbulence": turbulence_changed.emit(value)
 			_: super(name, value)
 
 	func _sen_dispatch_event(name: StringName, args: Array) -> void:
@@ -333,6 +378,27 @@ class InfraredSensorBase extends SenSensor.BaseSensorBase:
 			return SenStruct._opt(_get_prop(&"stages"), func(o0): return SenIr.IrStages.from_dict(SenStruct._as_dict(o0)))
 		set(value):
 			_set_prop(&"stages", value)
+
+	## Which camera it is: the name of a profile, such as "turret_mwir_hd"; empty: Iris' choice
+	var profile: String:
+		get:
+			return _get_prop(&"profile")
+		set(value):
+			_set_prop(&"profile", value)
+
+	## Zoom as a horizontal field of view (degrees); turrets with a few fields take the nearest. 0: the widest. Ignored while the view sets its fov
+	var horizontalFovDeg: float:
+		get:
+			return _get_prop(&"horizontalFovDeg")
+		set(value):
+			_set_prop(&"horizontalFovDeg", value)
+
+	## Strength of the air's turbulence (0 none .. 3 strong)
+	var turbulence: float:
+		get:
+			return _get_prop(&"turbulence")
+		set(value):
+			_set_prop(&"turbulence", value)
 
 	func _sen_bind() -> void:
 		super()
