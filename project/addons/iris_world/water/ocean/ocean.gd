@@ -20,8 +20,25 @@ extends Node
 ## - A ShipWaves child works out the water around the nearest ships: the waves they make, those that break on them, their
 ##   foam; and tells every ship how high the water is under it (docs/features/ships.md).
 ##
+## - A swell from a storm far away (`swell_height`, `swell_period`, `swell_from`) runs through the wind's waves: long, smooth, with a
+##   direction of its own. It is a cascade by itself, and makes the surf higher and slower where it arrives.
+## - The tide moves the sea up and down (`tide_now`): from the ports around and the clock, or a fixed height.
+##
 ## Needs the Forward+ or Mobile renderer (compute shaders) and, for the wave mesh, the tileset's ray data
 ## (`build_ray_data`) or physics meshes (`create_physics_meshes`); the surf needs the ray data.
+
+enum TideMode { NONE, AUTOMATIC, FIXED }
+
+## Length (m) of the swell's cascade, and the depth of the sea that its waves ran over.
+const SWELL_LENGTH := 4700.0
+const SWELL_DEPTH := 200.0
+## Lakes: lengths (m) of their two cascades, and the open water (km) that the wind has to raise their waves.
+const LAKE_LENGTHS: Array[float] = [37.0, 7.3]
+const LAKE_FETCH_KM := 2.0
+## Periods (s) the surf can have: a whole number of them in the hour in which the shaders' clock starts again.
+const SURF_PERIODS := [6.0, 7.2, 8.0, 9.0, 10.0, 12.0, 14.4, 15.0, 16.0, 18.0, 20.0]
+## How steep a beach is over the mean water's edge: the tide runs up it so much faster than it drops.
+const UPPER_BEACH_SLOPE := 0.05
 
 @export var tileset: Cesium3DTileset
 ## A water tile is sea when its metadata `osm_id` is this (tiler: sea bodies come from the OSM coastline).
@@ -62,6 +79,22 @@ extends Node
 ## the Peninsula from 40, +15 % in the Canaries: set 28 there).
 @export_range(0.0, 70.0) var pattern_latitude := 40.0
 
+@export_group("Swell")
+## Significant height (m) of the waves that come from a storm far away: long and smooth, whatever wind blows here. 0: none.
+@export_range(0.0, 8.0, 0.05, "suffix:m") var swell_height := 1.0
+## Seconds between two of its crests: 7 from nearby to 20 from the other side of an ocean.
+@export_range(6.0, 20.0, 0.1, "suffix:s") var swell_period := 11.0
+## Direction it comes from (degrees, clockwise from north).
+@export_range(0.0, 360.0, 1.0, "suffix:°") var swell_from := 300.0
+
+@export_group("Tide")
+## AUTOMATIC: the astronomical tide of this place at the time of `clock` (SeaTides), in areas whose sea floor rises to the beach (made
+## with sea/sea.json); FIXED: `tide` metres; NONE: the sea stays at its mean height.
+@export var tide_mode := TideMode.AUTOMATIC
+## Height (m) over mean sea level with FIXED.
+@export_range(-4.0, 4.0, 0.05, "suffix:m") var tide := 0.0
+@export var clock: CelestialClock
+
 @export_group("Shore")
 ## Surf on the beaches, and the coastline (the wave mesh needs it to know where the sea is).
 @export var shore_waves := true
@@ -100,7 +133,14 @@ var shared_time := NAN:
 		shared_time = v
 		material.set_shader_parameter(&"shared_time", shader_time(v))
 
+## How high the sea is now over its mean height (m).
+var tide_now := 0.0
+
+## The wind's waves, and last the swell.
 var cascades: Array[WaveCascadeParameters] = []
+## The waves of lakes and rivers (InlandWater sets their wind): short, and worked out only while `lakes_shown`.
+var lake_cascades: Array[WaveCascadeParameters] = []
+var lakes_shown := false
 var generator: WaveGenerator
 var shore: ShoreField
 var wake: WakeField
@@ -111,6 +151,11 @@ var _normals := Texture2DArrayRD.new()
 var _time := 0.0
 var _next_update := 0.0
 var _applied_wind := Vector2(-1.0, -1.0)
+var _told := {} # what tell() has said, for a water that comes later
+var _waters: Array[ShaderMaterial] = []
+var _running: Array[WaveCascadeParameters] = [] # those of `cascades` that are worked out now
+var _applied_swell := Vector3(-1.0, 0.0, 0.0)
+var _colours: SeaColours
 var _sea_tiles := {}  # instance id -> tile
 var _mesh: MeshInstance3D
 var _mesh_levels := 0
@@ -127,8 +172,8 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(_mesh_task)
 		_mesh_task = -1
 	# the generator frees its textures when it leaves: let go of them first
-	material.set_shader_parameter(&"displacements", null)
-	material.set_shader_parameter(&"normals", null)
+	tell(&"displacements", null)
+	tell(&"normals", null)
 	_displacements.texture_rd_rid = RID()
 	_normals.texture_rd_rid = RID()
 
@@ -139,6 +184,7 @@ func _ready() -> void:
 		push_warning("Ocean: no RenderingDevice (Compatibility renderer?): no FFT waves")
 		return
 	material.set_meta(&"water", true)  # for tools that classify surfaces (terrain queries): this is water
+	material.set_meta(&"sea", true)
 	_make_cascades()
 	_setup_generator()
 	if shore_waves:
@@ -153,6 +199,7 @@ func _ready() -> void:
 		wake.name = "WakeField"
 		wake.georeference = georeference
 		wake.material = material
+		wake.tell = tell
 		add_child(wake)
 	if ship_waves:
 		ships = ShipWaves.new()
@@ -161,6 +208,9 @@ func _ready() -> void:
 		ships.resolution = ship_wave_resolution
 		ships.strength = ship_wave_strength
 		add_child(ships)
+	_colours = SeaColours.new()
+	if clock == null:
+		clock = get_tree().get_first_node_in_group(&"celestial_clock") as CelestialClock
 	if tileset:
 		tileset.tile_shown.connect(_check_tile)
 		for tile in tileset.get_shown_tiles():
@@ -175,6 +225,9 @@ func _process(delta: float) -> void:
 	if generator == null:
 		return
 	_apply_wind()
+	_apply_swell()
+	_colours.look_for(tileset, material)
+	_apply_tide()
 	if _mesh_task >= 0 and WorkerThreadPool.is_task_completed(_mesh_task):
 		WorkerThreadPool.wait_for_task_completion(_mesh_task)
 		_mesh_task = -1
@@ -189,7 +242,7 @@ func _process(delta: float) -> void:
 		# clamped: after a hitch (tiles loading) a long step would grow the foam all at once
 		var update_delta := minf(step + (_time - _next_update), 2.0 * step)
 		_next_update = _time + step
-		generator.update(update_delta, cascades)
+		generator.update(update_delta, _at_work())
 	_time += delta
 
 
@@ -207,9 +260,10 @@ func _update_shared() -> void:
 	var delta := clampf(now - _time, 0.0, 2.0 * step) # foam grows with it: not all at once after a hitch
 	_time = now
 	_next_update = now + step # for when the clock is its own again
-	for i in cascades.size():
-		cascades[i].time = fposmod(120.0 + PI * i + now - delta, WaveGenerator.TIME_PERIOD) # update() adds the delta
-	generator.update(delta, cascades)
+	var all := cascades + lake_cascades
+	for i in all.size():
+		all[i].time = fposmod(120.0 + PI * i + now - delta, WaveGenerator.TIME_PERIOD) # update() adds the delta
+	generator.update(delta, _at_work())
 
 
 ## Sea tiles currently shown with the ocean material.
@@ -304,18 +358,81 @@ func _make_cascades() -> void:
 		c.band_min = PI * map_size / (2.0 * cascade_lengths[i - 1]) if i > 0 else 0.0
 		c.band_max = PI * map_size / (2.0 * cascade_lengths[i]) if i + 1 < cascade_lengths.size() else 1e9
 		cascades.append(c)
+	var far := WaveCascadeParameters.new()
+	far.tile_length = Vector2(SWELL_LENGTH, SWELL_LENGTH)
+	far.depth = SWELL_DEPTH
+	far.foam_amount = 0.0
+	far.spectrum_seed = Vector2i(rng.randi_range(-10000, 10000), rng.randi_range(-10000, 10000))
+	far.time = 120.0 + PI * cascades.size()
+	cascades.append(far)
+	lake_cascades.clear()
+	for i in LAKE_LENGTHS.size():
+		var c := WaveCascadeParameters.new()
+		c.tile_length = Vector2(LAKE_LENGTHS[i], LAKE_LENGTHS[i])
+		c.fetch_length = LAKE_FETCH_KM
+		c.swell = 0.3
+		c.spread = 0.3
+		c.whitecap = whitecap
+		c.foam_amount = 1.5
+		c.spectrum_seed = Vector2i(rng.randi_range(-10000, 10000), rng.randi_range(-10000, 10000))
+		c.time = 120.0 + PI * (cascades.size() + i)
+		c.band_min = PI * map_size / (2.0 * LAKE_LENGTHS[i - 1]) if i > 0 else 0.0
+		c.band_max = PI * map_size / (2.0 * LAKE_LENGTHS[i]) if i + 1 < LAKE_LENGTHS.size() else 1e9
+		lake_cascades.append(c)
+	for i in cascades.size() + lake_cascades.size():
+		(cascades + lake_cascades)[i].layer = i
+	_running = cascades.slice(0, wind_cascades())
+
+
+## How many cascades the wind raises: the first ones of `cascades`.
+func wind_cascades() -> int:
+	return cascade_lengths.size()
+
+
+## The cascades (at most four) that the wind raises on the sea, or on rivers and lakes.
+func waves_at(inland: bool) -> Array[WaveCascadeParameters]:
+	return lake_cascades if inland else cascades.slice(0, mini(wind_cascades(), 4))
+
+
+func _at_work() -> Array[WaveCascadeParameters]:
+	return _running + lake_cascades if lakes_shown else _running
+
+
+## Says a uniform to the sea and to every other water that shows ships and their wakes.
+func tell(parameter: StringName, value: Variant) -> void:
+	_told[parameter] = value
+	material.set_shader_parameter(parameter, value)
+	for water in _waters:
+		water.set_shader_parameter(parameter, value)
+
+
+## Another water (InlandWater's) that shows the waves of ships, their wakes and the lake's own waves.
+func add_water(water: ShaderMaterial) -> void:
+	if _waters.has(water):
+		return
+	_waters.append(water)
+	for parameter in _told:
+		water.set_shader_parameter(parameter, _told[parameter])
+
+
+## The swell's cascade; null while there is none.
+func swell_cascade() -> WaveCascadeParameters:
+	return cascades[-1] if _running.size() == cascades.size() and not cascades.is_empty() else null
 
 
 func _setup_generator() -> void:
 	generator = WaveGenerator.new()
 	generator.map_size = map_size
-	generator.init_gpu(maxi(2, cascades.size()))
+	generator.init_gpu(cascades.size() + lake_cascades.size())
 	add_child(generator)
 	_displacements.texture_rd_rid = generator.descriptors[&"displacement_map"].rid
 	_normals.texture_rd_rid = generator.descriptors[&"normal_map"].rid
-	material.set_shader_parameter(&"displacements", _displacements)
-	material.set_shader_parameter(&"normals", _normals)
-	material.set_shader_parameter(&"num_cascades", cascades.size())
+	tell(&"displacements", _displacements)
+	tell(&"normals", _normals)
+	tell(&"lake_layer", cascades.size())
+	tell(&"foam_texture", material.get_shader_parameter(&"foam_texture"))
+	tell(&"lake_scales", PackedVector2Array(lake_cascades.map(func(c): return Vector2.ONE / c.tile_length.x)))
+	material.set_shader_parameter(&"num_cascades", _running.size())
 	var scales := PackedVector4Array()
 	for c in cascades:
 		scales.append(Vector4(1.0 / c.tile_length.x, 1.0 / c.tile_length.y, c.displacement_scale, c.normal_scale))
@@ -340,7 +457,7 @@ func _update_frame() -> void:
 		var h := shore.sea_height_near(PackedFloat64Array([o[0] + off.x, o[1] + off.y, o[2] + off.z]))
 		if not is_nan(h):
 			_sea_height = h
-	var h_sea := _sea_height if not is_nan(_sea_height) else 0.0
+	var h_sea := (_sea_height if not is_nan(_sea_height) else 0.0) + tide_now
 	var c := GeoViewCamera.lla_to_ecef(lla[0], lla[1], h_sea)
 	var center := to_engine * Vector3(c[0] - o[0], c[1] - o[1], c[2] - o[2])
 	# in double here; the shader gets them relative to `center`, and modulo each cascade's length
@@ -352,10 +469,15 @@ func _update_frame() -> void:
 	var east := (to_engine * frame[0]).normalized()
 	var north := (to_engine * frame[1]).normalized()
 	var up := (to_engine * frame[2]).normalized()
-	material.set_shader_parameter(&"pattern_origin", center)
-	material.set_shader_parameter(&"pattern_east", east)
-	material.set_shader_parameter(&"pattern_north", north)
-	material.set_shader_parameter(&"pattern_scale", scale)
+	tell(&"pattern_origin", center)
+	tell(&"pattern_east", east)
+	tell(&"pattern_north", north)
+	tell(&"pattern_scale", scale)
+	if lakes_shown:
+		tell(&"lake_offsets", PackedVector2Array(lake_cascades.map(func(c): return Vector2(fposmod(px, c.tile_length.x), fposmod(py, c.tile_length.x)))))
+	material.set_shader_parameter(&"mesh_up", up)
+	if _colours != null:
+		_colours.place(material, georeference)
 	var offsets := PackedVector2Array()
 	for i in cascades.size():
 		var length := cascades[i].tile_length.x
@@ -377,7 +499,6 @@ func _update_frame() -> void:
 	var coarsest_step := mesh_spacing * pow(2.0, _mesh_levels + 1)
 	material.set_shader_parameter(&"mesh_center", center)
 	material.set_shader_parameter(&"mesh_height", h_sea)
-	material.set_shader_parameter(&"mesh_up", up)
 	material.set_shader_parameter(&"mesh_phase", Vector2(fposmod(px, coarsest_step), fposmod(py, coarsest_step)))
 	material.set_shader_parameter(&"mesh_spacing", mesh_spacing)
 	material.set_shader_parameter(&"mesh_radius", mesh_radius)
@@ -440,23 +561,29 @@ static func _ring_job(job: Dictionary) -> void:
 
 
 func _finish_mesh() -> void:
+	_mesh = ring_mesh(_mesh_job, material)
+	_mesh_job = {}
+	_mesh.name = "WaveMesh"
+	_mesh.set_instance_shader_parameter(&"wave_mesh", true)
+	add_child(_mesh)
+
+
+## A node with what _ring_job has made, hidden. Its shader places it around the camera.
+static func ring_mesh(job: Dictionary, water: Material) -> MeshInstance3D:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _mesh_job.verts
-	arrays[Mesh.ARRAY_TEX_UV] = _mesh_job.uvs
-	arrays[Mesh.ARRAY_INDEX] = _mesh_job.idx
+	arrays[Mesh.ARRAY_VERTEX] = job.verts
+	arrays[Mesh.ARRAY_TEX_UV] = job.uvs
+	arrays[Mesh.ARRAY_INDEX] = job.idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.custom_aabb = AABB(Vector3(-1e7, -1e7, -1e7), Vector3(2e7, 2e7, 2e7))  # placed by the shader: never culled
-	_mesh_job = {}
-	_mesh = MeshInstance3D.new()
-	_mesh.name = "WaveMesh"
-	_mesh.mesh = mesh
-	_mesh.material_override = material
-	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mesh.set_instance_shader_parameter(&"wave_mesh", true)
-	_mesh.visible = false
-	add_child(_mesh)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = water
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visible = false
+	return node
 
 
 func _apply_wind() -> void:
@@ -473,8 +600,68 @@ func _apply_wind() -> void:
 	_applied_wind = wind
 	# waves travel downwind: bearing from + 180 (the spectrum's angle is a bearing in the UV east/north frame)
 	var toward := fposmod(wind.y + 180.0 + direction_offset, 360.0)
-	for i in cascades.size():
+	for i in wind_cascades():
 		cascades[i].wind_speed = wind.x * (cascade_wind[i] if i < cascade_wind.size() else 1.0)
 		cascades[i].wind_direction = toward
 	material.set_shader_parameter(&"sea_state", clampf((wind.x - 2.0) / 18.0, 0.0, 1.0))
 
+
+
+## The swell as it is set: its cascade (left out while there is none), its shelter and its part in the surf.
+func _apply_swell() -> void:
+	var wanted := Vector3(maxf(swell_height, 0.0), clampf(swell_period, 6.0, 20.0), fposmod(swell_from, 360.0))
+	if shore:
+		shore.swell_from = wanted.z + direction_offset
+	if wanted.is_equal_approx(_applied_swell):
+		return
+	_applied_swell = wanted
+	var on := wanted.x > 0.01
+	_running = cascades.duplicate() if on else cascades.slice(0, wind_cascades())
+	if on:
+		cascades[-1].swell_height = wanted.x
+		cascades[-1].swell_period = wanted.y
+		cascades[-1].wind_direction = fposmod(wanted.z + 180.0 + direction_offset, 360.0)
+	material.set_shader_parameter(&"num_cascades", _running.size())
+	material.set_shader_parameter(&"swell_cascade", cascades.size() - 1 if on else -1)
+	material.set_shader_parameter(&"swell_height", wanted.x if on else 0.0)
+	material.set_shader_parameter(&"surf_period", surf_period(wanted.x, wanted.y))
+
+
+## Seconds between two waves on the beach: those of the wind come every 8, those of a swell at its own pace.
+static func surf_period(height: float, period: float) -> float:
+	var wanted := lerpf(8.0, period, smoothstep(0.0, 1.5, height))
+	var best: float = SURF_PERIODS[0]
+	for p: float in SURF_PERIODS:
+		if absf(p - wanted) < absf(best - wanted):
+			best = p
+	return best
+
+
+func _apply_tide() -> void:
+	tide_now = wanted_tide()
+	material.set_shader_parameter(&"tide", tide_now)
+	# the surf follows the water's edge: far out over the flat lower beach, and up the steeper one over it
+	var shift := tide_now / UPPER_BEACH_SLOPE if tide_now > 0.0 else tide_now / float(_shader_value(&"beach_slope", 0.02))
+	material.set_shader_parameter(&"tide_shift", shift)
+	if shore:
+		# in steps: the field is made again for each
+		shore.land_reach = 24.0 + ceilf(maxf(shift, 0.0) / 20.0) * 20.0
+
+
+## The tide that the settings ask for here and now (m over mean sea level).
+func wanted_tide() -> float:
+	match tide_mode:
+		TideMode.FIXED:
+			return tide
+		TideMode.AUTOMATIC:
+			if _colours == null or not _colours.has_foreshore() or clock == null:
+				return 0.0
+			var at := _colours.middle()
+			var h := SeaTides.height(at.y, at.x, clock.unix_time)
+			return h if not is_nan(h) else 0.0
+	return 0.0
+
+
+func _shader_value(parameter: StringName, fallback: Variant) -> Variant:
+	var value: Variant = material.get_shader_parameter(parameter)
+	return fallback if value == null else value

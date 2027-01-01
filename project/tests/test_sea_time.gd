@@ -77,5 +77,35 @@ func _run() -> void:
 	check(_apart(start, again) < moving * 0.2, "after a whole period the sea is the one of the start (%.5f m apart)" % _apart(start, again))
 	var far := await _waves(generator, cascades, 100.0 + period * 0.37)
 	check(_apart(start, far) > moving, "and another one in between (%.3f m apart)" % _apart(start, far))
+	generator.queue_free()
+	await _swell()
 	print("PASS" if failures == 0 else "FAILED: %d" % failures)
 	quit(1 if failures else 0)
+
+
+## A swell is as high as it was asked for, and runs to where it was sent.
+func _swell() -> void:
+	print("== a swell")
+	var generator := WaveGenerator.new()
+	generator.map_size = 128
+	var c := WaveCascadeParameters.new()
+	c.tile_length = Vector2(Ocean.SWELL_LENGTH, Ocean.SWELL_LENGTH)
+	c.depth = Ocean.SWELL_DEPTH
+	c.swell_height = 3.0
+	c.swell_period = 12.0
+	c.wind_direction = 0.0
+	generator.init_gpu(2)
+	root.add_child(generator)
+	var cascades: Array[WaveCascadeParameters] = [c]
+	var sea := await _waves(generator, cascades, 50.0)
+	var square := 0.0
+	var steep := Vector2.ZERO # how fast the height changes along each side of the picture
+	for y in 128:
+		for x in 128:
+			var h := sea[y * 128 + x]
+			square += h * h
+			steep += Vector2(pow(sea[y * 128 + (x + 1) % 128] - h, 2.0), pow(sea[(y + 1) % 128 * 128 + x] - h, 2.0))
+	var height := 4.0 * sqrt(square / sea.size())
+	check(absf(height - 3.0) < 0.7, "3 m as asked for (%.2f m)" % height)
+	check(steep.x > 3.0 * steep.y or steep.y > 3.0 * steep.x, "its crests are long and lie side by side (%.0f, %.0f)" % [steep.x, steep.y])
+	generator.queue_free()

@@ -33,6 +33,8 @@ const ECCENTRICITY_2 := 0.00669437999014
 @export_range(0.0, 4.0, 0.05, "suffix:m/s") var current := 0.8
 ## Share of the spillway's openings that run: 0 dry, 1 all of them. The gates open from the middle outwards.
 @export_range(0.0, 1.0, 0.05) var dam_discharge := 0.4
+## How high the waves are that the wind raises on lakes, compared with what is natural for a few km of open water. 0: only ripples.
+@export_range(0.0, 2.0, 0.05) var lake_waves := 1.0
 ## Seconds in which the water follows a change of the wind.
 @export_range(0.0, 60.0, 0.5, "suffix:s") var easing := 8.0
 ## Piers and rocks with a wake, the nearest ones (48 at most). 0: none.
@@ -41,6 +43,9 @@ const ECCENTRICITY_2 := 0.00669437999014
 ## Seconds on a clock that several computers share, set every frame before this node's _process. NAN: the engine's.
 var shared_time := NAN
 
+## Works out the waves of lakes, and those of ships, with the sea's.
+var ocean: Ocean
+
 var _wind := Vector2.INF # towards east (x) and north (y), as the water feels it now
 var _far: ShaderMaterial
 var _falling: ShaderMaterial
@@ -48,6 +53,7 @@ var _tiles := {} # tile instance id -> Array of [ecef (3 doubles), radius]
 var _nearest: Array = []
 var _next_search := 0
 var _shown := -1
+var _water_near := false
 
 
 func _ready() -> void:
@@ -123,6 +129,7 @@ func _process(delta: float) -> void:
 	values[&"gusts"] = gusts
 	values[&"flow_speed"] = current
 	values[&"shared_time"] = -1.0 if is_nan(shared_time) else fposmod(shared_time, 3600.0) # every cycle in the shader ends there
+	values[&"lake_waves"] = lake_waves if _raise_waves(near) else 0.0
 	for key in values:
 		near.set_shader_parameter(key, values[key])
 		_far.set_shader_parameter(key, values[key])
@@ -130,6 +137,40 @@ func _process(delta: float) -> void:
 	if now >= _next_search:
 		_next_search = now + 250
 		_find_nearest()
+		_look_for_water(near)
+
+
+## Has Ocean work out the lake's waves for the wind as it is, while a river or a lake is near. False without it.
+func _raise_waves(near: ShaderMaterial) -> bool:
+	if ocean == null:
+		ocean = get_tree().get_first_node_in_group(&"ocean") as Ocean
+	if ocean == null or ocean.generator == null:
+		return false
+	ocean.add_water(near)
+	ocean.add_water(_far)
+	ocean.lakes_shown = lake_waves > 0.0 and _water_near
+	var toward := fposmod(90.0 - rad_to_deg(_wind.angle()), 360.0)
+	for c in ocean.lake_cascades:
+		if absf(c.wind_speed - maxf(_wind.length(), 0.5)) > 0.1 or absf(angle_difference(deg_to_rad(c.wind_direction), deg_to_rad(toward))) > 0.03:
+			c.wind_speed = maxf(_wind.length(), 0.5)
+			c.wind_direction = toward
+	return ocean.lakes_shown
+
+
+## Whether a tile with the water of rivers and lakes lies within 3 km of the camera (the middle of the scene).
+func _look_for_water(near: ShaderMaterial) -> void:
+	_water_near = false
+	var camera := get_viewport().get_camera_3d()
+	var at := camera.global_position if camera != null else Vector3.ZERO
+	for tile in tileset.get_shown_tiles():
+		var node := tile as MeshInstance3D
+		if node == null or node.mesh == null or node.mesh.get_surface_count() == 0 or node.material_override != null \
+				or node.mesh.surface_get_material(0) != near:
+			continue
+		var box := node.global_transform * node.get_aabb()
+		if at.clamp(box.position, box.end).distance_to(at) < 3000.0:
+			_water_near = true
+			return
 
 
 ## The tileset's water, with its far pass; null when the tileset has another material.

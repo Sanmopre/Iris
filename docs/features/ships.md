@@ -123,6 +123,6 @@ with HAT/HOT, as [above](#what-stands-on-a-ship).
 ## Limits
 
 - The waves of a ship move other ships only while both are among the four nearest to the camera.
-- Rivers and lakes are flat, so ships lie still on them, and neither the V nor the trail is drawn there.
+- On rivers and lakes the trail does not drift with the current.
 - Waves run through piers and quays; they end at the coast.
 - Four ships near the camera cost graphics time. `ship_wave_resolution` 256 on the `Ocean` node takes a quarter of it, `ship_waves` off all of it.

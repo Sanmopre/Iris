@@ -9,9 +9,15 @@ extends SceneTree
 ##   godot --path project --resolution 320x320 --script res://tests/test_tile_motion.gd
 
 const Shaders := preload("res://addons/iris_world/motion/tile_motion_shaders.gd")
-const KINDS := ["rotor", "yaw", "hang", "on_wire", "flag", "windsock", "jet", "ripples", "signal"]
+const KINDS := ["rotor", "yaw", "hang", "on_wire", "flag", "windsock", "jet", "ripples", "signal", "afloat"]
 
 var _failures: Array[String] = []
+
+
+## Only the sea's height, nothing drawn.
+class Sea extends Ocean:
+	func _ready() -> void:
+		set_process(false)
 
 
 func _initialize() -> void:
@@ -85,6 +91,7 @@ func _test_pictures() -> void:
 	_thing(tiles, Vector3(0, 0, 0), Vector3(0.4, 5.0, 0.2), Vector3(0, 2.5, 0), "rotor", Vector4(0, 16, 0, 0))
 	_thing(tiles, Vector3(7, 0, 0), Vector3(1, 1, 1), Vector3(0, 2, 0), "signal", Vector4(0, 0, 0, 0), Color(0.3, 0, 0))
 	_thing(tiles, Vector3(7, 0, 0), Vector3(1, 1, 1), Vector3(0, -2, 0), "signal", Vector4(2, 0, 0, 0), Color(0, 0.3, 0))
+	_thing(tiles, Vector3(-5.5, 4.5, 0), Vector3(3, 0.4, 1), Vector3.ZERO, "afloat", Vector4.ZERO)
 	var air := Atmosphere.new() # (only its wind; it is not in the scene)
 	air.wind_speed = 9.0
 	air.wind_direction = 270.0 # from the west: to the right
@@ -122,6 +129,14 @@ func _test_pictures() -> void:
 		lit[1] += int(green)
 		lit[2] += int(red and green)
 	_check(lit[0] >= 3 and lit[1] >= 3 and lit[2] == 0, "red and green take turns (%s of 12)" % [lit])
+	# a jetty on the tide
+	var sea := Sea.new()
+	sea.add_to_group(&"ocean")
+	scene.add_child(sea)
+	var low := _middle(await _picture(5), Rect2(-8, 3, 5, 5))
+	sea.tide_now = 1.5
+	var high := _middle(await _picture(5), Rect2(-8, 3, 5, 5))
+	_check(absf(high.y - low.y - 1.5) < 0.1, "a jetty rises with the tide (%.2f m)" % (high.y - low.y))
 	motion.enabled = false
 	var off := await _picture(5)
 	_check(absf(_middle(off, flag).x + 4.15) < 0.1, "switched off: as it was made (%.2f)" % _middle(off, flag).x)

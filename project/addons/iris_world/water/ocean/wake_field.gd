@@ -32,6 +32,8 @@ var shared_time := NAN
 
 var georeference: CesiumGeoreference
 var material: ShaderMaterial
+## Who hands a uniform on to every water that shows the wakes (Ocean.tell); without one it goes to `material`.
+var tell := Callable()
 
 const CHUNK := 48
 const SHADER := preload("wake.gdshader")
@@ -94,8 +96,8 @@ func _ready() -> void:
 		add_child(picture.viewport)
 		_pictures.append(picture)
 	if material:
-		material.set_shader_parameter(&"wake_near", _pictures[0].viewport.get_texture())
-		material.set_shader_parameter(&"wake_far", _pictures[1].viewport.get_texture())
+		_say(&"wake_near", _pictures[0].viewport.get_texture())
+		_say(&"wake_far", _pictures[1].viewport.get_texture())
 	RenderingServer.frame_pre_draw.connect(_update_uniforms)
 
 
@@ -103,9 +105,9 @@ func _exit_tree() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(_update_uniforms):
 		RenderingServer.frame_pre_draw.disconnect(_update_uniforms)
 	if material:
-		material.set_shader_parameter(&"wake_enabled", false)
-		material.set_shader_parameter(&"wake_near", null)
-		material.set_shader_parameter(&"wake_far", null)
+		_say(&"wake_enabled", false)
+		_say(&"wake_near", null)
+		_say(&"wake_far", null)
 
 
 ## Starts a wake behind `source` (-Z forward), a ship `length` long with a waterline `beam` (m). `strength`: 0 no wake, 1 as it is, 2
@@ -139,6 +141,13 @@ func release(id: int) -> void:
 	var w: _Wake = _wakes.get(id)
 	if w != null:
 		_release(w)
+
+
+func _say(parameter: StringName, value: Variant) -> void:
+	if tell.is_valid():
+		tell.call(parameter, value)
+	elif material != null:
+		material.set_shader_parameter(parameter, value)
 
 
 func wake_count() -> int:
@@ -280,7 +289,7 @@ func _draw(o: PackedFloat64Array) -> void:
 		any = any or not (_wakes[id] as _Wake).chunks.is_empty()
 	if any != _shown:
 		_shown = any
-		material.set_shader_parameter(&"wake_enabled", any)
+		_say(&"wake_enabled", any)
 		for picture in _pictures:
 			picture.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if any else SubViewport.UPDATE_DISABLED
 	if not any:
@@ -418,4 +427,4 @@ func _update_uniforms() -> void:
 		if c.is_empty():
 			return
 		var p := basis * Vector3(c[0] - o[0], c[1] - o[1], c[2] - o[2])
-		material.set_shader_parameter([&"wake_near_at", &"wake_far_at"][i], Vector4(p.x, p.y, p.z, _pictures[i].extent))
+		_say([&"wake_near_at", &"wake_far_at"][i], Vector4(p.x, p.y, p.z, _pictures[i].extent))

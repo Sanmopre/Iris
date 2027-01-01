@@ -320,8 +320,92 @@ func _raycast_terrain(from: Vector3, to: Vector3) -> Dictionary:
 ##   class (a TerrainQueryLayer.Mask bit), color, name (the building's reference or ""), landcover: from a query layer only
 ## `mask` (TerrainQueryLayer.Mask bits) chooses what stops the ray in query layers; tiles stop it whatever they are.
 ## `foliage`: metres of leaves that stop it (0: the outside of a crown); below 0: `foliage_depth`.
+## The sea is where the tide has it now, and flood water where it stands, as they are drawn. (The strip of beach that high tide covers
+## still answers with its sand.)
 func cast_ray(origin: PackedFloat64Array, direction: PackedFloat64Array, start: float, end: float,
 		mask: int = TerrainQueryLayer.MASK_SURFACES, foliage := -1.0) -> Dictionary:
+	var hit := _cast_still(origin, direction, start, end, mask, foliage)
+	if mask & TerrainQueryLayer.MASK_WATER == 0 or not is_inside_tree():
+		return hit
+	var ocean := get_tree().get_first_node_in_group(&"ocean") as Ocean
+	if ocean != null and absf(ocean.tide_now) > 0.005:
+		hit = _with_tide(hit, ocean.tide_now, origin, direction, start, end, mask, foliage)
+	var water := get_tree().get_first_node_in_group(&"flood_water") as FloodWater
+	if water != null and water.flood > 0.0 and water.is_known():
+		hit = _with_flood(hit, water, origin, direction, start, end)
+	return hit
+
+
+## Whether a hit is the sea: one of its tiles, or water of a query layer as high as the sea is there.
+func is_sea(hit: Dictionary) -> bool:
+	if hit.has("tide"):
+		return true
+	var node: MeshInstance3D = hit.get("node")
+	if node != null:
+		return node.material_override != null and node.material_override.has_meta(&"sea")
+	if int(hit.get("class", 0)) != TerrainQueryLayer.MASK_WATER or hit.has("flood"):
+		return false
+	var e: PackedFloat64Array = hit.ecef
+	var at := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
+	return absf(at[2] - Geoid.height(at[0], at[1])) < 0.75
+
+
+## How many metres a ray sinks with each of its own.
+static func _sinks(direction: PackedFloat64Array, at: PackedFloat64Array) -> float:
+	var d := Vector3(direction[0], direction[1], direction[2]).normalized()
+	return -d.dot(Vector3(at[0], at[1], at[2]).normalized())
+
+
+## The sea's surface higher or lower than its tiles. Low tide: the ray goes on, and may meet the ground that lies dry.
+func _with_tide(hit: Dictionary, tide: float, origin: PackedFloat64Array, direction: PackedFloat64Array, start: float, end: float,
+		mask: int, foliage: float) -> Dictionary:
+	if hit.is_empty() or not is_sea(hit):
+		return hit
+	var sinks := _sinks(direction, hit.ecef)
+	if sinks < 0.01:
+		return hit
+	var range_now := maxf(float(hit.range) - tide / sinks, start)
+	if tide < 0.0:
+		var ground := _cast_still(origin, direction, float(hit.range) + 0.02, minf(range_now, end), mask, foliage)
+		if not ground.is_empty():
+			return ground
+		if range_now > end:
+			return {}
+	hit = _moved(hit, range_now, origin, direction)
+	hit["tide"] = tide
+	return hit
+
+
+func _with_flood(hit: Dictionary, water: FloodWater, origin: PackedFloat64Array, direction: PackedFloat64Array, start: float, end: float) -> Dictionary:
+	var length := sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2])
+	var far: float = hit.range if not hit.is_empty() else end
+	var at := far
+	for attempt in 3: # the surface is nearly level: where it is under the last point, then there
+		var e := _along(origin, direction, at / length)
+		var lla := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
+		var level := water.level_at(lla[0], lla[1])
+		var sinks := _sinks(direction, e)
+		if is_nan(level) or sinks < 0.01 or (attempt == 0 and level <= lla[2]):
+			return hit
+		at -= (level - lla[2]) / sinks
+	if at < start or at > far:
+		return hit
+	var top := _along(origin, direction, at / length)
+	return _moved({"node": null, "surface": -1, "collider": null, "class": TerrainQueryLayer.MASK_WATER, "surface_material": "water",
+			"color": Color(0.37, 0.28, 0.18), "name": "", "landcover": 0, "flood": true,
+			"normal": georeference.get_tx_ecef_to_engine().basis * Vector3(top[0], top[1], top[2]).normalized()}, at, origin, direction)
+
+
+func _moved(hit: Dictionary, to: float, origin: PackedFloat64Array, direction: PackedFloat64Array) -> Dictionary:
+	var length := sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2])
+	hit.range = to
+	hit.ecef = _along(origin, direction, to / length)
+	hit.position = _ecef_to_engine(hit.ecef)
+	return hit
+
+
+## cast_ray on the sea at its mean height, without a flood.
+func _cast_still(origin: PackedFloat64Array, direction: PackedFloat64Array, start: float, end: float, mask: int, foliage: float) -> Dictionary:
 	var length := sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2])
 	if length <= 0.0 or end <= start:
 		return {}

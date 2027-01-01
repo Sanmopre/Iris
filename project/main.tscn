@@ -40,6 +40,7 @@
 [ext_resource type="Script" path="res://addons/iris_world/ground/ground_detail.gd" id="36_ground_detail"]
 [ext_resource type="Script" path="res://addons/iris_world/ground/ground_cover.gd" id="37_ground_cover"]
 [ext_resource type="Script" path="res://addons/iris_world/water/inland_water.gd" id="35_inland_water"]
+[ext_resource type="Script" path="res://addons/iris_world/water/flood/flood_water.gd" id="flood_water"]
 [ext_resource type="Script" path="res://addons/iris_world/motion/tile_motion.gd" id="35_motion"]
 [ext_resource type="Script" path="res://scripts/entities/effects/chimney_smoke.gd" id="36_smoke"]
 
@@ -295,6 +296,12 @@ map_size = 512
 
 [node name="InlandWater" type="Node" parent="." node_paths=PackedStringArray("atmosphere", "georeference", "tileset")]
 script = ExtResource("35_inland_water")
+atmosphere = NodePath("../Atmosphere")
+georeference = NodePath("../CesiumGeoreference")
+tileset = NodePath("../CesiumGeoreference/LocalTileset")
+
+[node name="FloodWater" type="Node" parent="." node_paths=PackedStringArray("atmosphere", "georeference", "tileset")]
+script = ExtResource("flood_water")
 atmosphere = NodePath("../Atmosphere")
 georeference = NodePath("../CesiumGeoreference")
 tileset = NodePath("../CesiumGeoreference/LocalTileset")

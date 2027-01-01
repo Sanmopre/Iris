@@ -20,6 +20,8 @@
 //   them (Cox and Munk), stronger under gusts that travel over the water and weaker in the shallows. What a pixel is too
 //   large to show makes the surface rough instead. Everything moves in two phases, one fading in while the other jumps back:
 //   the picture depends on the time and the wind now only, so all computers show the same and no change of the wind makes it jump.
+// - Near the camera the lake's own waves (Ocean works them out like the sea's, short ones of a wind that has a few km of water) take the
+//   place of the larger pictures; and ships have the waves, wakes and dry hulls that they have at sea.
 // - White water: where a river falls (length of UV2 above 1) foam runs with the flow; behind piers and rocks (`stone_at`) the
 //   current heaps up, parts and leaves a wake.
 // - edge_effect switches the depth-based shore foam/fade off by default, for the same reason as water_colour.
@@ -88,6 +90,21 @@ uniform float gusts : hint_range(0.0, 1.0) = 0.8;
 group_uniforms stones; // piers and rocks near the camera, set by InlandWater
 uniform int stone_count = 0;
 uniform vec4 stone_at[48]; // engine position at the water, radius (m)
+
+group_uniforms lake_waves; // what Ocean works out for lakes and rivers: waves of the wind, and those of ships with their wakes
+/// The waves that the wind raises on open water, compared with what is natural; 0: only ripples.
+uniform float lake_waves : hint_range(0.0, 2.0) = 0.0;
+uniform sampler2DArray normals : filter_linear_mipmap, repeat_enable; // xy slope, w foam
+uniform int lake_layer = 0;
+uniform vec2 lake_scales[2]; // 1 / length of each cascade
+uniform vec2 lake_offsets[2];
+uniform vec3 pattern_origin = vec3(0.0);
+uniform vec3 pattern_east = vec3(1.0, 0.0, 0.0);
+uniform vec3 pattern_north = vec3(0.0, 0.0, -1.0);
+uniform vec2 pattern_scale = vec2(1.0);
+#include "res://addons/iris_world/water/ocean/ships/ship_waves.gdshaderinc"
+#include "res://addons/iris_world/water/ocean/wakes.gdshaderinc"
+#include "res://addons/iris_world/water/ocean/foam.gdshaderinc"
 
 varying vec2 position;
 #include "res://addons/iris_world/water/water_wash.gdshaderinc"
@@ -386,7 +403,7 @@ void fragment() {
 	vec3 dp2 = dFdy(VERTEX);
 	vec2 duv1 = dFdx(metres);
 	vec2 duv2 = dFdy(metres);
-	if (!drawn) {
+	if (!drawn || (ship_hull_count > 0 && in_a_hull(wposition, 0.0))) { // no water inside a boat
 		discard; // after the derivatives
 	}
 	vec3 dp2perp = cross(dp2, NORMAL);
@@ -420,6 +437,39 @@ void fragment() {
 	}
 	share += river ? vec3(0.0012, 0.003, 0.002) * (0.5 + current + 10.0 * rush * rush + 4.0 * stones.w) : vec3(0.0); // eddies
 
+	// The waves of the lake itself: they run as waves do, and boats ride on them. They take the place of the larger ripples
+	vec2 raised = vec2(0.0);
+	float breaking = 0.0;
+	if (lake_waves > 0.0 && footprint < 1.2) {
+		vec3 d = wposition - pattern_origin;
+		vec2 p = vec2(dot(d, pattern_east), dot(d, pattern_north)) * pattern_scale;
+		float room = (river ? 0.22 : shelter) * mix(1.0, clamp(gust, 0.4, 1.4), 0.6) * lake_waves * wave_strength;
+		float pixels = float(textureSize(normals, 0).x);
+		float shown = 0.0;
+		for (int i = 0; i < 2; i++) {
+			float keep = 1.0 - smoothstep(0.5, 3.0, footprint * pixels * lake_scales[i].x);
+			if (keep > 0.0) {
+				vec4 n = texture(normals, vec3((p + lake_offsets[i]) * lake_scales[i], float(lake_layer + i)));
+				raised += n.xy * room * keep;
+				breaking += n.w * room * keep;
+				shown += 0.5 * keep;
+			}
+		}
+		share *= mix(vec3(1.0), vec3(0.15, 0.25, 0.7), shown);
+	}
+	// Ships: their waves near them, and the trail of foam and smooth water that they leave
+	WakeWater wake = wake_water(wposition, wposition, footprint);
+	float fresh = wake.foam;
+	float near_ship = ship_cover(wposition);
+	raised *= 1.0 - 0.7 * wake.slick;
+	share *= 1.0 - 0.8 * wake.slick;
+	raised += wake.slope * (1.0 - near_ship);
+	if (near_ship > 0.0) {
+		ShipWater made = ship_water(wposition, footprint);
+		raised += made.slope;
+		fresh = max(fresh, max(made.fresh, 0.5 * made.old));
+	}
+
 	float t0 = fract(clock() / flow_cycle);
 	float t1 = fract(clock() / flow_cycle + 0.5);
 	float w = 1.0 - abs(t0 * 2.0 - 1.0); // a phase is not seen when it jumps back
@@ -451,13 +501,17 @@ void fragment() {
 		slope += s * sqrt(share[i]) * kept;
 		grain += s * (i == 0 ? 0.25 : 0.375);
 	}
+	slope += raised;
 	float churned = max(rush, max(stones.z, stones.w * 0.5));
+	churned = max(churned, 0.55 * smoothstep(0.25, 1.2, breaking));
 	if (churned > 0.01) {
 		// patches of foam a few metres wide, frayed by finer ones
 		float ragged = 0.5 + (grain.x + grain.y) * 0.22;
 		float least = mix(0.8, 0.4, churned);
 		white = smoothstep(least - 0.1, least + 0.35, ragged) * smoothstep(0.0, 0.15, churned) * 0.9;
 	}
+	vec2 net = foam_look(metres, duv1, duv2, clamp(fresh, 0.0, 1.0));
+	white = max(white, net.x * mix(0.55, 1.0, net.y));
 	slope += stones.xy;
 	NORMAL -= (tangent * slope.x + binormal * slope.y) * (front ? 1.0 : -1.0);
 	if (wash_count > 0) { // under a rotor (RotorWash)

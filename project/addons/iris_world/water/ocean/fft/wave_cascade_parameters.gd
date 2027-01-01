@@ -40,6 +40,15 @@ var band_min := 0.0:
 	set(value): band_min = value; should_generate_spectrum = true
 var band_max := 1e9:
 	set(value): band_max = value; should_generate_spectrum = true
+## Above 0 the cascade is a swell of this significant height (m) and `swell_period` (s), towards `wind_direction`; the wind has no part in it.
+var swell_height := 0.0:
+	set(value): swell_height = value; should_generate_spectrum = true
+var swell_period := 11.0:
+	set(value): swell_period = value; should_generate_spectrum = true
+## Its picture among the generator's; below 0: its place in the list given to update().
+var layer := -1
+## Depth of the water (m), for how fast the waves run.
+var depth := WaveGenerator.DEPTH
 var spectrum_seed := Vector2i.ZERO
 var should_generate_spectrum := true
 
