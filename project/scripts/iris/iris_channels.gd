@@ -58,7 +58,7 @@ const SHARED := {
 	"BaseEntityManager": {"only": ["detonations_enabled", "detonation_scale", "effects_enabled", "trail_mode", "contrail_altitude", "munition_motor", "effects_scale", "vapour", "shock_waves",
 		"vehicles_follow_ground", "vehicle_body_movement", "vehicle_brake_lamps", "people_follow_ground",
 		"rotors_turn_in_flight", "rotor_wash", "lights_enabled", "light_brightness", "ship_height", "ship_rotation", "ship_buoyancy",
-		"ship_wake"]},
+		"ship_wake", "deck_carry"]},
 }
 
 @export var entity_manager: BaseEntityManager

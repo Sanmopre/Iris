@@ -11,6 +11,10 @@ matching section below.
 - **The infrared camera sees what the eye sees**: smoke, steam, dust under rotors, condensation trails, spray, explosions, gas flares and lightning show as they do in
   the infrared; grass, puddles and trees without leaves are there; closed dam gates no longer show falling water.
   A fire or a flare in the picture no longer washes out the land around it. [Infrared](features/sensors.md)
+- **An aircraft carrier** of the Nimitz class (`cvn-68`) with elevators, blast deflectors, catapults and wires that move, and an F/A-18E
+  (`fa-18e`) for its deck. [The aircraft carrier](features/ships.md#the-aircraft-carrier)
+- **Aircraft stand exactly on a deck** whose height the host asked for: Iris lifted them with the waves a second time, by some centimetres.
+  [What stands on a ship](features/ships.md#what-stands-on-a-ship)
 - **Sharp ground up close**: scanned grass, soil, stones, sand and rock lie over the aerial photo and take its colour, and steep ground is rock.
   [The ground close up](features/world.md#the-ground-close-up)
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`

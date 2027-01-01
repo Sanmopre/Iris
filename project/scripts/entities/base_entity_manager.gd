@@ -207,6 +207,10 @@ enum ShipControl { HOST, WAVES, HOST_AND_WAVES }
 @export var ship_rotation := ShipControl.WAVES
 ## How much ships feel the waves: 1 as in reality, 0 they lie still on the water.
 @export_range(0.0, 2.0, 0.05) var ship_buoyancy := 1.0
+## Whether what the host puts on a deck goes along with the ship as Iris shows it. AUTO: not while the host asks for the deck's height
+## itself (HAT/HOT at points over the ship): then its aircraft stand on the deck as shown already. ALWAYS, NEVER: whatever it asks.
+enum DeckCarry { AUTO, ALWAYS, NEVER }
+@export var deck_carry := DeckCarry.AUTO
 ## Strength of the waves, foam and trail that ships make: 1 as in reality, 0 none.
 @export_range(0.0, 2.0, 0.05) var ship_wake := 1.0:
 	set(value):
@@ -584,6 +588,9 @@ func _carry(ids: PackedInt64Array) -> void:
 		if not is_instance_valid(ship) or not ship in _carriers:
 			_on_deck.erase(ship)
 	for ship in _carriers:
+		var carried := 1.0 if deck_carry == DeckCarry.ALWAYS else (0.0 if deck_carry == DeckCarry.NEVER else 1.0 - ship.host_knows_deck())
+		if carried <= 0.0:
+			continue
 		if ship == due or not _on_deck.has(ship):
 			var near: Array[SenEntity] = []
 			var reach := ship.hull.area.size.length() * 0.5 + maxf(absf(ship.hull.area.get_center().x), absf(ship.hull.area.get_center().y)) + 60.0
@@ -603,7 +610,7 @@ func _carry(ids: PackedInt64Array) -> void:
 			var local := from.basis.transposed() * CollisionService.between(from.ecef, entity.ecef) # right, up, back
 			if not footprint.has_point(Vector2(local.x, -local.z)) or local.y < ship.hull.waterline - ship.hull.draft - 1.0:
 				continue
-			var share := ship.deck_share(entity, local)
+			var share := ship.deck_share(entity, local) * carried
 			if share <= 0.0:
 				continue
 			var there := to.point(local)
