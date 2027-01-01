@@ -206,9 +206,24 @@ rise and fall, leaves flutter, gusts travel through the streets and run over the
   by their trunks. The foot and the height go to `CUSTOM1`, and the material gets the meta `plant` (1 wood, 2 leaves);
 - the movement depends on the place in the plant at rest and on nothing else, so leaves stay on their boughs and shadows under their
   trees, also where a simpler tree casts them. Set `shared_time` every frame for the same movement on several computers;
-- not moved: the pictures of trees from about 170 m on, hedges and potted plants. Rays, line of sight and collision shapes know the plants at rest.
+- not moved: the pictures of trees from about 170 m on (TreeViews, below), hedges and potted plants. Rays, line of sight and collision shapes know the plants at rest.
 
 Test: `test_plant_wind.gd` (its pictures need a window or xvfb).
+
+**TreeViews** (`georeference`, `tileset`, `addons/iris_world/ground`) draws the trees from about 100 to 170 m on, and the woods around the area: one card
+that turns to the camera and shows the tree from the side from which it is seen.
+
+- The tileset has the pictures, 64 per tree from all over the upper half of the sky (spain_tileset_generator, `docs/guide/vegetation.md`, "Trees at a
+  distance"). The loader puts them on the material as the metas `tree_views...`. The card blends the three pictures nearest to its direction and moves
+  each by the depth it stores, so nothing jumps when the camera flies past;
+- the pictures hold colours without light, and normals: sun, sky, shade, snow and seasons work as on the near trees, and the shadow is the tree's as the
+  sun sees it. The card writes the depth of the tree, so trees grow into each other and into slopes (not in tiles that are only
+  seen from 400 m on, whose materials are called `..._distant`: every hidden card of a wood would have to be worked out);
+- every tree has a green of its own, by its place on the Earth, near and far alike: several computers show the same;
+- an older tileset has no pictures and shows three crossed cards, and so does a program without this node;
+- the infrared camera draws a scene of its own, with the crossed cards.
+
+Test: `test_tree_views.gd` (its pictures need a window or xvfb).
 
 **GroundDetail**, **Seasons** and **GroundCover** (`addons/iris_world/ground`) make the ground up close.
 

@@ -432,7 +432,8 @@ func patches_materials() -> bool:
 
 
 func material_key(m: BaseMaterial3D) -> String:
-	return Shaders.key_of(m)
+	var key: String = Shaders.key_of(m)
+	return "views" if key == "far" and TreeViews.draws(m) else key
 
 
 func material_lines(kind: SurfaceShader.Kind, key: String) -> SurfaceShader.Lines:

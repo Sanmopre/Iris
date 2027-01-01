@@ -8,6 +8,9 @@ matching section below.
 
 - **Names of places**: Iris knows the town, district, street and house number of any point. A host asks for them (`iris.PlaceNames`, object
   `places`), and they can be written over the picture. It needs a new tileset. [Names of places](features/places.md)
+- **Trees at middle distance** are pictures from all sides instead of crossed cards: round from everywhere, lit by the sun of the moment, each
+  with a green of its own. New tilesets have them, and with them towns and woods in the first 25 km around their area. Near trees are no longer
+  black. [TreeViews](development/world-rendering.md)
 - **More kinds of cloud**: mackerel skies, high ripples, grey and white veils, lens clouds over mountains and banks of sea fog. The middle and
   high clouds of a host have their own look now. [Kinds of cloud](features/world.md#kinds-of-cloud)
 - **The weather of a real day**: `--weather=2021-01-09T12:00` takes wind, clouds, rain and snow of that hour from the free American forecast, for
