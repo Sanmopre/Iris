@@ -3,7 +3,19 @@
 Fires that run over the land: a front of flames with a column of smoke, embers behind it, and burnt land with black trees. By day, at night
 and for [infrared cameras](sensors.md), e.g. for rescue and firefighting scenes.
 
-IMAGES
+![The front of a wildfire runs through a pine wood](../images/wildfire-day.jpg)
+
+The same moment in an infrared camera. It sees through most of the smoke:
+
+![The same front in infrared, with the hot ground behind it](../images/wildfire-infrared.jpg)
+
+![At night the fire lights the land and its smoke](../images/wildfire-night.jpg)
+
+![The smoke column over the reservoir](../images/wildfire-far.jpg)
+
+Six hours later:
+
+![Burnt land with black trees](../images/wildfire-burnt.jpg)
 
 ## How a fire spreads
 

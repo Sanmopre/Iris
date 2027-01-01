@@ -62,7 +62,7 @@ FireMark fire_mark(vec3 world) {
 
 // How much of the ground glows there, 0 to 1. pixel: metres of a pixel (what is smaller is given as its mean).
 float fire_embers(FireMark mark, float pixel) {
-	float left = exp(-mark.age / 45.0) * 0.55 + exp(-mark.age / 420.0) * 0.16;
+	float left = exp(-mark.age / 45.0) * 0.42 + exp(-mark.age / 420.0) * 0.13;
 	if (left < 0.002) {
 		return 0.0;
 	}

@@ -373,7 +373,7 @@ func _process(_delta: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"fire_shade_places", Projection(shade_places[0], shade_places[1], shade_places[2], shade_places[3]))
 	RenderingServer.global_shader_parameter_set(&"fire_outs", outs)
 	RenderingServer.global_shader_parameter_set(&"fire_sun", Vector4(sun.x, sun.y, sun.z, direct))
-	RenderingServer.global_shader_parameter_set(&"fire_light", Vector4(clampf(25000.0 * exposure, 0.35, 3.0), IrisTime.shader_time(),
+	RenderingServer.global_shader_parameter_set(&"fire_light", Vector4(clampf(6000.0 * exposure, 0.02, 3.0), IrisTime.shader_time(),
 			0.0 if _drawn.is_empty() else 1.0, scorching))
 
 

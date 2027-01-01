@@ -11,7 +11,7 @@ signal spread_known
 const LOOK := 2.0
 const AHEAD := 4.0
 const LONGEST := 125.0 # s that a square burns
-const MOST_FLAMES := 7000
+const MOST_FLAMES := 9000
 const LIGHTS := 6
 
 var id := 0
@@ -246,7 +246,7 @@ func _lay_flames(now: float, camera: Vector3) -> void:
 		var at := spread.place_of(i)
 		var high := spread.ground[i]
 		var away := Vector3(at.x, high, at.y).distance_to(eye)
-		var tongues := 14 if away < 900.0 else (7 if away < 2500.0 else 4)
+		var tongues := 30 if away < 450.0 else 14 if away < 900.0 else (7 if away < 2500.0 else 4)
 		var larger := 1.0 if away < 900.0 else (1.15 if away < 2500.0 else 1.4)
 		var rng := IrisFx.random([seed, i])
 		for n in tongues:
