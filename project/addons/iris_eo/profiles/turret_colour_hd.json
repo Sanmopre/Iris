@@ -146,9 +146,9 @@
     "haze_brightness": 1.0,
     "haze_scale_height_m": 1800,
     "haze_tint": [
+      0.96,
       1.0,
-      1.0,
-      0.95
+      1.0
     ],
     "turbulence": 1.5
   }

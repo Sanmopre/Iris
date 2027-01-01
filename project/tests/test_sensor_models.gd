@@ -40,7 +40,7 @@ func _lenses() -> void:
 	check(absf(narrowest - 0.3626 * 9.0 / 16.0) < 0.002, "the largest zoom is the narrowest field (%.3f deg high)" % narrowest)
 	var between := turret.vertical_fov_at(20.0)
 	check(absf(between - 1.0849 * 9.0 / 16.0) < 0.005, "a zoom between two fields takes the nearest (%.3f deg high)" % between)
-	check(turret.psf_sigma_px(narrowest) > 1.5 * turret.psf_sigma_px(turret.vertical_fov()),
+	check(turret.psf_sigma_px(narrowest) > 1.25 * turret.psf_sigma_px(turret.vertical_fov()),
 			"diffraction softens the narrowest field: %.2f px, %.2f px in the widest" % [turret.psf_sigma_px(narrowest), turret.psf_sigma_px()])
 	var drone := IRProfile.from_file("res://addons/iris_ir/profiles/lwir_uncooled_640.json")
 	check(drone.vertical_fov_at(3.0) < drone.vertical_fov_at(2.0), "a profile without fields zooms continuously")

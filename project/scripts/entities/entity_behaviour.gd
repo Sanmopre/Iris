@@ -23,7 +23,8 @@ static var camera_position := Vector3.ZERO
 static var camera_forward := Vector3.FORWARD
 ## Every camera that draws: the free one, the host's views, chase cameras.
 static var viewers := PackedVector3Array()
-## How much larger each of them shows things than a lens of 75 degrees does (1: no larger).
+## How much larger each of them shows things than a lens of 75 degrees does. Only long lenses count (1 for the others), so that channels of one
+## scene with somewhat different fields of view still move everything alike.
 static var _zooms := PackedFloat32Array()
 ## What each of them sees: the four sides of its view and the plane before it.
 static var _views: Array[Array] = []
@@ -54,7 +55,8 @@ static func begin_frame(camera: Camera3D, time: float, ecef_to_engine: Basis) ->
 
 
 static func _zoom_of(camera: Camera3D) -> float:
-	return maxf(camera.get_camera_projection().y.y * 0.767, 1.0)
+	var zoom := camera.get_camera_projection().y.y * 0.767
+	return zoom if zoom > 4.0 else 1.0
 
 
 static func _view_of(camera: Camera3D) -> Array[Plane]:

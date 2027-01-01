@@ -38,7 +38,8 @@
 	],
 	"agc": {
 		"plateau": 0.02,
-		"histogram_share": 0.2,
+		"histogram_share": 0.3,
+		"middle": 0.45,
 		"damping": 0.06,
 		"detail_gain": 0.9,
 		"detail_px": 5.0,
@@ -47,7 +48,7 @@
 	},
 	"interlaced": true,
 	"video": {
-		"line_blur_px": 1.1,
+		"line_blur_px": 1.5,
 		"line_ringing": 0.35,
 		"line_jitter_px": 0.18,
 		"line_noise": 0.018,
