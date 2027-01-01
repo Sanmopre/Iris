@@ -152,4 +152,4 @@ static func leaves() -> SurfaceShader.Lines:
 
 static func views(grid: int, lit: bool, distant: bool) -> SurfaceShader.Lines:
 	return SurfaceShader.Lines.new(TINT_HEAD + VIEWS_HEAD.replace("GRID", "%d.0" % grid), VIEWS_VERTEX,
-			VIEWS + ("" if distant else VIEWS_DEPTH.replace("LIGHT\n", "LIGHT_VERTEX = views_place;\n" if lit else "\n")))
+			VIEWS + ("" if distant else VIEWS_DEPTH.replace("\tLIGHT", "\tLIGHT_VERTEX = views_place;" if lit else "")))
