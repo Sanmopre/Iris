@@ -13,6 +13,10 @@ const NAME := "tunnel_lamp"
 const REACH := 130.0
 const MOST := 40
 const RANGE := 16.0
+## The lamps shine down, or they would light the street over the tunnel through the ground. What the road and the walls throw back at the
+## ceiling is a second, weaker light that only sees the tunnel's own walls and ceilings: they are in this layer too.
+const LAYER := 1 << 22
+const FILL := 0.35
 
 var count: int:
 	get: return _places.size()
@@ -21,7 +25,7 @@ var placed := 0
 var _night: NightLights
 var _places := [] # [node, place in the node]
 var _used := [] # the places that have a light
-var _lights: Array[OmniLight3D] = []
+var _lights: Array[SpotLight3D] = []
 var _next := 0.0
 
 
@@ -44,6 +48,7 @@ func add(node: GeometryInstance3D) -> void:
 		if m == null or not (m.resource_name == NAME or str(m.get_meta(&"light_group", "")) == GROUP):
 			continue
 		node.set_meta(&"tunnel_lamps", true)
+		node.layers |= LAYER
 		var up := (node.global_basis.inverse() * Vector3.UP).normalized()
 		for piece: Array in Tiles.lamps_of(mesh, s, up).pieces:
 			_places.append([node, (piece[0] as Vector3) - up * 0.35])
@@ -64,6 +69,7 @@ func update(exposure: float, camera: Camera3D) -> void:
 		if i < _used.size() and is_instance_valid(_used[i][0]): # the origin of the world moves with the camera
 			light.global_position = (_used[i][0] as Node3D).global_transform * (_used[i][1] as Vector3)
 		light.light_energy = energy * float(light.get_meta(&"share", 1.0))
+		(light.get_child(0) as OmniLight3D).light_energy = light.light_energy * FILL
 		light.visible = energy > 0.0 and light.get_meta(&"used", false)
 
 
@@ -100,15 +106,24 @@ func _choose(at: Vector3) -> void:
 			light.set_meta(&"share", 1.0 - smoothstep(REACH * 0.75, REACH, used[i].distance_to(at)))
 
 
-func _new_light() -> OmniLight3D:
-	var light := OmniLight3D.new()
+func _new_light() -> SpotLight3D:
+	var light := SpotLight3D.new()
 	light.name = "TunnelLight"
-	light.omni_range = RANGE
-	light.omni_attenuation = 2.0 # inverse square
-	light.light_color = _night.tunnel_color
-	light.light_specular = 0.3
-	light.light_size = 0.4
-	light.shadow_enabled = false
+	light.spot_range = RANGE
+	light.spot_attenuation = 2.0 # inverse square
+	light.spot_angle = 82.0
+	light.spot_angle_attenuation = 0.4
+	light.rotation_degrees.x = -90.0
 	light.visible = false
 	_night.add_child(light)
+	var fill := OmniLight3D.new()
+	fill.omni_range = RANGE
+	fill.omni_attenuation = 2.0
+	fill.light_cull_mask = LAYER
+	light.add_child(fill)
+	for l: Light3D in [light, fill]:
+		l.light_color = _night.tunnel_color
+		l.light_specular = 0.3
+		l.light_size = 0.4
+		l.shadow_enabled = false
 	return light

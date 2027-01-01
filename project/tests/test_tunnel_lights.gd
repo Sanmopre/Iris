@@ -33,7 +33,9 @@ func _run() -> void:
 	tunnels.update(1.0 / 10000.0, camera) # the exposure of a sunny day
 	var on := _lit(night)
 	_check(on.size() == 15, "the lamps within 130 m are lit, one light for a place (%d)" % on.size())
-	_check(on.all(func(l: OmniLight3D) -> bool: return l.position.y < 5.0 and l.position.y > 4.0), "  just under their panels")
+	_check(on.all(func(l: SpotLight3D) -> bool: return l.position.y < 5.0 and l.position.y > 4.0), "  just under their panels")
+	_check(on.all(func(l: SpotLight3D) -> bool: return (-l.global_basis.z).dot(Vector3.DOWN) > 0.99 and l.spot_angle < 90.0), "  they shine down: nothing over the tunnel is lit")
+	_check(on.all(func(l: SpotLight3D) -> bool: return (l.get_child(0) as OmniLight3D).light_cull_mask == tunnels.LAYER), "  and the light at the ceiling sees the tunnel only")
 	_check(is_equal_approx(_strongest(on) / 25.0, night.tunnel_min_display), "  by day at the least brightness (%.3f)" % (_strongest(on) / 25.0))
 	tunnels.update(50.0, camera)
 	_check(is_equal_approx(_strongest(_lit(night)) / 25.0, night.tunnel_max_display), "  at night at the most")
@@ -45,11 +47,11 @@ func _run() -> void:
 
 
 func _lit(night: NightLights) -> Array:
-	return night.get_children().filter(func(n: Node) -> bool: return n is OmniLight3D and n.has_meta(&"share") and n.visible)
+	return night.get_children().filter(func(n: Node) -> bool: return n is SpotLight3D and n.has_meta(&"share") and n.visible)
 
 
 func _strongest(lights: Array) -> float:
-	return lights.reduce(func(most: float, l: OmniLight3D) -> float: return maxf(most, l.light_energy), 0.0)
+	return lights.reduce(func(most: float, l: SpotLight3D) -> float: return maxf(most, l.light_energy), 0.0)
 
 
 func _tile(scene: Node3D, lamps: int, material: String) -> MeshInstance3D:
