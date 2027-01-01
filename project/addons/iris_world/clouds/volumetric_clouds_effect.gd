@@ -22,7 +22,7 @@ extends CompositorEffect
 
 const CloudShaders := preload("cloud_shaders.gd")
 ## Floats of CloudParams: four matrices and VolumetricClouds.TAIL_FLOATS, rounded up.
-const PARAMS_FLOATS := 608
+const PARAMS_FLOATS := 616
 
 ## Fed by VolumetricClouds (main thread) every frame.
 ## Cloud parameters after the four camera matrices (see CloudParams in cloud_shaders.gd).
@@ -47,6 +47,8 @@ var noise_small := RID()
 var noise_xl := RID()
 var height_gradient := RID()
 var active := false
+## Distances to the coast around the camera (IrisRelief), or invalid.
+var coast_map := RID()
 ## Where the sun does not get to, and the valleys.
 var sun_shade: SunShade
 ## The clouds all around the camera (cloud_shaders.gd PANORAMA), its size (0 = none) and the frames it takes.
@@ -362,6 +364,7 @@ func _render_callback(callback_type: int, render_data: RenderData) -> void:
 func _add_shade(uniforms: Array[RDUniform]) -> void:
 	sun_shade.add_uniforms(uniforms, 16)
 	uniforms.append(_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 20, [sun_shade.sampler(), sun_shade.valley_map()]))
+	uniforms.append(_u(RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 21, [_linear_clamp, coast_map if coast_map.is_valid() else noise_xl]))
 
 
 ## A few rows of the panorama, from the camera of the first viewport (all of it when it is new or after a jump).

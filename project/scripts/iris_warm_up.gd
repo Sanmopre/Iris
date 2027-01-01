@@ -33,6 +33,7 @@ const SHAPES := [
 	["res://scripts/wildfires/wildfire_flames.gdshader", true, Shape.QUAD],
 	["res://scripts/wildfires/wildfire_smoke.gdshader", true, Shape.QUAD],
 	["res://scripts/entities/vehicles/vehicle_contact.gdshader", false, Shape.NO_TANGENT],
+	["res://scripts/entities/effects/entity_weather.gdshader", false, Shape.QUAD],
 	["res://addons/iris_world/atmosphere/precipitation_draw.gdshader", false, Shape.QUAD],
 	["res://addons/iris_world/atmosphere/night_light_points.gdshader", false, Shape.QUAD],
 	["res://addons/iris_world/water/falling_water.gdshader", false, Shape.QUAD],
