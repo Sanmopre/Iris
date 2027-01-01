@@ -104,6 +104,8 @@ Change the list in `entity_mappings.yaml`. The ships are Iris' own work (`tools/
 
 ### The aircraft carrier
 
+![An F/A-18E on its approach to the carrier, over its trail](../images/carrier-approach.jpg)
+
 `cvn-68` is a ship of the Nimitz class, 332 m long, drawn after photographs and published measures. Its reference point is the middle of the
 ship at the waterline, and the flight deck lies 18.6 m above that. A host moves its machines with the `articulatedParametersArray`:
 
