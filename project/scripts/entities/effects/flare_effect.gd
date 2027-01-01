@@ -81,6 +81,7 @@ func _ready() -> void:
 	IrisFx.cloud_mask(core_material)
 	quad.material = core_material
 	_core.mesh = quad
+	_core.layers = IrisFx.EFFECT_LAYERS
 	_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_core.custom_aabb = AABB(Vector3.ONE * -50.0, Vector3.ONE * 100.0)
 	add_child(_core)

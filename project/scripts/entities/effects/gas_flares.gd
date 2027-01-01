@@ -4,7 +4,8 @@ extends Node
 ## (gas_flare.gdshader), and a light at the burner that flickers and lights the units around it at night.
 ##
 ## A host switches them like other lights, by the group of their material (industry/flares). The clock is IrisTime's, so the
-## flames are the same on every computer of a wall. The infrared camera takes the surfaces as they are: burning gas (IRMaterials "flame").
+## flames are the same on every computer of a wall. Infrared cameras
+## draw them with the same shader: they move there too.
 
 const SURFACE := "flame"
 
@@ -57,6 +58,7 @@ func _material(group: String) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_meta(&"surface_material", SURFACE)
+		m.set_meta(&"ir_seen", true)
 		m.set_meta(&"light_group", group)
 		_materials[group] = m
 	return _materials[group]

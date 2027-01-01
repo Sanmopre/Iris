@@ -13,6 +13,11 @@ matching section below.
 - **Waves and wakes on lakes and rivers**: the wind raises waves, ships rock on them and leave a wake. [Rivers, lakes and dams](features/world.md#rivers-lakes-and-dams)
 - **Floods**: rivers leave their banks as high as Spain's official maps say for 10, 100 and 500 years. The setting is `flood` of
   `FloodWater`. [Floods](features/world.md#floods)
+- **Wildfires**: fronts of flame that run with the wind and up the slopes over what grows there, their smoke columns, and burnt land with embers and black
+  trees, by day, at night and in infrared. A host lights and puts them out; burnt areas of earlier fires can be shown too. [Wildfires](features/wildfires.md)
+- **The infrared camera sees what the eye sees**: smoke, steam, dust under rotors, condensation trails, spray, explosions, gas flares and lightning show as they do in
+  the infrared; grass, puddles and trees without leaves are there; closed dam gates no longer show falling water.
+  A fire or a flare in the picture no longer washes out the land around it. [Infrared](features/sensors.md)
 - **An aircraft carrier** of the Nimitz class (`cvn-68`) with elevators, blast deflectors, catapults and wires that move, and an F/A-18E
   (`fa-18e`) for its deck. [The aircraft carrier](features/ships.md#the-aircraft-carrier)
 - **Aircraft stand exactly on a deck** whose height the host asked for: Iris lifted them with the waves a second time, by some centimetres.

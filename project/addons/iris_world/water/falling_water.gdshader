@@ -5,6 +5,10 @@ shader_type spatial;
 // piles up where the basin slows it down. Opaque with holes, so that it lies in the haze like the dam.
 render_mode cull_disabled;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
+uniform int ir_row = 0; // of falling water (IRMaterials)
+
 /// Share of the openings that run, 0 to 1.
 uniform float discharge : hint_range(0.0, 1.0) = 0.4;
 /// Seconds on the clock that several computers share; negative: TIME.
@@ -53,4 +57,5 @@ void fragment() {
 	// what is too fine to see is not in the mipmaps either: no sparkle from afar
 	vec3 side = normalize(dFdx(VERTEX) * dy.y - dFdy(VERTEX) * dx.y + 1e-9);
 	NORMAL = normalize(NORMAL + side * (n1.x * 0.9 + n2.x * 0.9));
+	INFRARED_SURFACE(ir_row, 0.6 * (0.5 - foam))
 }

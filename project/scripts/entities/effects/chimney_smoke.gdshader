@@ -4,6 +4,8 @@ shader_type spatial;
 // billows go with the air, so it streams, and it is a function of the time alone.
 render_mode blend_mix, depth_draw_never, depth_test_disabled, cull_front, specular_disabled, skip_vertex_transform;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 #include "res://scripts/entities/effects/smoke_volume.gdshaderinc"
 
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
@@ -140,6 +142,7 @@ void fragment() {
 	float mean_s = 0.0;
 	vec3 outwards = vec3(0.0);
 	float hollow = 0.0;
+	float warmth = 0.0;
 	vec3 off;
 	float t;
 	float n;
@@ -152,9 +155,11 @@ void fragment() {
 			outwards += w * (w > 0.01 ? surface_at(p, off, t, n, step_long * 0.5) : off);
 			hollow += w * n;
 			mean_s += w * s;
+			float mixed = plume.x / radius_at(t);
+			warmth += w * mixed * mixed;
 			weight += w;
 			clear *= 1.0 - met;
-			if (clear < 0.01) { break; }
+			if (clear < (IR_CAMERA ? 0.0005 : 0.01)) { break; }
 		}
 		s += step_long;
 	}
@@ -173,6 +178,8 @@ void fragment() {
 	LIGHT_VERTEX = at;
 	vec4 clip = PROJECTION_MATRIX * vec4(at, 1.0);
 	DEPTH = clip.z / clip.w;
+	// The gas comes out at 100 degrees over the air (steam: 13), and mixes with the air around it
+	INFRARED(at, mix(0.08, 0.9, steam), mix(0.22, 1.0, steam), mix(100.0, 13.0, steam) * warmth / weight)
 }
 
 void light() {

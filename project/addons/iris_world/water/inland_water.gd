@@ -66,6 +66,8 @@ func _ready() -> void:
 	_falling = ShaderMaterial.new()
 	_falling.shader = FALLING
 	_falling.set_meta(&"surface_material", FALLING_SURFACE)
+	_falling.set_meta(&"ir_seen", true) # its twin runs, and stays dry behind closed gates, as it does
+	_falling.set_shader_parameter(&"ir_row", IRMaterials.row_of(FALLING_SURFACE))
 	TileNodes.follow(self, tileset, func(node: GeometryInstance3D) -> void:
 		if node is MeshInstance3D:
 			_dress.call_deferred(node))

@@ -6,6 +6,8 @@ shader_type spatial;
 // z size (m), w lifetime (s), + 100: a lump of water that keeps together, in place of mist.
 render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert_wrap, specular_disabled, skip_vertex_transform;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D drops : filter_linear_mipmap, repeat_enable, hint_default_white; // the sea's foam.png
 instance uniform float now = 0.0;
@@ -63,4 +65,5 @@ void fragment() {
 	// light goes through it from everywhere: mostly lit as the foam on the water is
 	NORMAL = normalize(v_up + 0.35 * vec3(c.x, -c.y, 0.8));
 	BACKLIGHT = vec3(0.5);
+	INFRARED(VERTEX, 0.8, 0.9, -1.0)
 }

@@ -4,6 +4,8 @@ shader_type spatial;
 // inside. It multiplies what is behind it: as faint by day as by night, over the sky as over the sea.
 render_mode unshaded, blend_mul, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 // How far aft the cone goes for each metre outwards, its radius (m), how strong, and how far it stands before the nose (m).
 instance uniform vec4 shell = vec4(1.0, 30.0, 0.1, 0.0);
 
@@ -29,4 +31,5 @@ void fragment() {
 	float dark = smoothstep(0.8, 0.9, edge) * (1.0 - smoothstep(0.9, 0.97, edge));
 	float fade = smoothstep(0.0, 0.06, v_out) * pow(1.0 - v_out, 1.5);
 	ALBEDO = vec3(1.0 + shell.z * fade * (bright - 0.7 * dark));
+	INFRARED_NOTHING
 }

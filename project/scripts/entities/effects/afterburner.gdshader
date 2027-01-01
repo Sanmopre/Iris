@@ -4,6 +4,8 @@ shader_type spatial;
 // fading towards the tip; soft edges from the view angle, so the cone reads as a glowing volume, and a flicker.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 // Brightness (display units: already exposed) and how much of the flame shows (0 off .. 1 full afterburner).
 instance uniform float brightness = 8.0;
 instance uniform float level = 1.0;
@@ -45,4 +47,6 @@ void fragment() {
 	float fade = (1.0 - smoothstep(0.55, 1.0, t)) * smoothstep(0.0, 0.03, t + 0.02);
 	float flicker = 0.85 + 0.15 * hash(floor(clock * 40.0) + seed * 17.0);
 	ALBEDO = color * (body * (0.35 + core)) * fade * brightness * level * flicker;
+	// Hot gas: bright in the band of carbon dioxide, thin between 8 and 12 um
+	INFRARED_FLAME(VERTEX, body * (0.35 + core) * fade * level * (ir_is_mwir(CAMERA_VISIBLE_LAYERS) ? 0.7 : 0.25), mix(1900.0, 1000.0, t))
 }
