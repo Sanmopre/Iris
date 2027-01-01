@@ -418,6 +418,11 @@ func _layout_image() -> void:
 	_image.flip_v = mirror == 2 or mirror == 3
 
 
+## What the view's picture is drawn in: things written over it are its children (PlaceLabels).
+func picture() -> TextureRect:
+	return _image
+
+
 ## Turns rendering on or off (hidden views, or views waiting for their entity, cost nothing).
 func set_rendering(on: bool) -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED

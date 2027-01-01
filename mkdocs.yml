@@ -94,6 +94,7 @@ nav:
       - Terrain queries (HAT/HOT, line of sight): features/terrain-queries.md
       - Collision detection: features/collisions.md
       - Buildings: features/buildings.md
+      - Names of places: features/places.md
       - Wildfires: features/wildfires.md
       - Airports: features/airports.md
       - Debug panel: features/debug-panel.md
