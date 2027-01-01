@@ -36,6 +36,7 @@
 [ext_resource type="Script" path="res://scripts/entities/effects/gas_flares.gd" id="33_gas_flares"]
 [ext_resource type="Script" path="res://scripts/iris_warm_up.gd" id="34_warm_up"]
 [ext_resource type="Script" path="res://addons/iris_world/ground/seasons.gd" id="35_seasons"]
+[ext_resource type="Script" path="res://addons/iris_world/ground/tree_views.gd" id="39_tree_views"]
 [ext_resource type="Script" path="res://addons/iris_world/ground/ground_detail.gd" id="36_ground_detail"]
 [ext_resource type="Script" path="res://addons/iris_world/ground/ground_cover.gd" id="37_ground_cover"]
 [ext_resource type="Script" path="res://addons/iris_world/water/inland_water.gd" id="35_inland_water"]
@@ -174,6 +175,11 @@ tileset = NodePath("../CesiumGeoreference/LocalTileset")
 [node name="Seasons" type="Node" parent="." node_paths=PackedStringArray("clock", "georeference", "tileset")]
 script = ExtResource("35_seasons")
 clock = NodePath("../CelestialClock")
+georeference = NodePath("../CesiumGeoreference")
+tileset = NodePath("../CesiumGeoreference/LocalTileset")
+
+[node name="TreeViews" type="Node" parent="." node_paths=PackedStringArray("georeference", "tileset")]
+script = ExtResource("39_tree_views")
 georeference = NodePath("../CesiumGeoreference")
 tileset = NodePath("../CesiumGeoreference/LocalTileset")
 

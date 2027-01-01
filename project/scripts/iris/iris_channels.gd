@@ -42,6 +42,7 @@ const SHARED := {
 	"GroundWeather": {"not": []}, # wet and snowy ground, where the scene has it
 	"PlantWind": {"not": []}, # trees and crops in the wind
 	"Seasons": {"not": []},
+	"TreeViews": {"not": []}, # trees at middle distance
 	"GroundDetail": {"not": ["enabled"]}, # with GroundCover: foliageQuality of each computer
 	"InlandWater": {"not": ["wakes"]}, # rivers and lakes
 	"FacadeRooms": {"not": ["steps"]}, # depth in the walls, rooms behind their windows
