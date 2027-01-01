@@ -7,6 +7,11 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert_wrap, specular_disabled,
 		skip_vertex_transform;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
+// To infrared cameras: how thick the smoke is (LWIR, MWIR; 1: as to the eye), how much warmer than the air (K)
+uniform vec3 ir_look = vec3(0.12, 0.3, 30.0);
+
 // Clock (seconds) the birth times are measured on.
 instance uniform float now = 0.0;
 // Local vertical (engine frame) and the wind (engine frame, m/s).
@@ -125,4 +130,6 @@ void fragment() {
 		vec2 v = vec2(q.x * v_rot.x - q.y * v_rot.y, q.x * v_rot.y + q.y * v_rot.x);
 		NORMAL = normalize(vec3(v * 0.85, max(0.0, 1.0 - dot(v, v)) + 0.35));
 	}
+	float ir_hot = glow_only ? 1.0 : smoothstep(0.01, 0.5, pow(heat, 1.5));
+	INFRARED(VERTEX, mix(ir_look.x, 1.0, ir_hot), mix(ir_look.y, 1.0, ir_hot), glow_only ? 1100.0 * sqrt(heat) : 1700.0 * pow(heat, 1.5) + ir_look.z / (1.0 + v_age * v_age))
 }

@@ -136,8 +136,7 @@ func _raise(one: Dictionary) -> void:
 	IrisFx.cloud_mask(material)
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.layers = IrisFx.PARTICLE_LAYER
-	node.set_meta(&"ir_ignore", true)
+	node.layers = IrisFx.EFFECT_LAYERS
 	add_child(node)
 	one["node"] = node
 

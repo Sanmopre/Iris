@@ -277,7 +277,7 @@ func _values(delta: float) -> PackedFloat32Array:
 	var t_cloud := env.cloud_base_k(utc)
 	var pw := env.precipitable_water_mm(utc)
 	var up := scene.frame().y if scene != null and is_instance_valid(scene) else Vector3.UP
-	var cam_h := maxf(camera.global_position.dot(up), 1.0)
+	var cam_h := maxf(camera.global_position.dot(up) + env.height_over_ground_m, 1.0)
 	var vis := visibility_km if not is_nan(visibility_km) else env.visibility_km
 	var ext := _band.extinction(vis, env.absolute_humidity(utc), env.rain_mm_h)
 	var slope := _band.slope(300.0)
@@ -294,7 +294,7 @@ func _values(delta: float) -> PackedFloat32Array:
 		_band.lo_um, _band.hi_um, _band.radiance(t_air), t_air,
 		_band.radiance(t_cloud), _band.zenith_emissivity(pw), env.cloud_cover, env.cloud_base_m,
 		up.x, up.y, up.z, cam_h,
-		ext.x, ext.y, 0.1 if profile.is_mwir() else 0.02, 0.0,
+		ext.x, ext.y, _band.line_absorption(), 0.0,
 		1200.0, 2000.0, 0.0, 0.0,
 		profile.psf_sigma_px() * px_ratio, lag, profile.netd_mk * 1e-3 * slope, profile.fpn_offset_mk * 1e-3 * slope,
 		profile.fpn_gain, drift, profile.column_noise_mk * 1e-3 * slope, profile.dead_pixel_fraction,

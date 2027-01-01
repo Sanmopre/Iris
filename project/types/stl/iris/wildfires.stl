@@ -1,0 +1,66 @@
+import "iris/common.stl"
+
+package iris;
+
+// Number of a wildfire or a burnt area, given by Iris (1, 2, ...)
+quantity<u32, u32>       WildfireId;
+
+// Area on the ground (square metres, >= 0)
+quantity<f64, f64>       AreaM2           [min: 0.0];
+
+// How fast a fire spreads, compared with what the land, the slope and the wind give (1 = as fast)
+quantity<f64, f64>       SpreadFactor     [min: 0.05, max: 20.0];
+
+// What there is to see of a wildfire
+enum WildfireState : u8
+{
+  burning,   // Its front moves on, with flames and a column of smoke
+  out,       // Put out, or nothing is left that could burn: embers and some smoke at first, then burnt land
+  burntArea  // Land that burnt earlier, given by its outline
+}
+
+// A wildfire, or the land that one burnt
+struct Wildfire
+{
+  id        : WildfireId,        // Its number
+  state     : WildfireState,     // What there is to see of it
+  position  : GeodeticPosition,  // Where it started (burnt area: the middle), at the height of the ground (WGS84 ellipsoid)
+  burntArea : AreaM2             // Land burnt when the state last changed (square metres); getBurntArea() gives it now
+}
+
+// List of wildfires
+sequence<Wildfire> WildfireList;
+
+// Corners of an area on the map; their height does not matter
+sequence<GeodeticPosition> Outline;
+
+// Wildfires: fronts that run over what grows there, with the wind (EnvironmentControl's) and up the slopes, and the land they burnt. Shown by
+// day, at night and to infrared cameras. Published by Iris on its publish bus as "wildfires".
+class WildfireManager
+{
+  var wildfires : WildfireList [confirmed];  // The fires and burnt areas there are
+
+  // Lights a fire. The height of the position does not matter. burningFor: it is shown as if it had started so long ago, with the wind of
+  // now. size: side of the square of land around it that it can take (400 .. 12000 m); the larger, the coarser its front.
+  // Returns its number
+  fn ignite(position : GeodeticPosition, burningFor : Seconds, spread : SpreadFactor, size : DistanceM) -> WildfireId;
+
+  // The front stops and the flames die down. Fails if there is no such fire
+  fn extinguish(id : WildfireId) -> MaybeError;
+
+  // Shows land that burnt `hoursAgo` inside an outline of at least 3 corners (e.g. a burnt area of EFFIS). Returns its number, 0 when the
+  // outline is none
+  fn addBurntArea(corners : Outline, hoursAgo : f64) -> WildfireId;
+
+  // Land burnt by now (square metres); 0 when there is no such fire
+  fn getBurntArea(id : WildfireId) -> AreaM2;
+
+  // Takes a fire and its burnt land away, as if it had never been there. Fails if there is no such fire
+  fn remove(id : WildfireId) -> MaybeError;
+
+  // Takes all away
+  fn clear();
+
+  // A fire was lit or put out, or a burnt area was added
+  event wildfireChanged(id : WildfireId, state : WildfireState);
+}

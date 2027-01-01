@@ -120,7 +120,7 @@ func _make_spot() -> SpotLight3D:
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = REACH - 60.0
 	light.distance_fade_length = 60.0
-	light.light_cull_mask &= ~IrisFx.PARTICLE_LAYER
+	light.light_cull_mask &= ~IrisFx.EFFECT_LAYERS
 	add_child(light)
 	return light
 

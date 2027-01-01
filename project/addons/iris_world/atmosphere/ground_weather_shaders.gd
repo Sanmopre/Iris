@@ -149,6 +149,15 @@ float gw_open(vec3 p, vec3 n, out float hollow) {
 	return mix(1.0, open, inside);
 }
 
+// Puddles stand where a place is lower (gw_low) than their shore
+float gw_low(float hollow, vec4 wide, vec4 mid, vec4 fine) {
+	return clamp(hollow * 22.0, -0.6, 0.55) + (wide.r - 0.5) * 0.7 + (mid.g - 0.5) * 0.9 + (fine.r - 0.5) * 0.16;
+}
+
+float gw_shore(float puddles) {
+	return mix(0.85, 0.38, sqrt(puddles));
+}
+
 // Snow on a place: 0..1. snow: its depth (m) under the open sky; noise: r wide, g small
 float gw_snow(float snow, vec3 n, float up, float open, vec2 noise, float share) {
 	float lies = smoothstep(0.35, 0.8, up + (noise.g - 0.5) * 0.25);
@@ -310,8 +319,8 @@ const _TAIL := """
 			float gw_pool = 0.0;
 			float gw_flat = smoothstep(0.985, 0.997, gw_level) * step(0.01, ground_weather_kind.y) * smoothstep(0.3, 0.9, gw_free);
 			if (gw_now.y > 0.001 && gw_flat > 0.0) {
-				float low = clamp(gw_hollow * 22.0, -0.6, 0.55) + (gw_wide.r - 0.5) * 0.7 + (gw_mid.g - 0.5) * 0.9 + (gw_fine.r - 0.5) * 0.16;
-				float shore = mix(0.85, 0.38, sqrt(gw_now.y)) + (1.0 - ground_weather_kind.y) * 0.25;
+				float low = gw_low(gw_hollow, gw_wide, gw_mid, gw_fine);
+				float shore = gw_shore(gw_now.y) + (1.0 - ground_weather_kind.y) * 0.25;
 				gw_pool = smoothstep(shore, shore + 0.07 + gw_pixel * 0.2, low) * gw_flat;
 				gw_film = max(gw_film, smoothstep(shore - 0.25, shore, low) * gw_flat);
 			}

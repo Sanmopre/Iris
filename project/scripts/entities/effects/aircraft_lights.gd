@@ -250,7 +250,7 @@ func _make_lights() -> void:
 		light.distance_fade_enabled = true
 		light.shadow_enabled = false
 		light.light_color = lamp.color
-		light.light_cull_mask = ~IrisFx.PARTICLE_LAYER
+		light.light_cull_mask = ~IrisFx.EFFECT_LAYERS
 		light.set_meta(&"intensity", float(lamp.intensity) * _brightness)
 		light.set_meta(&"flash", KINDS[lamp.kind].get("flash", Flash.STEADY))
 		lamp.anchor.add_child(light)

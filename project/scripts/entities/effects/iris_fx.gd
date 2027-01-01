@@ -9,6 +9,9 @@ extends RefCounted
 ## belongs to (it would turn white); the sun, the moon and the other lights still light it. Cameras see it (their
 ## default cull mask has every layer).
 const PARTICLE_LAYER := 1 << 17
+## The layers of an effect that infrared cameras see too (the second is IRScene.TWIN_LAYER): its shader then ends with a line of
+## iris_ir/shaders/ir_seen.gdshaderinc. Also what the effects' own lights leave out.
+const EFFECT_LAYERS := PARTICLE_LAYER | 1 << 24
 ## Render layer of annotations (entity labels). IR cameras draw only their twins, so they do not show it.
 const ANNOTATION_LAYER := 1 << 18
 
@@ -182,6 +185,8 @@ static func _mask_shader(shader: Shader) -> Shader:
 	ALBEDO = vec3(0.0);
 	EMISSION = vec3(0.0);
 """
+	# Infrared cameras have no clouds of that kind, and read the depth as that of what is behind the effect
+	tail = "\n\tif ((CAMERA_VISIBLE_LAYERS & 0x01000001u) == 0x01000000u) { discard; }" + tail
 	code = code.substr(0, close) + tail + code.substr(close)
 	code = code.substr(0, mode.get_start()) + "render_mode %s;" % flags + code.substr(mode.get_end())
 	var mask := Shader.new()

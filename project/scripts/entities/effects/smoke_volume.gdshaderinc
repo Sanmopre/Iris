@@ -11,16 +11,20 @@ float grain_at(vec3 p) {
 	return textureLod(grain, (cell + f + 0.5) / 32.0, 0.0).r;
 }
 
+// Smooth noise with cells of 2^octave. Its place depends on the octave alone: the same one is found from every size.
+float octave_at(vec3 p, float octave) {
+	return grain_at(p * exp2(-octave) + fract(octave * 0.37) * 23.0);
+}
+
 // Billows whose largest are as big as `size`; `size` may change from place to place without the noise sliding.
 float billows(vec3 p, float size) {
 	float level = log2(max(size, 1e-4));
 	float whole = floor(level);
 	float part = level - whole;
-	float cell = exp2(whole);
-	float big = grain_at(p / (cell * 2.0) + 3.7);
-	float a = grain_at(p / cell);
-	float b = grain_at(p / (cell * 0.5) + 11.3);
-	float c = grain_at(p / (cell * 0.25) + 5.9);
+	float big = octave_at(p, whole + 1.0);
+	float a = octave_at(p, whole);
+	float b = octave_at(p, whole - 1.0);
+	float c = octave_at(p, whole - 2.0);
 	return 0.54 * mix(a, big, part) + 0.29 * mix(b, a, part) + 0.17 * mix(c, b, part);
 }
 

@@ -23,60 +23,8 @@ const GLOBALS := {
 	&"ir_bands": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D,
 }
 
-## Shared by every twin shader (and mirrored in shaders/common.comp for the compositor).
-const COMMON := """
-global uniform sampler2D ir_table : filter_nearest;   // [material row][orientation bin] (T_sun, T_shade); BINS: props
-global uniform sampler2D ir_classes : filter_nearest; // land-cover class -> material row
-global uniform vec4 ir_up;     // world up
-global uniform vec4 ir_north;  // world north
-global uniform vec4 ir_sun;    // xyz world direction to the sun; w: weight of the sunlit history where no shadow is known
-global uniform vec4 ir_air;    // T_air (K), T_cloud (K), cloud cover, texture detail
-// One column per band in use. Row 0: B(T_air), B(T_cloud), sky emissivity at the zenith, solar irradiance in band (W/m2);
-// row 1: lo, hi (um), 1 for MWIR
-global uniform sampler2D ir_bands : filter_nearest;
-
-const int IR_BINS = 17;
-const uint IR_BAND_SHIFT = 25u; // IRScene.BAND_SHIFT
-
-float ir_planck(float t, float lo, float hi) {
-	float dl = (hi - lo) / 12.0;
-	float s = 0.0;
-	for (int i = 0; i < 12; i++) {
-		float l = lo + (float(i) + 0.5) * dl;
-		float x = 14387.77 / (l * max(t, 1.0));
-		s += x < 80.0 ? 1.191042e8 / (l * l * l * l * l * (exp(x) - 1.0)) : 0.0;
-	}
-	return s * dl;
-}
-
-float ir_sky(float sin_el, vec4 sky) {
-	float s = max(sin_el, 0.03);
-	float eps = 1.0 - pow(1.0 - sky.z, 1.0 / s);
-	float clear_sky = eps * sky.x;
-	float cloudy = clear_sky + (1.0 - eps) * 0.97 * sky.y;
-	return mix(clear_sky, cloudy, ir_air.z);
-}
-
-vec2 ir_fetch(int row, int bin) {
-	return texelFetch(ir_table, ivec2(bin, row), 0).rg;
-}
-
-// (T_sun, T_shade) for a world normal
-vec2 ir_state(int row, vec3 n) {
-	float cz = clamp(dot(n, ir_up.xyz), -1.0, 1.0);
-	float tilt = degrees(acos(cz));
-	vec3 east = normalize(cross(ir_north.xyz, ir_up.xyz));
-	float az = mod(degrees(atan(dot(n, east), dot(n, ir_north.xyz))) + 360.0, 360.0);
-	float f = az / 45.0;
-	int i0 = int(floor(f)) % 8;
-	int i1 = (i0 + 1) % 8;
-	float w = fract(f);
-	vec2 flat_t = ir_fetch(row, 0);
-	vec2 s45 = mix(ir_fetch(row, 1 + i0), ir_fetch(row, 1 + i1), w);
-	vec2 s90 = mix(ir_fetch(row, 9 + i0), ir_fetch(row, 9 + i1), w);
-	return tilt < 45.0 ? mix(flat_t, s45, tilt / 45.0) : mix(s45, s90, clamp((tilt - 45.0) / 45.0, 0.0, 1.0));
-}
-"""
+## Shared by every twin shader.
+const COMMON := "#include \"res://addons/iris_ir/shaders/ir_common.gdshaderinc\"\n"
 
 ## The camera's band, in fragment() (CAMERA_VISIBLE_LAYERS is not known outside of it): sky, lo, hi, mw.
 const BAND := """
@@ -101,10 +49,14 @@ uniform vec3 uv_scale = vec3(1.0);
 uniform vec3 uv_offset = vec3(0.0);
 instance uniform float temperature_offset = 0.0; // K, added to the surface (aerodynamic heating, warm hulls)
 uniform float scissor = 0.5;
+uniform float lamp_warmth = 0.0;           // K that a lamp is warmer than what is around it while it burns (at night)
+uniform int water_row = 0;
 uniform int snow_row = -1;                 // the row of snow: rain and snow reach this surface (GroundWeather); -1: not
 #include_weather
 #include_move
 #include_wind
+#include_leaves
+#include_fire
 
 varying float v_dl;
 varying float v_dt;
@@ -115,6 +67,8 @@ varying float v_sun;
 void vertex() {
 	MOVE_LINE
 	UV = UV * uv_scale.xy + uv_offset.xy;
+	LEAF_VERTEX
+	FIRE_VERTEX
 	WIND_LINES
 }
 
@@ -130,18 +84,21 @@ void fragment() {
 	vec4 props = texelFetch(ir_table, ivec2(IR_BINS, r), 0);     // eps LWIR, eps MWIR, roughness, solar albedo
 	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal
 	IR_BAND
-	vec2 t = ir_state(r, n) + temperature_offset;
+	vec2 t = ir_state(r, n) + temperature_offset + lamp_warmth * (1.0 - smoothstep(-0.1, 0.03, dot(ir_sun.xyz, ir_up.xyz)));
 	SNOW_LINES
 	// Texture: the visible albedo of the pixel against the material's (darker absorbs more sun)
 	float a = 1.0;
 	if (has_albedo) {
 		vec4 c = texture(albedo_tex, UV) * albedo_color;
 		a = c.a;
+		LEAF_LINES
+		FIRE_LEAVES
 		float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
 		float k = clamp((1.0 - lum) / max(1.0 - props.w, 0.05), 0.4, 1.5);
 		t.x = t.y + (t.x - t.y) * mix(1.0, k, detail);
 		t.y += detail * (0.25 - lum) * 1.5 * clamp((t.x - t.y) * 0.2 + 0.3, 0.0, 1.0);
 	}
+	FIRE_LINES
 	SCISSOR_LINE
 	// No shadow information (the sun is down): most of the surfaces carry the day's sun
 	float t_base = mix(t.y, t.x, ir_sun.w);
@@ -239,7 +196,21 @@ void fragment() {
 const WEATHER := "res://addons/iris_world/atmosphere/ground_weather_shaders.gd"
 const SNOW := """
 	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float snow = snow_row >= 0 ? gw_here(p).z : 0.0;
+	vec3 lies = snow_row >= 0 ? gw_here(p) : vec3(0.0);
+	// Puddles: open water in the hollows of what is level, as the visible ground has them
+	if (lies.y > 0.001 && dot(n, gw_up(p)) > 0.985) {
+		vec3 e = (ground_weather_earth * vec4(p, 1.0)).xyz;
+		float hollow;
+		float open = gw_open(p, n, hollow);
+		float shore = gw_shore(lies.y);
+		float low = gw_low(hollow, textureLod(ground_weather_noise, e / 128.0, 0.0), textureLod(ground_weather_noise, e / 16.0, 0.0), textureLod(ground_weather_noise, e / 2.0, 0.0));
+		float pool = smoothstep(shore, shore + 0.1, low) * smoothstep(0.985, 0.997, dot(n, gw_up(p))) * smoothstep(0.3, 0.9, open) * (1.0 - smoothstep(0.0, 0.02, lies.z));
+		t = mix(t, ir_state(water_row, ir_up.xyz), pool);
+		props = mix(props, texelFetch(ir_table, ivec2(IR_BINS, water_row), 0), pool);
+		n = normalize(mix(n, ir_up.xyz, pool));
+		detail *= 1.0 - pool;
+	}
+	float snow = lies.z;
 	if (snow > 0.001) {
 		vec3 e = (ground_weather_earth * vec4(p, 1.0)).xyz;
 		float hollow;
@@ -256,6 +227,17 @@ const SNOW := """
 const WIND := "res://addons/iris_world/atmosphere/plant_wind_shaders.gd"
 ## The movement of turbines, flags, wires (TileMotion), and the kinds that change a shape.
 const MOTION := "res://addons/iris_world/motion/tile_motion_shaders.gd"
+## Leaves that fall in autumn (Seasons).
+const SEASONS := "res://addons/iris_world/ground/seasons_shaders.gd"
+## Burnt land and trees (Wildfires).
+const FIRE := "res://addons/iris_world/fire/wildfire_shaders.gd"
+const FIRE_GROUND := """
+	if (FIRE_WHERE fire_light.z > 0.5) {
+		FireMark fire = fire_mark((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+		// Black ground takes up more sun, and what still glows under the ash is hot
+		t += fire.burnt * vec2(6.0 * clamp((t.x - t.y) * 0.1, 0.0, 1.0), 0.0) + fire_heat(fire) + 500.0 * fire_embers(fire, 1.0);
+	}
+"""
 const MOTIONS := ["rotor", "yaw", "hang", "on_wire", "flag", "windsock"]
 
 static var _cache := {}
@@ -265,11 +247,13 @@ static var _cache := {}
 ## `move`: a shader include with the function vehicle_move(), or with IR_MOVE defined as the call that moves VERTEX and NORMAL, for surfaces
 ## whose vertices the visible shader moves ("": none).
 ## `plant`: part of a plant that moves in the wind (0: not one, 1: wood, 2: leaves; meta "plant" of the loader's materials).
+## `leaves`: "tree" or "far" for the leaves of a deciduous tree: they fall with Seasons, whose uniform season_autumn is the caller's.
+## `burns`: what wildfires do to it: "ground", "wood", "leaves", "far" (WildfireShaders.key_of()), "": nothing.
 ## `motion`: how a thing of the tiles moves by itself (meta "motion"); its uniform motion_values is the caller's.
-static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0, motion := "") -> Shader:
+static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0, motion := "", leaves := "", burns := "") -> Shader:
 	if not motion in MOTIONS:
 		motion = ""
-	var key := "%s|%s|%s|%d|%s" % [cull, alpha_scissor, move, plant, motion]
+	var key := "%s|%s|%s|%d|%s|%s|%s" % [cull, alpha_scissor, move, plant, motion, leaves, burns]
 	if not _cache.has(key):
 		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
 		code = code.replace("SCISSOR_LINE", "ALPHA = a;\n\tALPHA_SCISSOR_THRESHOLD = scissor;" if alpha_scissor else "")
@@ -287,6 +271,18 @@ static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0, moti
 			var lines: RefCounted = load(MOTION).lines(motion)
 			wind = {"HEAD": lines.head, "LINES": lines.vertex}
 		code = code.replace("#include_wind", wind.HEAD).replace("WIND_LINES", wind.LINES.replace("LEAF", "1.0" if plant == 2 else "0.0"))
+		var fall := {"head": "", "vertex": "", "leaves": ""}
+		if leaves != "" and alpha_scissor and ResourceLoader.exists(SEASONS):
+			load("res://addons/iris_world/ground/seasons.gd").register_globals()
+			fall = load(SEASONS).leaves(leaves)
+		code = code.replace("#include_leaves", fall.head).replace("LEAF_VERTEX", fall.vertex).replace("LEAF_LINES", fall.leaves)
+		var fire := {"head": "", "vertex": "", "leaves": ""}
+		if burns != "":
+			var shaders: GDScript = load(FIRE)
+			shaders.register_globals()
+			fire = shaders.twin(burns) if burns != "ground" else {"head": shaders.INCLUDE, "vertex": "", "leaves": ""}
+		code = code.replace("#include_fire", fire.head).replace("FIRE_VERTEX", fire.vertex).replace("FIRE_LEAVES", fire.leaves if alpha_scissor else "") \
+				.replace("FIRE_LINES", FIRE_GROUND.replace("FIRE_WHERE", "row < 0 &&") if burns == "ground" else "")
 		var s := Shader.new()
 		s.code = code
 		_cache[key] = s
@@ -299,6 +295,26 @@ static func has_weather() -> bool:
 		return false
 	load("res://addons/iris_world/atmosphere/ground_weather.gd").register_globals()
 	return true
+
+
+static var _globals_added := false
+
+
+## Adds the globals that the project does not have yet (Iris names them in project.godot, for the effects that are compiled before any
+## infrared camera is there). Once per process: removing them would break the shaders.
+static func register_globals() -> void:
+	if _globals_added:
+		return
+	_globals_added = true
+	for g in GLOBALS:
+		if ProjectSettings.has_setting("shader_globals/" + g):
+			continue
+		var value: Variant = Vector4.ZERO
+		if GLOBALS[g] == RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D:
+			var img := Image.create(IRThermalModel.BINS + 2, 1, false, Image.FORMAT_RGBAF)
+			img.fill(Color(290, 290, 0, 0))
+			value = ImageTexture.create_from_image(img)
+		RenderingServer.global_shader_parameter_add(g, GLOBALS[g], value)
 
 
 static func emitter() -> Shader:

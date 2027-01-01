@@ -20,6 +20,7 @@ const CLASSES := {
 	"iris.IrisStatus": ["res://sen_types/iris/status.gd", "IrisStatus"],
 	"iris.VideoStream": ["res://sen_types/iris/streaming.gd", "VideoStream_"],
 	"iris.ViewFeedback": ["res://sen_types/iris/feedback.gd", "ViewFeedback"],
+	"iris.WildfireManager": ["res://sen_types/iris/wildfires.gd", "WildfireManager"],
 }
 
 ## qualified Sen class name -> [script path, inner base class to implement it in GDScript]
@@ -39,6 +40,7 @@ const BASES := {
 	"iris.IrisStatus": ["res://sen_types/iris/status.gd", "IrisStatusBase"],
 	"iris.VideoStream": ["res://sen_types/iris/streaming.gd", "VideoStream_Base"],
 	"iris.ViewFeedback": ["res://sen_types/iris/feedback.gd", "ViewFeedbackBase"],
+	"iris.WildfireManager": ["res://sen_types/iris/wildfires.gd", "WildfireManagerBase"],
 }
 
 ## qualified Sen struct/enum/variant name -> [script path, inner name]
@@ -123,6 +125,8 @@ const TYPES := {
 	"iris.VideoStreamStatus": ["res://sen_types/iris/streaming.gd", "VideoStreamStatus"],
 	"iris.ViewGlass": ["res://sen_types/iris/view.gd", "ViewGlass"],
 	"iris.Viewport": ["res://sen_types/iris/common.gd", "Viewport_"],
+	"iris.Wildfire": ["res://sen_types/iris/wildfires.gd", "Wildfire_"],
+	"iris.WildfireState": ["res://sen_types/iris/wildfires.gd", "WildfireState"],
 	"iris.WiperMode": ["res://sen_types/iris/view.gd", "WiperMode"],
 }
 
