@@ -112,6 +112,18 @@ Headlamps shine on the road with the sharp upper edge of a dipped beam. Real lig
 camera get them; lamps of the others glow without lighting the road. In the infrared camera, paint, glass and tyres have their own
 material.
 
+## Rain, dust, mud and snow
+
+| What | How it gets there, and goes |
+|---|---|
+| Water | Rain puts drops on paint and glass that run down the sides, and darkens tyres and trim. Spray from a wet road wets a car that drives. It dries, faster on the way |
+| Dust | A veil that is thickest on top, at the rear and on the windows, but not where the wipers went. Dry tracks and fields raise it, rain washes it off |
+| Mud | Along the sills, behind the wheels and at the rear. Wet tracks and fields throw it up quickly, wet roads slowly |
+| Snow | Lies on roofs, bonnets and boots and is blown off on the way |
+
+Under a roof or a bridge a vehicle stays dry. Every vehicle starts a little dirty, chosen from its name. Aircraft and ships of any model get
+water, dust and snow too.
+
 ## Settings
 
 In `BaseEntityManager`, group *Vehicles*. On several computers they follow the main one.
@@ -121,6 +133,8 @@ In `BaseEntityManager`, group *Vehicles*. On several computers they follow the m
 | `vehicles_follow_ground` | on | Wheels stand on the ground that is drawn. Off: exactly the host's height |
 | `vehicle_body_movement` | 1.0 | Strength of diving and leaning; 0 is none |
 | `vehicle_brake_lamps` | on | Brake lamps when slowing down. Off: only `brakeLightsOn` |
+| `weather_on_entities` (group *Weather on entities*) | on | Rain, dust, mud and snow on vehicles, aircraft and ships |
+| `dirt` (the same group) | 1.0 | How dirty they are; 0 is just washed |
 | `vehicle_light_sources` | 16 | How many vehicles light the road |
 | `vehicle_light_shadows` | 3 | How many of those cast shadows |
 

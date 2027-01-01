@@ -2,14 +2,14 @@
 
 = Model overview
 
-#prose("248 types in 2 packages. 29 classes in 21 independent hierarchies.")
+#prose("255 types in 2 packages. 30 classes in 22 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
   ([#h(0pt)#"ig_interface"], [97], [14], [29], [7], [3], [13], [16], [15]),
-  ([#h(0pt)#"iris"], [151], [15], [52], [18], [1], [10], [43], [12]),
+  ([#h(0pt)#"iris"], [158], [16], [54], [18], [1], [10], [43], [16]),
 )
 
 *Class hierarchy across all packages*
@@ -44,6 +44,7 @@
   ("", link(<t-iris-IrisStatus>)[#"iris.​Iris​Status"], <t-iris-IrisStatus>),
   ("", link(<t-iris-VideoStream>)[#"iris.​Video​Stream"], <t-iris-VideoStream>),
   ("", link(<t-iris-ViewFeedback>)[#"iris.​View​Feedback"], <t-iris-ViewFeedback>),
+  ("", link(<t-iris-WeatherDetails>)[#"iris.​Weather​Details"], <t-iris-WeatherDetails>),
 )
 
 = Reading the tables
@@ -1100,7 +1101,7 @@
 
 = #"iris"
 
-#prose[151 types.]
+#prose[158 types.]
 
 #section("Object classes", "classes")
 
@@ -1120,6 +1121,7 @@
   (link(<t-iris-IrisStatus>)[#"Iris​Status"], "How Iris runs. Published by Iris on its publish bus as \"status\", updated twice a second while IrisControl.enableStatus is on.", <t-iris-IrisStatus>),
   (link(<t-iris-VideoStream>)[#"Video​Stream"], "Live video of one of Iris' pictures (the godot_streaming module), published by Iris on its publish bus as \"stream_<source>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).", <t-iris-VideoStream>),
   (link(<t-iris-ViewFeedback>)[#"View​Feedback"], "What Iris makes of one of the host's views. Published by Iris on its publish bus as \"<view>_feedback\" for every view it renders, and removed with the view.", <t-iris-ViewFeedback>),
+  (link(<t-iris-WeatherDetails>)[#"Weather​Details"], "What netn.Weather and its kin have no words for. Published by the host on a bus Iris queries (ig.env by default). It holds for the whole scene and is applied together with the netn conditions; with several of these objects the first one counts", <t-iris-WeatherDetails>),
 )
 
 ==== #"AttachView" #chip("classes", "class") <t-iris-AttachView>
@@ -1333,6 +1335,17 @@
   [#mono("gimbal")], link(<t-iris-GimbalFeedback>)[#"Gimbal​Feedback"], [RO D C], "The gimbal's profile, configuration and state, ten times a second; set for a GimbalView",
 )
 
+==== #"WeatherDetails" #chip("classes", "class") <t-iris-WeatherDetails>
+#prose("What netn.Weather and its kin have no words for. Published by the host on a bus Iris queries (ig.env by default). It holds for the whole scene and is applied together with the netn conditions; with several of these objects the first one counts")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
+  table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
+  [#mono("snow​Line")], link(<t-iris-DistanceM>)[#"Distance​M"], [RO D BE], "Height above mean sea level where snow begins (metres): above it precipitation is snow and the snow on the ground (netn.LandSurface.snow) lies, below it is rain. Not set: everywhere the same",
+  [#mono("ice")], link(<t-iris-Fraction>)[#"Fraction"], [RO D BE], "Ice in patches on roads and runways (0 = none, 1 = nearly everywhere). Not set: in frost the water on the ground freezes",
+  [#mono("lens​Clouds")], link(<t-iris-LensClouds>)[#"Lens​Clouds"], [RO D BE], "Lens clouds over the mountains",
+  [#mono("sea​Fog")], link(<t-iris-SeaFog>)[#"Sea​Fog"], [RO D BE], "Banks of fog over the sea",
+)
+
 #section("Fixed records", "structures")
 
 #summary(
@@ -1372,6 +1385,7 @@
   (link(<t-iris-InfraredFeedback>)[#"Infrared​Feedback"], "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)", <t-iris-InfraredFeedback>),
   (link(<t-iris-IrStages>)[#"Ir​Stages"], "The IR camera's pipeline stages, each one on or off", <t-iris-IrStages>),
   (link(<t-iris-IrStatus>)[#"Ir​Status"], "What an IR camera does now (published by Iris in ViewFeedback, twice a second)", <t-iris-IrStatus>),
+  (link(<t-iris-LensClouds>)[#"Lens​Clouds"], "Clouds in the lee of mountains, smooth like lenses. They stand still over the mountains around the camera while the wind (netn.Weather) blows through them", <t-iris-LensClouds>),
   (link(<t-iris-LightArea>)[#"Light​Area"], "A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own", <t-iris-LightArea>),
   (link(<t-iris-LightGroupLevel>)[#"Light​Group​Level"], "Brightness of a group of lights", <t-iris-LightGroupLevel>),
   (link(<t-iris-MemoryInfo>)[#"Memory​Info"], "Memory of the machine and of Iris", <t-iris-MemoryInfo>),
@@ -1382,6 +1396,7 @@
   (link(<t-iris-ScalabilityConfiguration>)[#"Scalability​Configuration"], "Quality of each rendering feature", <t-iris-ScalabilityConfiguration>),
   (link(<t-iris-ScreenPosition>)[#"Screen​Position"], "Position of a rectangle's top left corner on the screen", <t-iris-ScreenPosition>),
   (link(<t-iris-ScreenSize>)[#"Screen​Size"], "Size of a rectangle on the screen", <t-iris-ScreenSize>),
+  (link(<t-iris-SeaFog>)[#"Sea​Fog"], "Fog that lies on the sea and reaches a little over the coast", <t-iris-SeaFog>),
   (link(<t-iris-Situation>)[#"Situation"], "Position and orientation in the Entity Coordinate System", <t-iris-Situation>),
   (link(<t-iris-SuperResolutionConfiguration>)[#"Super​Resolution​Configuration"], "Upscaling settings", <t-iris-SuperResolutionConfiguration>),
   (link(<t-iris-ThreadTime>)[#"Thread​Time"], "Time each thread spent on the last frame", <t-iris-ThreadTime>),
@@ -1861,6 +1876,17 @@
 )
 #facts[Named by #link(<t-iris-InfraredFeedback>)[#"Infrared​Feedback"].]
 
+==== #"LensClouds" #chip("structures", "structure") <t-iris-LensClouds>
+#prose("Clouds in the lee of mountains, smooth like lenses. They stand still over the mountains around the camera while the wind (netn.Weather) blows through them")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("base")], link(<t-iris-DistanceM>)[#"Distance​M"], "Height of their base above mean sea level (metres)",
+  [#mono("thickness")], link(<t-iris-DistanceM>)[#"Distance​M"], "Thickness of the thickest ones (metres)",
+  [#mono("amount")], link(<t-iris-Fraction>)[#"Fraction"], "How many there are (0 = none, 1 = over all the larger mountains)",
+)
+#facts[Named by #link(<t-iris-WeatherDetails>)[#"Weather​Details"].]
+
 ==== #"LightArea" #chip("structures", "structure") <t-iris-LightArea>
 #prose("A circle on the ground whose city lights (street lamps, lanterns, windows and rooms) have a brightness of their own")
 #sen-table(
@@ -1978,6 +2004,16 @@
   [#mono("height")], link(<t-iris-PixelLength>)[#"Pixel​Length"], "Height (pixels)",
 )
 #facts[Named by #link(<t-iris-DisplayConfiguration>)[#"Display​Configuration"], #link(<t-iris-ResolutionConfiguration>)[#"Resolution​Configuration"], #link(<t-iris-Viewport>)[#"Viewport"].]
+
+==== #"SeaFog" #chip("structures", "structure") <t-iris-SeaFog>
+#prose("Fog that lies on the sea and reaches a little over the coast")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("thickness")], link(<t-iris-DistanceM>)[#"Distance​M"], "Its height above the water (metres)",
+  [#mono("amount")], link(<t-iris-Fraction>)[#"Fraction"], "How much of the sea it covers (0 = none, 1 = all)",
+)
+#facts[Named by #link(<t-iris-WeatherDetails>)[#"Weather​Details"].]
 
 ==== #"Situation" #chip("structures", "structure") <t-iris-Situation>
 #prose("Position and orientation in the Entity Coordinate System")
@@ -2466,7 +2502,7 @@
 ==== #"DistanceM" #chip("quantities", "quantity") <t-iris-DistanceM>
 #prose("Distance (metres, >= 0)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"m"$)\> #"Distance​M"#";"#text(fill: luma(140), "// min 0")]
-#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-LightArea>)[#"Light​Area"].]
+#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-LensClouds>)[#"Lens​Clouds"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-SeaFog>)[#"Sea​Fog"], #link(<t-iris-WeatherDetails>)[#"Weather​Details"].]
 
 ==== #"ElevationDeg" #chip("quantities", "quantity") <t-iris-ElevationDeg>
 #prose("Elevation from the local horizon (degrees, positive up)")
@@ -2496,7 +2532,7 @@
 ==== #"Fraction" #chip("quantities", "quantity") <t-iris-Fraction>
 #prose("Ratio from 0 (none) to 1 (all)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"]\> #"Fraction"#";"#text(fill: luma(140), "// min 0, max 1")]
-#facts[Named by #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"], #link(<t-iris-IrisControl>)[#"Iris​Control"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-LightGroupLevel>)[#"Light​Group​Level"], #link(<t-iris-ViewGlass>)[#"View​Glass"].]
+#facts[Named by #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"], #link(<t-iris-IrisControl>)[#"Iris​Control"], #link(<t-iris-LensClouds>)[#"Lens​Clouds"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-LightGroupLevel>)[#"Light​Group​Level"], #link(<t-iris-SeaFog>)[#"Sea​Fog"], #link(<t-iris-ViewGlass>)[#"View​Glass"], #link(<t-iris-WeatherDetails>)[#"Weather​Details"].]
 
 ==== #"FrustumAngleDeg" #chip("quantities", "quantity") <t-iris-FrustumAngleDeg>
 #prose("Angle of a frustum edge from the view axis (degrees)")
@@ -2645,8 +2681,12 @@
   (link(<t-iris-MaybeGeodeticPosition>)[#"Maybe​Geodetic​Position"], "Optional for GeodeticPosition", <t-iris-MaybeGeodeticPosition>),
   (link(<t-iris-MaybeGimbalConfiguration>)[#"Maybe​Gimbal​Configuration"], "If not set, the configuration of the gimbal's profile as it is", <t-iris-MaybeGimbalConfiguration>),
   (link(<t-iris-MaybeGimbalFeedback>)[#"Maybe​Gimbal​Feedback"], "Optional for GimbalFeedback", <t-iris-MaybeGimbalFeedback>),
+  (link(<t-iris-MaybeIce>)[#"Maybe​Ice"], "Optional for Fraction", <t-iris-MaybeIce>),
   (link(<t-iris-MaybeInfraredFeedback>)[#"Maybe​Infrared​Feedback"], "Optional for InfraredFeedback", <t-iris-MaybeInfraredFeedback>),
   (link(<t-iris-MaybeIrStages>)[#"Maybe​Ir​Stages"], "If not set, every stage is on but symbology", <t-iris-MaybeIrStages>),
+  (link(<t-iris-MaybeLensClouds>)[#"Maybe​Lens​Clouds"], "If not set, none", <t-iris-MaybeLensClouds>),
+  (link(<t-iris-MaybeSeaFog>)[#"Maybe​Sea​Fog"], "If not set, none", <t-iris-MaybeSeaFog>),
+  (link(<t-iris-MaybeSnowLine>)[#"Maybe​Snow​Line"], "Optional for DistanceM", <t-iris-MaybeSnowLine>),
   (link(<t-iris-MaybeViewGlass>)[#"Maybe​View​Glass"], "If not set, the lens of a camera, as set in Iris", <t-iris-MaybeViewGlass>),
 )
 
@@ -2686,6 +2726,10 @@
 #prose("Optional for GimbalFeedback")
 #declared[#kw[optional]\<#link(<t-iris-GimbalFeedback>)[#"Gimbal​Feedback"]\> #"Maybe​Gimbal​Feedback"#";"]
 
+==== #"MaybeIce" #chip("optionals", "optional") <t-iris-MaybeIce>
+#prose("Optional for Fraction")
+#declared[#kw[optional]\<#link(<t-iris-Fraction>)[#"Fraction"]\> #"Maybe​Ice"#";"]
+
 ==== #"MaybeInfraredFeedback" #chip("optionals", "optional") <t-iris-MaybeInfraredFeedback>
 #prose("Optional for InfraredFeedback")
 #declared[#kw[optional]\<#link(<t-iris-InfraredFeedback>)[#"Infrared​Feedback"]\> #"Maybe​Infrared​Feedback"#";"]
@@ -2693,6 +2737,18 @@
 ==== #"MaybeIrStages" #chip("optionals", "optional") <t-iris-MaybeIrStages>
 #prose("If not set, every stage is on but symbology")
 #declared[#kw[optional]\<#link(<t-iris-IrStages>)[#"Ir​Stages"]\> #"Maybe​Ir​Stages"#";"]
+
+==== #"MaybeLensClouds" #chip("optionals", "optional") <t-iris-MaybeLensClouds>
+#prose("If not set, none")
+#declared[#kw[optional]\<#link(<t-iris-LensClouds>)[#"Lens​Clouds"]\> #"Maybe​Lens​Clouds"#";"]
+
+==== #"MaybeSeaFog" #chip("optionals", "optional") <t-iris-MaybeSeaFog>
+#prose("If not set, none")
+#declared[#kw[optional]\<#link(<t-iris-SeaFog>)[#"Sea​Fog"]\> #"Maybe​Sea​Fog"#";"]
+
+==== #"MaybeSnowLine" #chip("optionals", "optional") <t-iris-MaybeSnowLine>
+#prose("Optional for DistanceM")
+#declared[#kw[optional]\<#link(<t-iris-DistanceM>)[#"Distance​M"]\> #"Maybe​Snow​Line"#";"]
 
 ==== #"MaybeViewGlass" #chip("optionals", "optional") <t-iris-MaybeViewGlass>
 #prose("If not set, the lens of a camera, as set in Iris")
@@ -2906,6 +2962,7 @@
   (link(<t-iris-KilobitsPerSecond>)[#"iris.​Kilobits​Per​Second"], <t-iris-KilobitsPerSecond>),
   (link(<t-iris-Kilometers>)[#"iris.​Kilometers"], <t-iris-Kilometers>),
   (link(<t-iris-LatitudeDeg>)[#"iris.​Latitude​Deg"], <t-iris-LatitudeDeg>),
+  (link(<t-iris-LensClouds>)[#"iris.​Lens​Clouds"], <t-iris-LensClouds>),
   (link(<t-iris-LightArea>)[#"iris.​Light​Area"], <t-iris-LightArea>),
   (link(<t-iris-LightAreas>)[#"iris.​Light​Areas"], <t-iris-LightAreas>),
   (link(<t-iris-LightGroupLevel>)[#"iris.​Light​Group​Level"], <t-iris-LightGroupLevel>),
@@ -2921,8 +2978,12 @@
   (link(<t-iris-MaybeGeodeticPosition>)[#"iris.​Maybe​Geodetic​Position"], <t-iris-MaybeGeodeticPosition>),
   (link(<t-iris-MaybeGimbalConfiguration>)[#"iris.​Maybe​Gimbal​Configuration"], <t-iris-MaybeGimbalConfiguration>),
   (link(<t-iris-MaybeGimbalFeedback>)[#"iris.​Maybe​Gimbal​Feedback"], <t-iris-MaybeGimbalFeedback>),
+  (link(<t-iris-MaybeIce>)[#"iris.​Maybe​Ice"], <t-iris-MaybeIce>),
   (link(<t-iris-MaybeInfraredFeedback>)[#"iris.​Maybe​Infrared​Feedback"], <t-iris-MaybeInfraredFeedback>),
   (link(<t-iris-MaybeIrStages>)[#"iris.​Maybe​Ir​Stages"], <t-iris-MaybeIrStages>),
+  (link(<t-iris-MaybeLensClouds>)[#"iris.​Maybe​Lens​Clouds"], <t-iris-MaybeLensClouds>),
+  (link(<t-iris-MaybeSeaFog>)[#"iris.​Maybe​Sea​Fog"], <t-iris-MaybeSeaFog>),
+  (link(<t-iris-MaybeSnowLine>)[#"iris.​Maybe​Snow​Line"], <t-iris-MaybeSnowLine>),
   (link(<t-iris-MaybeViewGlass>)[#"iris.​Maybe​View​Glass"], <t-iris-MaybeViewGlass>),
   (link(<t-iris-MemoryInfo>)[#"iris.​Memory​Info"], <t-iris-MemoryInfo>),
   (link(<t-iris-MemoryPressureStatus>)[#"iris.​Memory​Pressure​Status"], <t-iris-MemoryPressureStatus>),
@@ -2947,6 +3008,7 @@
   (link(<t-iris-ScreenPercentage>)[#"iris.​Screen​Percentage"], <t-iris-ScreenPercentage>),
   (link(<t-iris-ScreenPosition>)[#"iris.​Screen​Position"], <t-iris-ScreenPosition>),
   (link(<t-iris-ScreenSize>)[#"iris.​Screen​Size"], <t-iris-ScreenSize>),
+  (link(<t-iris-SeaFog>)[#"iris.​Sea​Fog"], <t-iris-SeaFog>),
   (link(<t-iris-Seconds>)[#"iris.​Seconds"], <t-iris-Seconds>),
   (link(<t-iris-SectorWidthDeg>)[#"iris.​Sector​Width​Deg"], <t-iris-SectorWidthDeg>),
   (link(<t-iris-Situation>)[#"iris.​Situation"], <t-iris-Situation>),
@@ -2965,6 +3027,7 @@
   (link(<t-iris-ViewGlass>)[#"iris.​View​Glass"], <t-iris-ViewGlass>),
   (link(<t-iris-Viewport>)[#"iris.​Viewport"], <t-iris-Viewport>),
   (link(<t-iris-Viewports>)[#"iris.​Viewports"], <t-iris-Viewports>),
+  (link(<t-iris-WeatherDetails>)[#"iris.​Weather​Details"], <t-iris-WeatherDetails>),
   (link(<t-iris-WiperMode>)[#"iris.​Wiper​Mode"], <t-iris-WiperMode>),
   (link(<t-iris-YawDeg>)[#"iris.​Yaw​Deg"], <t-iris-YawDeg>),
 )

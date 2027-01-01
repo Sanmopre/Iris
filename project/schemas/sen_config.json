@@ -167,6 +167,7 @@
                     "iris.InfraredSensor",
                     "iris.IrisStatus",
                     "iris.VideoStream",
+                    "iris.WeatherDetails",
                     "ig_interface.CelestialSphere",
                     "ig_interface.CollisionDetectionRequest",
                     "ig_interface.CollisionDetectionResponse",
@@ -234,6 +235,10 @@
                 {
                   "if":   { "properties": { "class": { "const": "iris.VideoStream" } } },
                   "then": { "$ref": "#/$defs/iris.VideoStream" }
+                },
+                {
+                  "if":   { "properties": { "class": { "const": "iris.WeatherDetails" } } },
+                  "then": { "$ref": "#/$defs/iris.WeatherDetails" }
                 },
                 {
                   "if":   { "properties": { "class": { "const": "ig_interface.CelestialSphere" } } },
@@ -12619,6 +12624,26 @@
   },
   "x-unit": "deg"
 },
+"iris.LensClouds":
+{
+  "$id": "iris.LensClouds",
+  "description": "Clouds in the lee of mountains, smooth like lenses. They stand still over the mountains around the camera while the wind (netn.Weather) blows through them",
+  "properties": {
+    "amount": {
+      "$ref": "iris.Fraction",
+      "description": "How many there are (0 = none, 1 = over all the larger mountains)"
+    },
+    "base": {
+      "$ref": "iris.DistanceM",
+      "description": "Height of their base above mean sea level (metres)"
+    },
+    "thickness": {
+      "$ref": "iris.DistanceM",
+      "description": "Thickness of the thickest ones (metres)"
+    }
+  },
+  "type": "object"
+},
 "iris.LightArea":
 {
   "$id": "iris.LightArea",
@@ -12821,6 +12846,19 @@
     }
   ]
 },
+"iris.MaybeIce":
+{
+  "$id": "iris.MaybeIce",
+  "description": "Optional for Fraction",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "iris.Fraction"
+    }
+  ]
+},
 "iris.MaybeInfraredFeedback":
 {
   "$id": "iris.MaybeInfraredFeedback",
@@ -12844,6 +12882,45 @@
     },
     {
       "$ref": "iris.IrStages"
+    }
+  ]
+},
+"iris.MaybeLensClouds":
+{
+  "$id": "iris.MaybeLensClouds",
+  "description": "If not set, none",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "iris.LensClouds"
+    }
+  ]
+},
+"iris.MaybeSeaFog":
+{
+  "$id": "iris.MaybeSeaFog",
+  "description": "If not set, none",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "iris.SeaFog"
+    }
+  ]
+},
+"iris.MaybeSnowLine":
+{
+  "$id": "iris.MaybeSnowLine",
+  "description": "Optional for DistanceM",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "iris.DistanceM"
     }
   ]
 },
@@ -13230,6 +13307,22 @@
     "width": {
       "$ref": "iris.PixelLength",
       "description": "Width (pixels)"
+    }
+  },
+  "type": "object"
+},
+"iris.SeaFog":
+{
+  "$id": "iris.SeaFog",
+  "description": "Fog that lies on the sea and reaches a little over the coast",
+  "properties": {
+    "amount": {
+      "$ref": "iris.Fraction",
+      "description": "How much of the sea it covers (0 = none, 1 = all)"
+    },
+    "thickness": {
+      "$ref": "iris.DistanceM",
+      "description": "Its height above the water (metres)"
     }
   },
   "type": "object"
@@ -13707,6 +13800,54 @@
     "$ref": "iris.Viewport"
   },
   "type": "array"
+},
+"iris.WeatherDetails":
+{
+  "$id": "iris.WeatherDetails",
+  "description": "What netn.Weather and its kin have no words for. Published by the host on a bus Iris queries (ig.env by default). It holds for the whole scene and is applied together with the netn conditions; with several of these objects the first one counts",
+  "properties": {
+    "ice": {
+      "$ref": "iris.MaybeIce",
+      "description": "Ice in patches on roads and runways (0 = none, 1 = nearly everywhere). Not set: in frost the water on the ground freezes",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "lensClouds": {
+      "$ref": "iris.MaybeLensClouds",
+      "description": "Lens clouds over the mountains",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "seaFog": {
+      "$ref": "iris.MaybeSeaFog",
+      "description": "Banks of fog over the sea",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    },
+    "snowLine": {
+      "$ref": "iris.MaybeSnowLine",
+      "description": "Height above mean sea level where snow begins (metres): above it precipitation is snow and the snow on the ground (netn.LandSurface.snow) lies, below it is rain. Not set: everywhere the same",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    }
+  },
+  "required": [],
+  "type": "object",
+  "x-constructor": {
+    "args": [],
+    "name": "constructorWeatherDetails"
+  },
+  "x-events": [],
+  "x-is-interface": false,
+  "x-methods": []
 },
 "iris.WiperMode":
 {

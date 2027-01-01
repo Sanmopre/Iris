@@ -39,7 +39,7 @@ Added (a host written for 1.10 works unchanged):
 
 - Class `WeatherDetails`, on the bus of the environment: what the netn weather has no words for. `snowLine` (the height where snow
   begins), `ice` (patches on roads and runways), `lensClouds` over the mountains and `seaFog`. Each may be left out.
-  See [Weather of the host](../features/world.md).
+  See [Snow line, ice, lens clouds and sea fog](../features/world.md#snow-line-ice-lens-clouds-and-sea-fog).
 
 Changed in behaviour, not in the types: the cloud types altocumulus, altostratus, cirrocumulus and cirrostratus of
 `netn.TroposphereLayer` have pictures of their own. Before, they were shown as stratocumulus, stratus and cirrus. The road
