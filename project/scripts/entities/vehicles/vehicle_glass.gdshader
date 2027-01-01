@@ -41,8 +41,8 @@ void fragment() {
 			float wiped = min(smoothstep(0.6, 0.57, a) + smoothstep(0.6, 0.57, b), 1.0);
 			veil *= 1.0 - 0.88 * wiped;
 		}
-		veil = clamp(veil * (0.2 + 0.65 * n), 0.0, 0.7);
-		ALBEDO = mix(ALBEDO, vec3(0.33, 0.28, 0.21), veil / max(veil + ALPHA * (1.0 - veil), 0.01));
+		veil = clamp(veil * (0.15 + 0.55 * n), 0.0, 0.55);
+		ALBEDO = mix(ALBEDO, vec3(0.27, 0.225, 0.165), veil / max(veil + ALPHA * (1.0 - veil), 0.01));
 		ALPHA = 1.0 - (1.0 - ALPHA) * (1.0 - veil);
 		rough = mix(rough, 0.75, veil);
 	}
