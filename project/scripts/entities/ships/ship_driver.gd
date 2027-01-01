@@ -17,6 +17,8 @@ const LOOK_FOR_WATER := 0.5
 const LEVEL_REACH := 120.0
 ## Seconds that a change of the settings takes.
 const CHANGE_SECONDS := 1.5
+## So long after its last question a host still counts as one that knows the deck's height (s).
+const DECK_ASKED := 5.0
 ## The bow throws up spray within this distance of the camera (m).
 const SPRAY_NEAR := 1200.0
 
@@ -49,6 +51,9 @@ var _last_heading := NAN
 var _last_time := -1.0
 # host_pose: where the host has the ship in this frame, when Iris shows it elsewhere (higher, rolled, pitched): what stands on its
 # deck goes along (BaseEntityManager._carry). Null when the ship is shown as the host says.
+var _deck_asked := -INF # when a host last asked for the height of the deck
+var _deck_known := 0.0 # 0..1, blended
+var _deck_known_at := -1.0
 var _decks := {} # entity's Sen id -> [where it was asked (the ship's frame), the deck's height there (NAN: none), its own underside, when]
 
 var _spray: ShipSpray
@@ -151,6 +156,21 @@ func deck_share(other: SenEntity, local: Vector3) -> float:
 	if is_nan(known[1]):
 		return 0.0
 	return 1.0 - smoothstep(0.5, 3.0, local.y + float(known[2]) - float(known[1]))
+
+
+## A host asks for the height of the deck itself (HatHotService, at a point it gives).
+func deck_was_asked() -> void:
+	_deck_asked = IrisTime.now()
+
+
+## 1 while a host places its aircraft by the deck's height that Iris tells it, 0 otherwise, changing within CHANGE_SECONDS.
+func host_knows_deck() -> float:
+	var time := IrisTime.now()
+	if time != _deck_known_at:
+		var step := clampf(time - _deck_known_at, 0.0, 0.25) if _deck_known_at >= 0.0 else 0.0
+		_deck_known_at = time
+		_deck_known = move_toward(_deck_known, 1.0 if time - _deck_asked < DECK_ASKED else 0.0, step / CHANGE_SECONDS)
+	return smoothstep(0.0, 1.0, _deck_known)
 
 
 func _float(time: float) -> void:

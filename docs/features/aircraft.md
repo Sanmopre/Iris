@@ -45,3 +45,19 @@ Behind the glass of the cockpit are seats, sidesticks, the pedestal, the overhea
 modelled: its windows are dark.
 
 ![The cockpit behind its glass](../images/airliner-cockpit.jpg)
+
+## The carrier fighter
+
+`fa-18e` (`1:2:225:1:9:5`) is there for [the aircraft carrier](ships.md#the-aircraft-carrier): an F/A-18E with all that moves on a deck. It is
+drawn more simply than the airliner. Its reference point is 10.35 m behind the nose, and with the struts out the wheels touch 2.05 m below it.
+
+| Part | Metric | Value |
+|---|---|---|
+| `LeftAileron`, `RightAileron`, `LeftFlap`, `RightFlap`, `LeftLeadingEdgeFlapSlat`, `RightLeadingEdgeFlapSlat`, `Left…` and `RightStabilator…` | `Elevation` 13 | Radians |
+| `Rudder` | `Azimuth` 11 | Radians, both fins |
+| `LandingGear` | `Position` 1 | 0 up, 1 down |
+| `LandingGearNose`, `LandingGearLeftMain`, `LandingGearRightMain` | `Extension` 3 | How far the strut is pressed in, metres: at most 0.32 and 0.40 |
+| The same three | `Rotation` 15 | Radians that the wheels have turned |
+| `LandingGearNose` | `Azimuth` 11 | Radians, nose wheels |
+| `TailHook`, `OtherExtendableParts` (launch bar), `WingOrRotorFold`, `TankOrApcHatch` (canopy) | `Position` 1 | 0 up or closed, 1 down, folded or open |
+| `OtherAircraftControlSurfaces` | `Position` 1, `Extension` 3 | Nozzles, left and right: 0 narrow, 1 wide |
