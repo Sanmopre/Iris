@@ -183,7 +183,7 @@ func show_now(georeference: CesiumGeoreference, camera: Vector3, exposure: float
 			m.set_shader_parameter(&"clock", clock)
 			m.set_shader_parameter(&"wind", Vector3(wind.x, 0.0, wind.y))
 			m.set_shader_parameter(&"brightness", brightness)
-	smoke.update(now, sun, minf(luminance * 0.10 * exposure, 2.2), slice, shades, renders)
+	smoke.update(now, sun, minf(luminance * 0.10 * exposure, 0.85), slice, shades, renders)
 	var fades := 1.0 - smoothstep(0.0, 14.0, now - put_out)
 	for i in LIGHTS:
 		_lights[i].light_energy = minf(4.0e6 * exposure, 2.2 * 900.0) * _light_shares[i] * fades * GasFlares.flicker(clock, i * 3.1)

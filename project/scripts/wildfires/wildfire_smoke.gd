@@ -129,7 +129,7 @@ void main() {
 """
 
 ## Seconds between two bakes.
-var pause := 0.25
+var pause := 0.5
 var fire: Wildfire
 ## The picture of the shade in the land's axes: middle (x east, z south of the fire) and side (m).
 var shade_middle := Vector2.ZERO
@@ -244,7 +244,7 @@ func states_of(p: Puff, now: float) -> Array:
 
 static func _state(at: Vector3, radius: float, lost: float, p: Puff) -> Dictionary:
 	var mixed := p.wide * 0.55 / radius
-	return {"at": at, "radius": radius, "lost": lost / (0.957 * radius * radius * radius), "warm": 420.0 * mixed * mixed * clampf(p.lift / 3000.0, 0.1, 1.0)}
+	return {"at": at, "radius": radius, "lost": lost / (0.957 * radius * radius * radius), "warm": 150.0 * mixed * mixed * clampf(p.lift / 3000.0, 0.1, 1.0)}
 
 
 ## sun: the way to it in the land's axes.
