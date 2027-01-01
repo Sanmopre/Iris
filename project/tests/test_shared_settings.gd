@@ -18,6 +18,7 @@ const OWN_PARTS := {
 	"IgViewManager": "its own window", "EntityOrbitCamera": "its own keys", "IrisStreaming": "its own video",
 	"IrisEo": "a channel shows no sensor", "IrisIr": "a channel shows no sensor", "IrisGimbal": "a channel shows no sensor",
 	"IrisBuildings": "what is damaged is sent", "IrisEnvironment": "what it sets is sent",
+	"RealWeather": "only the main computer asks for the forecast; what it sets is sent",
 	"IrisSenControl": "only the main computer listens to it", "IrisChannels": "this is it",
 }
 ## Settings of shared parts that are each computer's own.
