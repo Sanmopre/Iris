@@ -152,9 +152,11 @@ const FIELD := """
 static func plants(key: String, kind: SurfaceShader.Kind) -> SurfaceShader.Lines:
 	if key == "field":
 		return SurfaceShader.Lines.new(HEAD + PLANT_HEAD, FIELD_VERTEX, FIELD)
-	var far := key == "far"
+	var far := key != "tree"
+	# (the card of TreeViews is not where the tree is: it says which place of the tree a pixel shows)
+	var tree := TREE.replace("season_at", "views_at") if key == "views" else TREE
 	return SurfaceShader.Lines.new(HEAD + PLANT_HEAD,
 			TREE_VERTEX.replace("MODEL_ROOT", "vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), MODEL_MATRIX[0].x) * 97.0" if far else "(CUSTOM1.xyz + vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), MODEL_MATRIX[0].x) * 97.0)"),
-			TREE.replace("GRAIN", "5.0" if far else "2.6").replace("BARE", "0.42" if far else "0.0") \
+			tree.replace("GRAIN", "5.0" if key == "far" else "2.6").replace("BARE", "0.42" if far else "0.0") \
 			.replace("TWIGS", "s_colour = mix(vec3(0.115, 0.095, 0.078) * (0.6 + 0.8 * s_lump), s_colour, max(s_leaves, max(season_autumn.w, s_flower)));" if far else "") \
 			.replace("BACK", "BACKLIGHT *= mix(vec3(1.0), vec3(1.5, 1.0, 0.5), s_turned);" if kind.backlight else ""))

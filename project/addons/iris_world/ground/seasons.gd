@@ -225,7 +225,7 @@ func patches_materials() -> bool:
 	return enabled
 
 
-## "" (nothing to do), "tree", "far" (pictures of trees) or "field".
+## "" (nothing to do), "tree", "far" (pictures of trees), "views" (pictures that TreeViews draws) or "field".
 func material_key(m: BaseMaterial3D) -> String:
 	var plant := str(m.get_meta(&"plant_name", ""))
 	if plant == "" or plant.contains("bark"):
@@ -234,6 +234,8 @@ func material_key(m: BaseMaterial3D) -> String:
 		return "field"
 	if deciduous(plant).is_empty():
 		return ""
+	if TreeViews.draws(m):
+		return "views"
 	return "far" if plant.contains("_far") or plant.contains("billboard") else "tree"
 
 
