@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.12, generated"
+!!! note "Interface 1.13, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -23,6 +23,7 @@
         │ ├───[iris.ElectroOpticSensor](#iriselectroopticsensor "Simulated electro-optical camera (the iris\_eo module): the image of the views that name it in sensorObject is made as such a camera would make it (lens, sensor, gain control, video). Published by the host.")
         │ └───[iris.InfraredSensor](#irisinfraredsensor "Thermal infrared camera (the iris\_ir module): the views that name it in sensorObject show the scene's thermal image (temperatures from a heat model of the day, radiance in the band through the air, the detector and its processing). Published by the host.")
         ├───[iris.IrisControl](#irisiriscontrol "Iris' control object: what Iris shows, where it takes its objects from, and its configuration. Published by Iris on its publish bus as \"control\".")
+        ├───[iris.PlaceNames](#irisplacenames "The names of the tileset: what the place at a point is called, and the names drawn over the picture. Published by Iris on its publish bus as \"places\"")
         ├───[iris.IrisStatus](#irisirisstatus "How Iris runs. Published by Iris on its publish bus as \"status\", updated twice a second while IrisControl.enableStatus is on.")
         ├───[iris.VideoStream](#irisvideostream "Live video of one of Iris' pictures (the godot\_streaming module), published by Iris on its publish bus as \"stream\_\<source\>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).")
         ├───[iris.WeatherDetails](#irisweatherdetails "What netn.Weather and its kin have no words for. Published by the host on a bus Iris queries (ig.env by default). It holds for the whole scene and is applied together with the netn conditions; with several of these objects the first one counts")
@@ -72,10 +73,10 @@
         | [GimbalLookAtGround](#irisgimballookatground "Function lookAtGround: looks at the terrain at a latitude and longitude (its height taken from the terrain loaded there, else the ellipsoid) and holds it")          | [GimbalScan](#irisgimbalscan "Function scan: sector scan; the azimuth sweeps \`width\` around \`centerAzimuth\` at \`rate\`, in \`bars\` bars of elevation \`barSpacing\` apart, centred on \`elevation\`")              | [GimbalRelease](#irisgimbalrelease "Function release: no demand; the gimbal stops driving and the camera points along the mount")       | [GimbalJoystick](#irisgimbaljoystick "Deflection of a joystick's two axes. While it is out of the centre (beyond 0.02) the gimbal slews at the deflection times the configuration's top rates, over whatever the function says; back in the centre, the function applies again (lockPoint then locks the point now at the centre).")|
         | [GimbalStatus](#irisgimbalstatus "Where the gimbal looks (published by Iris in ViewFeedback, ten times a second)")                | [GimbalFeedback](#irisgimbalfeedback "What Iris makes of a GimbalView (published by Iris in ViewFeedback)")          | [Clip](#irisclip "Near and far planes of a view's frustum: what is closer than near or further than far is not drawn")                | [FoV](#irisfov "Field of view as the angle of each edge of the frustum from the view axis (left and bottom negative for a centred view). When right \<= left (or top \<= bottom) the values are read as half-angles of a centred view instead. The image is letterboxed to the frustum's aspect, so the four angles are exact.")|
         | [ViewGlass](#irisviewglass "The glass before a view. Rain wets it by itself, runs down, and is driven off by the airflow of a fast entity")                   | [EoStages](#iriseostages "The EO camera's pipeline stages, each one on or off")                | [EoStatus](#iriseostatus "What an EO camera does now (published by Iris in ViewFeedback, twice a second)")            | [ElectroOpticFeedback](#iriselectroopticfeedback "What Iris makes of an ElectroOpticSensor on one view (published by Iris in ViewFeedback)")|
-        | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")                    | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")                | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")    | [MemoryStatus](#irismemorystatus "Use of one kind of memory")|
-        | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")                  | [GPUInfo](#irisgpuinfo "Graphics adapter")                 | [CPUInfo](#iriscpuinfo "Processor")             | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")|
-        | [EngineInfo](#irisengineinfo "Frame timing")                  | [EntityInfo](#irisentityinfo "The entities Iris shows and how their updates come")              | [RequestInfo](#irisrequestinfo "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them")         | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
-        | [LensClouds](#irislensclouds "Clouds in the lee of mountains, smooth like lenses. They stand still over the mountains around the camera while the wind (netn.Weather) blows through them")                  | [SeaFog](#irisseafog "Fog that lies on the sea and reaches a little over the coast")                  | [Wildfire](#iriswildfire "A wildfire, or the land that one burnt")|
+        | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")                    | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")                | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")    | [PlaceInfo](#irisplaceinfo "What a point of the map is called. A text is empty where the tileset knows none")|
+        | [MemoryStatus](#irismemorystatus "Use of one kind of memory")                | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")              | [GPUInfo](#irisgpuinfo "Graphics adapter")             | [CPUInfo](#iriscpuinfo "Processor")|
+        | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")                  | [EngineInfo](#irisengineinfo "Frame timing")              | [EntityInfo](#irisentityinfo "The entities Iris shows and how their updates come")          | [RequestInfo](#irisrequestinfo "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them")|
+        | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")           | [LensClouds](#irislensclouds "Clouds in the lee of mountains, smooth like lenses. They stand still over the mountains around the camera while the wind (netn.Weather) blows through them")              | [SeaFog](#irisseafog "Fog that lies on the sea and reaches a little over the coast")              | [Wildfire](#iriswildfire "A wildfire, or the land that one burnt")|
 
 
 
@@ -151,11 +152,11 @@
     === "iris"
         | | | | |
         | :-- | :-- | :-- | :-- |
-        | [BuildingState](#irisbuildingstate "Condition of a building")   | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")|
-        | [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")| [ChannelState](#irischannelstate "How far a computer of a scene shown on several is with the others")    | [GimbalMode](#irisgimbalmode "What the gimbal is doing")          | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")|
-        | [MirrorMode](#irismirrormode "Mirroring of a view's image")      | [GlassKind](#irisglasskind "What stands before a view")       | [WiperMode](#iriswipermode "Wipers of a windscreen")           | [EoGainMode](#iriseogainmode "Gain control of an EO camera")|
-        | [IrGainMode](#irisirgainmode "Gain control of an IR camera")      | [IrPalette](#irisirpalette "Colour palette of the IR image")       | [IrDisplay](#irisirdisplay "What the IR image shows")           | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")|
-        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")    | [WildfireState](#iriswildfirestate "What there is to see of a wildfire")|
+        | [BuildingState](#irisbuildingstate "Condition of a building")       | [ScalabilityValue](#irisscalabilityvalue "Quality level of a rendering feature")| [SuperResolutionValue](#irissuperresolutionvalue "Upscaling method of the 3D image")| [ScreenMode](#irisscreenmode "How Iris' window covers the screen")|
+        | [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")    | [ChannelState](#irischannelstate "How far a computer of a scene shown on several is with the others")    | [GimbalMode](#irisgimbalmode "What the gimbal is doing")          | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")|
+        | [MirrorMode](#irismirrormode "Mirroring of a view's image")          | [GlassKind](#irisglasskind "What stands before a view")       | [WiperMode](#iriswipermode "Wipers of a windscreen")           | [EoGainMode](#iriseogainmode "Gain control of an EO camera")|
+        | [IrGainMode](#irisirgainmode "Gain control of an IR camera")          | [IrPalette](#irisirpalette "Colour palette of the IR image")       | [IrDisplay](#irisirdisplay "What the IR image shows")           | [PlaceKind](#irisplacekind "Kind of a place that has a name")|
+        | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")| [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")        | [WildfireState](#iriswildfirestate "What there is to see of a wildfire")|
 
 
 
@@ -525,6 +526,31 @@ Iris' control object: what Iris shows, where it takes its objects from, and its 
     | Argument  | Type | Description |
     | :-------- | :--- | :---------- |
     | name | [string](#string) |  |
+
+### iris.PlaceNames
+
+The names of the tileset: what the place at a point is called, and the names drawn over the picture. Published by Iris on its publish bus as \\"places\\"
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **available** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [bool](#bool) The tileset brings names (false until they have been read) |
+| **attribution** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [string](#string) Who made them; to be shown where the names are |
+| **showLabels** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [bool](#bool) Draws the names of streets and places over the free view and the host's views |
+
+**Methods**
+
+
+:octicons-triangle-right-16: **getPlaceAt** :material-truck-check:{ title="Confirmed" } [iris.MaybePlaceInfo](#irismaybeplaceinfo)
+
+:   What the place at a point of the map is called; not set where the tileset has no names. The height of the point does not matter
+
+    Returns: [iris.MaybePlaceInfo](#irismaybeplaceinfo)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | position | [iris.GeodeticPosition](#irisgeodeticposition) |  |
 
 ### iris.IrisStatus
 
@@ -1588,6 +1614,25 @@ What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedb
 | Field     | Description |
 | :-------- | :---------- |
 | **status** | [iris.IrStatus](#irisirstatus) What the camera does now |
+
+### iris.PlaceInfo
+
+What a point of the map is called. A text is empty where the tileset knows none
+
+| Field     | Description |
+| :-------- | :---------- |
+| **description** | [string](#string) All of it in one line, e.g. \\"Calle de Toledo 82, 28005 Madrid (Imperial, Arganzuela)\\" |
+| **place** | [string](#string) Name of the square, park or building that covers the point |
+| **placeKind** | [iris.MaybePlaceKind](#irismaybeplacekind) What that place is; not set without a place |
+| **street** | [string](#string) Nearest street, at most 100 m away |
+| **streetDistance** | [iris.DistanceM](#irisdistancem) Distance from the point to the middle of that street (metres) |
+| **houseNumber** | [string](#string) Number of the nearest house in that street, at most 60 m away |
+| **postcode** | [string](#string) Postcode of that house, or of the nearest one |
+| **neighbourhood** | [string](#string) Neighbourhood, the smallest part of a town |
+| **district** | [string](#string) District of the town |
+| **town** | [string](#string) Town or village |
+| **region** | [string](#string) Region |
+| **country** | [string](#string) Country |
 
 ### iris.MemoryStatus
 
@@ -3064,6 +3109,25 @@ Representation: [u8](#u8)
 | temperature | 1 The temperature of the surfaces, coloured from temperatureMinC to temperatureMaxC (a check of the thermal model)|
 | emissivity | 2 The emissivity of the surfaces (a check of the materials)|
 
+### iris.PlaceKind
+
+Kind of a place that has a name
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| landmark | 0 A monument with a model of its own|
+| building | 1 A building with a name: a school, a market, a hotel|
+| church | 2 A church, chapel, cathedral or monastery|
+| square | 3 A square or a roundabout|
+| park | 4 A park, a garden or a nature reserve|
+| water | 5 A lake, a reservoir or a river|
+| cemetery | 6 A cemetery|
+| sports | 7 A stadium|
+| hospital | 8 The grounds of a hospital|
+| school | 9 The grounds of a school or a university|
+
 ### iris.MemoryPressureStatus
 
 Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)
@@ -3515,6 +3579,18 @@ Optional Type: [iris.EoStages](#iriseostages)
 If not set, every stage is on but symbology
 
 Optional Type: [iris.IrStages](#irisirstages)
+
+### iris.MaybePlaceKind
+
+Optional for PlaceKind
+
+Optional Type: [iris.PlaceKind](#irisplacekind)
+
+### iris.MaybePlaceInfo
+
+Optional for PlaceInfo
+
+Optional Type: [iris.PlaceInfo](#irisplaceinfo)
 
 ### iris.MaybeLensClouds
 

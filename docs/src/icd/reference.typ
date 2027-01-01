@@ -2,14 +2,14 @@
 
 = Model overview
 
-#prose("263 types in 2 packages. 31 classes in 23 independent hierarchies.")
+#prose("268 types in 2 packages. 32 classes in 24 independent hierarchies.")
 
 *Packages*
 
 #packages(9,
   ([*Package*], [*Types*], [*Object classes*], [*Fixed records*], [*Enumerations*], [*Variant records*], [*Arrays*], [*Quantities*], [*Optionals*]),
   ([#h(0pt)#"ig_interface"], [97], [14], [29], [7], [3], [13], [16], [15]),
-  ([#h(0pt)#"iris"], [166], [17], [55], [19], [1], [12], [46], [16]),
+  ([#h(0pt)#"iris"], [171], [18], [56], [20], [1], [12], [46], [18]),
 )
 
 *Class hierarchy across all packages*
@@ -42,6 +42,7 @@
   ("", link(<t-iris-EntityExtension>)[#"iris.​Entity​Extension"], <t-iris-EntityExtension>),
   ("", link(<t-iris-IrisControl>)[#"iris.​Iris​Control"], <t-iris-IrisControl>),
   ("", link(<t-iris-IrisStatus>)[#"iris.​Iris​Status"], <t-iris-IrisStatus>),
+  ("", link(<t-iris-PlaceNames>)[#"iris.​Place​Names"], <t-iris-PlaceNames>),
   ("", link(<t-iris-VideoStream>)[#"iris.​Video​Stream"], <t-iris-VideoStream>),
   ("", link(<t-iris-ViewFeedback>)[#"iris.​View​Feedback"], <t-iris-ViewFeedback>),
   ("", link(<t-iris-WeatherDetails>)[#"iris.​Weather​Details"], <t-iris-WeatherDetails>),
@@ -1102,7 +1103,7 @@
 
 = #"iris"
 
-#prose[166 types.]
+#prose[171 types.]
 
 #section("Object classes", "classes")
 
@@ -1120,6 +1121,7 @@
   (link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"], "Thermal infrared camera (the iris_ir module): the views that name it in sensorObject show the scene's thermal image (temperatures from a heat model of the day, radiance in the band through the air, the detector and its processing). Published by the host.", <t-iris-InfraredSensor>),
   (link(<t-iris-IrisControl>)[#"Iris​Control"], "Iris' control object: what Iris shows, where it takes its objects from, and its configuration. Published by Iris on its publish bus as \"control\".", <t-iris-IrisControl>),
   (link(<t-iris-IrisStatus>)[#"Iris​Status"], "How Iris runs. Published by Iris on its publish bus as \"status\", updated twice a second while IrisControl.enableStatus is on.", <t-iris-IrisStatus>),
+  (link(<t-iris-PlaceNames>)[#"Place​Names"], "The names of the tileset: what the place at a point is called, and the names drawn over the picture. Published by Iris on its publish bus as \"places\"", <t-iris-PlaceNames>),
   (link(<t-iris-VideoStream>)[#"Video​Stream"], "Live video of one of Iris' pictures (the godot_streaming module), published by Iris on its publish bus as \"stream_<source>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).", <t-iris-VideoStream>),
   (link(<t-iris-ViewFeedback>)[#"View​Feedback"], "What Iris makes of one of the host's views. Published by Iris on its publish bus as \"<view>_feedback\" for every view it renders, and removed with the view.", <t-iris-ViewFeedback>),
   (link(<t-iris-WeatherDetails>)[#"Weather​Details"], "What netn.Weather and its kin have no words for. Published by the host on a bus Iris queries (ig.env by default). It holds for the whole scene and is applied together with the netn conditions; with several of these objects the first one counts", <t-iris-WeatherDetails>),
@@ -1308,6 +1310,21 @@
   [#mono("requests")], link(<t-iris-RequestInfo>)[#"Request​Info"], [RO D BE], "Standing requests of the host",
 )
 
+==== #"PlaceNames" #chip("classes", "class") <t-iris-PlaceNames>
+#prose("The names of the tileset: what the place at a point is called, and the names drawn over the picture. Published by Iris on its publish bus as \"places\"")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, COL-FLAGS, 1fr),
+  table.header([*Name*], [*Type*], [*Flags*], [*Description*]),
+  [#mono("available")], link(<t-bool>)[#"bool"], [RO D C], "The tileset brings names (false until they have been read)",
+  [#mono("attribution")], link(<t-string>)[#"string"], [RO D C], "Who made them; to be shown where the names are",
+  [#mono("show​Labels")], link(<t-bool>)[#"bool"], [RW D BE], "Draws the names of streets and places over the free view and the host's views",
+)
+#sen-table(
+  columns: (COL-NAME, 0.55fr, 1fr),
+  table.header([*Method*], [*Signature*], [*Description*]),
+  [#mono("get​Place​At")], [#mono[(#"position": #link(<t-iris-GeodeticPosition>)[#"Geodetic​Position"]) \u{2192} #link(<t-iris-PlaceInfo>)[#"Place​Info"]]], "What the place at a point of the map is called; not set where the tileset has no names. The height of the point does not matter",
+)
+
 ==== #"VideoStream" #chip("classes", "class") <t-iris-VideoStream>
 #prose("Live video of one of Iris' pictures (the godot_streaming module), published by Iris on its publish bus as \"stream_<source>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).")
 #sen-table(
@@ -1416,6 +1433,7 @@
   (link(<t-iris-MemoryInfo>)[#"Memory​Info"], "Memory of the machine and of Iris", <t-iris-MemoryInfo>),
   (link(<t-iris-MemoryStatus>)[#"Memory​Status"], "Use of one kind of memory", <t-iris-MemoryStatus>),
   (link(<t-iris-Orientation>)[#"Orientation"], "Attitude as yaw, then pitch, then roll (intrinsic Z-Y-X rotations) from a reference frame", <t-iris-Orientation>),
+  (link(<t-iris-PlaceInfo>)[#"Place​Info"], "What a point of the map is called. A text is empty where the tileset knows none", <t-iris-PlaceInfo>),
   (link(<t-iris-RequestInfo>)[#"Request​Info"], "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them", <t-iris-RequestInfo>),
   (link(<t-iris-ResolutionConfiguration>)[#"Resolution​Configuration"], "Window settings", <t-iris-ResolutionConfiguration>),
   (link(<t-iris-ScalabilityConfiguration>)[#"Scalability​Configuration"], "Quality of each rendering feature", <t-iris-ScalabilityConfiguration>),
@@ -1683,7 +1701,7 @@
   [#mono("lon")], link(<t-iris-LongitudeDeg>)[#"Longitude​Deg"], "Longitude (degrees, positive east)",
   [#mono("alt")], link(<t-iris-MetersF64>)[#"Meters​F64"], "Height above the WGS84 ellipsoid (metres)",
 )
-#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-FreeView>)[#"Free​View"], #link(<t-iris-GimbalLookAt>)[#"Gimbal​Look​At"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-Outline>)[#"Outline"], #link(<t-iris-Wildfire>)[#"Wildfire"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
+#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-FreeView>)[#"Free​View"], #link(<t-iris-GimbalLookAt>)[#"Gimbal​Look​At"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-Outline>)[#"Outline"], #link(<t-iris-PlaceNames>)[#"Place​Names"], #link(<t-iris-Wildfire>)[#"Wildfire"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
 
 ==== #"GimbalAngles" #chip("structures", "structure") <t-iris-GimbalAngles>
 #prose("Function angles: holds pan and tilt relative to the mount")
@@ -1970,6 +1988,26 @@
 )
 #facts[Named by #link(<t-iris-FreeView>)[#"Free​View"], #link(<t-iris-Situation>)[#"Situation"].]
 
+==== #"PlaceInfo" #chip("structures", "structure") <t-iris-PlaceInfo>
+#prose("What a point of the map is called. A text is empty where the tileset knows none")
+#sen-table(
+  columns: (COL-NAME, COL-TYPE, 1fr),
+  table.header([*Name*], [*Type*], [*Description*]),
+  [#mono("description")], link(<t-string>)[#"string"], "All of it in one line, e.g. \"Calle de Toledo 82, 28005 Madrid (Imperial, Arganzuela)\"",
+  [#mono("place")], link(<t-string>)[#"string"], "Name of the square, park or building that covers the point",
+  [#mono("place​Kind")], link(<t-iris-PlaceKind>)[#"Place​Kind"], "What that place is; not set without a place",
+  [#mono("street")], link(<t-string>)[#"string"], "Nearest street, at most 100 m away",
+  [#mono("street​Distance")], link(<t-iris-DistanceM>)[#"Distance​M"], "Distance from the point to the middle of that street (metres)",
+  [#mono("house​Number")], link(<t-string>)[#"string"], "Number of the nearest house in that street, at most 60 m away",
+  [#mono("postcode")], link(<t-string>)[#"string"], "Postcode of that house, or of the nearest one",
+  [#mono("neighbourhood")], link(<t-string>)[#"string"], "Neighbourhood, the smallest part of a town",
+  [#mono("district")], link(<t-string>)[#"string"], "District of the town",
+  [#mono("town")], link(<t-string>)[#"string"], "Town or village",
+  [#mono("region")], link(<t-string>)[#"string"], "Region",
+  [#mono("country")], link(<t-string>)[#"string"], "Country",
+)
+#facts[Named by #link(<t-iris-PlaceNames>)[#"Place​Names"].]
+
 ==== #"RequestInfo" #chip("structures", "structure") <t-iris-RequestInfo>
 #prose("The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them")
 #sen-table(
@@ -2143,6 +2181,7 @@
   (link(<t-iris-IrPalette>)[#"Ir​Palette"], "Colour palette of the IR image", <t-iris-IrPalette>),
   (link(<t-iris-MemoryPressureStatus>)[#"Memory​Pressure​Status"], "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)", <t-iris-MemoryPressureStatus>),
   (link(<t-iris-MirrorMode>)[#"Mirror​Mode"], "Mirroring of a view's image", <t-iris-MirrorMode>),
+  (link(<t-iris-PlaceKind>)[#"Place​Kind"], "Kind of a place that has a name", <t-iris-PlaceKind>),
   (link(<t-iris-ScalabilityValue>)[#"Scalability​Value"], "Quality level of a rendering feature", <t-iris-ScalabilityValue>),
   (link(<t-iris-ScreenMode>)[#"Screen​Mode"], "How Iris' window covers the screen", <t-iris-ScreenMode>),
   (link(<t-iris-SpatialAlgorithm>)[#"Spatial​Algorithm"], "Dead reckoning algorithm (DIS / RPR)", <t-iris-SpatialAlgorithm>),
@@ -2271,6 +2310,23 @@
   ("horizontal​And​Vertical", [3]),
 )
 #facts[Named by #link(<t-iris-BaseView>)[#"Base​View"].]
+
+==== #"PlaceKind" #chip("enumerations", "enumeration") <t-iris-PlaceKind>
+#prose("Kind of a place that has a name")
+#facts[Held as #mono("u8").]
+#enum-columns(3,
+  ("landmark", [0]),
+  ("building", [1]),
+  ("church", [2]),
+  ("square", [3]),
+  ("park", [4]),
+  ("water", [5]),
+  ("cemetery", [6]),
+  ("sports", [7]),
+  ("hospital", [8]),
+  ("school", [9]),
+)
+#facts[Named by #link(<t-iris-PlaceInfo>)[#"Place​Info"].]
 
 ==== #"ScalabilityValue" #chip("enumerations", "enumeration") <t-iris-ScalabilityValue>
 #prose("Quality level of a rendering feature")
@@ -2571,7 +2627,7 @@
 ==== #"DistanceM" #chip("quantities", "quantity") <t-iris-DistanceM>
 #prose("Distance (metres, >= 0)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"m"$)\> #"Distance​M"#";"#text(fill: luma(140), "// min 0")]
-#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-LensClouds>)[#"Lens​Clouds"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-SeaFog>)[#"Sea​Fog"], #link(<t-iris-WeatherDetails>)[#"Weather​Details"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
+#facts[Named by #link(<t-iris-BuildingInfo>)[#"Building​Info"], #link(<t-iris-BuildingManager>)[#"Building​Manager"], #link(<t-iris-DeadReckoningConfiguration>)[#"Dead​Reckoning​Configuration"], #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-GimbalStatus>)[#"Gimbal​Status"], #link(<t-iris-LensClouds>)[#"Lens​Clouds"], #link(<t-iris-LightArea>)[#"Light​Area"], #link(<t-iris-PlaceInfo>)[#"Place​Info"], #link(<t-iris-SeaFog>)[#"Sea​Fog"], #link(<t-iris-WeatherDetails>)[#"Weather​Details"], #link(<t-iris-WildfireManager>)[#"Wildfire​Manager"].]
 
 ==== #"ElevationDeg" #chip("quantities", "quantity") <t-iris-ElevationDeg>
 #prose("Elevation from the local horizon (degrees, positive up)")
@@ -2764,6 +2820,8 @@
   (link(<t-iris-MaybeInfraredFeedback>)[#"Maybe​Infrared​Feedback"], "Optional for InfraredFeedback", <t-iris-MaybeInfraredFeedback>),
   (link(<t-iris-MaybeIrStages>)[#"Maybe​Ir​Stages"], "If not set, every stage is on but symbology", <t-iris-MaybeIrStages>),
   (link(<t-iris-MaybeLensClouds>)[#"Maybe​Lens​Clouds"], "If not set, none", <t-iris-MaybeLensClouds>),
+  (link(<t-iris-MaybePlaceInfo>)[#"Maybe​Place​Info"], "Optional for PlaceInfo", <t-iris-MaybePlaceInfo>),
+  (link(<t-iris-MaybePlaceKind>)[#"Maybe​Place​Kind"], "Optional for PlaceKind", <t-iris-MaybePlaceKind>),
   (link(<t-iris-MaybeSeaFog>)[#"Maybe​Sea​Fog"], "If not set, none", <t-iris-MaybeSeaFog>),
   (link(<t-iris-MaybeSnowLine>)[#"Maybe​Snow​Line"], "Optional for DistanceM", <t-iris-MaybeSnowLine>),
   (link(<t-iris-MaybeViewGlass>)[#"Maybe​View​Glass"], "If not set, the lens of a camera, as set in Iris", <t-iris-MaybeViewGlass>),
@@ -2820,6 +2878,14 @@
 ==== #"MaybeLensClouds" #chip("optionals", "optional") <t-iris-MaybeLensClouds>
 #prose("If not set, none")
 #declared[#kw[optional]\<#link(<t-iris-LensClouds>)[#"Lens​Clouds"]\> #"Maybe​Lens​Clouds"#";"]
+
+==== #"MaybePlaceInfo" #chip("optionals", "optional") <t-iris-MaybePlaceInfo>
+#prose("Optional for PlaceInfo")
+#declared[#kw[optional]\<#link(<t-iris-PlaceInfo>)[#"Place​Info"]\> #"Maybe​Place​Info"#";"]
+
+==== #"MaybePlaceKind" #chip("optionals", "optional") <t-iris-MaybePlaceKind>
+#prose("Optional for PlaceKind")
+#declared[#kw[optional]\<#link(<t-iris-PlaceKind>)[#"Place​Kind"]\> #"Maybe​Place​Kind"#";"]
 
 ==== #"MaybeSeaFog" #chip("optionals", "optional") <t-iris-MaybeSeaFog>
 #prose("If not set, none")
@@ -3062,6 +3128,8 @@
   (link(<t-iris-MaybeInfraredFeedback>)[#"iris.​Maybe​Infrared​Feedback"], <t-iris-MaybeInfraredFeedback>),
   (link(<t-iris-MaybeIrStages>)[#"iris.​Maybe​Ir​Stages"], <t-iris-MaybeIrStages>),
   (link(<t-iris-MaybeLensClouds>)[#"iris.​Maybe​Lens​Clouds"], <t-iris-MaybeLensClouds>),
+  (link(<t-iris-MaybePlaceInfo>)[#"iris.​Maybe​Place​Info"], <t-iris-MaybePlaceInfo>),
+  (link(<t-iris-MaybePlaceKind>)[#"iris.​Maybe​Place​Kind"], <t-iris-MaybePlaceKind>),
   (link(<t-iris-MaybeSeaFog>)[#"iris.​Maybe​Sea​Fog"], <t-iris-MaybeSeaFog>),
   (link(<t-iris-MaybeSnowLine>)[#"iris.​Maybe​Snow​Line"], <t-iris-MaybeSnowLine>),
   (link(<t-iris-MaybeViewGlass>)[#"iris.​Maybe​View​Glass"], <t-iris-MaybeViewGlass>),
@@ -3080,6 +3148,9 @@
   (link(<t-iris-PitchDeg>)[#"iris.​Pitch​Deg"], <t-iris-PitchDeg>),
   (link(<t-iris-PixelLength>)[#"iris.​Pixel​Length"], <t-iris-PixelLength>),
   (link(<t-iris-PixelPosition>)[#"iris.​Pixel​Position"], <t-iris-PixelPosition>),
+  (link(<t-iris-PlaceInfo>)[#"iris.​Place​Info"], <t-iris-PlaceInfo>),
+  (link(<t-iris-PlaceKind>)[#"iris.​Place​Kind"], <t-iris-PlaceKind>),
+  (link(<t-iris-PlaceNames>)[#"iris.​Place​Names"], <t-iris-PlaceNames>),
   (link(<t-iris-RequestInfo>)[#"iris.​Request​Info"], <t-iris-RequestInfo>),
   (link(<t-iris-ResolutionConfiguration>)[#"iris.​Resolution​Configuration"], <t-iris-ResolutionConfiguration>),
   (link(<t-iris-RollDeg>)[#"iris.​Roll​Deg"], <t-iris-RollDeg>),

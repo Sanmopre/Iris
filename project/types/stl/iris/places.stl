@@ -1,0 +1,54 @@
+import "iris/common.stl"
+
+package iris;
+
+// Kind of a place that has a name
+enum PlaceKind : u8
+{
+  landmark,  // A monument with a model of its own
+  building,  // A building with a name: a school, a market, a hotel
+  church,    // A church, chapel, cathedral or monastery
+  square,    // A square or a roundabout
+  park,      // A park, a garden or a nature reserve
+  water,     // A lake, a reservoir or a river
+  cemetery,  // A cemetery
+  sports,    // A stadium
+  hospital,  // The grounds of a hospital
+  school     // The grounds of a school or a university
+}
+
+// Optional for PlaceKind
+optional<PlaceKind> MaybePlaceKind;
+
+// What a point of the map is called. A text is empty where the tileset knows none
+struct PlaceInfo
+{
+  description    : string,          // All of it in one line, e.g. "Calle de Toledo 82, 28005 Madrid (Imperial, Arganzuela)"
+  place          : string,          // Name of the square, park or building that covers the point
+  placeKind      : MaybePlaceKind,  // What that place is; not set without a place
+  street         : string,          // Nearest street, at most 100 m away
+  streetDistance : DistanceM,       // Distance from the point to the middle of that street (metres)
+  houseNumber    : string,          // Number of the nearest house in that street, at most 60 m away
+  postcode       : string,          // Postcode of that house, or of the nearest one
+  neighbourhood  : string,          // Neighbourhood, the smallest part of a town
+  district       : string,          // District of the town
+  town           : string,          // Town or village
+  region         : string,          // Region
+  country        : string           // Country
+}
+
+// Optional for PlaceInfo
+optional<PlaceInfo> MaybePlaceInfo;
+
+// The names of the tileset: what the place at a point is called, and the names drawn over the picture. Published by Iris
+// on its publish bus as "places"
+class PlaceNames
+{
+  var available   : bool        [confirmed];  // The tileset brings names (false until they have been read)
+  var attribution : string      [confirmed];  // Who made them; to be shown where the names are
+  var showLabels  : bool        [writable];   // Draws the names of streets and places over the free view and the host's views
+
+  // What the place at a point of the map is called; not set where the tileset has no names. The height of the point does
+  // not matter
+  fn getPlaceAt(position : GeodeticPosition) -> MaybePlaceInfo;
+}

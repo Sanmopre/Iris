@@ -50,6 +50,7 @@ const SHARED := {
 	"ChimneySmoke": {"not": ["most"]},
 	"CameraGlass": {"not": [], "also": ["run_down", "blown", "airspeed", "host_glass"]}, # rain on the lens or windscreen
 	"Birds": {"not": []},
+	"PlaceNames": {"not": ["object_name"]},
 	"Lightning": {"not": []}, # its flashes follow from the storms and the time
 	"DustDevils": {"not": []},
 	"Wildfires": {"not": []}, # everything about a fire follows from its numbers in `situation`, and the time

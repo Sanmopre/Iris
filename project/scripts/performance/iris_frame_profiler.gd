@@ -23,7 +23,7 @@ const PARTS := {
 	"SenClient": "Sen", "IrisSenControl": "Sen", "IgRequestManager": "Requests", "HatHotDebugDraw": "Requests",
 	"BaseEntityManager": "Entities", "GroundVehicleDriver": "Entities", "VehicleLights": "Entities", "EntityEffects": "Entities", "SmokeTrail": "Entities", "ExhaustEffect": "Entities", "AircraftLights": "Entities",
 	"IrisChannels": "Channels", "DetonationEffect": "Entities", "FlareEffect": "Entities", "ArticulationDriver": "Entities", "EntityViews": "Entities",
-	"GeoViews": "Terrain", "Cesium3DTileset": "Terrain", "IrisBuildings": "Terrain", "TileBuildings": "Terrain", "IgAirportManager": "Requests", "TerrainQueryLayer": "Requests",
+	"GeoViews": "Terrain", "Cesium3DTileset": "Terrain", "IrisBuildings": "Terrain", "IrisPlaceNames": "Terrain", "TileBuildings": "Terrain", "IgAirportManager": "Requests", "TerrainQueryLayer": "Requests",
 	"GeoCamera": "Cameras", "GeoViewCamera": "Cameras", "IgViewManager": "Cameras", "IgView": "Cameras", "EntityOrbitCamera": "Cameras",
 	"Atmosphere": "Sky and light", "CelestialLights": "Sky and light", "CelestialClock": "Sky and light", "IrisEnvironment": "Sky and light",
 	"EyeAdaptation": "Sky and light", "BouncedLight": "Sky and light", "NightLights": "Sky and light",
