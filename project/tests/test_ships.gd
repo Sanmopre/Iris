@@ -4,6 +4,7 @@ extends SceneTree
 ##
 ## No graphics card is needed: the test gives the height of the water itself (ShipDriver.water_for_tests). It checks
 ##   - the hulls measured from the ship models that come with Iris;
+##   - that the waves it makes keep up with it at any frame rate;
 ##   - how a hull moves: level and still in calm water, up and down with a long swell, hardly on short waves, rolling at its own pace;
 ##   - over Sen, for each setting (host, waves, both): that position and heading are always the host's, and whose height, roll and
 ##     pitch are shown; buoyancy 0; on land; a jump;
@@ -63,10 +64,29 @@ func pass_time(seconds: float) -> void:
 
 func run() -> void:
 	_check_hulls()
+	_check_wave_steps()
 	_check_motion()
 	await _check_sen()
 	print("== done, failures: %d" % _failures)
 	quit(1 if _failures > 0 else 0)
+
+
+## The waves that a ship makes must keep up with it at any frame rate: if they ran slower, they would stand too high.
+func _check_wave_steps() -> void:
+	for rate: float in [12.0, 20.0, 24.0, 30.0, 40.0, 50.0, 60.0, 61.0, 144.0]:
+		var waited := 0.0
+		var waves := 0.0
+		var frames := roundi(rate * 10.0)
+		var longest := 0.0
+		for i in frames:
+			waited += 1.0 / rate
+			var steps := ShipWaves.steps_for(waited)
+			if steps.x > 0:
+				waited = 0.0
+				waves += steps.x * steps.y
+				longest = maxf(longest, steps.y)
+		check(absf(waves + waited - frames / rate) < 0.001 and longest <= 1.5 * ShipWaves.STEP + 1e-6,
+				"%.0f frames a second: ship waves go on by %.2f s in 10 s, steps of at most %.3f s" % [rate, waves + waited, longest])
 
 
 func _check_hulls() -> void:
