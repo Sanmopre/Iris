@@ -19,6 +19,7 @@ const PATCHES := 4
 ## Hulls whose inside is kept dry, and ships that are told the height of the water.
 const DRY_HULLS := 8
 const MOST_SHIPS := 64
+## The usual length of a step; each is as long as it must be for the waves to keep up with the ship at any frame rate.
 const STEP := 1.0 / 30.0
 ## At most so many in a frame. Each has parameters of its own: the graphics card may see all of a frame's buffer updates before its
 ## first step.
@@ -205,16 +206,25 @@ func update(time: float, clock: float, camera: PackedFloat64Array) -> void:
 	_choose(camera)
 	if is_nan(_stepped) or time < _stepped or time - _stepped > 0.5:
 		_stepped = time - STEP
-	var steps := mini(floori((time - _stepped) / STEP + 0.01), MOST_STEPS)
-	if steps > 0:
+	var steps := steps_for(time - _stepped)
+	if steps.x > 0:
 		_stepped = time
 		for patch in _patches:
 			if patch.ship != null:
-				for i in steps:
-					_step(patch, i, float(i + 1) / steps)
+				for i in steps.x:
+					_step(patch, i, float(i + 1) / steps.x, steps.y)
 				patch.ship.before = patch.ship.ecef.duplicate()
 	_probe()
 	_show()
+
+
+## How many steps (x) of which length (y, s) the waves take after `passed` seconds; 0: they wait for the next frame. The ship moves
+## on by all that has passed. If the waves did less, the ship would be faster than it is for them, and its waves much too high.
+static func steps_for(passed: float) -> Vector2:
+	if passed < 0.74 * STEP:
+		return Vector2.ZERO
+	var number := clampi(roundi(passed / STEP), 1, MOST_STEPS)
+	return Vector2(number, minf(passed / number, 1.5 * STEP))
 
 
 ## Gives the patches to the nearest ships, and the maps' layers to a few more.
@@ -299,8 +309,8 @@ func _behind(ship: _Ship) -> PackedFloat64Array:
 	return PackedFloat64Array([ship.ecef[0] + back.x, ship.ecef[1] + back.y, ship.ecef[2] + back.z])
 
 
-## The `number`th step of this frame, with the ship `share` of the way from where it was to where it is.
-func _step(patch: _Patch, number: int, share: float) -> void:
+## The `number`th step of this frame, `seconds` long, with the ship `share` of the way from where it was to where it is.
+func _step(patch: _Patch, number: int, share: float, seconds: float) -> void:
 	var ship := patch.ship
 	var cell := patch.extent / resolution
 	var at := ship.ecef.duplicate()
@@ -331,7 +341,7 @@ func _step(patch: _Patch, number: int, share: float) -> void:
 		var length := ocean.cascades[i].tile_length.x
 		weights[i] = ocean.cascades[i].displacement_scale * smoothstep(4.0 * cell, 24.0 * cell, length)
 	var data := _sea_frame(patch.center, weights, ship)
-	var hold := minf(14.0, 0.25 * 4.0 * cell / (STEP * STEP * 9.81 * PI))
+	var hold := minf(14.0, 0.25 * 4.0 * cell / (seconds * seconds * 9.81 * PI))
 	var highest := minf(0.55 * ship.speed * ship.speed / (2.0 * 9.81), 0.6 * hull.draft) + 0.12 * hull.draft + 0.05
 	var lifted := smoothstep(0.55, 1.1, ship.speed / sqrt(9.81 * hull.length)) # a planing boat skims over the water
 	data.append_array([cell, resolution, shift.x, shift.y,
@@ -339,7 +349,7 @@ func _step(patch: _Patch, number: int, share: float) -> void:
 			cos(ship.heading), sin(ship.heading), sin(ship.roll), sin(ship.pitch),
 			hull.area.position.x, hull.area.position.y, hull.area.size.x, hull.area.size.y,
 			ship.speed, hull.length, hull.beam, highest,
-			STEP, hold, strength * ship.strength * (1.0 - 0.7 * lifted), 1.0 if patch.first else 0.0,
+			seconds, hold, strength * ship.strength * (1.0 - 0.7 * lifted), 1.0 if patch.first else 0.0,
 			patch.index, ship.layer, patch.half, 0.0])
 	patch.first = false
 	var bytes := data.to_byte_array()
