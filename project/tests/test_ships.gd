@@ -19,7 +19,7 @@ const HOST_ROLL := 5.0
 const HOST_PITCH := 2.0
 const HEADING := 30.0
 const FLEET := ["container_ship", "tanker", "bulk_carrier", "cargo_ship", "ferry", "cruise_ship", "fast_ferry", "tug", "trawler",
-	"yacht", "motorboat", "open_boat"]
+	"yacht", "motorboat", "open_boat", "cvn-68"]
 const WAVES := BaseEntityManager.ShipControl.WAVES
 const HOST := BaseEntityManager.ShipControl.HOST
 const BOTH := BaseEntityManager.ShipControl.HOST_AND_WAVES
@@ -209,6 +209,19 @@ func _check_deck(ship: SenEntity, driver: ShipDriver, water: HatHotService) -> v
 	var sea := water.query_entity("sailor")
 	check(sea.valid and float(sea.hat) > 0.5, "with ship_decks off from the sea floor of the test (%.2f m)" % float(sea.hat if sea.valid else NAN))
 	water.ship_decks = true
+	# A host that asks for the deck's height puts its aircraft on the deck as shown: it must not be lifted a second time
+	var asked := water.query_geodetic(sailor.get_lla()[0], sailor.get_lla()[1], sailor.get_lla()[2] + 5.0)
+	check(asked.valid and absf(float(asked.hot) - float(sailor.get_lla()[2])) < 0.05, "a host that asks hears the height of the deck as shown")
+	for i in 5:
+		water.query_geodetic(sailor.get_lla()[0], sailor.get_lla()[1], sailor.get_lla()[2] + 5.0)
+		await pass_time(0.5)
+	check(CollisionService.between(feet, sailor.ecef).length() < 0.01, "and while it asks, nothing on that deck is carried")
+	_manager.deck_carry = BaseEntityManager.DeckCarry.ALWAYS
+	await pass_time(0.1)
+	check(CollisionService.between(shown.point(spot), sailor.ecef).length() < 0.05, "unless deck_carry says always")
+	_manager.deck_carry = BaseEntityManager.DeckCarry.AUTO
+	await pass_time(7.0)
+	check(CollisionService.between(shown.point(spot), sailor.ecef).length() < 0.05, "some seconds after its last question it is carried again")
 	# Above the deck: a helicopter that hovers 10 m over it is not the ship's to move
 	var high := host.point(spot + Vector3(0, 10, 0))
 	person.spatial = {"key": 0, "type": "", "value": {"isFrozen": false, "worldLocation": {"x": high[0], "y": high[1], "z": high[2]},
