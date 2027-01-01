@@ -247,6 +247,7 @@ DEFINES
 
 SEASON_HEAD
 WIND_HEAD
+#define IR_SOLID
 #include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
 #include "res://addons/iris_world/fire/fire_ground.gdshaderinc"
 uniform ivec2 ir_rows = ivec2(0); // what it is made of, and snow (IRMaterials)

@@ -8,7 +8,7 @@ extends SceneTree
 const FOLDERS := ["res://scripts/entities", "res://scripts/weather", "res://addons/iris_world/water"]
 ## Without one, and why not.
 const WITHOUT := {
-	"ocean.gdshader": "opaque: a twin", "realistic_water.gdshader": "opaque: a twin", "realistic_water_far.gdshader": "opaque: a twin",
+	"realistic_water.gdshader": "opaque: a twin", "realistic_water_far.gdshader": "opaque: a twin",
 	"wake.gdshader": "draws the height of the waves, in no camera",
 	"vehicle.gdshader": "opaque: a twin", "vehicle_glass.gdshader": "a pane: a twin", "vehicle_contact.gdshader": "a shadow: ir_ignore",
 	"vehicle_halo.gdshader": "glare: ir_ignore",
@@ -58,6 +58,7 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await _seen(shaders)
 		await _lying()
+		await _ice()
 	print("%s: %d failure(s)" % ["PASSED" if _failures == 0 else "FAILED", _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -138,7 +139,7 @@ func _seen(shaders: PackedStringArray) -> void:
 	for path in shaders:
 		log.count = 0
 		var material := ShaderMaterial.new()
-		material.shader = load(path)
+		material.shader = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) # (an error is told only once)
 		cloud.material_override = material
 		for i in 2:
 			await process_frame
@@ -156,6 +157,7 @@ func _lying() -> void:
 	plate.position = Vector3(-10.0, -12.0, 0.0)
 	plate.set_meta(&"ir_signature", {"material": "metal_sheet", "lying": IrisIr.LYING})
 	root.add_child(plate)
+	plate.set_instance_shader_parameter(&"lying", Vector4(0.0, 0.0, 0.0, 0.1)) # before there is a twin
 	var registry := IrisModelRegistry.new()
 	registry.threaded = false
 	registry.verbose = false
@@ -172,7 +174,9 @@ func _lying() -> void:
 	scene.env.utc_unix = Time.get_unix_time_from_datetime_string("2026-06-20T12:00:00")
 	while scene.model.is_busy() or absf(scene.model.state_time() - scene.env.utc_unix) > 1.0:
 		await process_frame
-	var bare := await _picture(c, 20)
+	var early := await _picture(c, 20)
+	IRScene.set_lying(plate, Vector4.ZERO)
+	var bare := await _picture(c)
 	var twins: Array[GeometryInstance3D] = []
 	for child in body.get_children(true):
 		twins.append(child)
@@ -194,9 +198,45 @@ func _lying() -> void:
 	var snowy := await _picture(c)
 	print("  plate, car: %s, dusty %s, wet %s, snowy %s" % [bare, dusty, wet, snowy])
 	check(absf(snowy.x - bare.x) > 0.02 and snowy.y < bare.y - 0.05, "snow on both, colder than the car")
+	check(absf(snowy.x - early.x) < 0.01, "  also what lay there before the camera was switched on")
 	check(absf(snowy.x - snowy.y) < absf(bare.x - bare.y), "  and the same on both")
 	car.free()
 	plate.free()
+
+
+## Ice on a road, and a day as cold as the scene says.
+func _ice() -> void:
+	var road := MeshInstance3D.new()
+	road.mesh = BoxMesh.new()
+	road.mesh.size = Vector3(40.0, 0.5, 40.0)
+	road.position = Vector3(0.0, -12.0, 0.0)
+	var material := StandardMaterial3D.new()
+	material.set_meta(&"surface_material", "asphalt")
+	road.material_override = material
+	root.add_child(road)
+	var c := _camera("lwir_uncooled_640")
+	c.sensor.camera.rotation_degrees.x = -90.0
+	var scene: IRScene = c.sensor.scene
+	var bare := await _picture(c, 20)
+	RenderingServer.global_shader_parameter_set(&"ground_weather_ice", Vector4(1.0, 0.0, 0.0, 0.0))
+	var icy := await _picture(c)
+	RenderingServer.global_shader_parameter_set(&"ground_weather_ice", Vector4.ZERO)
+	print("  road %s, icy %s" % [bare, icy])
+	check(icy.x + icy.y < bare.x + bare.y - 0.1, "ice lies cold on the road")
+	var air := Atmosphere.new()
+	scene.atmosphere = air
+	var usual := scene.env.air_k(scene.env.utc_unix)
+	scene._take_air_temperature()
+	check(is_equal_approx(scene.env.air_k(scene.env.utc_unix), usual), "the climate holds while nobody has set the temperature")
+	air.air_temperature = -8.0
+	scene._take_air_temperature()
+	check(absf(scene.env.air_k(scene.env.utc_unix) - 265.15) < 0.6, "a frosty day is one in infrared too")
+	air.air_temperature = 15.0
+	scene._take_air_temperature()
+	check(is_equal_approx(scene.env.air_k(scene.env.utc_unix), usual), "and ends")
+	scene.atmosphere = null
+	air.free()
+	road.free()
 
 
 func _camera(profile: String) -> Dictionary:

@@ -31,7 +31,7 @@ const RESIDUE_SECONDS := 60.0
 	"rpr.Aircraft": {"material": "vehicle_paint", "warm": 4.0, "recovery": 0.85,
 			"hot": [[Vector3(0.0, 0.0, 0.45), 0.08, 650.0]], "plume": [700.0, 1.2, 0.7]},
 	"helicopter": {"material": "vehicle_paint", "warm": 4.0, "recovery": 0.85,
-			"hot": [[Vector3(0.0, 0.15, 0.12), 0.025, 520.0]]}, # (its engines blow into the rotor's wind: no plume behind it)
+			"hot": [[Vector3(0.0, 0.12, 0.07), 0.025, 520.0]]}, # (its engines blow into the rotor's wind: no plume behind it)
 	"rpr.GroundVehicle": {"material": "vehicle_paint", "warm": 6.0, "recovery": 0.0,
 			"hot": [[Vector3(0.0, 0.25, 0.3), 0.18, 360.0], [Vector3(0.35, -0.2, 0.48), 0.05, 430.0]]},
 	"rpr.SurfaceVessel": {"material": "vehicle_paint", "warm": 3.0, "recovery": 0.0,

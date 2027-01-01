@@ -11,9 +11,12 @@
 //      INFRARED_SURFACE(row, kelvin)      solid things that have no twin because nothing but their shader knows where they are (grass), or
 //                                         that only their shader can draw (falling water): row of their material (IRMaterials.row_of()),
 //                                         kelvin added. Without the shadows of the sun.
+//      INFRARED_WATER(row, rough, glint)  open water whose waves only its shader knows: it mirrors the cold sky by the waves' normals (NORMAL).
+//                                         rough: 0 to 1, foam 1; glint: a varying float, the sun's mirror image for light() (ir_sun_glint()).
 //      INFRARED_NOTHING                   what infrared cameras do not see (lamps, glare). The same as leaving the effect out of
 //                                         the layer below, but said aloud.
 // 2. Its node's `layers`: IrisFx.EFFECT_LAYERS. That layer is drawn by infrared cameras and gets no twin.
+//    Solid things (the SURFACE and WATER kinds) say #define IR_SOLID before the #include: without the depth texture they stay opaque.
 //    A surface of the tiles instead gets the meta "ir_seen" on its material: its twin then wears the same material.
 //
 // How thick: what the eye sees is light scattered by grains; in the infrared, grains much smaller than the wavelength are as good as
@@ -23,7 +26,9 @@
 
 #include "res://addons/iris_ir/shaders/ir_common.gdshaderinc"
 
+#ifndef IR_SOLID
 uniform sampler2D ir_behind : hint_depth_texture, filter_nearest, repeat_disable;
+#endif
 
 // An infrared camera sees the layer of the twins and not the ordinary ones.
 #define IR_CAMERA ((CAMERA_VISIBLE_LAYERS & 0x01000001u) == 0x01000000u)
@@ -33,6 +38,7 @@ float ir_left(float i_way, vec2 i_air) {
 	return exp(-i_air.x * i_way - i_air.y * sqrt(i_way * 0.001));
 }
 
+#ifndef IR_SOLID
 // (Names with i_: Godot takes a local name for the uniform of the same name in the shader that includes this.)
 // What a cloud of `kelvin` over the air's temperature, or of the temperature `kelvin` when `flame`, adds to the picture: rgb as the twins
 // write it (radiance less the air's, emissivity, temperature less the air's). The camera's image chain weakens every
@@ -53,6 +59,8 @@ vec3 ir_signal(uint i_layers, sampler2D i_behind, vec2 i_uv, mat4 i_unproject, m
 	float i_right = min(ir_left(length(at), i_air) / max(ir_left(i_there, i_air), 1e-6), 1000.0);
 	return vec3(clamp((ir_planck(t, i_band.x, i_band.y) - i_sky.x) * i_right, -60000.0, 60000.0), 1.0, t - ir_air.x);
 }
+
+#endif
 
 // How much warmer than the air bare ground in the open is (K): for what is blown up from it.
 float ir_ground_warmth() {
@@ -107,6 +115,40 @@ vec3 ir_face(uint i_layers, int row, vec3 n, float kelvin) {
 		SPECULAR = 0.0; \
 		EMISSION = ir_face(CAMERA_VISIBLE_LAYERS, row, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), kelvin); \
 	}
+
+// Open water. n: its normal, v: to the camera (world). xyz as above, w: how much of the sun it mirrors towards the camera.
+vec4 ir_open_water(uint i_layers, int row, vec3 n, vec3 v, float rough) {
+	int i_slot = int((i_layers >> IR_BAND_SHIFT) & 7u);
+	vec4 i_sky = texelFetch(ir_bands, ivec2(i_slot, 0), 0);
+	vec4 i_band = texelFetch(ir_bands, ivec2(i_slot, 1), 0);
+	vec4 i_props = texelFetch(ir_table, ivec2(IR_BINS, row), 0);
+	vec2 i_both = ir_state(row, ir_up.xyz);
+	float t = mix(i_both.y, i_both.x, 0.5);
+	float i_least = 1.0 - (i_band.z > 0.5 ? i_props.y : i_props.x);
+	float i_steep = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0) * mix(1.0, 0.15, rough); // (Schlick)
+	float i_mirror = i_least + (1.0 - i_least) * i_steep;
+	float i_above = mix(ir_sky(max(dot(reflect(-v, n), ir_up.xyz), 0.03), i_sky), ir_sky(0.6, i_sky), rough);
+	return vec4((1.0 - i_mirror) * ir_planck(t, i_band.x, i_band.y) + i_mirror * i_above - i_sky.x, 1.0 - i_mirror, t - ir_air.x, i_mirror * i_sky.w);
+}
+
+#define INFRARED_WATER(row, rough, glint) \
+	glint = -1.0; \
+	if (IR_CAMERA) { \
+		ALBEDO = vec3(0.0); \
+		SPECULAR = 0.0; \
+		vec4 ir_out = ir_open_water(CAMERA_VISIBLE_LAYERS, row, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), \
+				normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), rough); \
+		EMISSION = ir_out.xyz; \
+		glint = ir_out.w; \
+	}
+
+// For light(): the sun in the water, to add to SPECULAR_LIGHT. Directions in view space.
+vec3 ir_sun_glint(float glint, vec3 n, vec3 to_light, vec3 v, float rough) {
+	float i_half = max(dot(n, normalize(to_light + v)), 0.0);
+	float i_a2 = max(pow(rough, 4.0), 1.6e-5);
+	float i_d = i_half * i_half * (i_a2 - 1.0) + 1.0;
+	return vec3(dot(n, to_light) > 0.0 ? glint * i_a2 / (3.14159265 * i_d * i_d) / (4.0 * max(dot(n, v), 0.05)) : 0.0, 0.0, 0.0);
+}
 
 #define INFRARED_NOTHING if (IR_CAMERA) { discard; }
 

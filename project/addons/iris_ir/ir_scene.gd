@@ -41,6 +41,8 @@ const MAX_BANDS := 8
 @export var verbose := true
 
 const TWINS := &"iris_ir_twins"
+## Instance values that a twin takes over from its mesh: what lies on an entity, the mesh of the near sea.
+const OF_THE_MESH: Array[StringName] = [&"lying", &"wave_mesh"]
 
 var env := IREnvironment.new()
 var materials := IRMaterials.new()
@@ -357,9 +359,10 @@ func _make_twin(src: GeometryInstance3D) -> int:
 	twin.lod_bias = src.lod_bias
 	twin.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	src.add_child(twin, false, Node.INTERNAL_MODE_BACK)
-	var lying = src.get_instance_shader_parameter(&"lying")
-	if lying != null:
-		twin.set_instance_shader_parameter(&"lying", lying)
+	for parameter in OF_THE_MESH:
+		var value = src.get_instance_shader_parameter(parameter)
+		if value != null:
+			twin.set_instance_shader_parameter(parameter, value)
 	if signature.has("temperature_offset"):
 		twin.set_instance_shader_parameter(&"temperature_offset", float(signature.temperature_offset))
 	_twins += 1
@@ -464,6 +467,7 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 			m.set_shader_parameter(&"ice_kind", load(IRTwinShader.GROUND_WEATHER).puddles_on("terrain" if class_map != null else str(src.get_meta(&"surface_material"))))
 	if src != null and str(src.get_meta(&"surface_material", "")) == "light":
 		m.set_shader_parameter(&"lamp_warmth", 12.0) # (the glass of a street lamp; bulbs of old signals are hotter)
+		m.set_shader_parameter(&"lamp_by_day", str(src.get_meta(&"light_group", "")).begins_with("tunnel/"))
 	m.set_shader_parameter(&"scissor", threshold)
 	if class_map != null:
 		m.set_shader_parameter(&"class_map", class_map)

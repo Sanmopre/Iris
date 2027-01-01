@@ -51,6 +51,7 @@ instance uniform float temperature_offset : instance_index(15) = 0.0; // (the la
                                            // K, added to the surface (aerodynamic heating, warm hulls)
 uniform float scissor = 0.5;
 uniform float lamp_warmth = 0.0;           // K that a lamp is warmer than what is around it while it burns (at night)
+uniform bool lamp_by_day = false;          // it burns day and night (road tunnels)
 uniform int water_row = 0;
 uniform int snow_row = -1;                 // the row of snow: rain and snow reach this surface (GroundWeather); -1: not
 uniform float ice_kind = 0.0;              // how easily puddles and ice stay on this surface (GroundWeather)
@@ -100,7 +101,7 @@ void fragment() {
 	vec4 props = texelFetch(ir_table, ivec2(IR_BINS, r), 0);     // eps LWIR, eps MWIR, roughness, solar albedo
 	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal
 	IR_BAND
-	vec2 t = ir_state(r, n) + temperature_offset + lamp_warmth * (1.0 - smoothstep(-0.1, 0.03, dot(ir_sun.xyz, ir_up.xyz)));
+	vec2 t = ir_state(r, n) + temperature_offset + lamp_warmth * (lamp_by_day ? 1.0 : 1.0 - smoothstep(-0.1, 0.03, dot(ir_sun.xyz, ir_up.xyz)));
 	SNOW_LINES
 #ifdef IR_LYING
 	// What the weather left on an entity. A film of water takes the sun's warmth out of the skin, dust and mud hide bare metal, and
