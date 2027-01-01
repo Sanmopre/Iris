@@ -100,6 +100,11 @@ func row(id: String) -> int:
 	return int(_rows.get(id, _rows["generic"]))
 
 
+## The row of a built-in material in every table: a tileset's catalogue only adds rows.
+static func row_of(id: String) -> int:
+	return BUILT_IN.keys().find(id)
+
+
 func has(id: String) -> bool:
 	return _rows.has(id)
 

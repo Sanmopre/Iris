@@ -10,12 +10,12 @@ extends IrisSensorHost
 ##   then comes from the same model as the terrain: sun, shade, wind), a warm-up above it (hulls, bodies),
 ##   aerodynamic heating from their speed (recovery temperature), hot parts at set temperatures (engines,
 ##   nozzles, exhausts, flares) and exhaust plumes (far brighter in MWIR: the CO2 band).
-## - Detonations (BaseEntityManager.detonation_shown): a fireball at a few thousand K that cools in a second, a
-##   hot residue on the ground for a minute.
+## - Detonations (BaseEntityManager.detonation_shown): the fireball is DetonationEffect's own; here the hot residue that it
+##   leaves on the ground for a minute.
 
 ## Faster than this (m/s) an entity did not fly: the host moved it.
 const MAX_SPEED := 12000.0
-## Seconds a detonation is seen: its fireball, then the hot ground.
+## Seconds of a detonation: its fireball, then the hot ground.
 const FIREBALL_SECONDS := 1.2
 const RESIDUE_SECONDS := 60.0
 
@@ -28,6 +28,8 @@ const RESIDUE_SECONDS := 60.0
 @export var signatures: Dictionary[String, Dictionary] = {
 	"rpr.Aircraft": {"material": "vehicle_paint", "warm": 4.0, "recovery": 0.85,
 			"hot": [[Vector3(0.0, 0.0, 0.45), 0.08, 650.0]], "plume": [700.0, 1.2, 0.7]},
+	"helicopter": {"material": "vehicle_paint", "warm": 4.0, "recovery": 0.85,
+			"hot": [[Vector3(0.0, 0.15, 0.12), 0.025, 520.0]]}, # (its engines blow into the rotor's wind: no plume behind it)
 	"rpr.GroundVehicle": {"material": "vehicle_paint", "warm": 6.0, "recovery": 0.0,
 			"hot": [[Vector3(0.0, 0.25, 0.3), 0.18, 360.0], [Vector3(0.35, -0.2, 0.48), 0.05, 430.0]]},
 	"rpr.SurfaceVessel": {"material": "vehicle_paint", "warm": 3.0, "recovery": 0.0,
@@ -155,6 +157,9 @@ func _process(delta: float) -> void:
 # --- Entities ---------------------------------------------------------------------------------------------
 
 func _signature(entity: SenEntity) -> Dictionary:
+	if entity.behaviour is RotorDriver and signatures.has("helicopter") \
+			and (entity.behaviour as RotorDriver).get_rotors().any(func(r: Dictionary) -> bool: return r.kind == "main_rotor"):
+		return signatures.helicopter
 	for qualified_class in entity.lineage:
 		if signatures.has(qualified_class):
 			return signatures[qualified_class]
@@ -217,7 +222,7 @@ func add_signature(entity: SenEntity) -> void:
 		var at: Vector3 = box.get_center() + (hot[0][0] as Vector3) * box.size + Vector3(0, 0, length * 0.5)
 		# The top of the cylinder is at the nozzle, and the plume goes aft (+Z)
 		root.add_child(_part(cone, m, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), at), layer))
-	if sig.has("flare"):
+	if sig.has("flare") and entity.find_children("*", "FlareEffect", true, false).is_empty(): # (else its own core burns)
 		var m := ShaderMaterial.new()
 		m.shader = IRTwinShader.emitter()
 		m.set_shader_parameter(&"temperature", float(sig.flare))
@@ -225,6 +230,7 @@ func add_signature(entity: SenEntity) -> void:
 		sphere.radius = float(sig.get("flare_radius", 1.0))
 		sphere.height = sphere.radius * 2.0
 		root.add_child(_part(sphere, m, Transform3D.IDENTITY, layer))
+	if sig.has("flare"):
 		entity.set_meta(&"ir_signature", {"ignore": true}) # the burning pellet is all the IR sees
 	_speed[entity] = [PackedFloat64Array(), 0.0, float(sig.get("recovery", 0.0)),
 			float(sig.get("warm", 0.0))]
@@ -289,8 +295,8 @@ func _update_heating() -> void:
 
 # --- Detonations ------------------------------------------------------------------------------------------
 
-func _on_detonation(ecef: PackedFloat64Array, size: float, _kind: int) -> void:
-	if _scene() == null or georeference == null or ecef.size() < 3:
+func _on_detonation(ecef: PackedFloat64Array, size: float, kind: int) -> void:
+	if kind != DetonationEffect.Kind.GROUND or _scene() == null or georeference == null or ecef.size() < 3:
 		return
 	var m := ShaderMaterial.new()
 	m.shader = IRTwinShader.emitter()
@@ -306,8 +312,8 @@ func _on_detonation(ecef: PackedFloat64Array, size: float, _kind: int) -> void:
 	_update_fireballs()
 
 
-## Every fireball where it went off, whatever the floating origin did since, and as hot as it is by now: 2500 K, cooling and
-## growing over a second; then a residue (burning debris, heated ground). By IrisTime: the same on every channel.
+## Every place where something went off, whatever the floating origin did since: once the fireball is gone (DetonationEffect
+## draws it), a residue as hot as it is by now (burning debris, heated ground). By IrisTime: the same on every channel.
 func _update_fireballs() -> void:
 	if _fireballs.is_empty():
 		return
@@ -324,12 +330,8 @@ func _update_fireballs() -> void:
 			_fireballs.remove_at(i)
 			continue
 		var size := 0.35
-		if age < FIREBALL_SECONDS:
-			var k := maxf(age, 0.0) / FIREBALL_SECONDS
-			size = lerpf(0.6, 1.3, k)
-			m.set_shader_parameter(&"temperature", lerpf(2500.0, 700.0, k))
-			m.set_shader_parameter(&"emissivity", lerpf(0.6, 0.25, k))
-		else:
+		node.visible = age >= FIREBALL_SECONDS
+		if node.visible:
 			m.set_shader_parameter(&"temperature", lerpf(310.0, 650.0, pow(2.0, -10.0 * (age - FIREBALL_SECONDS) / RESIDUE_SECONDS)))
 			m.set_shader_parameter(&"emissivity", 0.9)
 		node.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * size),

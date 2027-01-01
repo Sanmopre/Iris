@@ -63,6 +63,7 @@ var _model_wait := 0.0
 var _sun_saved_layers := -1
 var _catalogue_from := ""
 var _status := {}
+var _ground_at := [] # latitude, longitude, height: the ground last seen under the camera
 
 
 static func find(tree: SceneTree) -> IRScene:
@@ -82,7 +83,7 @@ static func ensure(tree: SceneTree) -> IRScene:
 
 func _enter_tree() -> void:
 	add_to_group(&"iris_ir_scene")
-	_register_globals()
+	IRTwinShader.register_globals()
 
 
 func _ready() -> void:
@@ -386,6 +387,8 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	var key := StringName("ir_twin_%d" % absi(hash(str(signature.get("material", "")))))
 	if src != null and src.has_meta(key):
 		return src.get_meta(key)
+	if src != null and src.has_meta(&"ir_seen"):
+		return src # its own shader knows infrared cameras (shaders/ir_seen.gdshaderinc)
 	var row := materials.row("generic")
 	var class_map: Texture2D = null
 	var cull := "cull_back"
@@ -429,7 +432,7 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 		scissor = true
 		threshold = 2.0 # glare: nothing of it is drawn
 	m.shader = IRTwinShader.twin(cull, scissor, move, int(src.get_meta(&"plant", 0)) if src != null else 0,
-			str(src.get_meta(&"motion", "")) if src != null else "")
+			str(src.get_meta(&"motion", "")) if src != null else "", _fall(src, m) if scissor else "", _burns(src))
 	if src != null and src.has_meta(&"motion_values"):
 		m.set_shader_parameter(&"motion_values", src.get_meta(&"motion_values"))
 	if not move.is_empty():
@@ -442,12 +445,34 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 	if (class_map != null or (src != null and src.has_meta(&"surface_material"))) and materials.has("snow") \
 			and not str(src.get_meta(&"surface_material", "")) in ["water", "falling_water", "glass", "light", "skin", "clothing", "flame"]:
 		m.set_shader_parameter(&"snow_row", materials.row("snow"))
+		m.set_shader_parameter(&"water_row", materials.row("water"))
+	if src != null and str(src.get_meta(&"surface_material", "")) == "light":
+		m.set_shader_parameter(&"lamp_warmth", 12.0) # (the glass of a street lamp; bulbs of old signals are hotter)
 	m.set_shader_parameter(&"scissor", threshold)
 	if class_map != null:
 		m.set_shader_parameter(&"class_map", class_map)
 	if src != null:
 		src.set_meta(key, m)
 	return m
+
+
+## Which leaves a deciduous tree loses (Seasons): the key for IRTwinShader.twin(), and the tree's own values into `m`.
+func _fall(src: Material, m: ShaderMaterial) -> String:
+	if not src.has_meta(&"plant_name") or not ResourceLoader.exists(IRTwinShader.SEASONS):
+		return ""
+	var plant := str(src.get_meta(&"plant_name"))
+	var seasons: GDScript = load("res://addons/iris_world/ground/seasons.gd")
+	var key: String = seasons.key_of(plant)
+	if key != "tree" and key != "far":
+		return ""
+	m.set_shader_parameter(&"season_autumn", Vector4(0.0, 0.0, 0.0, seasons.deciduous(plant)[1]))
+	m.set_shader_parameter(&"season_blossoms", seasons.blooms(plant))
+	return key
+
+
+## What a wildfire does to it.
+func _burns(src: Material) -> String:
+	return load(IRTwinShader.FIRE).key_of(src) if src is BaseMaterial3D and ResourceLoader.exists(IRTwinShader.FIRE) else ""
 
 
 ## Stains, grime and graffiti: a blended picture on another surface, which has that surface's temperature. The twins
@@ -468,7 +493,15 @@ func _update_environment() -> void:
 		var llh := _geodetic(georeference.call(&"get_ecef_x"), georeference.call(&"get_ecef_y"), georeference.call(&"get_ecef_z"))
 		env.latitude = llh.x
 		env.longitude = llh.y
-		env.ground_height_m = clampf(llh.z, 0.0, 3000.0)
+		# The engine's origin goes with the camera: what it flies over is the ground
+		var eye := get_viewport().get_camera_3d()
+		var ground: float = eye.get(&"terrain_height") if eye != null and &"terrain_height" in eye else NAN
+		if not is_nan(ground):
+			_ground_at = [env.latitude, env.longitude, ground]
+		elif not _ground_at.is_empty() and absf(_ground_at[0] - env.latitude) + absf(_ground_at[1] - env.longitude) < 0.2:
+			ground = _ground_at[2]
+		env.height_over_ground_m = maxf(llh.z - ground, 0.0) if not is_nan(ground) else 0.0
+		env.ground_height_m = clampf(llh.z if is_nan(ground) else ground, 0.0, 3000.0)
 	if not weather_from_scene:
 		return
 	if atmosphere != null and is_instance_valid(atmosphere):
@@ -510,28 +543,6 @@ static func _geodetic(x: float, y: float, z: float) -> Vector3:
 	var lat := atan2(z + ep2 * b * pow(sin(th), 3), p - e2 * a * pow(cos(th), 3))
 	var n := a / sqrt(1.0 - e2 * sin(lat) * sin(lat))
 	return Vector3(rad_to_deg(lat), rad_to_deg(atan2(y, x)), p / cos(lat) - n)
-
-
-static var _globals_added := false
-
-
-func _register_globals() -> void:
-	if _globals_added: # once per process (they stay: removing them would break the twins' shaders)
-		return
-	_globals_added = true
-	for g in IRTwinShader.GLOBALS:
-		if true:
-			var t: int = IRTwinShader.GLOBALS[g]
-			var value: Variant = Vector4.ZERO
-			if t == RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D:
-				value = _placeholder()
-			RenderingServer.global_shader_parameter_add(g, t, value)
-
-
-func _placeholder() -> Texture2D:
-	var img := Image.create(IRThermalModel.BINS + 2, 1, false, Image.FORMAT_RGBAF)
-	img.fill(Color(290, 290, 0, 0))
-	return ImageTexture.create_from_image(img)
 
 
 func _build_static_textures() -> void:
@@ -591,8 +602,8 @@ func _update_globals() -> void:
 	var f := frame()
 	var up := f.y
 	var north := -f.z
-	RenderingServer.global_shader_parameter_set(&"ir_up", Vector4(up.x, up.y, up.z, 0.0))
-	RenderingServer.global_shader_parameter_set(&"ir_north", Vector4(north.x, north.y, north.z, 0.0))
+	RenderingServer.global_shader_parameter_set(&"ir_up", Vector4(up.x, up.y, up.z, env.height_over_ground_m))
+	RenderingServer.global_shader_parameter_set(&"ir_north", Vector4(north.x, north.y, north.z, _ground_warmth()))
 	var utc := env.utc_unix
 	var to_sun := up
 	var sun_el := env.sun_at(utc).x
@@ -608,7 +619,7 @@ func _update_globals() -> void:
 	var pw := env.precipitable_water_mm(utc)
 	var dni := env.irradiance(utc).x
 	if _band_image == null:
-		_band_image = Image.create(MAX_BANDS, 2, false, Image.FORMAT_RGBAF)
+		_band_image = Image.create(MAX_BANDS, 3, false, Image.FORMAT_RGBAF)
 	for slot in bands.size():
 		var b := bands[slot]
 		if b == null:
@@ -616,11 +627,22 @@ func _update_globals() -> void:
 		_band_image.set_pixel(slot, 0, Color(b.radiance(t_air), b.radiance(t_cloud), b.zenith_emissivity(pw),
 				b.solar_band_irradiance(dni)))
 		_band_image.set_pixel(slot, 1, Color(b.lo_um, b.hi_um, 1.0 if b.is_mwir() else 0.0))
+		var ext := b.extinction(env.visibility_km, env.absolute_humidity(utc), env.rain_mm_h)
+		_band_image.set_pixel(slot, 2, Color(ext.x + ext.y, b.line_absorption(), 0.0))
 	if _band_texture == null:
 		_band_texture = ImageTexture.create_from_image(_band_image)
 		RenderingServer.global_shader_parameter_set(&"ir_bands", _band_texture)
 	else:
 		_band_texture.update(_band_image)
+
+
+## How much warmer than the air bare level ground is (K): in the sun while it shines.
+func _ground_warmth() -> float:
+	var t := model.get_table()
+	var i := 2 * materials.row("soil") * IRThermalModel.BINS
+	if i + 1 >= t.size():
+		return 0.0
+	return lerpf(t[i + 1], t[i], 1.0 - env.cloud_cover) - env.air_k(env.utc_unix)
 
 
 ## The cull mask of an IR camera that sees this band: the twins, and the band's slot. Cameras with the same band share

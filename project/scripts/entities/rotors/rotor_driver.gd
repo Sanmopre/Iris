@@ -179,6 +179,7 @@ func _build(scene: Node3D, definition: IrisModelDefinition.Rotor, measured: Roto
 		r.disc.mesh = _disc_mesh(measured)
 		r.disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # the blades cast theirs
 		r.disc.set_meta(&"iris_rotor_disc", true)
+		r.disc.layers |= IRScene.TWIN_LAYER # its shader shows it to infrared cameras itself
 		r.disc.set_meta(&"ir_ignore", true)
 		r.disc.visible = false
 		r.hub.add_child(r.disc)

@@ -105,6 +105,7 @@ func add_thread(anchor: Node3D, width := 0.0, size := 1.0) -> void:
 	tube.max_puffs = 1024
 	tube.opacity = 0.75
 	tube.color = Color(0.96, 0.97, 0.99)
+	tube.infrared = SmokeTrail.ICE
 	tube.rise = 0.0
 	tube.wander = 0.07
 	tube.torn = 0.6
@@ -320,7 +321,7 @@ func _build_cloud() -> void:
 	box.material = _material
 	_cloud.mesh = box
 	_cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_cloud.layers = IrisFx.PARTICLE_LAYER
+	_cloud.layers = IrisFx.EFFECT_LAYERS
 	add_child(_cloud)
 
 

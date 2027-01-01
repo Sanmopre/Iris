@@ -221,7 +221,7 @@ Test: `test_plant_wind.gd` (its pictures need a window or xvfb).
 - a new kind is an entry in `KINDS` with a mesh of **one** surface. Meshes keep their colour in `CUSTOM1`, because `COLOR` brings the colour of the ground;
 - below every blade of grass Godot's contact shadows left a black dot. While there is a meadow around the camera, GroundCover makes their
   `surface_thickness` smaller;
-- the infrared camera draws a scene of its own and does not see the plants.
+- the infrared camera draws the same plants, from the shaders of their own (`INFRARED_SURFACE`).
 
 The scans and models come from [Poly Haven](https://polyhaven.com) (CC0); `tools/ground/` makes the textures and the models from them.
 
@@ -312,6 +312,19 @@ atmosphere.areas = [storm]
 Surfaces whose glTF material has `extras.water = true` (the water layer) take the tileset's **`water_material`** instead of the glTF material. Iris comes with `addons/iris_world/water/realistic_water_material.tres`: smallcableboi's [realistic water shader](https://godotshaders.com/shader/realistic-water-with-traced-and-simple-reflection-and-refraction-v2/) (CC0), with screen-space reflection and refraction, adapted to the tile UVs (metres east/north) and to the river flow in `UV2`. The shore foam (`edge_effect`) is off.
 
 How much of the bed is hidden comes with the tiles: the alpha of `COLOR_0` at each vertex (0 = the bed shows, 1 = unknown depth). Where it is below 1, the bed shows through the shallows and the colour deepens with the water; `turbidity` (how murky), `shallow_colour`, `deep_colour`, `river_colour` and `river_absorption` tune it, and from `depth_far` metres away the reading of the depth picture is replaced by the alpha alone. Where it is 1, or the tiles have no `COLOR_0`, the colour comes from `water_colour` / `water_colour_mix`, as in older tilesets. A flow in `UV2` longer than 1 is falling water: the part over 1 (up to 1) is how much of it is white with foam.
+
+## Wildfires
+
+`scripts/wildfires/`, and the shader code for the land in `addons/iris_world/fire/`:
+
+- `WildfireSpread` works out once, on a worker, when the front reaches each of 128 x 128 squares (the quickest way first, 16 directions). Everything drawn follows
+  from that map and the time, so a fire can be shown from any moment on and is the same on every computer of a group. When the wind changes by more than 20 degrees
+  or 2 m/s, `Wildfires` notes it with the fire, and the rest is worked out anew from that second.
+- The map goes to the materials of the tiles as a texture array (global uniform `fire_maps`; `fire_ground.gdshaderinc` reads it). `WildfireShaders` adds the lines for burnt
+  ground, leaves and wood through TileMaterials, and the same for the thermal twins; `GroundCover` shortens and blackens its grass.
+- `WildfireSmoke` adds up to 240 puffs into a volume of 112 x 44 x 56 cells on the graphics card twice a second, with the light that reaches each cell and a picture
+  of the shade on the land. The shader follows the ray through it and cuts the billows out of it. Its cloud mask runs with steps three times as long.
+- Flames are one MultiMesh; each tongue knows when the front comes and how long it burns.
 
 ## Limits
 

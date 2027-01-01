@@ -25,6 +25,8 @@ var utc_unix := 0.0
 var latitude := 37.25
 var longitude := -6.93
 var ground_height_m := 0.0
+## Of the camera (the engine's origin), over the ground.
+var height_over_ground_m := 0.0
 var air_min_c := NAN
 var air_max_c := NAN
 var dew_point_c := NAN
@@ -41,7 +43,7 @@ var indoor_c := 21.0
 
 func duplicate_env() -> IREnvironment:
 	var e := IREnvironment.new()
-	for p in ["utc_unix", "latitude", "longitude", "ground_height_m", "air_min_c", "air_max_c", "dew_point_c", "wind_ms",
+	for p in ["utc_unix", "latitude", "longitude", "ground_height_m", "height_over_ground_m", "air_min_c", "air_max_c", "dew_point_c", "wind_ms",
 			"cloud_cover", "cloud_base_m", "visibility_km", "rain_mm_h", "wetness", "water_c", "deep_ground_c", "indoor_c"]:
 		e.set(p, get(p))
 	return e

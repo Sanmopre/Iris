@@ -33,9 +33,9 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
-## 1.11
+## 1.12
 
-Added (a host written for 1.10 works unchanged):
+Added (a host written for 1.11 works unchanged):
 
 - Class `WeatherDetails`, on the bus of the environment: what the netn weather has no words for. `snowLine` (the height where snow
   begins), `ice` (patches on roads and runways), `lensClouds` over the mountains and `seaFog`. Each may be left out.
@@ -44,6 +44,13 @@ Added (a host written for 1.10 works unchanged):
 Changed in behaviour, not in the types: the cloud types altocumulus, altostratus, cirrocumulus and cirrostratus of
 `netn.TroposphereLayer` have pictures of their own. Before, they were shown as stratocumulus, stratus and cirrus. The road
 conditions of `netn.LandSurface` that speak of ice put ice on the ground.
+
+## 1.11
+
+Added (a host written for 1.10 works unchanged):
+
+- `WildfireManager` (`wildfires` on the publish bus): lights wildfires, puts them out and shows burnt areas. See
+  [Wildfires](../features/wildfires.md).
 
 ## 1.10
 

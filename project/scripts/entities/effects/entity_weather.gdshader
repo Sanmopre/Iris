@@ -3,6 +3,7 @@ render_mode blend_premul_alpha, depth_draw_never, cull_back, specular_schlick_gg
 // Drawn over the materials of an aircraft, a ship or an external vehicle (material_overlay): snow on what looks up, water, dust.
 // EntityWeatherLooks sets the instance value.
 #include "wet_surface.gdshaderinc"
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
 
 instance uniform vec4 lying : instance_index(8) = vec4(0.0); // wet 0..1, rain now 0..1, dust 0..1, snow (m)
 global uniform sampler3D ground_weather_noise : filter_linear, repeat_enable;
@@ -54,4 +55,5 @@ void fragment() {
 	PREMUL_ALPHA_FACTOR = 1.0;
 	ROUGHNESS = rough;
 	SPECULAR = shine;
+	INFRARED_NOTHING // (infrared cameras see the twin of what it lies on)
 }

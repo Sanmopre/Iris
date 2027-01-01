@@ -31,6 +31,10 @@ rain stay cool while they dry.
 Entity labels are not drawn in thermal views. A camera is either thermal or EO, never both: switching one on
 switches the other off.
 
+Smoke, steam, dust, condensation trails, spray, explosions, flames and lightning are in the picture as they are in the infrared: smoke is nearly clear, more so in
+long wave than in medium wave; steam and spray are as thick as for the eye; flames and fresh [burnt land](wildfires.md) are the hottest things there. Lamps do not show,
+their warm glass does. Grass, puddles, snow and trees without leaves follow the season and the weather as by day.
+
 ## EO
 
 A view whose `sensorObject` is an `iris.ElectroOpticSensor` gets a complete EO camera simulation: see

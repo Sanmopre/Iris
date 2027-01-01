@@ -329,16 +329,17 @@ func _build_effects() -> void:
 		# The water of the exhaust freezes a moment behind the engine
 		_trail("contrail", p.anchor, {
 			"piece": 14.0, "max_puffs": 2048, "lifetime": 45.0, "start_size": 1.6 * s, "end_size": 26.0 * s, "appears": 0.16,
-			"opacity": 0.72, "color": Color(0.97, 0.98, 1.0), "rise": 0.0}, true)
+			"opacity": 0.72, "color": Color(0.97, 0.98, 1.0), "rise": 0.0, "infrared": SmokeTrail.ICE}, true)
 	for p in _points.get("exhaust", []):
 		if _is_munition:
 			_trail("motor", p.anchor, {
 				"piece": 9.0, "max_puffs": 3072, "lifetime": 20.0, "start_size": 1.1 * s, "end_size": 15.0 * s, "opacity": 0.93,
 				"color": Color(0.92, 0.92, 0.92), "heat_time": 0.04, "fire_luminance": 1.5e6,
-				"fire_brightness_range": Vector2(2.0, 6.0), "rise": 0.3}, true)
+				"fire_brightness_range": Vector2(2.0, 6.0), "rise": 0.3, "infrared": Vector4(0.3, 0.45, 500.0, 0.3)}, true)
 		_trail("engine_smoke", p.anchor, {
 			"spacing": 5.0, "rate": 10.0, "piece": 6.0, "max_puffs": 2048, "lifetime": 16.0, "start_size": 1.0 * s,
-			"end_size": 12.0 * s, "opacity": 0.6, "color": Color(0.28, 0.27, 0.26), "rise": 0.5}, _is_aircraft or _is_munition)
+			"end_size": 12.0 * s, "opacity": 0.6, "color": Color(0.28, 0.27, 0.26), "rise": 0.5,
+			"infrared": Vector4(0.08, 0.22, 200.0, 0.4)}, _is_aircraft or _is_munition)
 	for p in _points.get("smoke_small", []):
 		var w: float = p.size if p.size > 0.0 else 1.0
 		_trail("smoke_small", p.anchor, {
@@ -354,7 +355,7 @@ func _build_effects() -> void:
 		# A column that widens as it rises: few big puffs, each translucent (they pile up)
 		_trail("smoke_large", p.anchor, {
 			"spacing": 8.0, "rate": 1.6, "max_puffs": 512, "lifetime": 60.0, "start_size": 6.0 * w * s,
-			"end_size": 90.0 * w * s, "opacity": 0.42, "color": Color(0.16, 0.15, 0.14), "rise": 5.0,
+			"end_size": 90.0 * w * s, "opacity": 0.42, "color": Color(0.16, 0.15, 0.14), "rise": 5.0, "infrared": Vector4(0.12, 0.3, 150.0, 3.0),
 			"scatter": 2.5 * w * s})
 		if _is_aircraft:
 			_trail("smoke_large_flying", p.anchor, {
@@ -377,7 +378,7 @@ func _build_effects() -> void:
 		light.light_color = Color(1.0, 0.55, 0.25)
 		light.omni_attenuation = 2.0
 		light.shadow_enabled = false
-		light.light_cull_mask = ~IrisFx.PARTICLE_LAYER
+		light.light_cull_mask = ~IrisFx.EFFECT_LAYERS
 		light.position = Vector3.UP * w
 		light.visible = false
 		(p.anchor as Node3D).add_child(light)
@@ -386,13 +387,14 @@ func _build_effects() -> void:
 		var w: float = p.size if p.size > 0.0 else 3.0
 		_trail("dust", p.anchor, {
 			"spacing": 2.5, "rate": 0.0, "max_puffs": 1024, "lifetime": 10.0, "start_size": 0.6 * w * s,
-			"end_size": 5.0 * w * s, "opacity": 0.45, "color": Color(0.6, 0.53, 0.42), "rise": 0.4,
+			"end_size": 5.0 * w * s, "opacity": 0.45, "color": Color(0.6, 0.53, 0.42), "rise": 0.4, "infrared": SmokeTrail.DUST,
 			"scatter": 0.3 * w})
 	for p in _points.get("wheel_spray", []):
 		var w: float = p.size if p.size > 0.0 else 2.0
 		_trail("wheel_spray", p.anchor, {
 			"spacing": 0.8, "rate": 0.0, "max_puffs": 512, "lifetime": 2.4, "start_size": 0.5 * w * s,
-			"end_size": 1.9 * w * s, "opacity": 0.4, "color": Color(0.95, 0.97, 1.0), "rise": 0.35, "scatter": 0.3 * w})
+			"end_size": 1.9 * w * s, "opacity": 0.4, "color": Color(0.95, 0.97, 1.0), "rise": 0.35, "scatter": 0.3 * w,
+			"infrared": SmokeTrail.DROPS})
 
 
 ## The lamps: those of the descriptor (any platform), and on aircraft the usual ones for the kinds it does not place.

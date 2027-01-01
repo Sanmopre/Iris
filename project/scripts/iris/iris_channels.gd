@@ -51,6 +51,7 @@ const SHARED := {
 	"Birds": {"not": []},
 	"Lightning": {"not": []}, # its flashes follow from the storms and the time
 	"DustDevils": {"not": []},
+	"Wildfires": {"not": []}, # everything about a fire follows from its numbers in `situation`, and the time
 	"CelestialLights": {"not": []},
 	"GasFlares": {"not": []},
 	"BouncedLight": {"only": ["strength", "mirror_distance"]}, # whether there is any depends on each graphics card

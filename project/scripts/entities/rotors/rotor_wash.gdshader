@@ -11,6 +11,10 @@ shader_type spatial;
 //   2 grain   grass, sand, flakes, drops: thrown up and falling (y: speed upwards)
 render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert_wrap, specular_disabled, skip_vertex_transform;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
+instance uniform float ir_water = 0.0; // 1: drops or flakes, 0: dust (for infrared cameras)
+
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 instance uniform float now = 0.0;
 instance uniform vec3 up = vec3(0.0, 1.0, 0.0);
@@ -119,4 +123,7 @@ void fragment() {
 		ALBEDO = v_look.rgb * mix(0.8, 1.15, n);
 		BACKLIGHT = vec3(0.6); // it glows against the sun
 	}
+	// Dust has the warmth of the ground it comes from, snow and drops are cold
+	float ir_thick = v_puff.w > 1.5 ? 1.0 : mix(0.55, 0.9, ir_water);
+	INFRARED(VERTEX, ir_thick, ir_thick, mix(0.7 * ir_ground_warmth() * (1.0 - 0.6 * t), -1.5, ir_water))
 }

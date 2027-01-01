@@ -53,7 +53,7 @@ func _ready() -> void:
 		light.omni_range = 16000.0
 		light.omni_attenuation = 2.0
 		light.light_specular = 0.6
-		light.light_cull_mask = ~IrisFx.PARTICLE_LAYER
+		light.light_cull_mask = ~IrisFx.EFFECT_LAYERS
 		light.visible = false
 		add_child(light)
 		_lights.append(light)
@@ -63,8 +63,7 @@ func _ready() -> void:
 		IrisFx.cloud_mask(material)
 		bolt.material_override = material
 		bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		bolt.layers = IrisFx.PARTICLE_LAYER
-		bolt.set_meta(&"ir_ignore", true)
+		bolt.layers = IrisFx.EFFECT_LAYERS
 		bolt.visible = false
 		add_child(bolt)
 		_bolts.append(bolt)
