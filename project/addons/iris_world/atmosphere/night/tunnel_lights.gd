@@ -66,7 +66,7 @@ func update(exposure: float, camera: Camera3D) -> void:
 	var energy := clampf(_night.tunnel_intensity * exposure / 25.0, _night.tunnel_min_display, _night.tunnel_max_display) * 25.0 * level
 	for i in _lights.size():
 		var light := _lights[i]
-		if i < _used.size() and is_instance_valid(_used[i][0]): # the origin of the world moves with the camera
+		if i < _used.size() and is_instance_valid(_used[i][0]) and (_used[i][0] as Node3D).is_inside_tree(): # the origin of the world moves with the camera
 			light.global_position = (_used[i][0] as Node3D).global_transform * (_used[i][1] as Vector3)
 		light.light_energy = energy * float(light.get_meta(&"share", 1.0))
 		(light.get_child(0) as OmniLight3D).light_energy = light.light_energy * FILL
@@ -80,7 +80,8 @@ func _choose(at: Vector3) -> void:
 		if not is_instance_valid(node):
 			_places.remove_at(i)
 			continue
-		if not (node as Node3D).is_visible_in_tree():
+		# Tiles out of view leave the tree without being freed, and still call themselves visible
+		if not (node as Node3D).is_inside_tree() or not (node as Node3D).is_visible_in_tree():
 			continue
 		var world: Vector3 = (node as Node3D).global_transform * (_places[i][1] as Vector3)
 		var d := world.distance_to(at)

@@ -25,8 +25,10 @@ func _run() -> void:
 	await process_frame
 	var tunnels: RefCounted = night.tunnels
 	# 60 lamps in a row, 9 m apart, 5 m up; the same lamps again in a finer version of the tile
+	var tiles: Array[MeshInstance3D] = []
 	for i in 2:
-		tunnels.add(_tile(scene, 60, "tunnel_lamp"))
+		tiles.append(_tile(scene, 60, "tunnel_lamp"))
+		tunnels.add(tiles[i])
 	tunnels.add(_tile(scene, 5, "concrete"))
 	_check(tunnels.count == 120, "120 panels found (%d)" % tunnels.count)
 	_check("tunnel/lamps" in night.light_groups(), "the group is listed")
@@ -39,6 +41,17 @@ func _run() -> void:
 	_check(is_equal_approx(_strongest(on) / 25.0, night.tunnel_min_display), "  by day at the least brightness (%.3f)" % (_strongest(on) / 25.0))
 	tunnels.update(50.0, camera)
 	_check(is_equal_approx(_strongest(_lit(night)) / 25.0, night.tunnel_max_display), "  at night at the most")
+	# The loader takes a tile that is out of view out of the tree and keeps it
+	for tile in tiles:
+		scene.remove_child(tile)
+	tunnels._next = 0.0 # the lamps are chosen a few times a second
+	tunnels.update(50.0, camera)
+	_check(_lit(night).is_empty(), "no light where a tile out of view would be at the origin")
+	for tile in tiles:
+		scene.add_child(tile)
+	tunnels._next = 0.0
+	tunnels.update(50.0, camera)
+	_check(_lit(night).size() == 15, "  and they are back with the tile")
 	night.set_light_group("tunnel/lamps", 0.0)
 	tunnels.update(1.0, camera)
 	_check(_lit(night).is_empty(), "switched off")
