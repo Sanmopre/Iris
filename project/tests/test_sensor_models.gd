@@ -66,6 +66,11 @@ func _profiles() -> void:
 	for key: String in SensorVideo.SETTINGS:
 		if not key in page:
 			missing.append(key)
+	# The shaders are read as text: an exported Iris has only those that its filter names
+	var exports := FileAccess.get_file_as_string("res://export_presets.cfg")
+	if exports != "":
+		for module in ["iris_eo", "iris_ir", "iris_sensor"]:
+			check(exports.count("addons/%s/shaders/*.comp" % module) == exports.count("include_filter="), "the shaders of %s are exported" % module)
 	check(missing.is_empty(), "the page explains every setting of the video %s" % ", ".join(missing))
 
 
