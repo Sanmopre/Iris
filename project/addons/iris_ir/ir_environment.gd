@@ -29,6 +29,8 @@ var ground_height_m := 0.0
 var height_over_ground_m := 0.0
 var air_min_c := NAN
 var air_max_c := NAN
+## Added to that range (K), for a day that is colder or warmer than usual.
+var air_shift_c := 0.0
 var dew_point_c := NAN
 var wind_ms := 3.0
 var cloud_cover := 0.0
@@ -43,7 +45,7 @@ var indoor_c := 21.0
 
 func duplicate_env() -> IREnvironment:
 	var e := IREnvironment.new()
-	for p in ["utc_unix", "latitude", "longitude", "ground_height_m", "height_over_ground_m", "air_min_c", "air_max_c", "dew_point_c", "wind_ms",
+	for p in ["utc_unix", "latitude", "longitude", "ground_height_m", "height_over_ground_m", "air_min_c", "air_max_c", "air_shift_c", "dew_point_c", "wind_ms",
 			"cloud_cover", "cloud_base_m", "visibility_km", "rain_mm_h", "wetness", "water_c", "deep_ground_c", "indoor_c"]:
 		e.set(p, get(p))
 	return e
@@ -51,8 +53,8 @@ func duplicate_env() -> IREnvironment:
 
 ## A digest of everything but the time: when it changes, the model's history no longer holds (spin up again).
 func climate_key() -> String:
-	return "%.3f|%.3f|%.0f|%s|%s|%s|%.1f|%.2f|%.0f|%.1f|%.1f|%.2f|%s|%s|%.1f" % [latitude, longitude, ground_height_m,
-			air_min_c, air_max_c, dew_point_c, wind_ms, cloud_cover, cloud_base_m, visibility_km, rain_mm_h, wetness, water_c,
+	return "%.3f|%.3f|%.0f|%s|%s|%.1f|%s|%.1f|%.2f|%.0f|%.1f|%.1f|%.2f|%s|%s|%.1f" % [latitude, longitude, ground_height_m,
+			air_min_c, air_max_c, air_shift_c, dew_point_c, wind_ms, cloud_cover, cloud_base_m, visibility_km, rain_mm_h, wetness, water_c,
 			deep_ground_c, indoor_c]
 
 
@@ -149,14 +151,14 @@ func _climate(utc: float) -> Dictionary:
 
 func air_range_c(utc: float) -> Vector2:
 	var c := _climate(utc)
-	return Vector2(c["min"] if is_nan(air_min_c) else air_min_c, c["max"] if is_nan(air_max_c) else air_max_c)
+	return Vector2(c["min"] if is_nan(air_min_c) else air_min_c, c["max"] if is_nan(air_max_c) else air_max_c) + Vector2.ONE * air_shift_c
 
 
 func dew_point_at_c(utc: float) -> float:
 	if not is_nan(dew_point_c):
 		return dew_point_c
 	var r := air_range_c(utc)
-	return minf(_climate(utc)["dew"], r.x - 0.5)
+	return minf(_climate(utc)["dew"] + air_shift_c, r.x - 0.5)
 
 
 func water_bulk_k(utc: float) -> float:

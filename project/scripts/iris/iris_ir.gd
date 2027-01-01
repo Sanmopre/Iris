@@ -14,6 +14,8 @@ extends IrisSensorHost
 ##   leaves on the ground for a minute.
 
 ## Faster than this (m/s) an entity did not fly: the host moved it.
+## Snow, water and dust on aircraft, ships and external vehicles.
+const LYING := "res://scripts/entities/effects/entity_lying.gdshaderinc"
 const MAX_SPEED := 12000.0
 ## Seconds of a detonation: its fireball, then the hot ground.
 const FIREBALL_SECONDS := 1.2
@@ -188,7 +190,7 @@ func add_signature(entity: SenEntity) -> void:
 		box = AABB(-Vector3.ONE * 5.0, Vector3.ONE * 10.0)
 	var size := box.get_longest_axis_size()
 	entity.set_meta(&"ir_signature", {"material": str(sig.get("material", "vehicle_paint")),
-			"temperature_offset": float(sig.get("warm", 0.0))})
+			"temperature_offset": float(sig.get("warm", 0.0)), "lying": LYING})
 	var layer := IRScene.TWIN_LAYER
 	var root := Node3D.new()
 	root.name = "IRHeat"

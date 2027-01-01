@@ -96,5 +96,4 @@ func _look_at(entity: SenEntity) -> void:
 	for mesh in own.meshes:
 		if is_instance_valid(mesh):
 			mesh.material_overlay = _material if look != Vector4.ZERO else null
-			if look != Vector4.ZERO:
-				mesh.set_instance_shader_parameter(&"lying", look)
+			IRScene.set_lying(mesh, look)

@@ -57,6 +57,7 @@ func run() -> void:
 	var shaders := _said()
 	if DisplayServer.get_name() != "headless":
 		await _seen(shaders)
+		await _lying()
 	print("%s: %d failure(s)" % ["PASSED" if _failures == 0 else "FAILED", _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -145,6 +146,57 @@ func _seen(shaders: PackedStringArray) -> void:
 	OS.remove_logger(log)
 	cloud.free()
 	wall.free()
+
+
+## Snow, water and dust on entities (IRTwinShader, `lying`), seen from above: an aircraft's plate on the left, a car on the right.
+func _lying() -> void:
+	var plate := MeshInstance3D.new()
+	plate.mesh = BoxMesh.new()
+	plate.mesh.size = Vector3(20.0, 0.5, 40.0)
+	plate.position = Vector3(-10.0, -12.0, 0.0)
+	plate.set_meta(&"ir_signature", {"material": "metal_sheet", "lying": IrisIr.LYING})
+	root.add_child(plate)
+	var registry := IrisModelRegistry.new()
+	registry.threaded = false
+	registry.verbose = false
+	registry.add_dir(IrisModelRegistry.BUILT_IN_DIR)
+	registry.request("generic_hatchback_2011")
+	var car := registry.instantiate("generic_hatchback_2011") as Node3D
+	root.add_child(car)
+	var body := VehicleModel.of(registry.get_definition("generic_hatchback_2011")).dress(car)[0]
+	car.position = Vector3(0.9, -6.0, 0.0)
+	var c := _camera("lwir_uncooled_640")
+	c.sensor.camera.rotation_degrees.x = -90.0
+	var scene: IRScene = c.sensor.scene
+	scene.twin_budget_ms = 500.0
+	scene.env.utc_unix = Time.get_unix_time_from_datetime_string("2026-06-20T12:00:00")
+	while scene.model.is_busy() or absf(scene.model.state_time() - scene.env.utc_unix) > 1.0:
+		await process_frame
+	var bare := await _picture(c, 20)
+	var twins: Array[GeometryInstance3D] = []
+	for child in body.get_children(true):
+		twins.append(child)
+	check(twins.size() == 1, "the car has its twin")
+	body.set_instance_shader_parameter(&"motion", Vector4(40.0, 0.0, 0.0, 0.0))
+	twins[0].set_instance_shader_parameter(&"motion", Vector4(40.0, 0.0, 0.0, 0.0))
+	var rolled := await _picture(c)
+	check(absf(rolled.y - bare.y) < 0.02, "turning wheels do not warm it (%.3f, %.3f)" % [bare.y, rolled.y])
+	IRScene.set_lying(plate, Vector4(0.0, 0.0, 0.9, 0.0))
+	twins[0].set_instance_shader_parameter(&"weathered", Vector4(0.0, 0.0, 1.0, 0.0))
+	var dusty := await _picture(c)
+	check(absf(dusty.x - bare.x) > 0.03, "dust on bare metal shows")
+	IRScene.set_lying(plate, Vector4(1.0, 0.0, 0.0, 0.0))
+	twins[0].set_instance_shader_parameter(&"weathered", Vector4(1.0, 0.0, 0.0, 0.0))
+	var wet := await _picture(c)
+	check(absf(wet.x - bare.x) > 0.03, "water on it too")
+	IRScene.set_lying(plate, Vector4(0.0, 0.0, 0.0, 0.1))
+	twins[0].set_instance_shader_parameter(&"snowed", 0.1)
+	var snowy := await _picture(c)
+	print("  plate, car: %s, dusty %s, wet %s, snowy %s" % [bare, dusty, wet, snowy])
+	check(absf(snowy.x - bare.x) > 0.02 and snowy.y < bare.y - 0.05, "snow on both, colder than the car")
+	check(absf(snowy.x - snowy.y) < absf(bare.x - bare.y), "  and the same on both")
+	car.free()
+	plate.free()
 
 
 func _camera(profile: String) -> Dictionary:

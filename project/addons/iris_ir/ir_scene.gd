@@ -357,6 +357,9 @@ func _make_twin(src: GeometryInstance3D) -> int:
 	twin.lod_bias = src.lod_bias
 	twin.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	src.add_child(twin, false, Node.INTERNAL_MODE_BACK)
+	var lying = src.get_instance_shader_parameter(&"lying")
+	if lying != null:
+		twin.set_instance_shader_parameter(&"lying", lying)
 	if signature.has("temperature_offset"):
 		twin.set_instance_shader_parameter(&"temperature_offset", float(signature.temperature_offset))
 	_twins += 1
@@ -371,7 +374,16 @@ func set_temperature_offset(root: Node, kelvin: float) -> void:
 		set_temperature_offset(c, kelvin)
 
 
-## The nearest "ir_signature" meta up the tree (an entity's: {material, temperature_offset, ignore}).
+## Snow, water and dust on an entity's mesh (EntityWeatherLooks), for its twin too; what comes later has it from the mesh.
+static func set_lying(mesh: GeometryInstance3D, lying: Vector4) -> void:
+	mesh.set_instance_shader_parameter(&"lying", lying)
+	for c in mesh.get_children(true):
+		if c.has_meta(&"ir_twin"):
+			(c as GeometryInstance3D).set_instance_shader_parameter(&"lying", lying)
+
+
+## The nearest "ir_signature" meta up the tree (an entity's: {material, temperature_offset, ignore, lying: the shader include
+## that says what the weather left on it}).
 func _signature_of(node: Node) -> Dictionary:
 	var n := node
 	for _i in 10:
@@ -384,7 +396,7 @@ func _signature_of(node: Node) -> Dictionary:
 
 
 func _twin_material(src: Material, signature: Dictionary) -> Material:
-	var key := StringName("ir_twin_%d" % absi(hash(str(signature.get("material", "")))))
+	var key := StringName("ir_twin_%d" % absi(hash(str(signature.get("material", "")) + str(signature.get("lying", "")))))
 	if src != null and src.has_meta(key):
 		return src.get_meta(key)
 	if src != null and src.has_meta(&"ir_seen"):
@@ -432,7 +444,9 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 		scissor = true
 		threshold = 2.0 # glare: nothing of it is drawn
 	m.shader = IRTwinShader.twin(cull, scissor, move, int(src.get_meta(&"plant", 0)) if src != null else 0,
-			str(src.get_meta(&"motion", "")) if src != null else "", _fall(src, m) if scissor else "", _burns(src))
+			str(src.get_meta(&"motion", "")) if src != null else "", _fall(src, m) if scissor else "", _burns(src),
+			str(signature.get("lying", "")) if move.is_empty() else "")
+	m.set_shader_parameter(&"lying_rows", Vector3i(materials.row("water"), materials.row("soil"), materials.row("snow")))
 	if src != null and src.has_meta(&"motion_values"):
 		m.set_shader_parameter(&"motion_values", src.get_meta(&"motion_values"))
 	if not move.is_empty():
@@ -441,11 +455,13 @@ func _twin_material(src: Material, signature: Dictionary) -> Material:
 			if value != null:
 				m.set_shader_parameter(uniform.name, value)
 	m.set_shader_parameter(&"row", row)
-	# Rain and snow lie on the tiles, not on vehicles and aircraft
+	# Rain and snow on the tiles; vehicles, aircraft and ships have their own (lying)
 	if (class_map != null or (src != null and src.has_meta(&"surface_material"))) and materials.has("snow") \
 			and not str(src.get_meta(&"surface_material", "")) in ["water", "falling_water", "glass", "light", "skin", "clothing", "flame"]:
 		m.set_shader_parameter(&"snow_row", materials.row("snow"))
 		m.set_shader_parameter(&"water_row", materials.row("water"))
+		if IRTwinShader.has_weather():
+			m.set_shader_parameter(&"ice_kind", load(IRTwinShader.GROUND_WEATHER).puddles_on("terrain" if class_map != null else str(src.get_meta(&"surface_material"))))
 	if src != null and str(src.get_meta(&"surface_material", "")) == "light":
 		m.set_shader_parameter(&"lamp_warmth", 12.0) # (the glass of a street lamp; bulbs of old signals are hotter)
 	m.set_shader_parameter(&"scissor", threshold)
@@ -517,6 +533,7 @@ func _update_environment() -> void:
 		# In steps: with each new value the model works out its history again
 		var ground := get_tree().get_first_node_in_group(&"ground_weather")
 		env.wetness = snappedf(float(ground.call(&"ground_at", env.latitude, env.longitude).x), 0.5) if ground != null and ground.get("enabled") else 0.0
+	_take_air_temperature()
 	if clouds != null and is_instance_valid(clouds) and clouds.is_inside_tree():
 		var cov := float(clouds.get("coverage"))
 		# SunshineClouds2's coverage: ~0.7 scattered, ~0.85 broken, 1 overcast
@@ -527,6 +544,20 @@ func _update_environment() -> void:
 				env.cloud_cover = clampf((area.clouds[0].coverage - 0.55) / 0.4, 0.0, 1.0) if not area.clouds.is_empty() else 0.0
 				if not area.clouds.is_empty():
 					env.cloud_base_m = maxf(area.clouds[0].base - env.ground_height_m, 100.0)
+
+
+## The day's temperatures follow the one that the scene has now (the weather of a real day, a host). While nobody has set it the
+## climate of the place and the season holds.
+func _take_air_temperature() -> void:
+	if atmosphere == null or not is_instance_valid(atmosphere) or not "air_temperature" in atmosphere:
+		return
+	var told := float(atmosphere.get("air_temperature"))
+	var usual: Variant = (atmosphere.get_script() as Script).get_property_default_value(&"air_temperature")
+	if usual != null and told == float(usual):
+		env.air_shift_c = 0.0
+		return
+	# In steps: with each new value the model works out its history again
+	env.air_shift_c += snappedf(told + 273.15 - env.air_k(env.utc_unix), 1.0)
 
 
 ## Geodetic latitude, longitude (degrees) and height (m) of an ECEF point (WGS84, Bowring).
