@@ -22,6 +22,8 @@ matching section below.
   (`fa-18e`) for its deck. [The aircraft carrier](features/ships.md#the-aircraft-carrier)
 - **Aircraft stand exactly on a deck** whose height the host asked for: Iris lifted them with the waves a second time, by some centimetres.
   [What stands on a ship](features/ships.md#what-stands-on-a-ship)
+- **The waves of ships have the right height at any frame rate**: between 30 and 60 frames a second, and below 30, they ran slower than the
+  ship and stood too high.
 - **Sharp ground up close**: scanned grass, soil, stones, sand and rock lie over the aerial photo and take its colour, and steep ground is rock.
   [The ground close up](features/world.md#the-ground-close-up)
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`
