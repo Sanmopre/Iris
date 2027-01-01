@@ -8,6 +8,9 @@ float clock() {
 	return shared_time < 0.0 ? TIME : shared_time;
 }
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+uniform int ir_row = 0; // water (IRMaterials)
+
 uniform sampler2D levels : filter_nearest, repeat_disable; // ellipsoid heights (m) of the 10, 100 and 500 year floods
 uniform sampler2D flow_map : filter_linear, repeat_disable; // r east, g north: 0.5 still
 uniform float fastest = 4.0;
@@ -149,4 +152,5 @@ void fragment() {
 	ROUGHNESS = mix(clamp(sqrt(sqrt(2.0 * lost + 0.00002)), 0.08, 0.4), 0.9, white);
 	SPECULAR = 0.5;
 	METALLIC = 0.0;
+	INFRARED_SURFACE(ir_row, 0.0)
 }

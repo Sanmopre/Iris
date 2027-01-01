@@ -15,6 +15,8 @@ const SHADER := preload("flood_water.gdshader")
 ## Under 1 the water comes up from so far (m) below its height in the 10 year flood.
 const RISE := 4.0
 ## Quads from the middle of a ring to its edge, and the number of rings.
+## Ordinary cameras, and infrared ones.
+const IR_LAYERS := 1 | IRScene.TWIN_LAYER
 const RING := 64
 const RINGS := 8
 const SPACING := 1.0
@@ -81,7 +83,9 @@ func _process(_delta: float) -> void:
 		_mesh_task = -1
 		_mesh = Ocean.ring_mesh(_mesh_job, material)
 		_mesh.name = "FloodMesh"
-		_mesh.set_meta(&"ir_ignore", true) # only its own shader knows where it is
+		_mesh.layers = IR_LAYERS # only its own shader knows where it is: infrared cameras see it as it says, without a twin
+		_mesh.set_meta(&"ir_ignore", true)
+		material.set_shader_parameter(&"ir_row", IRMaterials.row_of("water"))
 		_mesh_job = {}
 		add_child(_mesh)
 	var ocean := get_tree().get_first_node_in_group(&"ocean") as Ocean

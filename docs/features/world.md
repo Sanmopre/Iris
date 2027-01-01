@@ -477,7 +477,7 @@ helicopters blow it up in spray, and HAT/HOT requests answer with its surface.
 | `current` | 1 | How fast it runs, compared with what its slope gives |
 
 It needs a tileset with flood maps (`flood/flood.json`, in areas of Spain whose rivers were studied); anywhere else the setting does nothing.
-Limits: the maps have cells of 25 m, buildings don't dam the water, it does not get into rooms, and nothing floats away. The infrared camera does not know it.
+Limits: the maps have cells of 25 m, buildings don't dam the water, it does not get into rooms, and nothing floats away. The infrared camera shows it as water.
 
 ## Runway and warning lights
 
