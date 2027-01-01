@@ -13,6 +13,10 @@ matching section below.
 - **Waves and wakes on lakes and rivers**: the wind raises waves, ships rock on them and leave a wake. [Rivers, lakes and dams](features/world.md#rivers-lakes-and-dams)
 - **Floods**: rivers leave their banks as high as Spain's official maps say for 10, 100 and 500 years. The setting is `flood` of
   `FloodWater`. [Floods](features/world.md#floods)
+- **An aircraft carrier** of the Nimitz class (`cvn-68`) with elevators, blast deflectors, catapults and wires that move, and an F/A-18E
+  (`fa-18e`) for its deck. [The aircraft carrier](features/ships.md#the-aircraft-carrier)
+- **Aircraft stand exactly on a deck** whose height the host asked for: Iris lifted them with the waves a second time, by some centimetres.
+  [What stands on a ship](features/ships.md#what-stands-on-a-ship)
 - **Sharp ground up close**: scanned grass, soil, stones, sand and rock lie over the aerial photo and take its colour, and steep ground is rock.
   [The ground close up](features/world.md#the-ground-close-up)
 - **Grass, flowers, bushes, stones and boulders** stand around the camera, move in the wind and are laid flat by helicopters. `foliageQuality`

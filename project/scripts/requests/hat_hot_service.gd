@@ -239,6 +239,8 @@ func _look_for_deck(r: HatHotResult, lat: float, lon: float, alt: float, type: i
 		return
 	hits.sort_custom(func(a, b): return a.range < b.range)
 	var hit := hits[0]
+	if asking == null and is_instance_valid(hit.entity) and hit.entity.behaviour is ShipDriver:
+		(hit.entity.behaviour as ShipDriver).deck_was_asked() # the host places things by this answer: nothing has to be lifted for it
 	var e: PackedFloat64Array = hit.ecef
 	var deck := CesiumGeoreference.ecef_to_lla(e[0], e[1], e[2])
 	r.valid = true
