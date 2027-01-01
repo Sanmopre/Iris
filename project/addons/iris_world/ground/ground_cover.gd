@@ -236,6 +236,7 @@ static func register_globals() -> void:
 	GroundDetail.register_globals()
 	PlantWind.register_globals()
 	GroundWeather.register_globals()
+	WildfireShaders.register_globals()
 	var nothing := Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO)
 	for key in Shaders.GLOBALS:
 		RenderingServer.global_shader_parameter_add(key, Shaders.GLOBALS[key], nothing)
@@ -290,6 +291,7 @@ func _make_look(l: _Level) -> void:
 	l.material.shader = _shaders[code]
 	l.material.set_shader_parameter(&"gc_size", k.size)
 	l.material.set_shader_parameter(&"gc_tall", k.tall)
+	l.material.set_shader_parameter(&"ir_rows", Vector2i(IRMaterials.row_of("rock" if k.defines.has("ROCK") else "soil" if k.defines.has("LIES") else "vegetation"), IRMaterials.row_of("snow")))
 	if k.has("picture"):
 		var cards: bool = k.picture == "cards" or (not l.first and k.has("far_picture"))
 		l.material.set_shader_parameter(&"gc_picture", load(MODELS + ("cards.webp" if cards else k.picture + "_c.webp")))
@@ -309,6 +311,7 @@ func _make_instances(l: _Level) -> void:
 	RenderingServer.instance_geometry_set_cast_shadows_setting(l.instance,
 			RenderingServer.SHADOW_CASTING_SETTING_ON if l.shadow and shadows else RenderingServer.SHADOW_CASTING_SETTING_OFF)
 	var half := Vector3(l.reach + 10.0, l.reach + 10.0, l.reach + 10.0)
+	RenderingServer.instance_set_layer_mask(l.instance, 1 | IRScene.TWIN_LAYER) # (its shader knows infrared cameras)
 	RenderingServer.instance_set_custom_aabb(l.instance, AABB(-half, half * 2.0))
 	RenderingServer.instance_set_visible(l.instance, false)
 	l.shown = false

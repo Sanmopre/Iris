@@ -7,6 +7,16 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert_wrap, specular_disabled,
 		skip_vertex_transform;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
+// To infrared cameras: how thick it is (LWIR, MWIR; 1: as to the eye), how much warmer than the air it leaves (K), seconds in which it
+// has mixed with as much air again (negative: dust, half as warm as the ground)
+uniform vec4 ir_look = vec4(0.08, 0.22, 60.0, 2.0);
+
+float ir_warmth(float age) {
+	return ir_look.w < 0.0 ? 0.5 * ir_ground_warmth() : ir_look.z / pow(1.0 + max(age, 0.0) / ir_look.w, 2.0);
+}
+
 // Clock (seconds) the birth times are measured on.
 instance uniform float now = 0.0;
 // Wind + buoyancy, engine frame (m/s).
@@ -91,4 +101,6 @@ void fragment() {
 	vec2 q = vec2(c.x, -c.y);
 	vec2 v = vec2(q.x * cs.x - q.y * cs.y, q.x * cs.y + q.y * cs.x);
 	NORMAL = normalize(vec3(v * 0.85, max(0.0, 1.0 - dot(v, v)) + 0.35));
+	float ir_hot = smoothstep(0.02, 0.6, heat * heat);
+	INFRARED(VERTEX, mix(ir_look.x, 0.7, ir_hot), mix(ir_look.y, 1.0, ir_hot), ir_warmth(v_age) + 1000.0 * heat * heat)
 }

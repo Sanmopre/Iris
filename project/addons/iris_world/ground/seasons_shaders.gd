@@ -104,17 +104,22 @@ const TREE_VERTEX := """
 	season_own = season_hash(floor(MODEL_ROOT * 4.0) + 0.5);
 """
 
+## Which leaves are on the tree: those whose s_lump is at most s_stay.
+const STAYS := """
+		float s_lump = season_hash(floor(season_at * GRAIN) + 0.5);
+		float s_leaves = clamp(season_leaves.x + (season_own - 0.5) * 0.9 * season_leaves.x * (1.0 - season_leaves.x) * 4.0 * 0.5, 0.0, 1.0);
+		float s_flower = season_blossoms ? clamp(season_growing.z * 1.4 - 0.4 * season_own, 0.0, 1.0) : 0.0;
+		float s_stay = max(max(s_leaves, season_autumn.w), max(s_flower * 0.75, BARE));
+"""
+
 const TREE := """
 	if (season_grass.w > 0.0) {
 		// Each tree is a little ahead or behind, the top of a crown before its foot
-		float s_lump = season_hash(floor(season_at * GRAIN) + 0.5);
-		float s_leaves = clamp(season_leaves.x + (season_own - 0.5) * 0.9 * season_leaves.x * (1.0 - season_leaves.x) * 4.0 * 0.5, 0.0, 1.0);
-		float s_turned = clamp(season_leaves.y * 1.5 - 0.5 * season_own - 0.25 * s_lump, 0.0, 1.0) * step(0.001, season_leaves.y);
-		float s_flower = season_blossoms ? clamp(season_growing.z * 1.4 - 0.4 * season_own, 0.0, 1.0) : 0.0;
-		float s_stay = max(max(s_leaves, season_autumn.w), max(s_flower * 0.75, BARE));
+STAYS
 		if (s_lump > s_stay) {
 			ALPHA = 0.0;
 		}
+		float s_turned = clamp(season_leaves.y * 1.5 - 0.5 * season_own - 0.25 * s_lump, 0.0, 1.0) * step(0.001, season_leaves.y);
 		float s_light = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
 		vec3 s_colour = mix(ALBEDO, vec3(1.25, 1.3, 0.55) * (ALBEDO * 0.75 + s_light * 0.4), season_leaves.z * 0.6);
 		vec3 s_old = season_autumn.rgb * (0.75 + 0.5 * season_hash(floor(season_at * GRAIN * 1.7))) * (s_light / 0.10);
@@ -154,7 +159,19 @@ static func plants(key: String, kind: SurfaceShader.Kind) -> SurfaceShader.Lines
 		return SurfaceShader.Lines.new(HEAD + PLANT_HEAD, FIELD_VERTEX, FIELD)
 	var far := key == "far"
 	return SurfaceShader.Lines.new(HEAD + PLANT_HEAD,
-			TREE_VERTEX.replace("MODEL_ROOT", "vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), MODEL_MATRIX[0].x) * 97.0" if far else "(CUSTOM1.xyz + vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), MODEL_MATRIX[0].x) * 97.0)"),
-			TREE.replace("GRAIN", "5.0" if far else "2.6").replace("BARE", "0.42" if far else "0.0") \
+			_tree_vertex(far),
+			TREE.replace("STAYS", STAYS).replace("GRAIN", "5.0" if far else "2.6").replace("BARE", "0.42" if far else "0.0") \
 			.replace("TWIGS", "s_colour = mix(vec3(0.115, 0.095, 0.078) * (0.6 + 0.8 * s_lump), s_colour, max(s_leaves, max(season_autumn.w, s_flower)));" if far else "") \
 			.replace("BACK", "BACKLIGHT *= mix(vec3(1.0), vec3(1.5, 1.0, 0.5), s_turned);" if kind.backlight else ""))
+
+
+static func _tree_vertex(far: bool) -> String:
+	return TREE_VERTEX.replace("MODEL_ROOT", "vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), MODEL_MATRIX[0].x) * 97.0" if far \
+			else "(CUSTOM1.xyz + vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), MODEL_MATRIX[0].x) * 97.0)")
+
+
+## For a thermal twin (IRTwinShader): {head, vertex, leaves}: the same leaves are gone; `a` is the pixel's alpha there.
+static func leaves(key: String) -> Dictionary:
+	var far := key == "far"
+	return {"head": HEAD + PLANT_HEAD, "vertex": _tree_vertex(far), "leaves": "if (season_grass.w > 0.0) {" \
+			+ STAYS.replace("GRAIN", "5.0" if far else "2.6").replace("BARE", "0.42" if far else "0.0") + "\t\tif (s_lump > s_stay) { a = 0.0; }\n\t}"}

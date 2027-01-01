@@ -74,6 +74,11 @@ func zenith_emissivity(pw_mm: float) -> float:
 	return clampf(0.04 + 1.0 - exp(-0.017 * pw_mm), 0.0, 1.0)
 
 
+## Absorption by the lines of carbon dioxide and water (per square root of a km).
+func line_absorption() -> float:
+	return 0.1 if is_mwir() else 0.02
+
+
 ## Extinction of the air (1/m) near the ground: the gases (k_gas per g/m3 of water vapour), aerosols from the
 ## visibility (Kim et al. 2001; fog, under 0.5 km, is grey), rain (R mm/h).
 func extinction(visibility_km: float, abs_humidity: float, rain_mm_h: float) -> Vector2:

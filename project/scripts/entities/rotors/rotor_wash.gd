@@ -109,7 +109,7 @@ func _init() -> void:
 	process_priority = IrisOrder.TRAILS
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	layers = IrisFx.PARTICLE_LAYER
+	layers = IrisFx.EFFECT_LAYERS
 	custom_aabb = AABB(Vector3.ONE * -6000.0, Vector3.ONE * 12000.0)
 	visible = false
 
@@ -307,5 +307,6 @@ func _process(_delta: float) -> void:
 	global_transform = Transform3D(to_engine, IrisFx.ecef_to_engine(_georeference, _anchor))
 	visible = true
 	set_instance_shader_parameter(&"now", now)
+	set_instance_shader_parameter(&"ir_water", 0.0 if kind == Kind.DUST else 1.0)
 	set_instance_shader_parameter(&"up", to_engine * IrisFx.up_ecef(_anchor))
 	set_instance_shader_parameter(&"wind", to_engine * IrisFx.wind_ecef(get_tree(), _anchor))

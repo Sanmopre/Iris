@@ -7,6 +7,8 @@ shader_type spatial;
 // blades, a fast one a thin even veil, stripes on the tips become rings, and all of it from the shape of the model.
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, diffuse_lambert_wrap;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 uniform sampler2D profile : filter_linear, repeat_disable;
 // Blades catch the eye more than the light they take away: they flicker.
 uniform float strength = 2.1;
@@ -38,4 +40,6 @@ void fragment() {
 	ALBEDO = seen.rgb / max(seen.a, 1e-4);
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.3;
+	if (IR_CAMERA) { SPECULAR = 0.0; }
+	INFRARED(VERTEX, 1.0, 1.0, 4.0)
 }

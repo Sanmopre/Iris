@@ -34,7 +34,8 @@ The first sensor enabled creates the shared `IRScene` under the root.
 | `ir_band.gd` (IRBand) | In-band Planck radiance and its inverse, solar in-band irradiance, the sky's zenith emissivity, extinction (water vapour, aerosols after Kim et al., rain). |
 | `ir_scene.gd` (IRScene) | Makes thermal twins of every mesh and multimesh on layer bit 24, which no other camera draws. Runs the model, publishes the global shader uniforms, and reads the weather from the scene. |
 | `ir_twin_shader.gd` (IRTwinShader) | The twins' shader. It writes the surface radiance minus a reference (R), emissivity (G) and temperature (B). The sun term goes through `light()`, so the renderer's own shadow maps decide what is sunlit. It also holds the emitter and plume shaders for hot parts. |
-| `shaders/*.comp`, `ir_effect.gd` (IRCompositorEffect) | GPU chain: radiance at the aperture (slant-path transmission, path radiance, cloud layer) → PSF → detector (lag, FPN, drift, NETD, column noise, defects, ADC) → plateau histogram + linear AGC → DDE → palette. |
+| `shaders/ir_common.gdshaderinc`, `shaders/ir_seen.gdshaderinc` | What the twins and the effects share (band, sky, temperatures), and the one line with which an effect's own shader draws for infrared cameras. |
+| `shaders/*.comp`, `ir_effect.gd` (IRCompositorEffect) | GPU chain: radiance at the aperture (slant-path transmission, path radiance, cloud layer) → PSF → detector (lag, FPN, drift, NETD, column noise, defects, ADC) → plateau histogram + linear AGC (its white end at most 3.5 times the span of most of the picture, so that a fire does not take the greys from the land) → DDE → palette. |
 | `ir_profile.gd` + `profiles/*.json` | Sensor definitions: uncooled LWIR 640, cooled MWIR 640, long-range MWIR 1280, legacy LWIR 320 at 9 Hz. |
 | `ir_sensor.gd` (IRSensor) | Turns a camera on and off (saving and restoring its state), stage switches, NUC shutter events, frame-rate hold, status. |
 
@@ -44,3 +45,18 @@ The first sensor enabled creates the shared `IRScene` under the root.
 - Materials are read from the meta `surface_material` and `landcover_class_texture`, which cesium_godot sets
   from the glTF extras. Water shaders are recognised by their path. Entities set the meta `ir_signature`.
 - Twins are internal children, so `get_children()` does not show them.
+
+## Smoke, flames and other effects
+
+Translucent things have no twin: their own shader draws them for both kinds of camera. A new effect needs two things:
+
+1. In its shader, `#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"` and one of these as the last line of `fragment()`:
+   - `INFRARED(at, lwir, mwir, kelvin)` for what is mixed in: how thick it is in the two bands against what the eye sees (smoke 0.06 and 0.16, dust
+     0.5 and 0.6, drops of water 0.8 and 1), and how much warmer than the air;
+   - `INFRARED_FLAME(at, cover, kelvin)`, or `INFRARED_FLAME_PREMUL` for `blend_premul_alpha`, for what glows;
+   - `INFRARED_SURFACE(row, kelvin)` for solid things that only their shader knows (grass, falling water);
+   - `INFRARED_NOTHING` for lamps and glare.
+2. Its node's `layers` are `IrisFx.EFFECT_LAYERS`. A surface of the tiles that its own shader draws gets the meta `ir_seen` on its material instead.
+
+`tests/test_ir_effects.gd` fails for a shader of an effect without such a line. What a visible shader does to the shape or the holes of a solid thing (wind,
+motion, falling leaves, fire) goes into `IRTwinShader.twin()` too.

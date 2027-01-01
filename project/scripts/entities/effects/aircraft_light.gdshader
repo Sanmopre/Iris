@@ -9,6 +9,8 @@ shader_type spatial;
 // (0..1), w half length of a strip (m).
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, skip_vertex_transform, fog_disabled, shadows_disabled;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 // Display units per cd/m2, and seconds on the shared clock (IrisTime.shader_time()): the same for all aircraft.
 uniform float exposure = 0.0000085;
 uniform float clock = 0.0;
@@ -85,4 +87,5 @@ void fragment() {
 	float white = clamp((max(v_color.r, max(v_color.g, v_color.b)) - 2.0) * 0.1, 0.0, 0.35);
 	float core = exp(-r * r);
 	ALBEDO = mix(v_color, vec3(dot(v_color, vec3(0.6))), white * core) * (core + 0.06 * exp(-r)) * edge;
+	INFRARED_NOTHING
 }
