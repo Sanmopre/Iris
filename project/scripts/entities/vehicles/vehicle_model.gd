@@ -137,6 +137,7 @@ func _init(definition: IrisModelDefinition) -> void:
 		"glass": _material(GLASS, pivots, axes, &"glass"),
 		"halo": _material(HALO, pivots, axes, &""),
 	}
+	(_materials.glass as ShaderMaterial).set_shader_parameter(&"body_size", Vector2(length, height))
 	(_materials.halo as ShaderMaterial).set_meta(&"ir_ignore", true)
 	# Panes are drawn after what is behind them, the glare after the panes
 	(_materials.halo as ShaderMaterial).render_priority = 2

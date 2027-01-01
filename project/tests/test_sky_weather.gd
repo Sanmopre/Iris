@@ -25,6 +25,7 @@ func run() -> void:
 	_lightning()
 	_dust_devils()
 	_areas()
+	_kinds()
 	await _towns()
 	if RenderingServer.get_rendering_device() != null:
 		_shaders()
@@ -138,6 +139,21 @@ func _towns() -> void:
 
 
 # --- With a renderer --------------------------------------------------------------------------
+
+## Kinds of cloud beyond the heaps: sheets, and lenses over real mountains.
+func _kinds() -> void:
+	print("== kinds of cloud")
+	check(CloudLayer.is_sheet(CloudLayer.Type.CIRROCUMULUS) and CloudLayer.is_sheet(CloudLayer.Type.CIRROSTRATUS) and CloudLayer.is_sheet(CloudLayer.Type.CIRRUS),
+			"the highest ones are sheets")
+	check(not CloudLayer.is_sheet(CloudLayer.Type.ALTOCUMULUS) and not CloudLayer.is_sheet(CloudLayer.Type.SEA_FOG), "the others have a body")
+	check(VolumetricClouds.TYPE_EXTINCTION.size() == CloudLayer.Type.size(), "each has its density")
+	var relief := IrisRelief.new()
+	check(relief.open_now(), "the map of heights and coasts is there")
+	check(relief.height_at(40.85, -3.95) > 1500.0 and relief.height_at(41.6, -4.7) < 1000.0, "Navacerrada is high, Valladolid is not")
+	check(relief.coast_at(43.9, -4.0) > 0.0 != (relief.coast_at(40.4, -3.7) > 0.0), "the Cantabrian Sea is sea, Madrid is not")
+	var peaks := relief._find_peaks(40.79, -4.0)
+	check(not peaks.is_empty() and peaks.all(func(p): return p.over > 200.0), "mountains around the pass of Navacerrada (%d)" % peaks.size())
+
 
 func _compiled(rd: RenderingDevice, source: String, what: String) -> RID:
 	var code := RDShaderSource.new()

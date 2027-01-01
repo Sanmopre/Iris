@@ -943,6 +943,7 @@ void main() {
 				float cloud = 0.0; // the share of clouds in sigma, not of veils
 				vec3 sunlit = vec3(0.0); // the share of sigma that the sun lights: falling rain is dull, dust has a colour
 				float white = 0.0; // the share of storms: so thick that light goes to and fro in them until they shine like snow
+				float glow = 0.0; // the share of grey veils: the sun is a blurred patch in them
 				float drops = 0.0; // the share that makes a rainbow
 				float gap = HAZE_STEP; // to the next height with something other than the thin haze of towns (m)
 				vec3 ambient = vec3(0.0);
@@ -978,6 +979,7 @@ void main() {
 						step_len = min(step_len, mix(max_step, type_step(int(c.layers[i].kind.x), min_step, si), pow(dens, 0.1)) * growth);
 						cloud += si;
 						white += int(c.layers[i].kind.x) == STORM ? si : 0.0;
+						glow += int(c.layers[i].kind.x) == ALTOSTRATUS ? si : 0.0;
 						sunlit += si;
 						float up_in = clamp((altitude - band.x) / (band.y - band.x), 0.0, 1.0);
 						vec3 around = mix(amb_bottom, amb_top, sqrt(up_in));
@@ -1005,6 +1007,9 @@ void main() {
 							float od = light_optical_depth(oc, P, sun, gap > 0.0 ? 0.0 : lod);
 							e_sun *= light_past_ground(P, 0.0);
 							S += e_sun * (scattered_light(od, cos_sun) * powder * sunlit + white * 0.11 * exp(-0.12 * od)) / sigma;
+							if (glow > 0.0) {
+								S += e_sun * henyey_greenstein(0.92, cos_sun) * 0.15 * exp(-0.3 * od) * glow / sigma;
+							}
 							if (drops > 0.0) {
 								S += e_sun * exp(-od) * rainbow(cos_sun) * drops / sigma;
 							}

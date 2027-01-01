@@ -53,12 +53,10 @@ const P_DOORS_B := &"doors_b"
 const P_PAINT := &"paint"
 const P_MARKS := &"marks"
 const P_SNOWED := &"snowed"
+const P_WEATHERED := &"weathered"
 ## Wheels leave tracks in the snow nearer than this (m), in pieces so long.
 const TRACKS := 150.0
 const TRACK_PIECE := 0.45
-## The deepest snow that stays on a vehicle (m); on the way it is blown off, half of it in so many metres at speed.
-const MOST_SNOW := 0.14
-const SNOW_LOST_IN := 900.0
 
 var model: VehicleModel
 var speed := 0.0 # m/s, forwards +
@@ -107,13 +105,12 @@ var _door := PackedFloat32Array()
 var _doors_moving := false
 var _doors_shown: Array[bool] = [false, false] # by mesh: as they are now
 var _burnt := 0.0
-var _dirt := 0.0
+var _weather: EntityWeather # water, dust, mud and snow on it
+var _on_it := Vector4.ZERO # as the shaders get it
 var _paint := Vector4(0.5, 0.5, 0.5, 0.0)
 var _plate := Vector2i.ZERO
 var _display := 0
 var _marks := Vector4i.ZERO
-var _snow := -1.0 # on the vehicle (m); below 0: not known yet
-var _snow_lies := 0.0 # on the ground, when it was last looked at (m)
 var _track_from: Array[Vector3] = [] # where the last piece of each wheel's track ended (relative to the vehicle's place then)
 var _track_ecef := PackedFloat64Array()
 var _twins: Array[Node3D] = [null, null] # of the infrared camera
@@ -124,7 +121,7 @@ func start() -> void:
 	var random := IrisFx.random([entity.sen_object.get_name(), "vehicle"])
 	_turn = random.randi() % 8
 	_phase = random.randf()
-	_dirt = pow(random.randf(), 2.0) * 0.8
+	GroundWeather.register_globals()
 	_door.resize(8)
 	_door_target.resize(8)
 	VehicleLights.join(self)
@@ -157,8 +154,7 @@ func visual_changed() -> void:
 		_rids.append(mesh.get_instance())
 	_contact = model.add_contact(_meshes[0]) if not _meshes.is_empty() else null
 	_paint = model.paint_of(entity.sen_object.get_name())
-	if model.lamps.has("taxi"):
-		_dirt *= 0.4
+	_weather = EntityWeather.new(entity.sen_object.get_name(), 0.35 if model.lamps.has("taxi") else 0.8, model.height)
 	_display = VehicleModel.pack_text(str(IrisFx.random([entity.sen_object.get_name(), "line"]).randi_range(1, 150)).lpad(3))
 	_read_attributes()
 	_door = _door_target.duplicate()
@@ -189,7 +185,7 @@ func place() -> void:
 	_move(dt)
 	_follow_ground(dt)
 	_spring(dt)
-	_lie_in_snow(dt)
+	_take_weather(dt)
 	_light(dt)
 	if _doors_moving:
 		_move_doors(dt)
@@ -245,23 +241,19 @@ func _move(dt: float) -> void:
 			_contact.set_instance_shader_parameter(&"bend", bend)
 
 
-## Snow on the vehicle, and the tracks of its wheels.
-func _lie_in_snow(dt: float) -> void:
+## Water, dust, mud and snow on the vehicle, and the tracks of its wheels.
+func _take_weather(dt: float) -> void:
 	var weather := IrisNodes.find(get_tree(), &"GroundWeather") as GroundWeather
-	if weather == null or not weather.enabled or (weather.is_dry() and _snow <= 0.0):
-		_snow = -1.0
-		_track_ecef.clear()
-		return
-	var lla := entity.get_lla()
-	var lies := weather.ground_at(lla[0], lla[1], lla[2]).z
-	if _snow < 0.0:
-		_snow = minf(lies, MOST_SNOW) * (1.0 if absf(speed) < 1.0 else 0.4)
-	else:
-		_snow += maxf(lies - _snow_lies, 0.0)
-		_snow *= exp(-absf(speed) * dt / SNOW_LOST_IN * smoothstep(3.0, 14.0, absf(speed)))
-		_snow = clampf(_snow, 0.0, minf(MOST_SNOW, lies * 1.5))
-	_snow_lies = lies
-	if distance > TRACKS or not _grounded or model.wheels.size() < 4 or not weather.takes_tracks():
+	if distance < DETAIL:
+		var air := weather.atmosphere if weather != null else null
+		var under := _probe.material if _probe != null and _probe.found else (_probes[0].material if not _probes.is_empty() else "")
+		_weather.advance(dt, weather, air, entity.get_lla(), speed, under, entity.global_position, entity.global_basis.y, false)
+		if manager.weather_on_entities:
+			_on_it = Vector4(snappedf(_weather.wet, 0.02), snappedf(_weather.rain, 0.1), snappedf(clampf(_weather.dust * manager.dirt, 0.0, 1.0), 0.02),
+					snappedf(clampf(_weather.mud * manager.dirt, 0.0, 1.0), 0.02))
+		else:
+			_on_it = Vector4.ZERO
+	if weather == null or not weather.enabled or distance > TRACKS or not _grounded or model.wheels.size() < 4 or not weather.takes_tracks():
 		_track_ecef.clear()
 		return
 	var here := entity.ecef
@@ -506,7 +498,8 @@ func _show_all(mesh: int) -> void:
 	if (Engine.get_process_frames() + _turn) % 16 == 0 and not is_instance_valid(_twins[mesh]):
 		_find_twin(mesh)
 	_give(mesh, P_MOTION, Vector4(_turned, steering, _springs.x, _springs.y))
-	_give(mesh, P_STANCE, Vector4(-0.07 if _burnt >= 1.0 else 0.0, _burnt, bend, _dirt))
+	_give(mesh, P_STANCE, Vector4(-0.07 if _burnt >= 1.0 else 0.0, _burnt, bend, _on_it.w))
+	_give(mesh, P_WEATHERED, Vector4(_on_it.x, _on_it.y, _on_it.z, 0.0))
 	if distance < NEAR * 1.5 or not _shown[mesh].has(P_SUSPENSION):
 		_give(mesh, P_SUSPENSION, Vector4(_wheel_height[0], _wheel_height[1], _wheel_height[2], _wheel_height[3]))
 	if _doors_moving or not _doors_shown[mesh]:
@@ -515,7 +508,7 @@ func _show_all(mesh: int) -> void:
 		_give(mesh, P_DOORS_B, Vector4(_ease(4), _ease(5), _ease(6), _ease(7)))
 	_marks = Vector4i(_plate.x, _plate.y, _display, lamps)
 	_give(mesh, P_MARKS, _marks)
-	_give(mesh, P_SNOWED, snappedf(maxf(_snow, 0.0), 0.001))
+	_give(mesh, P_SNOWED, snappedf(_weather.snow, 0.001) if manager.weather_on_entities else 0.0)
 
 
 func _ease(door: int) -> float:

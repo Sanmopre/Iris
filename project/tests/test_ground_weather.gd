@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_course()
 	_test_code()
 	_test_areas()
+	_test_line()
 	if RenderingServer.get_rendering_device() != null:
 		await _test_street()
 		await _test_thick_snow()
@@ -91,6 +92,33 @@ func _test_areas() -> void:
 	storm.fixed_wetness = 0.0
 	g._process(0.1)
 	_check(is_equal_approx(g.ground_at(40.0, 20.0).z, 0.2) and g.ground_at(41.0, 20.0).z == 0.0 and not g.is_dry(), "snow on the ground of the place only")
+	g.free()
+	air.free()
+
+
+## Snow that begins at a height, ice.
+func _test_line() -> void:
+	var air := Atmosphere.new()
+	air.snow_line = 1500.0
+	air.precipitation = Precipitation.Type.RAIN
+	air.precipitation_intensity = 0.5
+	_check(air.precipitation_at(40.8, -4.0, 2200.0).type == Precipitation.Type.SNOW, "above the line it snows")
+	_check(air.precipitation_at(40.8, -4.0, 1000.0).type == Precipitation.Type.RAIN, "below it, it rains")
+	var g := GroundWeather.new()
+	g.atmosphere = air
+	g.snow_depth = 0.3
+	g.wetness = 1.0
+	var sea := Geoid.height(40.8, -4.0)
+	var high := g.ground_at(40.8, -4.0, 2000.0 + sea)
+	var low := g.ground_at(40.8, -4.0, 1000.0 + sea)
+	_check(is_equal_approx(high.z, 0.3) and high.x < 0.3, "the snow lies above it")
+	_check(low.z == 0.0 and low.x == 1.0, "below it, it is wet")
+	var middle := g.ground_at(40.8, -4.0, 1500.0 + sea).z
+	_check(middle > 0.0 and middle < 0.3, "in between it gets deeper with the height (%.2f m)" % middle)
+	air.snow_line = -1.0
+	_check(is_equal_approx(g.ground_at(40.8, -4.0, 0.0).z, 0.3), "without a line it lies everywhere")
+	g.ice = 0.5
+	_check(is_equal_approx(g.ice_at(40.8, -4.0), 0.5), "ice")
 	g.free()
 	air.free()
 
