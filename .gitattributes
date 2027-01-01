@@ -1,2 +1,9 @@
 # Shell scripts run in Git Bash on the Windows CI runner too: keep LF there
 *.sh text eol=lf
+# Godot does not join lines ending in a backslash when a carriage return follows it: the macros of ir_seen.gdshaderinc did not
+# compile on Windows, and with them every effect that includes them. Scripts search shader text by lines, too.
+*.gdshader text eol=lf
+*.gdshaderinc text eol=lf
+*.glsl text eol=lf
+*.comp text eol=lf
+*.gd text eol=lf

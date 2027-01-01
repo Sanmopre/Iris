@@ -13,6 +13,7 @@ matching section below.
   Lenses below 19 degrees no longer load all the land around in its finest detail: a field of 1 degree loads in seconds instead of running out of memory. The infrared climate no longer jumps
   while an aircraft flies over hills, and cars have cold roofs at night.
   [How the sensor pictures are made](features/sensor-models.md)
+- **Fixed on Windows**: smoke, dust, spray, water and other effects whose shaders serve the infrared camera did not compile there, because of Windows line ends.
 - **Swell and tides**: long smooth waves from storms far away, with a direction of their own, and a sea that rises and falls as in the nearest ports: low water
   bares beaches and quays, moored ships and jetties move with it. A host sets both with `netn.WaterSurface`. New tilesets are needed for the
   tide. [Ocean](features/world.md#ocean)
