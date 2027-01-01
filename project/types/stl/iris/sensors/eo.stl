@@ -8,7 +8,6 @@ quantity<f64, f64>       Decibels;                                       // Gain
 quantity<f64, f64>       EoGainDb         [min: 0.0, max: 48.0];         // Gain of the camera's amplifier (decibels)
 quantity<f64, f64>       ExposureValue    [min: -3.0, max: 3.0];         // Exposure shift (EV: stops, +1 = twice the light)
 quantity<f64, f64>       FNumber          [min: 0.0];                    // Aperture as focal length over pupil diameter (f-number)
-quantity<f64, f64>       Turbulence       [min: 0.0, max: 3.0];          // Strength of the air's turbulence (0 none, 1 moderate, 3 strong)
 
 // Gain control of an EO camera
 enum EoGainMode : u8
@@ -46,7 +45,9 @@ struct EoStages
   sharpening          : bool,  // Edge enhancement
   compression         : bool,  // Video compression artefacts
   interlacing         : bool,  // Interlaced video
-  symbology           : bool   // Settings readout drawn over the image
+  symbology           : bool,  // Settings readout drawn over the image
+  motionBlur          : bool,  // Smear while the shutter is open and the camera turns
+  analogue            : bool   // The analogue video line of old cameras (bandwidth, late lines, noise)
 }
 
 // If not set, every stage is on but symbology
@@ -88,4 +89,5 @@ class ElectroOpticSensor : extends BaseSensor
   var visibilityKm           : Kilometers;      // Meteorological visibility of the air (kilometres); 0: no haze
   var turbulence             : Turbulence;      // Strength of the air's turbulence (0 none .. 3 strong)
   var stages                 : MaybeEoStages;   // Stages of the image pipeline on / off; not set: all but symbology
+  var profile                : string [confirmed];          // Which camera it is: the name of a profile, such as "Turret colour HD"; empty: Iris' choice
 }

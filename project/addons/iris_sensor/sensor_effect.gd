@@ -6,8 +6,9 @@ extends CompositorEffect
 ## in every pass (0: Params, written each frame; 1: State, which the GPU keeps and the camera reads back).
 ##
 ## A chain says which passes it has (_passes), makes its own images and dispatches the passes in _render_callback. The
-## GLSL is in `shaders/*.comp` next to the chain's script: common.comp goes before every pass. GPU resources are made on the
-## first frame it renders and kept; `enabled = false` skips everything. What the main thread gives it goes through
+## GLSL is in `shaders/*.comp` next to the chain's script: common.comp goes before every pass, and a line "#shared air" stands for
+## shaders/air.glsl of this folder. What leaves the chain goes through SensorVideo. GPU resources are made on the first frame it renders
+## and kept; `enabled = false` skips everything. What the main thread gives it goes through
 ## `_mutex`, what it answers through get_status().
 
 ## Frames after which a lost read-back of the state is asked for again.
@@ -28,12 +29,19 @@ var _shaders := {} # pass -> shader RID
 var _pipelines := {} # pass -> pipeline RID
 var _params := RID()
 var _state := RID()
+## Params and State of the passes of a group (the third word of a pass in _passes()).
+var pass_buffers := {}
+var video := SensorVideo.new()
 var _owned: Array[RID] = [] # freed with the effect
 var _list := 0
 
 var _mutex := Mutex.new()
 var _values := PackedFloat32Array()
 var _reset := true
+## The camera's movement since the frame before (its view space now to its view space then), and how long that took (s).
+var _moved := Transform3D()
+var _step := -1.0
+var _old_projection := Projection()
 var _last_usec := 0
 var _time := 0.0
 var _frame := 0
@@ -57,7 +65,7 @@ func _notification(what: int) -> void:
 				_rd.free_rid(rid)
 
 
-## The chain's passes: name -> [file in shaders/ (without .comp), its #defines ({} for none)].
+## The chain's passes: name -> [file in shaders/ or path (without .comp), its #defines ({} for none), group of buffers].
 func _passes() -> Dictionary:
 	return {}
 
@@ -79,6 +87,14 @@ func reset_state() -> void:
 	_mutex.unlock()
 
 
+## Before every frame, from the main thread. moved: from the camera's view space now to that of the frame before; step: seconds between.
+func set_movement(moved: Transform3D, step: float) -> void:
+	_mutex.lock()
+	_moved = moved
+	_step = step
+	_mutex.unlock()
+
+
 func get_status() -> Dictionary:
 	_status_mutex.lock()
 	var s := status.duplicate()
@@ -91,22 +107,31 @@ func get_status() -> Dictionary:
 ## The GLSL of every pass: name -> source.
 func get_sources() -> Dictionary:
 	var dir := (get_script() as Script).resource_path.get_base_dir().path_join("shaders")
-	var common := _read_glsl(dir, "common")
+	var commons := {"": _read_glsl(dir, "common"), "video": _read_glsl(SHARED, "video_common")}
 	var out := {}
 	var passes := _passes()
+	passes.merge(SensorVideo.passes())
 	for name: String in passes:
 		var defines := ""
 		for key: String in passes[name][1]:
 			defines += "#define %s %s\n" % [key, passes[name][1][key]]
-		out[name] = common + defines + _read_glsl(dir, passes[name][0])
+		_group_of[name] = passes[name][2] if passes[name].size() > 2 else ""
+		out[name] = commons[_group_of[name]] + defines + _read_glsl(dir, passes[name][0])
 	return out
 
 
-static func _read_glsl(dir: String, file: String) -> String:
-	var path := dir.path_join(file + ".comp")
+const SHARED := "res://addons/iris_sensor/shaders"
+var _group_of := {}
+
+
+static func _read_glsl(dir: String, file: String, extension := ".comp") -> String:
+	var path := (file if file.begins_with("res://") else dir.path_join(file)) + extension
 	var text := FileAccess.get_file_as_string(path).replace("\r\n", "\n") # git on Windows writes CRLF
 	if text.is_empty():
 		push_error("SensorEffect: cannot read %s" % path)
+	for shared: String in ["air", "moved"]:
+		if text.contains("#shared " + shared):
+			text = text.replace("#shared " + shared, _read_glsl(SHARED, shared, ".glsl"))
 	return text
 
 
@@ -141,12 +166,15 @@ func _ensure_pipeline() -> bool:
 			_failed = true
 			return false
 	_make_buffers()
+	pass_buffers[""] = [_params, _state]
+	video.make(self)
 	return true
 
 
 ## Runs a pass over `groups`, in the compute list `_list`.
 func _dispatch(name: String, uniforms: Array, groups: Vector3i, barrier := true) -> void:
-	var all: Array[RDUniform] = [_buffer(0, _params), _buffer(1, _state)]
+	var first: Array = pass_buffers[_group_of[name]]
+	var all: Array[RDUniform] = [_buffer(0, first[0]), _buffer(1, first[1])]
 	for u: RDUniform in uniforms:
 		all.append(u)
 	var uniform_set := UniformSetCacheRD.get_cache(_shaders[name], 0, all)
@@ -191,6 +219,8 @@ func _on_state(data: PackedByteArray) -> void:
 func _advance() -> float:
 	var now := Time.get_ticks_usec()
 	var dt := clampf((now - _last_usec) * 1e-6, 0.0, 0.25) if _last_usec > 0 else 1.0 / 60.0
+	if _step > 0.0:
+		dt = minf(_step, 0.25) # (the sensor's own time: the same in a film whose frames take longer)
 	_last_usec = now
 	_time += dt
 	_frame += 1
@@ -222,6 +252,23 @@ func _read_timestamps() -> void:
 			var step:
 				passes[step] = float(passes.get(step, 0.0)) + (at - last) * 1e-6
 		last = at
+
+
+## From the view space of this frame to the clip space of the one before, as the 16 numbers of a mat4.
+func _to_previous(projection: Projection) -> PackedFloat32Array:
+	if _old_projection == Projection():
+		_old_projection = projection
+	var out := floats(_old_projection * Projection(_moved))
+	_old_projection = projection
+	return out
+
+
+static func floats(m: Projection) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for c in 4:
+		var column: Vector4 = m[c]
+		out.append_array([column.x, column.y, column.z, column.w])
+	return out
 
 
 # --- Resources --------------------------------------------------------------------------------------------

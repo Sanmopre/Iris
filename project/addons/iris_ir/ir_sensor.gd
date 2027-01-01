@@ -13,10 +13,12 @@ extends SensorCamera
 enum GainMode { AUTO, MANUAL }
 enum View { SENSOR, TEMPERATURE, EMISSIVITY }
 
-## GPU stages (shaders/common.comp order), then the ones done here (nuc: shutter events; frame_rate: held frames).
+## GPU stages (shaders/common.comp order), then the ones done here (nuc: shutter events; frame_rate: held frames;
+## analogue, compression: SensorVideo).
 const STAGES: PackedStringArray = ["atmosphere", "clouds", "optics", "lag", "noise", "fixed_pattern", "drift", "column_noise",
-		"defects", "quantization", "agc", "dde", "symbology", "nuc", "frame_rate"]
-const GPU_STAGES := 13
+		"defects", "quantization", "agc", "dde", "symbology", "exchange", "turbulence", "motion_blur", "local_contrast",
+		"nuc", "frame_rate", "analogue", "compression"]
+const GPU_STAGES := 17
 
 @export var profile_name := "lwir_uncooled_640"
 
@@ -35,13 +37,18 @@ const GPU_STAGES := 13
 ## The profile's field of view on the camera (else the camera keeps its own: views with a set frustum).
 @export var use_profile_fov := true
 ## Zoom: field of view divided by this.
-@export_range(1.0, 30.0) var zoom := 1.0
+@export_range(1.0, 100.0) var zoom := 1.0
 ## Renders at the focal plane's resolution (the image is made at the sensor's pixels, then scaled to the screen).
 @export var render_at_sensor_resolution := true
 
 @export_group("Atmosphere")
 ## Meteorological visibility, km (NAN: the scene's).
 @export var visibility_km := NAN
+## Shimmer of the air: 0 none, 1 a hot day over land, more for heavy shimmer.
+@export_range(0.0, 10.0) var turbulence := 0.3
+
+## How far walls, trees and vehicles shelter what is beside them from the cold sky (m).
+@export var exchange_reach_m := 6.0
 
 @export_group("Stages")
 @export var stage_atmosphere := true
@@ -57,8 +64,14 @@ const GPU_STAGES := 13
 @export var stage_agc := true
 @export var stage_dde := true
 @export var stage_symbology := false
+@export var stage_exchange := true
+@export var stage_turbulence := true
+@export var stage_motion_blur := true
+@export var stage_local_contrast := true
 @export var stage_nuc := true
 @export var stage_frame_rate := true
+@export var stage_analogue := true
+@export var stage_compression := true
 
 var profile: IRProfile
 var effect := IRCompositorEffect.new()
@@ -71,6 +84,8 @@ var _since_nuc := 0.0
 var _nuc_left := 0.0
 var _nuc_count := 0
 var _frame_wait := 0.0
+var _since_frame := 0.0 # seconds since the detector's last frame
+var _since_moved := Transform3D()
 var _clock := 0.0
 ## Seconds the clouds have drifted for, given from outside (NAN: counted here from the start). Several computers that show one scene
 ## need the same.
@@ -140,6 +155,7 @@ func set_profile(p: IRProfile) -> void:
 	_band = IRBand.new(p.band_um.x, p.band_um.y)
 	effect.reset_state()
 	_since_nuc = 0.0
+	_forget_symbols()
 	if is_enabled():
 		_apply_camera_state()
 	profile_changed.emit(p)
@@ -160,10 +176,8 @@ func _switch_on() -> void:
 	_apply_camera_state()
 
 
-func _switch_off(cam: Camera3D) -> void:
-	if cam != null and use_profile_fov:
-		cam.fov = _saved.fov
-		cam.keep_aspect = _saved.keep_aspect
+func _switch_off(_cam: Camera3D) -> void:
+	_show_symbols(false, Callable())
 	if is_instance_valid(scene):
 		scene.free_band(self)
 		scene.release()
@@ -227,7 +241,34 @@ func _process(delta: float) -> void:
 			_frame_wait += 1.0 / profile.frame_rate_hz
 			if _frame_wait < 0.0:
 				_frame_wait = 0.0
-	effect.set_frame(_stage_bits(), _palette_index(), int(view), hold, _seed, _values(delta))
+	_show_symbols(stage_symbology and profile.symbols == "turret", func() -> Control: return SensorTurretSymbols.new())
+	_since_frame += delta
+	_since_moved = _since_moved * _movement()
+	var settings := profile.video.duplicate()
+	settings.merge({"line_on": stage_analogue, "codec_on": stage_compression, "interlaced": stage_analogue and profile.interlaced})
+	effect.set_frame(_stage_bits(), _palette_index(), int(view), hold, _seed, _values(_since_frame), settings)
+	effect.set_movement(_since_moved, _since_frame)
+	if not hold:
+		_since_frame = 0.0
+		_since_moved = Transform3D()
+
+
+func get_symbol_data() -> Dictionary:
+	return {"channel": "IR", "focal_mm": profile.focal_for(field_of_view().y) if profile != null else 0.0, "auto": gain_mode == GainMode.AUTO,
+			"polarity": "BHOT" if black_hot else "WHOT",
+			"next_field": _next_field()}
+
+
+## How much of the picture's width the next narrower field of view shows (0: there is none).
+func _next_field() -> float:
+	if profile == null or profile.fields_deg.is_empty():
+		return 0.0
+	var now := tan(deg_to_rad(field_of_view().x) * 0.5)
+	for field in profile.fields_deg:
+		var t := tan(deg_to_rad(field) * 0.5)
+		if t < now * 0.95:
+			return t / now
+	return 0.0
 
 
 func _stage_bits() -> int:
@@ -235,6 +276,8 @@ func _stage_bits() -> int:
 	for i in GPU_STAGES:
 		if get_stage(STAGES[i]):
 			bits |= 1 << i
+	if profile.symbols == "turret":
+		bits &= ~(1 << STAGES.find("symbology")) # (drawn over the picture instead)
 	return bits
 
 
@@ -254,11 +297,9 @@ func _apply_camera_state() -> void:
 	if camera.compositor != _compositor:
 		camera.compositor = _compositor
 	if use_profile_fov:
-		var fov := clampf(rad_to_deg(2.0 * atan(tan(deg_to_rad(profile.vertical_fov()) * 0.5) / maxf(zoom, 1.0))),
-				1.0, 179.0) # Camera3D's limits
-		if absf(camera.fov - fov) > 1e-4:
-			camera.fov = fov
-			camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		_set_field_of_view(profile.vertical_fov_at(zoom))
+	else:
+		_restore_projection()
 	var vp := _viewport()
 	if vp != null:
 		var scale: float = _saved.scaling_3d_scale
@@ -290,13 +331,20 @@ func _values(delta: float) -> PackedFloat32Array:
 	var wind_dir := deg_to_rad(270.0)
 	var cloud_drift := Vector2(sin(wind_dir), cos(wind_dir)) * env.wind_ms * 3.0 * _clock
 	var full_gain := manual_gain
+	var vertical := field_of_view().y
+	var focal := profile.focal_for(vertical)
+	# The radiation that comes down from the sky in the thermal model, as the temperature of a black body, and how far a surface follows a
+	# change of it: what it radiates more against what the wind carries off
+	var t_sky := pow(maxf(env.sky_longwave(utc), 50.0) / 5.670374e-8, 0.25)
+	var radiates := 4.0 * 5.670374e-8 * pow(t_air, 3.0)
+	var follows := radiates / (radiates + 5.0 + 2.5 * env.wind_ms)
 	return PackedFloat32Array([
 		_band.lo_um, _band.hi_um, _band.radiance(t_air), t_air,
 		_band.radiance(t_cloud), _band.zenith_emissivity(pw), env.cloud_cover, env.cloud_base_m,
 		up.x, up.y, up.z, cam_h,
 		ext.x, ext.y, _band.line_absorption(), 0.0,
 		1200.0, 2000.0, 0.0, 0.0,
-		profile.psf_sigma_px() * px_ratio, lag, profile.netd_mk * 1e-3 * slope, profile.fpn_offset_mk * 1e-3 * slope,
+		profile.psf_sigma_px(vertical) * px_ratio, lag, profile.netd_mk * 1e-3 * slope, profile.fpn_offset_mk * 1e-3 * slope,
 		profile.fpn_gain, drift, profile.column_noise_mk * 1e-3 * slope, profile.dead_pixel_fraction,
 		_band.radiance(profile.scene_range_c.x + 273.15), _band.radiance(profile.scene_range_c.y + 273.15),
 		float(profile.adc_bits), 0.0,
@@ -304,4 +352,8 @@ func _values(delta: float) -> PackedFloat32Array:
 		1.0 if gain_mode == GainMode.MANUAL else 0.0, full_gain, manual_level, 1.0 if black_hot else 0.0,
 		temperature_view_range.x + 273.15, temperature_view_range.y + 273.15, cloud_drift.x, cloud_drift.y,
 		maxf(render_h * 0.04, 6.0), maxf(px_ratio * 0.6, 0.6), float(_nuc_count), 0.0,
+		turbulence, profile.aperture_m(focal), 0.5e-6 * (profile.band_um.x + profile.band_um.y), env.wind_ms,
+		clampf(profile.integration_ms * 1e-3 / maxf(delta, 1e-4), 0.0, 1.0), 0.0, 0.0, 0.0,
+		follows, t_sky, exchange_reach_m, 1.0,
+		profile.narcissus_mk * 1e-3 * slope, profile.agc_detail_px * px_ratio, profile.agc_local_share, profile.agc_local_limit,
 	])

@@ -1,8 +1,26 @@
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(set = 0, binding = 2, rgba32f) uniform restrict readonly image2D counts_img;
 layout(set = 0, binding = 3, rgba32f) uniform restrict readonly image2D low_img;
-layout(set = 0, binding = 4, rgba32f) uniform restrict image2D hold_img;
-layout(set = 0, binding = 5, rgba16f) uniform restrict writeonly image2D color_image;
+layout(set = 0, binding = 4, std430) restrict readonly buffer Tiles {
+	float lut[TILES_X * TILES_Y * TILE_BINS];
+} L;
+layout(set = 0, binding = 5, rgba16f) uniform restrict writeonly image2D picture;
+
+float tile_level(ivec2 tile, float x) {
+	tile = clamp(tile, ivec2(0), ivec2(TILES_X, TILES_Y) - 1);
+	int at = (tile.y * TILES_X + tile.x) * TILE_BINS;
+	float f = clamp(x * float(TILE_BINS) - 0.5, 0.0, float(TILE_BINS - 1));
+	int b = int(f);
+	return mix(L.lut[at + b], L.lut[at + min(b + 1, TILE_BINS - 1)], f - float(b));
+}
+
+// The level that the parts of the picture around this pixel give it
+float local_level(ivec2 id, float x) {
+	vec2 t = (vec2(id) + 0.5) * P.size.zw * vec2(TILES_X, TILES_Y) - 0.5;
+	ivec2 i = ivec2(floor(t));
+	vec2 f = t - vec2(i);
+	return mix(mix(tile_level(i, x), tile_level(i + ivec2(1, 0), x), f.x), mix(tile_level(i + ivec2(0, 1), x), tile_level(i + ivec2(1, 1), x), f.x), f.y);
+}
 
 vec3 palette(float x, int p) {
 	x = clamp(x, 0.0, 1.0);
@@ -30,10 +48,6 @@ void main() {
 	if (id.x >= int(P.size.x) || id.y >= int(P.size.y)) {
 		return;
 	}
-	if (P.flags.w != 0) { // shutter closed: the last image is held
-		imageStore(color_image, id, imageLoad(hold_img, id));
-		return;
-	}
 	vec4 c = imageLoad(counts_img, id);
 	float full = exp2(P.adc.z) - 1.0;
 	float y;
@@ -55,6 +69,9 @@ void main() {
 		int b1 = min(b0 + 1, BINS - 1);
 		float he = mix(S.lut[b0], S.lut[b1], f - float(b0));
 		y = mix(lin, he, P.agc.y);
+		if (stage(ST_LOCAL) && P.shape.z > 0.0) {
+			y = mix(y, local_level(id, clamp(lin, 0.0, 1.0)), P.shape.z);
+		}
 		if (stage(ST_DDE)) {
 			float low = imageLoad(low_img, id).r;
 			y += (c.r - low) / max(hi - lo, 1.0) * P.agc.w;
@@ -76,7 +93,5 @@ void main() {
 			rgb = vec3(P.manual.w > 0.5 ? 0.0 : 1.0);
 		}
 	}
-	vec4 out_c = vec4(srgb_to_linear(rgb), 1.0);
-	imageStore(hold_img, id, out_c);
-	imageStore(color_image, id, out_c);
+	imageStore(picture, id, vec4(rgb, 1.0));
 }

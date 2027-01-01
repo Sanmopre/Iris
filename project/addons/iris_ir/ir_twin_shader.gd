@@ -74,6 +74,27 @@ varying vec3 v_rest_normal;
 varying float v_top;
 #endif
 
+#ifdef GROUND_WEATHER_NOISE
+// Patches that are warmer or colder than the rest, from 80 m down to 6 cm, about 1 sigma wide; those smaller than a pixel drop out.
+// e: coordinates fixed to the Earth, wide: a pixel there (m)
+float ir_patches(vec3 e, float wide) {
+	float sum = 0.0;
+	float tile = 400.0;
+	float share = 0.9;
+	for (int i = 0; i < 6; i++) {
+		float there = 1.0 - smoothstep(tile * 0.05, tile * 0.16, wide);
+		if (there <= 0.0) {
+			break;
+		}
+		vec4 n = textureLod(ground_weather_noise, e / tile, 0.0) - 0.5;
+		sum += share * there * (i % 2 == 0 ? n.r + n.b : n.g + n.a);
+		tile *= 0.235;
+		share *= 0.88;
+	}
+	return sum * 1.6;
+}
+#endif
+
 void vertex() {
 #ifdef IR_LYING
 	v_rest = VERTEX;
@@ -99,7 +120,7 @@ void fragment() {
 	}
 	float detail = ir_air.w;
 	vec4 props = texelFetch(ir_table, ivec2(IR_BINS, r), 0);     // eps LWIR, eps MWIR, roughness, solar albedo
-	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal
+	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal, how uneven (K)
 	IR_BAND
 	vec2 t = ir_state(r, n) + temperature_offset + lamp_warmth * (lamp_by_day ? 1.0 : 1.0 - smoothstep(-0.1, 0.03, dot(ir_sun.xyz, ir_up.xyz)));
 	SNOW_LINES
@@ -110,6 +131,9 @@ void fragment() {
 	props.xyz = mix(props.xyz, texelFetch(ir_table, ivec2(IR_BINS, lying_rows.y), 0).xyz, lies_on.y);
 	t.x = mix(t.x, t.y, 0.5 * lies_on.x);
 	t -= 2.0 * lies_on.x * lies_on.z; // wet mud dries
+#ifdef IR_HEAT
+	t += ir_heat(v_rest, v_rest_normal, UV2);
+#endif
 	props.xyz = mix(props.xyz, texelFetch(ir_table, ivec2(IR_BINS, lying_rows.x), 0).xyz, 0.7 * lies_on.x);
 	t = mix(t, ir_state(lying_rows.z, n), lies_on.w);
 	props = mix(props, texelFetch(ir_table, ivec2(IR_BINS, lying_rows.z), 0), lies_on.w);
@@ -126,7 +150,17 @@ void fragment() {
 		float k = clamp((1.0 - lum) / max(1.0 - props.w, 0.05), 0.4, 1.5);
 		t.x = t.y + (t.x - t.y) * mix(1.0, k, detail);
 		t.y += detail * (0.25 - lum) * 1.5 * clamp((t.x - t.y) * 0.2 + 0.3, 0.0, 1.0);
+		// At night what is darker than its surroundings is still a little warmer: it took more sun, it is damp or overgrown
+		float usual = dot((textureLod(albedo_tex, UV, 7.0) * albedo_color).rgb, vec3(0.2126, 0.7152, 0.0722));
+		t -= detail * clamp((lum - usual) * 8.0, -2.0, 2.0) * ir_sun.w;
 	}
+#ifdef GROUND_WEATHER_NOISE
+	if (flags.z > 0.0) {
+		vec3 earth = (ground_weather_earth * INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float patches = ir_patches(earth, length(fwidth(earth)) * 0.6) * flags.z * detail;
+		t += patches * vec2(1.0 + 0.1 * max(t.x - t.y, 0.0), 1.0);
+	}
+#endif
 	FIRE_LINES
 	SCISSOR_LINE
 	// No shadow information (the sun is down): most of the surfaces carry the day's sun

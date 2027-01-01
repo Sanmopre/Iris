@@ -1,0 +1,41 @@
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba16f) uniform restrict readonly image2D src;
+layout(set = 0, binding = 3, rgba16f) uniform restrict writeonly image2D kept;
+layout(set = 0, binding = 4, rgba16f) uniform restrict writeonly image2D color_image;
+
+vec3 at(ivec2 p) {
+	return imageLoad(src, clamp(p, ivec2(0), ivec2(V.size.xy) - 1)).xyz;
+}
+
+// The edge of a block, smoothed where the step is no larger than what the quantiser makes
+vec3 smoothed(vec3 c, ivec2 p, ivec2 along, int place, float q) {
+	if (place != 0 && place != 7 && place != 1 && place != 6) {
+		return c;
+	}
+	ivec2 across = place < 4 ? -along * (place + 1) : along * (8 - place);
+	vec3 other = at(p + across);
+	vec3 gap = other - c;
+	float share = (place == 0 || place == 7) ? 0.42 : 0.18;
+	return c + gap * share * (1.0 - smoothstep(0.5, 1.5, abs(gap.x) / (0.6 * q + 2.0)));
+}
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (id.x >= int(V.size.x) || id.y >= int(V.size.y)) {
+		return;
+	}
+	vec3 c = at(id);
+#ifdef CODED
+	if (V.code.w > 0.0) {
+		float q = T.quantiser * V.code.w;
+		c = 0.5 * (smoothed(c, id, ivec2(1, 0), id.x & 7, q) + smoothed(c, id, ivec2(0, 1), id.y & 7, q));
+	}
+	float r = c.x + 1.5748 * (c.z - 127.5);
+	float b = c.x + 1.8556 * (c.y - 127.5);
+	c = vec3(r, (c.x - 0.2126 * r - 0.0722 * b) / 0.7152, b) / 255.0;
+#endif
+	c = clamp(c, vec3(0.0), vec3(1.0));
+	vec3 linear = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+	imageStore(kept, id, vec4(linear, 1.0));
+	imageStore(color_image, id, vec4(linear, 1.0));
+}

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bu4bh0ctqr6ox"
+path="res://.godot/imported/air.glsl-1de68ebee38188814911aed8765eacdf.res"
+
+[deps]
+
+source_file="res://addons/iris_sensor/shaders/air.glsl"
+dest_files=["res://.godot/imported/air.glsl-1de68ebee38188814911aed8765eacdf.res"]
+
+[params]
+

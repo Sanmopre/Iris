@@ -1,0 +1,43 @@
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2) uniform sampler2D src;
+layout(set = 0, binding = 3, rgba16f) uniform restrict image2D before;
+layout(set = 0, binding = 4, rgba16f) uniform restrict writeonly image2D dst;
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (id.x >= int(V.size.x) || id.y >= int(V.size.y)) {
+		return;
+	}
+	uint frame = uint(V.field.z);
+	float late = V.line.z * (0.6 * v_gauss(uvec3(uint(id.y), frame, 5u)) + v_gauss(uvec3(uint(id.y) / 24u, frame, 9u)) * 0.5);
+	float y = (float(id.y) + 0.5) * V.size.w;
+	vec3 sum = vec3(0.0);
+	float weight = 0.0;
+	float s = max(V.line.x, 0.05);
+	vec3 wide = vec3(0.0);
+	float wide_weight = 0.0;
+	for (int i = -8; i <= 8; i++) {
+		vec3 c = textureLod(src, vec2((float(id.x) + 0.5 + float(i) + late) * V.size.z, y), 0.0).rgb;
+		float w = exp(-0.5 * float(i * i) / (s * s));
+		sum += c * w;
+		weight += w;
+		// The echo of an edge comes after it
+		float e = exp(-0.5 * pow((float(i) + 1.6 * s) / (1.5 * s), 2.0));
+		wide += c * e;
+		wide_weight += e;
+	}
+	vec3 c = sum / weight;
+	c += V.line.y * (c - wide / wide_weight);
+	// Noise of the line: finer across than down, and streaks
+	float n = 0.7 * v_gauss(uvec3(uvec2(id), frame)) + 0.5 * v_gauss(uvec3(uint(id.x) / 2u, uint(id.y), frame + 77u))
+			+ 0.25 * v_gauss(uvec3(uint(id.x) / 48u, uint(id.y), frame + 991u));
+	c = clamp(c + V.line.w * n, vec3(0.0), vec3(1.0));
+	if (V.field.x > 0.5) {
+		vec3 old = imageLoad(before, id).rgb;
+		imageStore(before, id, vec4(c, 1.0));
+		if ((id.y & 1) != int(V.field.y)) {
+			c = old; // these lines were scanned a field earlier
+		}
+	}
+	imageStore(dst, id, vec4(c, 1.0));
+}

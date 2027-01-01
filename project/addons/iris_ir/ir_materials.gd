@@ -17,6 +17,13 @@ extends RefCounted
 ##   roughness        0 (mirror) .. 1 (diffuse), for reflections of the sky and the sun
 ##   flags            WATER: angle-dependent emissivity (Fresnel); METAL: a specular reflector
 
+## How uneven a surface is, in kelvin (1 sigma) at night; more in the sun. Nothing in the open has one temperature: soil is damp in places,
+## sand is loose or pressed, asphalt is patched, grass is thick or thin. The twins draw it from patches of 80 m down to 6 cm.
+const UNEVEN := {
+	"sand": 1.5, "soil": 1.5, "gravel": 1.3, "rock": 1.3, "terrain": 1.4, "grass": 1.1, "vegetation": 1.0, "wetland": 1.2, "snow": 0.6,
+	"asphalt": 0.55, "concrete": 0.5, "stone_paving": 0.5, "road_paint": 0.5, "roof_tile": 0.5, "brick": 0.35, "stone": 0.5, "plaster": 0.35,
+	"water": 0.12,
+}
 const WATER := 1
 const METAL := 2
 

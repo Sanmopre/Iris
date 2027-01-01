@@ -1,0 +1,31 @@
+// What moves the image while it is taken: the camera turns during the integration, and the air bends the light
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2) uniform sampler2D src;
+layout(set = 0, binding = 3, rgba32f) uniform restrict writeonly image2D dst;
+#shared air
+#shared moved
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (id.x >= int(P.size.x) || id.y >= int(P.size.y)) {
+		return;
+	}
+	vec2 uv = (vec2(id) + 0.5) * P.size.zw;
+	vec4 c = texelFetch(src, id, 0);
+	vec4 far = P.inv_projection * vec4(uv * 2.0 - 1.0, 1e-7, 1.0);
+	vec3 view_pos = normalize(far.xyz / far.w) * min(c.a, 1.0e6);
+	vec2 from = uv;
+	if (stage(ST_TURBULENCE) && P.turb.x > 0.0) {
+		float i = 2.0 * length(P.inv_projection[1].xyz) / P.size.y; // rad per pixel
+		float h = max(P.up.w, 2.0);
+		float tilt = air_turbulence(c.a, h, max(h + dot(mat3(P.camera) * view_pos, P.up.xyz), 2.0), P.turb).x;
+		from += air_wander(vec2(id) * i, c.a, tilt, P.timing.x, P.turb) / i * P.size.zw;
+	}
+	vec2 by = stage(ST_MOTION) ? moved_since(uv, view_pos, P.to_previous) * P.moving.x : vec2(0.0);
+	int taps = clamp(int(length(by * P.size.xy) + 0.5) + 1, 1, 24);
+	float sum = 0.0;
+	for (int k = 0; k < taps; k++) {
+		sum += textureLod(src, from + by * ((float(k) + 0.5) / float(taps) - 0.5), 0.0).r;
+	}
+	imageStore(dst, id, vec4(sum / float(taps), c.gba));
+}

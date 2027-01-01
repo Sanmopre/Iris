@@ -23,6 +23,8 @@ static var camera_position := Vector3.ZERO
 static var camera_forward := Vector3.FORWARD
 ## Every camera that draws: the free one, the host's views, chase cameras.
 static var viewers := PackedVector3Array()
+## How much larger each of them shows things than a lens of 75 degrees does (1: no larger).
+static var _zooms := PackedFloat32Array()
 ## What each of them sees: the four sides of its view and the plane before it.
 static var _views: Array[Array] = []
 ## ECEF axes into the engine's (directions; for differences of `entity.ecef`).
@@ -38,14 +40,21 @@ static func begin_frame(camera: Camera3D, time: float, ecef_to_engine: Basis) ->
 		camera_forward = -camera.global_basis.z
 	viewers.clear()
 	_views.clear()
+	_zooms.clear()
 	if camera == null or not camera.is_inside_tree():
 		return
 	viewers.append(camera_position)
 	_views.append(_view_of(camera))
+	_zooms.append(_zoom_of(camera))
 	for other in camera.get_tree().get_nodes_in_group(&"geo_cameras"):
 		if other != camera and other is Camera3D and other.current:
 			viewers.append(other.global_position)
 			_views.append(_view_of(other))
+			_zooms.append(_zoom_of(other))
+
+
+static func _zoom_of(camera: Camera3D) -> float:
+	return maxf(camera.get_camera_projection().y.y * 0.767, 1.0)
 
 
 static func _view_of(camera: Camera3D) -> Array[Plane]:
@@ -67,6 +76,15 @@ static func in_view(position: Vector3, margin: float) -> bool:
 		if inside:
 			return true
 	return _views.is_empty()
+
+
+## As far away as `position` looks to the camera that shows it largest: a turret at 2 km with a field of view of 1 degree sees a car as
+## from 25 m, and it needs the same care.
+static func apparent_distance(position: Vector3) -> float:
+	var nearest := INF
+	for i in viewers.size():
+		nearest = minf(nearest, viewers[i].distance_to(position) / _zooms[i])
+	return nearest
 
 
 ## Metres from the nearest camera that draws.

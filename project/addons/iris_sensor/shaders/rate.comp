@@ -1,0 +1,17 @@
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+void main() {
+	float bits = float(T.bits);
+	if (V.code.x > 0.0) {
+		// A complete frame may take as much as four others; what was spent too much is saved over the next half second
+		T.debt = clamp(T.debt + bits - V.code.x, -4.0 * V.code.x, 30.0 * V.code.x);
+		float wanted = max(V.code.x * (V.flow.x > 0.5 ? 4.0 : 1.0) - T.debt / 15.0, 0.25 * V.code.x);
+		float k = T.frames < 8u ? 0.8 : 0.3;
+		T.quantiser = clamp(T.quantiser * clamp(pow(bits / wanted, k), 0.6, 1.6), 2.0, 62.0);
+	} else {
+		T.quantiser = V.code.y;
+	}
+	T.took = bits;
+	T.bits = 0u;
+	T.frames += 1u;
+}

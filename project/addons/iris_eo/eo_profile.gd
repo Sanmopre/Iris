@@ -139,10 +139,25 @@ extends Resource
 ## Unsharp masking (amount, radius in sensor pixels): real cameras sharpen, with halos at edges.
 @export var sharpening := 0.6
 @export var sharpening_radius_px := 1.2
-## Block-compression artifacts (0 = none, 1 = heavy).
+## Noise in the colours (of full scale, 1 sigma), in blots a few pixels wide.
+@export var chroma_noise := 0.0
+## Quality of the encoder when it has no bitrate: 0 none, 1 coarse blocks.
 @export_range(0.0, 1.0) var compression := 0.15
+## Bitrate of the encoder (Mbit/s); 0: a fixed quality (`compression`).
+@export var bitrate_mbps := 0.0
+## Frames from one complete one to the next.
+@export var gop := 15
+## 0: blocks show (MPEG-2), 1: their edges are smoothed (H.264).
+@export_range(0.0, 1.0) var deblocking := 1.0
+## An analogue line: its bandwidth as a blur along it (pixels, 1 sigma; 0: none), echo after edges, lines that start late (pixels), noise.
+@export var line_blur_px := 0.0
+@export var line_ringing := 0.0
+@export var line_jitter_px := 0.0
+@export var line_noise := 0.0
 @export var interlaced := false
 @export_range(6, 12) var output_bits := 8
+## "readout": the camera's settings; "turret": what a crew sees (SensorTurretSymbols).
+@export var symbols := "readout"
 
 @export_group("Atmosphere")
 ## Meteorological visibility (km): extinction beta = 3.912 / visibility.
@@ -183,6 +198,14 @@ func fov_deg(focal_mm: float) -> Vector2:
 ## Focal length (mm) for a horizontal field of view (degrees).
 func focal_for_hfov(hfov_deg: float) -> float:
 	return sensor_size_mm().x / (2.0 * tan(deg_to_rad(clampf(hfov_deg, 0.01, 179.0)) * 0.5))
+
+
+## What SensorVideo makes of the picture.
+func out() -> Dictionary:
+	return {
+		"bitrate_mbps": bitrate_mbps, "quantiser": 2.0 + 30.0 * compression if compression > 0.0 else 0.0, "gop": gop, "deblocking": deblocking,
+		"line_blur_px": line_blur_px, "line_ringing": line_ringing, "line_jitter_px": line_jitter_px, "line_noise": line_noise,
+	}
 
 
 func to_dict() -> Dictionary:

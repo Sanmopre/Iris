@@ -1,0 +1,60 @@
+{
+	"name": "Turret LWIR 1999",
+	"description": "Scanning 8-12 um turret of the 1990s (the kind that helicopters carried): three fields of view, interlaced analogue video from a tape, local area processing that gives every part of the picture its own greys.",
+	"band_um": [
+		8.0,
+		12.0
+	],
+	"resolution": [
+		640,
+		480
+	],
+	"pixel_pitch_um": 25.0,
+	"focal_length_mm": 30.0,
+	"f_number": 2.0,
+	"aperture_mm": 140.0,
+	"fields_deg": [
+		28.0,
+		7.0,
+		2.2
+	],
+	"aberration_px": 0.8,
+	"netd_mk": 90.0,
+	"time_constant_ms": 0.0,
+	"integration_ms": 4.0,
+	"frame_rate_hz": 30.0,
+	"fpn_offset_mk": 0.0,
+	"fpn_gain": 0.0,
+	"drift_mk_per_min": 0.0,
+	"column_noise_mk": 0.0,
+	"dead_pixel_fraction": 0.0,
+	"nuc_interval_s": 0.0,
+	"nuc_duration_s": 0.0,
+	"narcissus_mk": 120.0,
+	"adc_bits": 10,
+	"scene_range_c": [
+		-40.0,
+		120.0
+	],
+	"agc": {
+		"plateau": 0.02,
+		"histogram_share": 0.2,
+		"damping": 0.06,
+		"detail_gain": 0.9,
+		"detail_px": 5.0,
+		"local_share": 0.6,
+		"local_limit": 3.0
+	},
+	"interlaced": true,
+	"video": {
+		"line_blur_px": 1.1,
+		"line_ringing": 0.35,
+		"line_jitter_px": 0.18,
+		"line_noise": 0.018,
+		"bitrate_mbps": 2.5,
+		"gop": 15,
+		"deblocking": 0.5
+	},
+	"symbols": "reticle",
+	"palette": "white_hot"
+}

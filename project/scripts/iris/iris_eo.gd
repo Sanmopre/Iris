@@ -78,6 +78,7 @@ func _process(_delta: float) -> void:
 		if not s.is_enabled():
 			continue
 		_update_inputs(camera, s)
+		_follow(camera, s)
 		if camera == geo_camera and not _geo_saved.is_empty():
 			_geo_zoom_follow(s)
 

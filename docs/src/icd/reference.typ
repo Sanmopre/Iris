@@ -1212,6 +1212,7 @@
   [#mono("visibility​Km")], link(<t-iris-Kilometers>)[#"Kilometers"], [RO D BE], "Meteorological visibility of the air (kilometres); 0: no haze",
   [#mono("turbulence")], link(<t-iris-Turbulence>)[#"Turbulence"], [RO D BE], "Strength of the air's turbulence (0 none .. 3 strong)",
   [#mono("stages")], link(<t-iris-EoStages>)[#"Eo​Stages"], [RO D BE], "Stages of the image pipeline on / off; not set: all but symbology",
+  [#mono("profile")], link(<t-string>)[#"string"], [RO D C], "Which camera it is: the name of a profile, such as \"Turret colour HD\"; empty: Iris' choice",
 )
 
 ==== #"EntityExtension" #chip("classes", "class") <t-iris-EntityExtension>
@@ -1261,6 +1262,9 @@
   [#mono("temperature​Max​C")], link(<t-iris-Celsius>)[#"Celsius"], [RO D BE], "Display temperature: temperature at the hot end of the colour scale (degrees Celsius)",
   [#mono("visibility​Km")], link(<t-iris-Kilometers>)[#"Kilometers"], [RO D BE], "Meteorological visibility of the air (kilometres); 0: the scene's",
   [#mono("stages")], link(<t-iris-IrStages>)[#"Ir​Stages"], [RO D BE], "Stages of the image pipeline on / off; not set: all but symbology",
+  [#mono("profile")], link(<t-string>)[#"string"], [RO D C], "Which camera it is: the name of a profile, such as \"turret_mwir_hd\"; empty: Iris' choice",
+  [#mono("horizontal​Fov​Deg")], link(<t-iris-FieldOfViewDeg>)[#"Field​Of​View​Deg"], [RO D BE], "Zoom as a horizontal field of view (degrees); turrets with a few fields take the nearest. 0: the widest. Ignored while the view sets its fov",
+  [#mono("turbulence")], link(<t-iris-Turbulence>)[#"Turbulence"], [RO D BE], "Strength of the air's turbulence (0 none .. 3 strong)",
 )
 
 ==== #"IrisControl" #chip("classes", "class") <t-iris-IrisControl>
@@ -1636,6 +1640,8 @@
   [#mono("compression")], link(<t-bool>)[#"bool"], "Video compression artefacts",
   [#mono("interlacing")], link(<t-bool>)[#"bool"], "Interlaced video",
   [#mono("symbology")], link(<t-bool>)[#"bool"], "Settings readout drawn over the image",
+  [#mono("motion​Blur")], link(<t-bool>)[#"bool"], "Smear while the shutter is open and the camera turns",
+  [#mono("analogue")], link(<t-bool>)[#"bool"], "The analogue video line of old cameras (bandwidth, late lines, noise)",
 )
 #facts[Named by #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"].]
 
@@ -1901,6 +1907,12 @@
   [#mono("symbology")], link(<t-bool>)[#"bool"], "Settings readout drawn over the image",
   [#mono("nuc")], link(<t-bool>)[#"bool"], "Shutter non-uniformity corrections (the image freezes for a moment)",
   [#mono("frame​Rate")], link(<t-bool>)[#"bool"], "The sensor's frame rate (frames held between its frames)",
+  [#mono("exchange")], link(<t-bool>)[#"bool"], "Surfaces that walls, trees and vehicles shelter from the cold sky",
+  [#mono("turbulence")], link(<t-bool>)[#"bool"], "Shimmer and blur of turbulent air (the sensor's turbulence)",
+  [#mono("motion​Blur")], link(<t-bool>)[#"bool"], "Smear while the detector integrates and the camera turns",
+  [#mono("local​Contrast")], link(<t-bool>)[#"bool"], "Every part of the picture has its own grey levels",
+  [#mono("analogue")], link(<t-bool>)[#"bool"], "The analogue video line of old cameras (bandwidth, late lines, noise, two fields)",
+  [#mono("compression")], link(<t-bool>)[#"bool"], "The video encoder of the camera's data link",
 )
 #facts[Named by #link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"].]
 
@@ -2569,7 +2581,7 @@
   (link(<t-iris-SectorWidthDeg>)[#"Sector​Width​Deg"], "Width of a scanned sector (degrees)", <t-iris-SectorWidthDeg>),
   (link(<t-iris-SpreadFactor>)[#"Spread​Factor"], "How fast a fire spreads, compared with what the land, the slope and the wind give (1 = as fast)", <t-iris-SpreadFactor>),
   (link(<t-iris-TimeScale>)[#"Time​Scale"], "Speed of time (1 = real time)", <t-iris-TimeScale>),
-  (link(<t-iris-Turbulence>)[#"Turbulence"], "Strength of the air's turbulence (0 none, 1 moderate, 3 strong)", <t-iris-Turbulence>),
+  (link(<t-iris-Turbulence>)[#"Turbulence"], "Quantities of every camera Strength of the air's turbulence (0 none, 1 moderate, 3 strong)", <t-iris-Turbulence>),
   (link(<t-iris-WildfireId>)[#"Wildfire​Id"], "Number of a wildfire or a burnt area, given by Iris (1, 2, ...)", <t-iris-WildfireId>),
   (link(<t-iris-YawDeg>)[#"Yaw​Deg"], "Yaw angle (degrees, positive right)", <t-iris-YawDeg>),
 )
@@ -2652,7 +2664,7 @@
 ==== #"FieldOfViewDeg" #chip("quantities", "quantity") <t-iris-FieldOfViewDeg>
 #prose("Full angle of a field of view (degrees)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"], #lit($"°"$)\> #"Field​Of​View​Deg"#";"#text(fill: luma(140), "// min 0, max 180")]
-#facts[Named by #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-IrStatus>)[#"Ir​Status"].]
+#facts[Named by #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-EoStatus>)[#"Eo​Status"], #link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"], #link(<t-iris-IrStatus>)[#"Ir​Status"].]
 
 ==== #"Fraction" #chip("quantities", "quantity") <t-iris-Fraction>
 #prose("Ratio from 0 (none) to 1 (all)")
@@ -2790,9 +2802,9 @@
 #facts[Named by #link(<t-iris-GeneralConfiguration>)[#"General​Configuration"].]
 
 ==== #"Turbulence" #chip("quantities", "quantity") <t-iris-Turbulence>
-#prose("Strength of the air's turbulence (0 none, 1 moderate, 3 strong)")
+#prose("Quantities of every camera Strength of the air's turbulence (0 none, 1 moderate, 3 strong)")
 #declared[#kw[quantity]\<#link(<t-f64>)[#"f64"]\> #"Turbulence"#";"#text(fill: luma(140), "// min 0, max 3")]
-#facts[Named by #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"].]
+#facts[Named by #link(<t-iris-ElectroOpticSensor>)[#"Electro​Optic​Sensor"], #link(<t-iris-InfraredSensor>)[#"Infrared​Sensor"].]
 
 ==== #"WildfireId" #chip("quantities", "quantity") <t-iris-WildfireId>
 #prose("Number of a wildfire or a burnt area, given by Iris (1, 2, ...)")

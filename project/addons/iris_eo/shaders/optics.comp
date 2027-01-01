@@ -5,21 +5,16 @@ layout(set = 0, binding = 2) uniform sampler2D color_tex;
 layout(set = 0, binding = 3) uniform sampler2D depth_tex;
 layout(set = 0, binding = 4, rgba16f) uniform restrict writeonly image2D dst;
 
-float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
+#shared air
+#shared moved
 
-float vnoise(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = mix(mix(hash12(i.xy + i.z * 37.0), hash12(i.xy + vec2(1, 0) + i.z * 37.0), f.x),
-		mix(hash12(i.xy + vec2(0, 1) + i.z * 37.0), hash12(i.xy + vec2(1, 1) + i.z * 37.0), f.x), f.y);
-	float b = mix(mix(hash12(i.xy + (i.z + 1.0) * 37.0), hash12(i.xy + vec2(1, 0) + (i.z + 1.0) * 37.0), f.x),
-		mix(hash12(i.xy + vec2(0, 1) + (i.z + 1.0) * 37.0), hash12(i.xy + vec2(1, 1) + (i.z + 1.0) * 37.0), f.x), f.y);
-	return mix(a, b, f.z) * 2.0 - 1.0;
+vec3 tap(vec2 suv) {
+	if (stage(ST_CHROMATIC) && P.spectral.w < 0.5 && P.lens2.z != 0.0) {
+		float s = P.lens2.z * sensor_px() / (0.5 * length(P.size.xy));
+		return vec3(textureLod(color_tex, 0.5 + (suv - 0.5) * (1.0 + s), 0.0).r, textureLod(color_tex, suv, 0.0).g,
+				textureLod(color_tex, 0.5 + (suv - 0.5) * (1.0 - s), 0.0).b);
+	}
+	return textureLod(color_tex, suv, 0.0).rgb;
 }
 
 vec3 apply_haze(vec3 c, vec3 dir, float dist, bool sky) {
@@ -67,27 +62,22 @@ void main() {
 	float depth = textureLod(depth_tex, suv, 0.0).r;
 	float dist = view_distance(suv, depth);
 	float sigma2 = 0.0;
+	vec3 view_pos = view_dir(suv) * min(dist, 1.0e6);
 	if (stage(ST_TURBULENCE) && P.turb.x > 0.0) {
 		float i = ifov();
-		float km = min(dist, 20000.0) * 0.001;
-		float amp = P.turb.x * P.turb.y * sqrt(km) / i; // px
-		vec2 q = vec2(id) * i / P.turb.z;
-		float t = P.frame.x;
-		vec2 n = vec2(vnoise(vec3(q, t * 7.0)), vnoise(vec3(q + 17.3, t * 7.0)))
-				+ 0.5 * vec2(vnoise(vec3(q * 2.3, t * 13.0 + 5.0)), vnoise(vec3(q * 2.3 + 9.1, t * 13.0 + 5.0)));
-		suv += n * amp * 0.7 * P.size.zw;
-		sigma2 += (0.35 * amp) * (0.35 * amp);
+		float h = max(P.up_view.w, 2.0);
+		vec2 air = air_turbulence(dist, h, max(h + dot(view_pos, P.up_view.xyz), 2.0), P.turb);
+		suv += air_wander(vec2(id) * i, dist, air.x, P.frame.x, P.turb) / i * P.size.zw;
+		sigma2 += (air.y / i) * (air.y / i);
 	}
-	vec3 c;
-	if (stage(ST_CHROMATIC) && P.spectral.w < 0.5 && P.lens2.z != 0.0) {
-		float half_diag = 0.5 * length(P.size.xy);
-		float s = P.lens2.z * sensor_px() / half_diag;
-		c.r = textureLod(color_tex, 0.5 + (suv - 0.5) * (1.0 + s), 0.0).r;
-		c.g = textureLod(color_tex, suv, 0.0).g;
-		c.b = textureLod(color_tex, 0.5 + (suv - 0.5) * (1.0 - s), 0.0).b;
-	} else {
-		c = textureLod(color_tex, suv, 0.0).rgb;
+	// The picture moves while the shutter is open
+	vec3 c = vec3(0.0);
+	vec2 by = stage(ST_MOTION) ? moved_since(uv, view_pos, P.to_previous) * min(S.shutter / max(P.frame.y, 1e-4), 1.0) : vec2(0.0);
+	int taps = clamp(int(length(by * P.size.xy) + 0.5) + 1, 1, 24);
+	for (int k = 0; k < taps; k++) {
+		c += tap(suv + by * ((float(k) + 0.5) / float(taps) - 0.5));
 	}
+	c /= float(taps);
 	c = max(c, vec3(0.0));
 	if (any(isnan(c)) || any(isinf(c))) {
 		c = vec3(0.0);

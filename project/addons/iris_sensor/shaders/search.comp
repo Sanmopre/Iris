@@ -1,0 +1,79 @@
+layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba16f) uniform restrict readonly image2D now;
+layout(set = 0, binding = 3, rgba16f) uniform restrict readonly image2D decoded;
+layout(set = 0, binding = 4, r32f) uniform restrict readonly image2D now_quarter;
+layout(set = 0, binding = 5, r32f) uniform restrict readonly image2D old_quarter;
+
+shared float cost[256];
+shared ivec2 best;
+
+float y_at(ivec2 p) {
+	return imageLoad(decoded, clamp(p, ivec2(0), ivec2(V.size.xy) - 1)).x;
+}
+
+float y_half(ivec2 p2) { // p2: in half pixels
+	ivec2 p = p2 >> 1;
+	ivec2 f = p2 & 1;
+	return 0.25 * (y_at(p) + y_at(p + ivec2(f.x, 0)) + y_at(p + ivec2(0, f.y)) + y_at(p + f));
+}
+
+int lowest(int n) {
+	int at = 0;
+	for (int i = 1; i < n; i++) {
+		if (cost[i] < cost[at]) {
+			at = i;
+		}
+	}
+	return at;
+}
+
+void main() {
+	ivec2 mb = ivec2(gl_WorkGroupID.xy);
+	int i = int(gl_LocalInvocationIndex);
+	ivec2 at = mb * 16;
+	ivec2 q = at / 4;
+	ivec2 q_size = imageSize(now_quarter);
+	ivec2 try = ivec2(i & 15, i >> 4) - 8;
+	float sad = 0.0;
+	for (int k = 0; k < 64; k++) { // the block and what is around it
+		ivec2 p = q + ivec2(k & 7, k >> 3) - 2;
+		sad += abs(imageLoad(now_quarter, clamp(p, ivec2(0), q_size - 1)).r - imageLoad(old_quarter, clamp(p + try, ivec2(0), q_size - 1)).r);
+	}
+	cost[i] = sad + 2.5 * (abs(float(try.x)) + abs(float(try.y)));
+	barrier();
+	if (i == 0) {
+		int b = lowest(256);
+		best = (ivec2(b & 15, b >> 4) - 8) * 4;
+	}
+	barrier();
+	// To the pixel, -4 .. 4; the block that has not moved is always asked
+	if (i < 82) {
+		ivec2 v = i == 81 ? ivec2(0) : best + ivec2(i % 9, i / 9) - 4;
+		sad = 0.0;
+		for (int k = 0; k < 64; k++) {
+			ivec2 p = at + ivec2(k & 7, k >> 3) * 2 + ((k >> 3) & 1);
+			sad += abs(imageLoad(now, min(p, ivec2(V.size.xy) - 1)).x - y_at(p + v));
+		}
+		cost[i] = sad + (v == ivec2(0) ? 0.0 : 12.0);
+	}
+	barrier();
+	if (i == 0) {
+		int b = lowest(82);
+		best = (b == 81 ? ivec2(0) : best + ivec2(b % 9, b / 9) - 4) * 2;
+	}
+	barrier();
+	if (i < 9) {
+		ivec2 v = best + ivec2(i % 3, i / 3) - 1;
+		sad = 0.0;
+		for (int k = 0; k < 64; k++) {
+			ivec2 p = at + ivec2(k & 7, k >> 3) * 2 + ((k >> 3) & 1);
+			sad += abs(imageLoad(now, min(p, ivec2(V.size.xy) - 1)).x - y_half(p * 2 + v));
+		}
+		cost[i] = sad + (i == 4 ? 0.0 : 10.0);
+	}
+	barrier();
+	if (i == 0) {
+		int b = lowest(9);
+		T.move[min(mb.y * blocks_wide() + mb.x, MOVES - 1)] = best + ivec2(b % 3, b / 3) - 1;
+	}
+}

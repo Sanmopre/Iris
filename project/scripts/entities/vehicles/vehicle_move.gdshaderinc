@@ -15,7 +15,7 @@ instance uniform vec4 suspension : instance_index(2) = vec4(0.0); // of the firs
 instance uniform vec4 doors_a : instance_index(3) = vec4(0.0);    // 0 shut .. 1 open
 instance uniform vec4 doors_b : instance_index(4) = vec4(0.0);
 instance uniform float snowed : instance_index(7) = 0.0;          // snow on it (m)
-instance uniform vec4 weathered : instance_index(8) = vec4(0.0);  // water on it 0..1, rain falling on it 0..1, dust 0..1
+instance uniform vec4 weathered : instance_index(8) = vec4(0.0);  // water on it 0..1, rain falling on it 0..1, dust 0..1, how warm the engine is 0..1 (infrared)
 
 const int KIND_PAINT = 1;
 const int KIND_PLATE = 2;

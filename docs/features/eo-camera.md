@@ -62,7 +62,9 @@ Sen). A stage the profile lacks is skipped whatever its switch (Bayer on a mono 
 | `response` | The AGC's response time |
 | `quantization` | ADC bits, full-well clipping, output bits |
 | `sharpening` | Unsharp masking with edge halos |
-| `compression` | Block artifacts (8×8, 4:2:0 chroma) |
+| `motion_blur` | Smear while the shutter is open and the camera turns |
+| `analogue` | The analogue line of old cameras: bandwidth, echoes, late lines, noise |
+| `compression` | The video encoder: MPEG-2 or H.264-like blocks, motion vectors, a rate that is kept ([how it works](sensor-models.md#video)). Profiles without a bit rate keep the simple block artifacts (8×8, 4:2:0 chroma) |
 | `interlacing` | Alternate fields (combing on motion) |
 | `symbology` | An overlay with the reticle, field of view, exposure, focus and sun (off by default in Iris) |
 
@@ -82,13 +84,14 @@ Godot's reverse-Z depth keeps its precision at any field of view.
 ## Profiles
 
 A profile is a camera model: sensor, optics, glare, exposure, video and atmosphere values, in a JSON file. Iris
-ships four:
+ships five:
 
 | Profile | What it is |
 |---|---|
 | **Drone gimbal camera (colour)** | Iris' default: 1080p colour, 4.5-48 mm f/2.8-4.2 zoom, a contrasty drone-camera look |
 | Generic HD daylight EO (colour) | A clean HD colour daylight camera |
 | Generic long-range EO (mono, narrow FOV) | A monochrome long-range camera, down to a fraction of a degree |
+| Turret colour HD | The day camera of an airborne turret: 1280×720, 13.5-1004 mm, shimmer, MPEG-2, turret symbols |
 | Legacy CCD tracker (mono, PAL interlaced) | A 768×576 interlaced CCD camera, with smear and blooming |
 
 More profiles go in `eo_profiles/` in the configuration folder (and any folder in `profile_dirs`). Copy a profile,
@@ -114,7 +117,7 @@ follow log(focal length) between the two ends of the zoom. Unknown keys are repo
 | optics | `focal_length_min_mm`, `focal_length_max_mm`, `f_number_wide`, `f_number_tele`, `lens_transmission`, `aperture_blades`, `blade_rotation_deg`, `psf_sigma_wide_px`, `psf_sigma_tele_px`, `distortion_k1_wide`, `distortion_k1_tele`, `distortion_k2`, `vignetting_wide`, `vignetting_tele`, `chromatic_aberration_px` |
 | glare | `veiling_glare`, `veil_angle_deg`, `hood_angle_deg`, `veil_gradient`, `bloom`, `halo`, `halo_radius_px`, `starburst`, `starburst_length_px`, `starburst_width_px`, `ghosts`, `other_sources`, `bright_threshold`, `sun_disk` |
 | exposure | `gain_mode`, `shutter_min_s`, `shutter_max_s`, `gain_max_db`, `auto_iris_max_f_number`, `manual_shutter_s`, `manual_gain_db`, `agc_target`, `agc_response_s` |
-| video | `gamma`, `knee_point`, `knee_slope`, `black_level`, `saturation`, `contrast`, `sharpening`, `sharpening_radius_px`, `compression`, `interlaced`, `output_bits` |
+| video | `gamma`, `knee_point`, `knee_slope`, `black_level`, `saturation`, `contrast`, `sharpening`, `sharpening_radius_px`, `compression`, `interlaced`, `output_bits`, `chroma_noise`, `bitrate_mbps`, `gop`, `deblocking`, `line_blur_px`, `line_ringing`, `line_jitter_px`, `line_noise`, `symbols` (`reticle` or `turret`) |
 | atmosphere | `visibility_km`, `haze_brightness`, `haze_scale_height_m`, `haze_tint`, `turbulence` |
 
 The comments in `addons/iris_eo/eo_profile.gd` give each value's meaning and unit.
@@ -133,6 +136,7 @@ share one sensor.
 | Member | Meaning |
 |---|---|
 | `focalLengthMm`, `horizontalFovDeg` | Zoom: a focal length (clamped to the lens' range) if > 0, else a horizontal field of view if > 0, else the widest |
+| `profile` | Which camera it is: the name of a profile; empty: Iris' choice |
 | `focusDistanceM` | 0 = autofocus |
 | `gainMode` (`automatic` / `manual`), `manualGainDb`, `exposureTimeS` (0: 2 ms), `exposureCompensationEv` | Exposure |
 | `visibilityKm`, `turbulence` | Atmosphere (0 = none) |

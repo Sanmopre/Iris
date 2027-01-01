@@ -147,6 +147,8 @@ func _process(delta: float) -> void:
 	var sensors := _living()
 	for camera in sensors:
 		(sensors[camera] as IRSensor).shared_clock = IrisTime.now()
+		if sensors[camera].is_enabled():
+			_follow(camera, sensors[camera])
 	if not _geo_saved.is_empty():
 		(sensor_for(geo_camera, false) as IRSensor).zoom = (geo_camera as GeoCamera).zoom
 	_heat_wait -= delta

@@ -10,6 +10,9 @@ void main() {
 		return;
 	}
 	vec4 c = imageLoad(src, id);
+	if (id == ivec2(P.size.xy) / 2) {
+		S.st[3] = c.a; // range to what is in the middle
+	}
 	float l = c.r;
 	if (stage(ST_LAG)) {
 		float prev = imageLoad(history, id).r;
@@ -34,6 +37,9 @@ void main() {
 	if (stage(ST_COLUMN_NOISE)) {
 		s += P.detector.z * gauss(uvec3(u.x, frame, seed ^ 0xc01u));
 	}
+	// The cold detector sees itself in the lenses: a soft dark patch in the middle
+	vec2 q = (vec2(id) + 0.5 - 0.5 * P.size.xy) * P.size.w;
+	s -= P.shape.x * exp(-dot(q, q) / 0.045);
 	// ADC
 	float full = exp2(P.adc.z) - 1.0;
 	float counts = (s - P.adc.x) / max(P.adc.y - P.adc.x, 1e-6) * full;

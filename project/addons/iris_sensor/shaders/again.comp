@@ -1,0 +1,11 @@
+// A frame that is held: the picture shown last
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba16f) uniform restrict readonly image2D kept;
+layout(set = 0, binding = 3, rgba16f) uniform restrict writeonly image2D color_image;
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (id.x < int(V.size.x) && id.y < int(V.size.y)) {
+		imageStore(color_image, id, imageLoad(kept, id));
+	}
+}

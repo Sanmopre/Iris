@@ -1,0 +1,18 @@
+// A histogram of each part of the picture, over the span of the whole
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 2, rgba32f) uniform restrict readonly image2D src;
+layout(set = 0, binding = 3, std430) restrict buffer Tiles {
+	float lut[TILES_X * TILES_Y * TILE_BINS];
+	uint hist[TILES_X * TILES_Y * TILE_BINS];
+} L;
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy) * 2;
+	if (id.x >= int(P.size.x) || id.y >= int(P.size.y)) {
+		return;
+	}
+	ivec2 tile = min(id * ivec2(TILES_X, TILES_Y) / ivec2(P.size.xy), ivec2(TILES_X, TILES_Y) - 1);
+	float x = (imageLoad(src, id).r - S.st[0]) / max(S.st[1] - S.st[0], 1.0);
+	int bin = int(clamp(x, 0.0, 0.9999) * float(TILE_BINS));
+	atomicAdd(L.hist[(tile.y * TILES_X + tile.x) * TILE_BINS + bin], 1u);
+}

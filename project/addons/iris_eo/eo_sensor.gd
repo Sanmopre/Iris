@@ -18,7 +18,7 @@ extends SensorCamera
 const STAGES: PackedStringArray = ["geometry", "exposure", "haze", "turbulence", "blur", "depth_of_field",
 	"distortion", "vignetting", "chromatic_aberration", "veiling_glare", "bloom", "starburst", "ghosts",
 	"blooming", "smear", "spectral", "bayer", "noise", "fixed_pattern", "defects", "agc", "response",
-	"quantization", "sharpening", "compression", "interlacing", "symbology"]
+	"quantization", "sharpening", "compression", "interlacing", "motion_blur", "analogue", "symbology"]
 const SUN_ANGULAR_RADIUS := 0.004654 # rad
 ## Photons per lumen-second at 555 nm.
 const PHOTONS_PER_LM_S := 4.09e15
@@ -62,6 +62,9 @@ enum GainMode { AUTO, MANUAL }
 		turbulence = value
 		_atmosphere_set = _atmosphere_set or not _applying_profile
 
+## Wind across the line of sight (m/s): it carries the shimmer along.
+@export var wind_ms := 3.0
+
 @export_group("Stages")
 @export var stage_geometry := true
 @export var stage_exposure := true
@@ -89,6 +92,8 @@ enum GainMode { AUTO, MANUAL }
 @export var stage_sharpening := true
 @export var stage_compression := true
 @export var stage_interlacing := true
+@export var stage_motion_blur := true
+@export var stage_analogue := true
 @export var stage_symbology := true:
 	set(value):
 		stage_symbology = value
@@ -130,12 +135,9 @@ var _env_source: Environment
 var _env_sync_wait := 0.0
 var _chain_base: Array = []
 var _world_compositor: Compositor
-var _symbology_layer: CanvasLayer
-var _symbology: Control
 var _first_profile := true
 var _profile: EOProfile
 var _profile_name := ""
-var _projection_set := false # the camera's projection is the EO one (to restore)
 var _atmosphere_set := false # visibility or turbulence set by the user: profiles do not change them
 var _applying_profile := false
 
@@ -228,6 +230,8 @@ func set_profile(p: EOProfile) -> void:
 		turbulence = p.turbulence
 		_applying_profile = false
 	_first_profile = false
+	_forget_symbols()
+	_update_symbology()
 	if effect != null:
 		effect.reset_state()
 	profile_changed.emit(p)
@@ -245,16 +249,6 @@ func _switch_on() -> void:
 	_chain_base = []
 	_env_sync_wait = 0.0
 	_apply_camera_state(true)
-
-
-func _switch_off(cam: Camera3D) -> void:
-	if cam != null and _projection_set: # else the camera's owner kept setting its projection: left as it is now
-		cam.projection = _saved.projection
-		cam.fov = _saved.fov
-		cam.size = _saved.size
-		cam.frustum_offset = _saved.frustum_offset
-		cam.keep_aspect = _saved.keep_aspect
-	_projection_set = false
 
 
 # --- Stages ---------------------------------------------------------------------------------------------
@@ -275,7 +269,7 @@ func stage_bits() -> int:
 			bits &= ~(1 << STAGES.find("interlacing"))
 		if profile.smear <= 0.0:
 			bits &= ~(1 << STAGES.find("smear"))
-		if profile.compression <= 0.0:
+		if profile.compression <= 0.0 and profile.bitrate_mbps <= 0.0:
 			bits &= ~(1 << STAGES.find("compression"))
 	if visibility_km <= 0.0:
 		bits &= ~(1 << STAGES.find("haze"))
@@ -344,6 +338,7 @@ func _process(delta: float) -> void:
 		return
 	_env_sync_wait -= delta
 	_apply_camera_state(false)
+	effect.set_movement(_movement(), delta)
 	_send_frame()
 
 
@@ -391,13 +386,8 @@ func _apply_camera_state(first: bool) -> void:
 	# Camera3D.fov stops at 1 degree; cameras that are not plain perspective ones (orthogonal, off-axis
 	# frustums set by their owner) keep their projection.
 	if stage_geometry and profile != null and _saved.projection == Camera3D.PROJECTION_PERSPECTIVE:
-		var v := deg_to_rad(profile.fov_deg(focal_length_mm).y)
-		var h := 2.0 * camera.near * tan(v * 0.5)
-		if camera.projection != Camera3D.PROJECTION_FRUSTUM or absf(camera.size - h) > h * 1e-6 \
-				or camera.keep_aspect != Camera3D.KEEP_HEIGHT or camera.frustum_offset != Vector2.ZERO:
-			camera.keep_aspect = Camera3D.KEEP_HEIGHT
-			camera.set_frustum(h, Vector2.ZERO, camera.near, camera.far)
-		_projection_set = true
+		var v := profile.fov_deg(focal_length_mm).y
+		_set_field_of_view(v)
 	elif not stage_geometry and profile != null and camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
 		# The camera's owner sets the field of view: the focal length (f-number, blur, distortion) follows it
 		_restore_projection()
@@ -434,16 +424,6 @@ func _find_world_compositor() -> Compositor:
 		if we.compositor != null and we.is_inside_tree() and we.get_viewport().find_world_3d() == world:
 			return we.compositor
 	return null
-
-
-func _restore_projection() -> void:
-	if _projection_set:
-		_projection_set = false
-		camera.projection = _saved.projection
-		camera.fov = _saved.fov
-		camera.size = _saved.size
-		camera.frustum_offset = _saved.frustum_offset
-		camera.keep_aspect = _saved.keep_aspect
 
 
 const _ENV_OVERRIDES := {
@@ -514,7 +494,7 @@ func _send_frame() -> void:
 		up.x, up.y, up.z, camera_height_m,
 		3.912 / (visibility_km * 1000.0) if visibility_km > 0.0 else 0.0, p.haze_scale_height_m, p.haze_brightness, 0.65,
 		tint.r, tint.g, tint.b, 0.8,
-		turbulence, 12e-6, 60e-6, 0.0,
+		turbulence, maxf(f * 0.001 / n, 0.002), 0.55e-6, wind_ms,
 		lerpf(p.psf_sigma_wide_px, p.psf_sigma_tele_px, zf), k1, p.distortion_k2, 1.0 / (1.0 + edge) if edge > 0.0 else 1.0,
 		lerpf(p.vignetting_wide, p.vignetting_tele, zf), 0.0, p.chromatic_aberration_px, float(p.aperture_blades),
 		f * 0.001 / n, f * 0.001, pitch_m, focus_distance_m,
@@ -529,8 +509,8 @@ func _send_frame() -> void:
 		1.0 if gain_mode == GainMode.MANUAL else 0.0, exposure_time_s, pow(10.0, manual_gain_db / 20.0), p.agc_target,
 		p.shutter_min_s, p.shutter_max_s, pow(10.0, p.gain_max_db / 20.0), p.agc_response_s,
 		p.gamma, p.knee_point, p.knee_slope, p.black_level,
-		p.sharpening, p.sharpening_radius_px, p.compression, pow(2.0, p.output_bits) - 1.0,
-		float(Engine.get_frames_drawn() % 2), p.saturation,
+		p.sharpening, p.sharpening_radius_px, p.chroma_noise, pow(2.0, p.output_bits) - 1.0,
+		0.0, p.saturation,
 		pow(n / p.auto_iris_max_f_number, 2.0) if p.auto_iris_max_f_number > n else 1.0, exposure_compensation_ev,
 		p.contrast, 0.0, 0.0, 0.0,
 	])
@@ -548,27 +528,20 @@ func _send_frame() -> void:
 			tints.append_array([0.0, 0.0, 0.0, 0.0])
 	v.append_array(tints)
 	v.append(float(p.sensor_height_px))
-	effect.set_frame(stage_bits(), p.defect_seed, count, v)
+	effect.set_frame(stage_bits(), p.defect_seed, count, v, p.out())
 
 
 # --- Symbology overlay ----------------------------------------------------------------------------------
 
 func _update_symbology() -> void:
-	var show := is_enabled() and stage_symbology
-	if show and _symbology == null and is_inside_tree():
-		_symbology_layer = CanvasLayer.new()
-		_symbology_layer.name = "EOSymbology"
-		_symbology_layer.layer = 10
-		_symbology = EOSymbology.new()
-		_symbology.sensor = self
-		_symbology_layer.add_child(_symbology)
-		add_child(_symbology_layer, false, Node.INTERNAL_MODE_BACK)
-	if _symbology_layer != null:
-		if show and camera != null and camera.get_viewport() != get_viewport():
-			_symbology_layer.custom_viewport = camera.get_viewport()
-		_symbology_layer.visible = show
+	_show_symbols(is_enabled() and stage_symbology, func() -> Control:
+		return SensorTurretSymbols.new() if profile != null and profile.symbols == "turret" else EOSymbology.new())
+
+
+func get_symbol_data() -> Dictionary:
+	return {"channel": "TV", "focal_mm": focal_length_mm, "auto": gain_mode == GainMode.AUTO}
 
 
 ## The overlay (an EOSymbology Control) while it exists: swap its drawing or hide it with stage_symbology.
 func get_symbology() -> Control:
-	return _symbology
+	return _symbols

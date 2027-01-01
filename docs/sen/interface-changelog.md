@@ -33,6 +33,16 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+## 1.14
+
+Added (a host written for 1.13 works unchanged):
+
+- `iris.InfraredSensor.profile` and `iris.ElectroOpticSensor.profile`: which camera it is, by the name of a profile (`turret_mwir_hd`,
+  `Turret colour HD`, one of the configuration folder).
+- `iris.InfraredSensor.horizontalFovDeg` and `turbulence`.
+- `iris.IrStages`: `exchange`, `turbulence`, `motionBlur`, `localContrast`, `analogue`, `compression`; `iris.EoStages`: `motionBlur`,
+  `analogue`.
+
 ## 1.13
 
 Added (a host written for 1.12 works unchanged):

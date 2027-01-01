@@ -6,6 +6,11 @@ matching section below.
 
 ## Unreleased
 
+- **Infrared and day cameras like real turrets**: shimmer and blur of warm air, smear while the camera turns, diffraction of the real lens, grey levels for each part of the
+  picture, ground that is not equally warm everywhere, surfaces sheltered from the cold sky, warm engines and tyres, and the faults of the video itself: an MPEG-2 encoder
+  with motion vectors and a fixed rate, or the analogue line of old cameras. New cameras (`turret_mwir_hd`, `turret_lwir_1999`, `drone_lwir_640`, `Turret colour HD`) with the symbols of a
+  turret; a host chooses one with `profile`. Vehicles and people keep their full detail however far away they are, when a long lens shows them large.
+  [How the sensor pictures are made](features/sensor-models.md)
 - **Swell and tides**: long smooth waves from storms far away, with a direction of their own, and a sea that rises and falls as in the nearest ports: low water
   bares beaches and quays, moored ships and jetties move with it. A host sets both with `netn.WaterSurface`. New tilesets are needed for the
   tide. [Ocean](features/world.md#ocean)
