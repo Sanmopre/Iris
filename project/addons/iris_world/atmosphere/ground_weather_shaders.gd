@@ -115,7 +115,7 @@ float gw_above(vec2 line, vec3 p, vec3 n) {
 		return 1.0;
 	}
 	float high = p.y + dot(p.xz, p.xz) * 0.5 / 6371000.0 - line.x;
-	high += ground_weather_line.z * clamp(-n.z * 2.0, -1.0, 1.0); // north is -z
+	high += ground_weather_line.z * clamp(-n.z * 2.0, -1.0, 1.0) * smoothstep(0.5, 0.75, n.y); // north is -z; slopes, not the sides of trees and houses
 	if (abs(high) < line.y * 2.5) {
 		vec3 e = (ground_weather_earth * vec4(p, 1.0)).xyz;
 		high += line.y * ((textureLod(ground_weather_noise, e / 1024.0, 0.0).b - 0.5) * 1.4

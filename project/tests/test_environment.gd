@@ -237,7 +237,7 @@ func run() -> void:
 	check(await until(func(): return air.areas.size() == 1), "and is gone with its objects")
 
 	print("== the host leaves")
-	for object in layers + [weather, fog, sea, local, sphere]:
+	for object in layers + [weather, details, fog, sea, local, sphere]:
 		object.unpublish()
 	check(await until(func(): return not environment.has_weather() and not environment.has_time()), "no objects left")
 	await process_frame

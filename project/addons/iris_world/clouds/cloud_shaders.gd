@@ -596,8 +596,8 @@ float sheet(vec2 en, float t, float slope) {
 		float swing = textureLod(noise_xl, uv * 40.0, 0.0).r;
 		vec2 warp = vec2(textureLod(noise_xl, uv * 130.0, 0.0).r, textureLod(noise_xl, uv * 130.0 + 0.5, 0.0).r) - 0.5;
 		float rows = 6.2831853 * dot(vec2(round(c.north_engine.w * 0.33), round(c.north_engine.w * 0.19)), uv) + swing * 26.0;
-		float grains = clear > 0.0 ? smoothstep(0.1, 0.9, puffs(uv * c.north_engine.w + warp * 2.0, c.north_engine.w, rows)) : 0.0;
-		return c.cirrus.z * field * mix(0.4, 0.1 + 0.9 * grains, clear);
+		float grains = clear > 0.0 ? smoothstep(-0.05, 1.05, puffs(uv * c.north_engine.w + warp * 2.0, c.north_engine.w, rows)) * (0.75 + 0.25 * cos(rows)) : 0.0;
+		return c.cirrus.z * field * (0.55 + 0.45 * swing) * mix(0.45, 0.2 + 0.8 * grains, clear);
 	}
 	float a = smoothstep(1.0 - cov, 1.0 - cov + 0.3, mix(streaks, detail, 0.3));
 	return mix(a, max(a, 0.45 + 0.55 * streaks), smoothstep(0.7, 0.9, cov)) * c.cirrus.z; // overcast: a veil without holes
@@ -1008,7 +1008,7 @@ void main() {
 							e_sun *= light_past_ground(P, 0.0);
 							S += e_sun * (scattered_light(od, cos_sun) * powder * sunlit + white * 0.11 * exp(-0.12 * od)) / sigma;
 							if (glow > 0.0) {
-								S += e_sun * henyey_greenstein(0.92, cos_sun) * 0.15 * exp(-0.3 * od) * glow / sigma;
+								S += e_sun * henyey_greenstein(0.92, cos_sun) * 0.1 * exp(-0.3 * od) * glow / sigma;
 							}
 							if (drops > 0.0) {
 								S += e_sun * exp(-od) * rainbow(cos_sun) * drops / sigma;
