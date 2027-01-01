@@ -13,6 +13,8 @@ matching section below.
 - **Waves and wakes on lakes and rivers**: the wind raises waves, ships rock on them and leave a wake. [Rivers, lakes and dams](features/world.md#rivers-lakes-and-dams)
 - **Floods**: rivers leave their banks as high as Spain's official maps say for 10, 100 and 500 years. The setting is `flood` of
   `FloodWater`. [Floods](features/world.md#floods)
+- **Names of places**: Iris knows the town, district, street and house number of any point. A host asks for them (`iris.PlaceNames`, object
+  `places`), and they can be written over the picture. It needs a new tileset. [Names of places](features/places.md)
 - **Trees at middle distance** are pictures from all sides instead of crossed cards: round from everywhere, lit by the sun of the moment, each
   with a green of its own. New tilesets have them, and with them towns and woods in the first 25 km around their area. Near trees are no longer
   black. [TreeViews](development/world-rendering.md)

@@ -33,6 +33,14 @@ The test `tests/test_interface_version.gd` keeps the version honest: it fails wh
 and `IrisInterface.FINGERPRINT` (`project/scripts/iris/iris_interface.gd`) is not updated with them, so every change
 to the interface goes through a version and an entry here.
 
+## 1.13
+
+Added (a host written for 1.12 works unchanged):
+
+- `iris.PlaceNames`, published as `places`: what a point of the map is called (`getPlaceAt`: street, house number, postcode, neighbourhood,
+  district, town, region, country, and the square, park or building there), and the names written over the picture (`showLabels`).
+  See [Names of places](../features/places.md).
+
 ## 1.12
 
 Added (a host written for 1.11 works unchanged):
