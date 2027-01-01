@@ -33,6 +33,7 @@ Iris includes a physically based atmosphere in `addons/iris_world/atmosphere/`:
 | | `moon_max_display` | 1.6 | Brightest the Moon's disc is drawn, so that its seas can be seen |
 | | `airglow_luminance` | 0.0002 | Faint glow of the moonless sky; raise it for brighter nights |
 | Exposure | `exposure_key` | 0.85 | Brightness of a white surface at noon |
+| | `day_brightness` | 1.6 | How much brighter the picture is developed by day, as cameras do (1 = not at all); nights and sensors do not change |
 | | `adaptation` | 0.65 | 0 = fixed exposure (black nights), 1 = nights as bright as day |
 | | `min_brightness` | 0.03 | Lowest brightness of a white surface at night; 0 = physically dark |
 | | `adaptation_speed` | 1.5 | Eye adaptation speed (1/s); 0 = instant |
