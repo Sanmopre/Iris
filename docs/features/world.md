@@ -469,7 +469,8 @@ A host switches or dims lights through the [`control` object](../sen/published.m
 
 - `setLightGroup(group, level)`: a **group**, by its path. `airport/SVQ/09-27/papi` is one PAPI, `airport/SVQ/09-27` a
   runway, `airport/SVQ` an airport, `obstruction` all the warning lights, `district/<name>` a detailed district,
-  `city/street_lamps` and `city/windows` the rest of the city. `lightGroups` lists those in the loaded tiles.
+  `city/street_lamps` and `city/windows` the rest of the city, `tunnel/lamps` the lamps of road tunnels, `heliport/<code>/perimeter` the
+  lights of a helicopter pad, `heliport/<code>/windsock` the lamp at its windsock. `lightGroups` lists those in the loaded tiles.
   `resetLightGroups()` turns everything on again.
 - `setLightArea(area)`: the street lamps, lanterns, windows and rooms in a **circle on the ground**, such as a
   neighbourhood without power. Up to 16 areas; `removeLightArea(name)` gives the light back. Runway and warning lights follow
