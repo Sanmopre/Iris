@@ -56,6 +56,8 @@ func _test_keys() -> void:
 	seasons.free()
 	await process_frame
 	_check(Shaders.views(8, true, false).fragment.contains("LIGHT_VERTEX") and not Shaders.views(8, false, false).fragment.contains("LIGHT"), "unlit materials have no light")
+	_check(WildfireShaders.looks("views", true).fragment.contains("views_at") and not WildfireShaders.looks("views", true).fragment.contains("fire_leaf"),
+			"a wildfire burns the tree's leaves, not the card's")
 	_check(not Shaders.views(8, true, true).fragment.contains("DEPTH ="), "no exact depth in tiles that are only seen from afar")
 
 

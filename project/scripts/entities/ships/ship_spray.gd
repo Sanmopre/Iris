@@ -30,7 +30,7 @@ func _init() -> void:
 	process_priority = IrisOrder.TRAILS
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	layers = IrisFx.PARTICLE_LAYER
+	layers = IrisFx.EFFECT_LAYERS
 	custom_aabb = AABB(Vector3.ONE * -6000.0, Vector3.ONE * 12000.0)
 	visible = false
 

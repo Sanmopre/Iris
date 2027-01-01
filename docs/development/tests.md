@@ -55,6 +55,8 @@ models folder, and fails on a failed check or a script error. CI runs:
 | `test_warm_up` | Every shader of the effects is on the list of what is made ready at the start |
 | `test_nodes` | The scene's parts found by class, and found again when they are replaced |
 | `test_together` | Features at the same time: infrared while the scene's origin moves, models that load late, infrared off and on, heights under a bridge, slow motion, entities found by name |
+| `test_ir_effects` | Every shader of an effect says how it shows in infrared (a line of `ir_seen.gdshaderinc`) or is on the list of those that need not; smoke, steam, flames and surfaces in a small scene (needs a window or xvfb) |
+| `test_wildfires` | How a fire spreads with wind and slope, the same fire from the same numbers, putting out, burnt areas and their files; with a renderer the pictures and shaders |
 | `test_ir`, `test_ir_iris` | The infrared module: sun, bands, materials, surface temperatures over a day; the infrared camera in Iris' scene, zooming and back |
 | `test_gimbal` | The camera gimbal: rates and limits, points held while the origin moves, tracking and losing a target, scanning, stabilisation on a banking aircraft, a host's `GimbalView` |
 | `test_streaming` | The streaming glue: configuration values, the configured stream starting at load, sources, a bitrate change in place and a restart on other changes, the `stream_*` Sen objects, KLV in `.ts` and not in `.mkv`, 20 start / stop cycles freeing every stream (`IRIS_REQUIRE_STREAMING=1` in CI) |

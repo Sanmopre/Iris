@@ -4,6 +4,8 @@ shader_type spatial;
 // the gas rolls upwards, the tip sways and tears off.
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 // Display units (already exposed).
 uniform float brightness = 3.0;
 uniform float level = 1.0;
@@ -54,4 +56,5 @@ void fragment() {
 	body *= smoothstep(0.0, 0.05, v_up) * level;
 	ALBEDO = color * brightness * (0.35 + 0.65 * hot) * body;
 	ALPHA = body * 0.55;
+	INFRARED_FLAME_PREMUL(VERTEX, body * (ir_is_mwir(CAMERA_VISIBLE_LAYERS) ? 0.8 : 0.4), mix(1000.0, 1500.0, hot))
 }

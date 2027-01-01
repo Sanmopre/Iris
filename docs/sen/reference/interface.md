@@ -1,6 +1,6 @@
 # Interface reference
 
-!!! note "Interface 1.10, generated"
+!!! note "Interface 1.11, generated"
     Generated from the STL of the `iris` and `ig_interface` packages (`project/types/stl`) by Sen's `sen generate mkdocs` (`tools/gen_docs.sh`): do not edit it here. Iris publishes this version as `IrisControl.interfaceVersion`; see [Interface versions](../interface-changelog.md).
 
 
@@ -25,6 +25,7 @@
         ├───[iris.IrisControl](#irisiriscontrol "Iris' control object: what Iris shows, where it takes its objects from, and its configuration. Published by Iris on its publish bus as \"control\".")
         ├───[iris.IrisStatus](#irisirisstatus "How Iris runs. Published by Iris on its publish bus as \"status\", updated twice a second while IrisControl.enableStatus is on.")
         ├───[iris.VideoStream](#irisvideostream "Live video of one of Iris' pictures (the godot\_streaming module), published by Iris on its publish bus as \"stream\_\<source\>\": the window (\"window\", what the screen shows, UI included), the free-fly camera (\"free\", its own render without UI) or a view (its name). Each frame carries SEI metadata (JSON: unix time in ns, frame number, camera position and attitude).")
+        ├───[iris.WildfireManager](#iriswildfiremanager "Wildfires: fronts that run over what grows there, with the wind (EnvironmentControl's) and up the slopes, and the land they burnt. Shown by day, at night and to infrared cameras. Published by Iris on its publish bus as \"wildfires\".")
         ├───[ig_interface.AirportManager](#ig_interfaceairportmanager "Answers what the host needs to know about airports: to take off and to land, and for initial conditions. Published by the IG as \"airport\_manager\" on its publish bus (Iris: the publishBus of sen\_configuration.yaml). All heights are above the WGS84 ellipsoid, as everywhere in this interface. Where the IG shows terrain below a runway they are the heights of that terrain, so that wheels touch what one sees; elsewhere they come from the published elevations and may be some metres off. The answers are those of the moment: ask again when the terrain may have been loaded since (Runway.measured)")
         ├───[ig_interface.CelestialSphere](#ig_interfacecelestialsphere "Time of the simulation, which places the sun, moon and stars. Published by the host on a bus that Iris queries (ig.env). Iris' clock runs on by itself between two updates, so one a second is enough")
         ├───[ig_interface.CollisionDetectionRequest](#ig_interfacecollisiondetectionrequest "Collision detection for an entity, or for a place on the Earth: its segments and volumes, tested every frame of the IG. Published by the host on a bus the IG queries (Iris: IrisControl.currentQueries). The IG answers it in a CollisionDetectionResponse \"\<request\>\_response\" on RequestManager.requestsResponsesBus. The host may change it at any time; removing it removes its segments, its volumes and the response. Movement between two frames is tested too, so that something fast does not jump over something thin")
@@ -73,6 +74,7 @@
         | [IrStages](#irisirstages "The IR camera's pipeline stages, each one on or off")                    | [IrStatus](#irisirstatus "What an IR camera does now (published by Iris in ViewFeedback, twice a second)")                | [InfraredFeedback](#irisinfraredfeedback "What Iris makes of an InfraredSensor on one view (published by Iris in ViewFeedback)")    | [MemoryStatus](#irismemorystatus "Use of one kind of memory")|
         | [MemoryInfo](#irismemoryinfo "Memory of the machine and of Iris")                  | [GPUInfo](#irisgpuinfo "Graphics adapter")                 | [CPUInfo](#iriscpuinfo "Processor")             | [ThreadTime](#iristhreadtime "Time each thread spent on the last frame")|
         | [EngineInfo](#irisengineinfo "Frame timing")                  | [EntityInfo](#irisentityinfo "The entities Iris shows and how their updates come")              | [RequestInfo](#irisrequestinfo "The standing requests of the host (heights above terrain, lines of sight) and how Iris keeps up with them")         | [VideoStreamStatus](#irisvideostreamstatus "What a stream does now")|
+        | [Wildfire](#iriswildfire "A wildfire, or the land that one burnt")|
 
 
 
@@ -105,7 +107,7 @@
         | :-- | :-- | :-- | :-- |
         | [BuildingStates](#irisbuildingstates "List of building states")| [BuildingList](#irisbuildinglist "List of buildings")    | [ChangedBuildings](#irischangedbuildings "List of buildings that are not intact")| [Viewports](#irisviewports "List of viewports")|
         | [StringList](#irisstringlist "List of strings")    | [LightGroupLevels](#irislightgrouplevels "List of light groups")| [LightAreas](#irislightareas "List of light areas")      | [EntityMappings](#irisentitymappings "List of entity mappings")|
-        | [EntityList](#irisentitylist "List of entities")    | [ChannelInfos](#irischannelinfos "Channels, by name")|
+        | [EntityList](#irisentitylist "List of entities")    | [ChannelInfos](#irischannelinfos "Channels, by name")    | [WildfireList](#iriswildfirelist "List of wildfires")    | [Outline](#irisoutline "Corners of an area on the map; their height does not matter")|
 
 
 
@@ -132,7 +134,8 @@
         | [TimeScale](#iristimescale "Speed of time (1 = real time)")       | [Damping](#irisdamping "Damping coefficient of a smoothing filter (\>= 0; higher settles with less overshoot)")            | [GimbalAngleDeg](#irisgimbalangledeg "Quantities of a gimbal Pan or tilt relative to the mount (degrees)")   | [DegreesPerSecondSquared](#irisdegreespersecondsquared "Angular acceleration (degrees per second squared, \>= 0)")|
         | [Microradians](#irismicroradians "Small angle, RMS of a jitter or a noise (microradians, \>= 0)")    | [JoystickAxis](#irisjoystickaxis "Deflection of a joystick axis (-1 .. 1, 0 centred)")       | [SectorWidthDeg](#irissectorwidthdeg "Width of a scanned sector (degrees)")   | [Decibels](#irisdecibels "Quantities of an EO camera Gain (decibels)")|
         | [EoGainDb](#iriseogaindb "Gain of the camera's amplifier (decibels)")        | [ExposureValue](#irisexposurevalue "Exposure shift (EV: stops, +1 = twice the light)")      | [FNumber](#irisfnumber "Aperture as focal length over pupil diameter (f-number)")          | [Turbulence](#iristurbulence "Strength of the air's turbulence (0 none, 1 moderate, 3 strong)")|
-        | [IrGain](#irisirgain "Quantities of an IR camera Contrast over the sensor's scene range (1 = all of it, higher stretches a narrower span)")          | [GigaBytes](#irisgigabytes "Quantities of the status Memory size (gigabytes, 2^30 bytes)")          | [KilobitsPerSecond](#iriskilobitspersecond "Quantities of a stream Bitrate (kilobits per second)")|
+        | [IrGain](#irisirgain "Quantities of an IR camera Contrast over the sensor's scene range (1 = all of it, higher stretches a narrower span)")          | [GigaBytes](#irisgigabytes "Quantities of the status Memory size (gigabytes, 2^30 bytes)")          | [KilobitsPerSecond](#iriskilobitspersecond "Quantities of a stream Bitrate (kilobits per second)")| [WildfireId](#iriswildfireid "Number of a wildfire or a burnt area, given by Iris (1, 2, ...)")|
+        | [AreaM2](#irisaream2 "Area on the ground (square metres, \>= 0)")          | [SpreadFactor](#irisspreadfactor "How fast a fire spreads, compared with what the land, the slope and the wind give (1 = as fast)")|
 
 
 
@@ -151,7 +154,7 @@
         | [SpatialAlgorithm](#irisspatialalgorithm "Dead reckoning algorithm (DIS / RPR)")| [ChannelState](#irischannelstate "How far a computer of a scene shown on several is with the others")    | [GimbalMode](#irisgimbalmode "What the gimbal is doing")          | [GimbalTrackState](#irisgimbaltrackstate "How the tracker sees the target (mode track)")|
         | [MirrorMode](#irismirrormode "Mirroring of a view's image")      | [GlassKind](#irisglasskind "What stands before a view")       | [WiperMode](#iriswipermode "Wipers of a windscreen")           | [EoGainMode](#iriseogainmode "Gain control of an EO camera")|
         | [IrGainMode](#irisirgainmode "Gain control of an IR camera")      | [IrPalette](#irisirpalette "Colour palette of the IR image")       | [IrDisplay](#irisirdisplay "What the IR image shows")           | [MemoryPressureStatus](#irismemorypressurestatus "Memory pressure, from the fraction of memory still free (the estimate may leave out memory the system could reclaim by closing inactive processes or paging out)")|
-        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")|
+        | [VideoCodec](#irisvideocodec "Video codec of a stream")      | [VideoQuality](#irisvideoquality "Encoder tuning of a stream")    | [WildfireState](#iriswildfirestate "What there is to see of a wildfire")|
 
 
 
@@ -555,6 +558,95 @@ Live video of one of Iris' pictures (the godot\_streaming module), published by 
 | **fps** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Frames per second |
 | **targetBitrateKbps** | :material-pencil:{ title="Writable" }:material-clock-fast:{ title="Dynamic" }:material-email-fast-outline:{ title="Best Effort" } [u32](#u32) Target bitrate (kilobits per second; 0: from the picture size and frame rate) |
 | **status** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.VideoStreamStatus](#irisvideostreamstatus) What the stream does now, updated once a second while enabled |
+
+### iris.WildfireManager
+
+Wildfires: fronts that run over what grows there, with the wind (EnvironmentControl's) and up the slopes, and the land they burnt. Shown by day, at night and to infrared cameras. Published by Iris on its publish bus as \\"wildfires\\".
+
+**Properties**
+
+| Name      | Description |
+| :-------- | :---------- |
+| **wildfires** | :material-pencil-lock:{ title="Read Only" }:material-clock-fast:{ title="Dynamic" }:material-truck-check:{ title="Confirmed" } [iris.WildfireList](#iriswildfirelist) The fires and burnt areas there are |
+
+**Methods**
+
+
+:octicons-triangle-right-16: **ignite** :material-truck-check:{ title="Confirmed" } [iris.WildfireId](#iriswildfireid)
+
+:   Lights a fire. The height of the position does not matter. burningFor: it is shown as if it had started so long ago, with the wind of now. size: side of the square of land around it that it can take (400 .. 12000 m); the larger, the coarser its front. Returns its number
+
+    Returns: [iris.WildfireId](#iriswildfireid)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | position | [iris.GeodeticPosition](#irisgeodeticposition) |  |
+    | burningFor | [iris.Seconds](#irisseconds) |  |
+    | spread | [iris.SpreadFactor](#irisspreadfactor) |  |
+    | size | [iris.DistanceM](#irisdistancem) |  |
+
+
+:octicons-triangle-right-16: **extinguish** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   The front stops and the flames die down. Fails if there is no such fire
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | id | [iris.WildfireId](#iriswildfireid) |  |
+
+
+:octicons-triangle-right-16: **addBurntArea** :material-truck-check:{ title="Confirmed" } [iris.WildfireId](#iriswildfireid)
+
+:   Shows land that burnt \`hoursAgo\` inside an outline of at least 3 corners (e.g. a burnt area of EFFIS). Returns its number, 0 when the outline is none
+
+    Returns: [iris.WildfireId](#iriswildfireid)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | corners | [iris.Outline](#irisoutline) |  |
+    | hoursAgo | [f64](#f64) |  |
+
+
+:octicons-triangle-right-16: **getBurntArea** :material-truck-check:{ title="Confirmed" } [iris.AreaM2](#irisaream2)
+
+:   Land burnt by now (square metres); 0 when there is no such fire
+
+    Returns: [iris.AreaM2](#irisaream2)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | id | [iris.WildfireId](#iriswildfireid) |  |
+
+
+:octicons-triangle-right-16: **remove** :material-truck-check:{ title="Confirmed" } [iris.MaybeError](#irismaybeerror)
+
+:   Takes a fire and its burnt land away, as if it had never been there. Fails if there is no such fire
+
+    Returns: [iris.MaybeError](#irismaybeerror)
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | id | [iris.WildfireId](#iriswildfireid) |  |
+
+
+:octicons-triangle-right-16: **clear** :material-truck-check:{ title="Confirmed" }
+
+:   Takes all away
+
+    Returns: nothing
+
+**Events**
+
+:octicons-triangle-right-16: **wildfireChanged** :material-email-fast-outline:{ title="Best Effort" }
+
+:   A fire was lit or put out, or a burnt area was added
+
+    | Argument  | Type | Description |
+    | :-------- | :--- | :---------- |
+    | id | [iris.WildfireId](#iriswildfireid) |  |
+    | state | [iris.WildfireState](#iriswildfirestate) |  |
 
 ### ig_interface.AirportManager
 
@@ -1596,6 +1688,17 @@ What a stream does now
 | **encodeMs** | [iris.Milliseconds](#irismilliseconds) Encode time per frame, on the stream's own thread (milliseconds) |
 | **error** | [string](#string) The last error; empty if none |
 
+### iris.Wildfire
+
+A wildfire, or the land that one burnt
+
+| Field     | Description |
+| :-------- | :---------- |
+| **id** | [iris.WildfireId](#iriswildfireid) Its number |
+| **state** | [iris.WildfireState](#iriswildfirestate) What there is to see of it |
+| **position** | [iris.GeodeticPosition](#irisgeodeticposition) Where it started (burnt area: the middle), at the height of the ground (WGS84 ellipsoid) |
+| **burntArea** | [iris.AreaM2](#irisaream2) Land burnt when the state last changed (square metres); getBurntArea() gives it now |
+
 ### ig_interface.RunwayDirection
 
 One of the two directions of a runway. An aircraft that takes off or lands in this direction begins at its start
@@ -2563,6 +2666,38 @@ Unit:  none
 
 Min value: 0.0
 
+### iris.WildfireId
+
+Number of a wildfire or a burnt area, given by Iris (1, 2, ...)
+
+Representation: u32
+
+Unit:  none
+
+### iris.AreaM2
+
+Area on the ground (square metres, \>= 0)
+
+Representation: f64
+
+Unit:  none
+
+
+
+Min value: 0.0
+
+### iris.SpreadFactor
+
+How fast a fire spreads, compared with what the land, the slope and the wind give (1 = as fast)
+
+Representation: f64
+
+Unit:  none
+
+Max value: 20.0
+
+Min value: 0.05
+
 ### ig_interface.RunwayMeters
 
 Quantities Length along a runway, or its width (metres, \>= 0)
@@ -2936,6 +3071,18 @@ Representation: [u8](#u8)
 | highQuality | 2 Best picture, for recording or review|
 | lowBandwidth | 3 Smallest bitrate, for constrained links|
 
+### iris.WildfireState
+
+What there is to see of a wildfire
+
+Representation: [u8](#u8)
+
+| Enumerator  | Value |
+| :---------- | :---- |
+| burning | 0 Its front moves on, with flames and a column of smoke|
+| out | 1 Put out, or nothing is left that could burn: embers and some smoke at first, then burnt land|
+| burntArea | 2 Land that burnt earlier, given by its outline|
+
 ### ig_interface.AirportSize
 
 Size of an airport
@@ -3085,6 +3232,24 @@ Channels, by name
 | Bounded | No |
 
 List of strings
+
+### iris.WildfireList
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.Wildfire](#iriswildfire) |
+| Bounded | No |
+
+List of wildfires
+
+### iris.Outline
+
+|  |  |
+| :--- | :---- |
+| Element Type | [iris.GeodeticPosition](#irisgeodeticposition) |
+| Bounded | No |
+
+Corners of an area on the map; their height does not matter
 
 ### ig_interface.RunwayProfile
 

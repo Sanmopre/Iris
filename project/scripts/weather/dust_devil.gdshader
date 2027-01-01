@@ -3,6 +3,8 @@ shader_type spatial;
 // Every puff's way follows from its number and the time.
 render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert_wrap, specular_disabled, skip_vertex_transform, shadows_disabled;
 
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float tall = 80.0;   // m
 uniform float radius = 4.0;  // of the column above its foot (m)
@@ -68,4 +70,5 @@ void fragment() {
 	ALPHA = density * v_puff.w * soft * opacity;
 	ALBEDO = dust * mix(0.8, 1.15, n);
 	BACKLIGHT = vec3(0.5);
+	INFRARED(VERTEX, 0.55, 0.65, 0.6 * ir_ground_warmth())
 }

@@ -73,9 +73,12 @@ void main() {
 			float cloud = eps_sky * l_ref + (1.0 - eps_sky) * 0.97 * P.sky.x;
 			l = mix(l, cloud, cover * smoothstep(0.01, 0.12, sin_el));
 		}
-		t_surface = 0.0;
+		// What is mixed in before the sky (smoke, steam, flames: ir_seen.gdshaderinc) covers alpha of it
+		float cover = clamp(twin.a, 0.0, 1.0);
+		l = (1.0 - cover) * l + cover * l_ref + twin.r;
+		t_surface = cover > 0.1 ? t_air + twin.b / cover : 0.0;
 		eps = 1.0;
-		dist = 1.0e7;
+		dist = cover > 0.1 ? 1000.0 : 1.0e7;
 	} else {
 		l = l_ref + twin.r;
 		t_surface = t_air + twin.b;
