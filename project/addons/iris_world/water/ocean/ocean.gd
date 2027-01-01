@@ -183,6 +183,8 @@ func _ready() -> void:
 	if RenderingServer.get_rendering_device() == null:
 		push_warning("Ocean: no RenderingDevice (Compatibility renderer?): no FFT waves")
 		return
+	material.set_meta(&"ir_seen", true) # infrared cameras: the twins of the sea wear it too
+	material.set_shader_parameter(&"ir_row", IRMaterials.row_of("water"))
 	material.set_meta(&"water", true)  # for tools that classify surfaces (terrain queries): this is water
 	material.set_meta(&"sea", true)
 	_make_cascades()

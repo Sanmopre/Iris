@@ -47,13 +47,18 @@ uniform bool has_albedo = false;
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform vec3 uv_scale = vec3(1.0);
 uniform vec3 uv_offset = vec3(0.0);
-instance uniform float temperature_offset = 0.0; // K, added to the surface (aerodynamic heating, warm hulls)
+instance uniform float temperature_offset : instance_index(15) = 0.0; // (the last: an included shader numbers its own from 0)
+                                           // K, added to the surface (aerodynamic heating, warm hulls)
 uniform float scissor = 0.5;
 uniform float lamp_warmth = 0.0;           // K that a lamp is warmer than what is around it while it burns (at night)
+uniform bool lamp_by_day = false;          // it burns day and night (road tunnels)
 uniform int water_row = 0;
 uniform int snow_row = -1;                 // the row of snow: rain and snow reach this surface (GroundWeather); -1: not
+uniform float ice_kind = 0.0;              // how easily puddles and ice stay on this surface (GroundWeather)
+uniform ivec3 lying_rows = ivec3(0);       // water, soil, snow: what lies on an entity
 #include_weather
 #include_move
+#include_lying
 #include_wind
 #include_leaves
 #include_fire
@@ -63,9 +68,21 @@ varying float v_dt;
 varying float v_refl;
 varying float v_rough;
 varying float v_sun;
+#ifdef IR_LYING
+varying vec3 v_rest;
+varying vec3 v_rest_normal;
+varying float v_top;
+#endif
 
 void vertex() {
+#ifdef IR_LYING
+	v_rest = VERTEX;
+	v_rest_normal = NORMAL;
+#endif
 	MOVE_LINE
+#ifdef IR_LYING
+	v_top = ir_lying_lift(VERTEX, NORMAL, v_rest, UV2, MODEL_MATRIX);
+#endif
 	UV = UV * uv_scale.xy + uv_offset.xy;
 	LEAF_VERTEX
 	FIRE_VERTEX
@@ -84,8 +101,20 @@ void fragment() {
 	vec4 props = texelFetch(ir_table, ivec2(IR_BINS, r), 0);     // eps LWIR, eps MWIR, roughness, solar albedo
 	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal
 	IR_BAND
-	vec2 t = ir_state(r, n) + temperature_offset + lamp_warmth * (1.0 - smoothstep(-0.1, 0.03, dot(ir_sun.xyz, ir_up.xyz)));
+	vec2 t = ir_state(r, n) + temperature_offset + lamp_warmth * (lamp_by_day ? 1.0 : 1.0 - smoothstep(-0.1, 0.03, dot(ir_sun.xyz, ir_up.xyz)));
 	SNOW_LINES
+#ifdef IR_LYING
+	// What the weather left on an entity. A film of water takes the sun's warmth out of the skin, dust and mud hide bare metal, and
+	// snow has its own temperature, whatever is under it
+	vec4 lies_on = ir_lying(v_rest, normalize(v_rest_normal), v_top, n);
+	props.xyz = mix(props.xyz, texelFetch(ir_table, ivec2(IR_BINS, lying_rows.y), 0).xyz, lies_on.y);
+	t.x = mix(t.x, t.y, 0.5 * lies_on.x);
+	t -= 2.0 * lies_on.x * lies_on.z; // wet mud dries
+	props.xyz = mix(props.xyz, texelFetch(ir_table, ivec2(IR_BINS, lying_rows.x), 0).xyz, 0.7 * lies_on.x);
+	t = mix(t, ir_state(lying_rows.z, n), lies_on.w);
+	props = mix(props, texelFetch(ir_table, ivec2(IR_BINS, lying_rows.z), 0), lies_on.w);
+	detail *= (1.0 - lies_on.w) * (1.0 - lies_on.y);
+#endif
 	// Texture: the visible albedo of the pixel against the material's (darker absorbs more sun)
 	float a = 1.0;
 	if (has_albedo) {
@@ -194,9 +223,11 @@ void fragment() {
 ## The snow on a surface, as the visible materials work it out (GroundWeather of the tile loader's addon): the surface
 ## has the temperature and emissivity of snow, and its own picture does not show through.
 const WEATHER := "res://addons/iris_world/atmosphere/ground_weather_shaders.gd"
+const GROUND_WEATHER := "res://addons/iris_world/atmosphere/ground_weather.gd"
 const SNOW := """
 	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 lies = snow_row >= 0 ? gw_here(p) : vec3(0.0);
+	vec4 lies = snow_row >= 0 ? gw_all(p, n) : vec4(0.0);
+	lies.z *= 1.0 - ground_weather_ice.y * clamp(n.z * 2.0, -0.8, 0.8); // the sun clears the south slopes first
 	// Puddles: open water in the hollows of what is level, as the visible ground has them
 	if (lies.y > 0.001 && dot(n, gw_up(p)) > 0.985) {
 		vec3 e = (ground_weather_earth * vec4(p, 1.0)).xyz;
@@ -205,10 +236,23 @@ const SNOW := """
 		float shore = gw_shore(lies.y);
 		float low = gw_low(hollow, textureLod(ground_weather_noise, e / 128.0, 0.0), textureLod(ground_weather_noise, e / 16.0, 0.0), textureLod(ground_weather_noise, e / 2.0, 0.0));
 		float pool = smoothstep(shore, shore + 0.1, low) * smoothstep(0.985, 0.997, dot(n, gw_up(p))) * smoothstep(0.3, 0.9, open) * (1.0 - smoothstep(0.0, 0.02, lies.z));
-		t = mix(t, ir_state(water_row, ir_up.xyz), pool);
+		vec2 wet = ir_state(water_row, ir_up.xyz);
+		t = mix(t, mix(wet, min(wet, vec2(273.15)), smoothstep(0.0, 0.25, lies.w)), pool); // (in frost it is ice)
 		props = mix(props, texelFetch(ir_table, ivec2(IR_BINS, water_row), 0), pool);
 		n = normalize(mix(n, ir_up.xyz, pool));
 		detail *= 1.0 - pool;
+	}
+	// Ice in patches on roads and runways: smooth, and never warmer than it melts
+	if (lies.w > 0.001 && ice_kind > 0.01 && dot(n, gw_up(p)) > 0.95) {
+		vec3 e = (ground_weather_earth * vec4(p, 1.0)).xyz;
+		float hollow;
+		float open = gw_open(p, n, hollow);
+		float thick = clamp(hollow * 16.0, -0.3, 0.4) + (textureLod(ground_weather_noise, e / 128.0, 0.0).b + textureLod(ground_weather_noise, e / 16.0, 0.0).a - 1.0) * 1.1;
+		float rim = mix(0.62, -0.45, lies.w) + (1.0 - ice_kind) * 0.35;
+		float glaze = smoothstep(rim, rim + 0.15, thick) * smoothstep(0.95, 0.99, dot(n, gw_up(p))) * smoothstep(0.2, 0.8, open);
+		t = mix(t, min(t, vec2(273.15)), glaze);
+		props.xyz = mix(props.xyz, vec3(0.97, 0.96, 0.15), glaze);
+		detail *= 1.0 - 0.7 * glaze;
 	}
 	float snow = lies.z;
 	if (snow > 0.001) {
@@ -238,7 +282,7 @@ const FIRE_GROUND := """
 		t += fire.burnt * vec2(6.0 * clamp((t.x - t.y) * 0.1, 0.0, 1.0), 0.0) + fire_heat(fire) + 500.0 * fire_embers(fire, 1.0);
 	}
 """
-const MOTIONS := ["rotor", "yaw", "hang", "on_wire", "flag", "windsock"]
+const MOTIONS := ["rotor", "yaw", "hang", "on_wire", "flag", "windsock", "afloat"]
 
 static var _cache := {}
 
@@ -249,18 +293,21 @@ static var _cache := {}
 ## `plant`: part of a plant that moves in the wind (0: not one, 1: wood, 2: leaves; meta "plant" of the loader's materials).
 ## `leaves`: "tree" or "far" for the leaves of a deciduous tree: they fall with Seasons, whose uniform season_autumn is the caller's.
 ## `burns`: what wildfires do to it: "ground", "wood", "leaves", "far" (WildfireShaders.key_of()), "": nothing.
+## `lying`: a shader include that says what the weather left on an entity (it defines IR_LYING, ir_lying_lift() and ir_lying()); that of
+## `move` may say it too.
 ## `motion`: how a thing of the tiles moves by itself (meta "motion"); its uniform motion_values is the caller's.
-static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0, motion := "", leaves := "", burns := "") -> Shader:
+static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0, motion := "", leaves := "", burns := "", lying := "") -> Shader:
 	if not motion in MOTIONS:
 		motion = ""
-	var key := "%s|%s|%s|%d|%s|%s|%s" % [cull, alpha_scissor, move, plant, motion, leaves, burns]
+	var key := "%s|%s|%s|%d|%s|%s|%s|%s" % [cull, alpha_scissor, move, plant, motion, leaves, burns, lying]
 	if not _cache.has(key):
 		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON).replace("\tIR_BAND", "\t" + BAND)
 		code = code.replace("SCISSOR_LINE", "ALPHA = a;\n\tALPHA_SCISSOR_THRESHOLD = scissor;" if alpha_scissor else "")
+		code = code.replace("#include_lying", '#include "%s"' % lying if not lying.is_empty() else "")
 		code = code.replace("#include_move", '#include "%s"' % move if not move.is_empty() else "")
 		code = code.replace("MOVE_LINE", "#ifdef IR_MOVE\n\tIR_MOVE;\n#else\n\tvehicle_move(VERTEX, NORMAL, int(UV2.x * 255.0 + 0.5));\n#endif" if not move.is_empty() else "")
 		var weather := has_weather()
-		code = code.replace("#include_weather", (load(WEATHER) as GDScript).get_script_constant_map().HEAD if weather else "")
+		code = code.replace("#include_weather", (load(WEATHER) as GDScript).get_script_constant_map().HEAD + "\n#define GROUND_WEATHER_NOISE\n" if weather else "")
 		code = code.replace("SNOW_LINES", SNOW if weather else "")
 		var wind := {"HEAD": "", "LINES": ""}
 		if plant > 0 and ResourceLoader.exists(WIND):
@@ -269,7 +316,8 @@ static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0, moti
 		elif motion != "" and ResourceLoader.exists(MOTION):
 			load("res://addons/iris_world/motion/tile_motion.gd").register_globals()
 			var lines: RefCounted = load(MOTION).lines(motion)
-			wind = {"HEAD": lines.head, "LINES": lines.vertex}
+			if lines != null:
+				wind = {"HEAD": lines.head, "LINES": lines.vertex}
 		code = code.replace("#include_wind", wind.HEAD).replace("WIND_LINES", wind.LINES.replace("LEAF", "1.0" if plant == 2 else "0.0"))
 		var fall := {"head": "", "vertex": "", "leaves": ""}
 		if leaves != "" and alpha_scissor and ResourceLoader.exists(SEASONS):
@@ -293,7 +341,7 @@ static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0, moti
 static func has_weather() -> bool:
 	if not ResourceLoader.exists(WEATHER):
 		return false
-	load("res://addons/iris_world/atmosphere/ground_weather.gd").register_globals()
+	load(GROUND_WEATHER).register_globals()
 	return true
 
 

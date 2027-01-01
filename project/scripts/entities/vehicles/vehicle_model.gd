@@ -8,7 +8,7 @@ const SHADER := preload("res://scripts/entities/vehicles/vehicle.gdshader")
 const GLASS := preload("res://scripts/entities/vehicles/vehicle_glass.gdshader")
 const HALO := preload("res://scripts/entities/vehicles/vehicle_halo.gdshader")
 const CONTACT := preload("res://scripts/entities/vehicles/vehicle_contact.gdshader")
-const MOVE := "res://scripts/entities/vehicles/vehicle_move.gdshaderinc"
+const LOOK := "res://scripts/entities/vehicles/vehicle_look.gdshaderinc"
 const SHARED := "res://models/shared/"
 ## From here on the far mesh is shown (m): a tenth of the triangles, no interior, no blended glass.
 const FAR := 70.0
@@ -227,8 +227,8 @@ func _material(shader: Shader, pivots: PackedVector3Array, axes: Array[Vector4],
 	m.set_shader_parameter(&"joint_z", joint)
 	if surface != &"":
 		m.set_meta(&"surface_material", String(surface))
-	# The infrared twins move alike (IRScene)
-	m.set_meta(&"ir_move", MOVE)
+	# The infrared twins move alike and carry the same snow, water and dust (IRScene)
+	m.set_meta(&"ir_move", LOOK)
 	return m
 
 

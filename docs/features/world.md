@@ -419,7 +419,7 @@ Tilesets made after 31 December 2026 say what moves in them (the material's `ext
 | | `enabled` | on | |
 
 All computers that show a scene draw the same moment of it. Heights, lines of sight and collisions know the things at rest.
-Smoke and steam are not in the infrared picture, and cast no shadow.
+Smoke and steam cast no shadow.
 
 ## Ocean
 
@@ -484,8 +484,8 @@ from the free forecasts of the Copernicus Marine Service, which needs an account
 | `wakes` | How many piers and rocks have a wake, the nearest ones; 0 is the cheapest, 48 the most |
 | `dam_discharge` | Share of the spillway's gates that are open, 0 (dry) to 1. They open from the middle outwards |
 
-All of it follows from the time, the wind and the place, so computers that share a scene draw the same water. The infrared camera shows
-falling water at every gate, whether it is open or not. The reeds and rocks on the shores and the wet banks are in the tiles; they need a
+All of it follows from the time, the wind and the place, so computers that share a scene draw the same water, and the
+infrared camera sees it with its waves too. The reeds and rocks on the shores and the wet banks are in the tiles; they need a
 tileset made with this version of the tileset generator or a newer one. Older ones still get ripples and current.
 
 Iris can run for days: the waves repeat after an hour (every wave turns a whole number of times in it), and the time the wave

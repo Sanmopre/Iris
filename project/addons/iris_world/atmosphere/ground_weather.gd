@@ -482,6 +482,11 @@ func material_lines(kind: SurfaceShader.Kind, key: String) -> SurfaceShader.Line
 	return Shaders.lines(kind, key == "picture") if kind.is_lit() else null
 
 
+## How easily puddles and ice stay on a surface material: 0..1.
+static func puddles_on(surface: String) -> float:
+	return KINDS.get(surface, KINDS[""])[1]
+
+
 func material_patched(m: BaseMaterial3D) -> void:
 	var surface := str(m.get_meta(&"surface_material", ""))
 	if m.backlight_enabled: # leaves, also where the tileset does not name them

@@ -14,6 +14,8 @@ extends IrisSensorHost
 ##   leaves on the ground for a minute.
 
 ## Faster than this (m/s) an entity did not fly: the host moved it.
+## Snow, water and dust on aircraft, ships and external vehicles.
+const LYING := "res://scripts/entities/effects/entity_lying.gdshaderinc"
 const MAX_SPEED := 12000.0
 ## Seconds of a detonation: its fireball, then the hot ground.
 const FIREBALL_SECONDS := 1.2
@@ -29,7 +31,7 @@ const RESIDUE_SECONDS := 60.0
 	"rpr.Aircraft": {"material": "vehicle_paint", "warm": 4.0, "recovery": 0.85,
 			"hot": [[Vector3(0.0, 0.0, 0.45), 0.08, 650.0]], "plume": [700.0, 1.2, 0.7]},
 	"helicopter": {"material": "vehicle_paint", "warm": 4.0, "recovery": 0.85,
-			"hot": [[Vector3(0.0, 0.15, 0.12), 0.025, 520.0]]}, # (its engines blow into the rotor's wind: no plume behind it)
+			"hot": [[Vector3(0.0, 0.12, 0.07), 0.025, 520.0]]}, # (its engines blow into the rotor's wind: no plume behind it)
 	"rpr.GroundVehicle": {"material": "vehicle_paint", "warm": 6.0, "recovery": 0.0,
 			"hot": [[Vector3(0.0, 0.25, 0.3), 0.18, 360.0], [Vector3(0.35, -0.2, 0.48), 0.05, 430.0]]},
 	"rpr.SurfaceVessel": {"material": "vehicle_paint", "warm": 3.0, "recovery": 0.0,
@@ -188,7 +190,7 @@ func add_signature(entity: SenEntity) -> void:
 		box = AABB(-Vector3.ONE * 5.0, Vector3.ONE * 10.0)
 	var size := box.get_longest_axis_size()
 	entity.set_meta(&"ir_signature", {"material": str(sig.get("material", "vehicle_paint")),
-			"temperature_offset": float(sig.get("warm", 0.0))})
+			"temperature_offset": float(sig.get("warm", 0.0)), "lying": LYING})
 	var layer := IRScene.TWIN_LAYER
 	var root := Node3D.new()
 	root.name = "IRHeat"

@@ -98,6 +98,12 @@ instance uniform bool wave_mesh = false;
 
 #include "res://addons/iris_world/water/water_wash.gdshaderinc"
 
+// Infrared cameras see the same sea: its mesh, waves, foam, ships' hulls and wakes
+#define IR_SOLID
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+uniform int ir_row = 0; // water, in the table of materials (Ocean)
+varying float sun_seen; // below 0: an ordinary camera
+
 group_uniforms ships; // set by Ocean's ShipWaves
 #include "res://addons/iris_world/water/ocean/ships/ship_waves.gdshaderinc"
 
@@ -579,6 +585,7 @@ void fragment() {
 	float elevation = max(dot(reflect(-VIEW, NORMAL), n), 0.0);
 	ROUGHNESS = min(ROUGHNESS, max(sqrt(elevation * 1.5), foam_factor));
 	SPECULAR = 0.5;
+	INFRARED_WATER(ir_row, max(sea_roughness, foam_factor), sun_seen)
 }
 
 float smith_masking_shadowing(float cos_theta, float alpha) {
@@ -594,22 +601,29 @@ float ggx_distribution(float cos_theta, float alpha) {
 }
 
 void light() {
-	vec3 halfway = normalize(LIGHT + VIEW);
-	float dot_nl = max(dot(NORMAL, LIGHT), 2e-5);
-	float dot_nv = max(dot(NORMAL, VIEW), 2e-5);
+	if (sun_seen >= 0.0) { // an infrared camera
+		vec3 to_sun = (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz;
+		if (LIGHT_IS_DIRECTIONAL && dot(to_sun, ir_sun.xyz) > 0.999) {
+			SPECULAR_LIGHT += ir_sun_glint(sun_seen, NORMAL, LIGHT, VIEW, max(sea_roughness, foam_factor)) * ATTENUATION;
+		}
+	} else {
+		vec3 halfway = normalize(LIGHT + VIEW);
+		float dot_nl = max(dot(NORMAL, LIGHT), 2e-5);
+		float dot_nv = max(dot(NORMAL, VIEW), 2e-5);
 
-	// specular
-	float light_mask = smith_masking_shadowing(sea_roughness, dot_nv);
-	float view_mask = smith_masking_shadowing(sea_roughness, dot_nl);
-	float microfacet = ggx_distribution(dot(NORMAL, halfway), sea_roughness);
-	float geometric_attenuation = 1.0 / (1.0 + light_mask + view_mask);
-	SPECULAR_LIGHT += fresnel * microfacet * geometric_attenuation / (4.0 * dot_nv + 0.1) * ATTENUATION * LIGHT_COLOR;
+		// specular
+		float light_mask = smith_masking_shadowing(sea_roughness, dot_nv);
+		float view_mask = smith_masking_shadowing(sea_roughness, dot_nl);
+		float microfacet = ggx_distribution(dot(NORMAL, halfway), sea_roughness);
+		float geometric_attenuation = 1.0 / (1.0 + light_mask + view_mask);
+		SPECULAR_LIGHT += fresnel * microfacet * geometric_attenuation / (4.0 * dot_nv + 0.1) * ATTENUATION * LIGHT_COLOR;
 
-	// diffuse with a subsurface tint on the wave crests
-	const vec3 sss_modifier = vec3(0.9, 1.15, 0.85);
-	float sss_height = max(0.0, wave_height + 2.5) * pow(max(dot(LIGHT, -VIEW), 0.0), 4.0) * pow(0.5 - 0.5 * dot(LIGHT, NORMAL), 3.0);
-	float sss_near = 0.5 * pow(dot_nv, 2.0);
-	float lambertian = 0.5 * dot_nl;
-	DIFFUSE_LIGHT += mix((sss_height + sss_near) * sss_modifier / (1.0 + light_mask) + lambertian, vec3(0.18 + 0.62 * dot_nl), foam_factor)
-			* (1.0 - fresnel) * ATTENUATION * LIGHT_COLOR;
+		// diffuse with a subsurface tint on the wave crests
+		const vec3 sss_modifier = vec3(0.9, 1.15, 0.85);
+		float sss_height = max(0.0, wave_height + 2.5) * pow(max(dot(LIGHT, -VIEW), 0.0), 4.0) * pow(0.5 - 0.5 * dot(LIGHT, NORMAL), 3.0);
+		float sss_near = 0.5 * pow(dot_nv, 2.0);
+		float lambertian = 0.5 * dot_nl;
+		DIFFUSE_LIGHT += mix((sss_height + sss_near) * sss_modifier / (1.0 + light_mask) + lambertian, vec3(0.18 + 0.62 * dot_nl), foam_factor)
+				* (1.0 - fresnel) * ATTENUATION * LIGHT_COLOR;
+	}
 }

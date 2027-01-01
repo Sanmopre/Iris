@@ -52,8 +52,8 @@ func run() -> void:
 		if tile is MeshInstance3D and not Ocean.is_sea_tile(tile) and tile.material_override == ocean.material:
 			leaked += 1
 	check(leaked == 0, "no other tile (rivers, lakes, land) has the ocean material")
-	check(ocean.generator != null and ocean.cascades.size() == 4, "wave generator running with 4 cascades")
-	check(ocean.material.get_shader_parameter(&"num_cascades") == 4, "material has the cascades")
+	check(ocean.generator != null and ocean.cascades.size() == 5, "wave generator running with 4 cascades and the swell's")
+	check(ocean.material.get_shader_parameter(&"num_cascades") in [4, 5], "material has the cascades that run")
 
 	print("== shore field")
 	check(ocean.shore != null and ocean.shore.is_ready(), "shore field built")

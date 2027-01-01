@@ -8,6 +8,7 @@ float clock() {
 	return shared_time < 0.0 ? TIME : shared_time;
 }
 
+#define IR_SOLID
 #include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
 uniform int ir_row = 0; // water (IRMaterials)
 
@@ -152,5 +153,6 @@ void fragment() {
 	ROUGHNESS = mix(clamp(sqrt(sqrt(2.0 * lost + 0.00002)), 0.08, 0.4), 0.9, white);
 	SPECULAR = 0.5;
 	METALLIC = 0.0;
-	INFRARED_SURFACE(ir_row, 0.0)
+	float sun_seen;
+	INFRARED_WATER(ir_row, max(white, 0.15), sun_seen) // (without the sun's glint)
 }
