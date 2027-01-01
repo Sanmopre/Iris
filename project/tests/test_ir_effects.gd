@@ -8,7 +8,7 @@ extends SceneTree
 const FOLDERS := ["res://scripts/entities", "res://scripts/weather", "res://addons/iris_world/water"]
 ## Without one, and why not.
 const WITHOUT := {
-	"realistic_water.gdshader": "opaque: a twin", "realistic_water_far.gdshader": "opaque: a twin",
+	"realistic_water.gdshader": "says it in its include", "realistic_water_far.gdshader": "says it in its include",
 	"wake.gdshader": "draws the height of the waves, in no camera",
 	"vehicle.gdshader": "opaque: a twin", "vehicle_glass.gdshader": "a pane: a twin", "vehicle_contact.gdshader": "a shadow: ir_ignore",
 	"vehicle_halo.gdshader": "glare: ir_ignore",

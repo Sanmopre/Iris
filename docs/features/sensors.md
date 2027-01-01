@@ -33,7 +33,12 @@ switches the other off.
 
 Smoke, steam, dust, condensation trails, spray, explosions, flames and lightning are in the picture as they are in the infrared: smoke is nearly clear, more so in
 long wave than in medium wave; steam and spray are as thick as for the eye; flames and fresh [burnt land](wildfires.md) are the hottest things there. Lamps do not show,
-their warm glass does. Grass, puddles, snow and trees without leaves follow the season and the weather as by day.
+their warm glass does. Grass, puddles, snow, ice and trees without leaves follow the season and the weather as by day.
+
+Seas, lakes, rivers and floods have the same waves, foam, tide and wakes as by day, in which the cold sky shows. Snow, water, dust and mud on vehicles, aircraft and
+ships are there too: snow is as cold as the snow on the ground, and dust on bare metal makes it look warmer, because bare metal mirrors the sky. The day is as cold or
+as warm as `air_temperature` of `Atmosphere` says (a host, or [the weather of a real day](world.md#the-weather-of-a-real-day)); while nobody has set it, as usual at
+the place in that season.
 
 ## EO
 

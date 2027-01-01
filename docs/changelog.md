@@ -25,6 +25,7 @@ matching section below.
   trees, by day, at night and in infrared. A host lights and puts them out; burnt areas of earlier fires can be shown too. [Wildfires](features/wildfires.md)
 - **The infrared camera sees what the eye sees**: smoke, steam, dust under rotors, condensation trails, spray, explosions, gas flares and lightning show as they do in
   the infrared; grass, puddles and trees without leaves are there; closed dam gates no longer show falling water.
+  The sea, lakes and floods have their waves there, and vehicles, aircraft and ships the snow, water and dust on them. Cars no longer get hotter as their wheels turn.
   A fire or a flare in the picture no longer washes out the land around it. [Infrared](features/sensors.md)
 - **An aircraft carrier** of the Nimitz class (`cvn-68`) with elevators, blast deflectors, catapults and wires that move, and an F/A-18E
   (`fa-18e`) for its deck. [The aircraft carrier](features/ships.md#the-aircraft-carrier)

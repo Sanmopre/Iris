@@ -106,6 +106,10 @@ uniform vec2 pattern_scale = vec2(1.0);
 #include "res://addons/iris_world/water/ocean/wakes.gdshaderinc"
 #include "res://addons/iris_world/water/ocean/foam.gdshaderinc"
 
+#define IR_SOLID
+#include "res://addons/iris_ir/shaders/ir_seen.gdshaderinc"
+uniform int ir_row = 0; // water, in the table of materials (InlandWater)
+
 varying vec2 position;
 #include "res://addons/iris_world/water/water_wash.gdshaderinc"
 
@@ -639,4 +643,7 @@ void fragment() {
 	}
 	ALPHA = clamp(ALPHA, 0.0, 1.0) * (1.0 - taken);
 #endif
+	// Infrared cameras see the same waves and currents, and nothing of the bed (without the sun's glint)
+	float sun_seen;
+	INFRARED_WATER(ir_row, max(white, 0.1), sun_seen)
 }

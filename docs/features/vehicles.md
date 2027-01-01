@@ -110,7 +110,7 @@ a model of your own as before ([3D models](models.md)).
 
 Headlamps shine on the road with the sharp upper edge of a dipped beam. Real light sources are expensive, so only the vehicles nearest to the
 camera get them; lamps of the others glow without lighting the road. In the infrared camera, paint, glass and tyres have their own
-material.
+material, and snow, water, dust and mud lie on them as by day.
 
 ## Rain, dust, mud and snow
 

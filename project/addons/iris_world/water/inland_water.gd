@@ -183,6 +183,10 @@ func _material() -> ShaderMaterial:
 		_far.shader = FAR
 		_far.set_meta(&"surface_material", "water")
 		_falling.set_shader_parameter(&"normal1tex", near.get_shader_parameter(&"normal1tex"))
+	if not near.has_meta(&"ir_seen"):
+		for pass_of_it: ShaderMaterial in [near, _far]:
+			pass_of_it.set_meta(&"ir_seen", true) # the twins of rivers and lakes wear them too
+			pass_of_it.set_shader_parameter(&"ir_row", IRMaterials.row_of("water"))
 	if near.next_pass != _far:
 		near.next_pass = _far
 		for parameter in FAR.get_shader_uniform_list(): # what has been set for the near water, its pictures too
