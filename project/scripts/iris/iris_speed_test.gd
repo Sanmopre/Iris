@@ -114,11 +114,12 @@ func _find_middle() -> void:
 	var url := str(_tileset.url)
 	if url.contains("://"):
 		return
-	# The middle of the first district; without districts that of the detailed ground; else the middle of all it covers.
-	# The whole is the last choice: the far land of the layer "horizon" puts its middle tens of kilometres away
+	# The middle of the first district; without districts that of the buildings; else the middle of all it covers.
+	# The whole is the last choice: the far land of the layer "horizon" puts its middle tens of kilometres away,
+	# and the squares of the layer "terrain" reach past the area on one side
 	var folder := url.get_base_dir()
 	var region := []
-	for file in [folder.path_join("district/tileset.json"), folder.path_join("terrain/tileset.json"), url]:
+	for file in [folder.path_join("district/tileset.json"), folder.path_join("buildings/tileset.json"), url]:
 		var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
 		if not doc is Dictionary or not doc.get("root") is Dictionary:
 			continue
