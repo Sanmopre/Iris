@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"tile_motion_turn", Vector4(sin(facing), 0.0, -cos(facing), turned))
 	RenderingServer.global_shader_parameter_set(&"tile_motion_lamps", Vector4(fposmod(_time, Shaders.ROUND),
 			clampf(lamp_luminance * exposure, lamp_min_display, lamp_max_display), fposmod(_time, 32.0), 0.0))
-	var ocean := get_tree().get_first_node_in_group(&"ocean") as Ocean
+	var ocean := get_tree().get_first_node_in_group(&"ocean") as Ocean if is_inside_tree() else null
 	RenderingServer.global_shader_parameter_set(&"tile_motion_sea", Vector4(ocean.tide_now if ocean != null else 0.0,
 			0.05 * clampf(speed / 8.0, 0.15, 1.5), fposmod(_time, 32.0), 0.0))
 
