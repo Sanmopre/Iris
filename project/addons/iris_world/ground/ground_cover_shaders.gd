@@ -252,6 +252,7 @@ WIND_HEAD
 uniform ivec2 ir_rows = ivec2(0); // what it is made of, and snow (IRMaterials)
 global uniform mat4 ground_detail_frame;
 global uniform vec4 ground_weather;
+global uniform vec4 ground_weather_line;
 global uniform mat4 ground_cover_rotors;   // up to four places where a rotor's wind reaches the ground, and how wide it is
 global uniform mat4 ground_cover_winds;    // each: speed (m/s), time (s), 0, 0
 uniform vec4 gc_size = vec4(1.0, 1.0, 0.4, 0.0); // smallest, largest, share of the height that varies, sunk into the ground
@@ -262,6 +263,7 @@ varying vec3 ground;                   // colour of the ground there
 varying vec4 own;                      // random numbers of this thing
 varying float up_plant;                // 0 at the foot, 1 at the top
 varying vec3 tint;
+varying float above_line;               // share of the snow there: the snow line
 varying vec3 fire_here;                // burnt 0..1, what glows, hotter than the air (K)
 
 float hash1(vec2 p) {
@@ -336,6 +338,8 @@ void vertex() {
 	}
 	vec3 arm = mat3(MODEL_MATRIX) * (v * grown);
 	vec3 at = root + arm;
+	above_line = ground_weather_line.y > 0.0 ? smoothstep(-0.5, 0.5, (root.y - ground_weather_line.x) / ground_weather_line.y) : 1.0;
+	above_line *= above_line * above_line;
 	vec3 n = mat3(MODEL_MATRIX) * NORMAL;
 #ifdef BENDS
 	float tall = max(gc_tall * grown.y * length(MODEL_MATRIX[1].xyz), 0.02); // (0: not there in this season)
@@ -358,7 +362,7 @@ void vertex() {
 }
 
 void fragment() {
-	float snow = smoothstep(0.0, 0.05, ground_weather.z);
+	float snow = smoothstep(0.0, 0.05, ground_weather.z * above_line);
 	float l = dot(ground, vec3(0.2126, 0.7152, 0.0722));
 	SPECULAR = 0.25;
 	ROUGHNESS = 0.9;

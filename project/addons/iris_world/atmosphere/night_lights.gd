@@ -25,6 +25,7 @@ extends Node
 ## - The tileset's own lights (airports, warning lights of tall structures): NightLights tells the tileset the time of
 ##   day, the time of the flashes and the haze (Cesium3DTileset.update_lights).
 ##
+## - Road tunnels: the lamps near the camera light the road and the walls, day and night (night/tunnel_lights.gd).
 ## - Floodlights: the tileset's own lights whose group ends in one of flood_groups (the lamps on the masts of an airport's
 ##   aprons, "airport/SVQ/apron") light the ground: a SpotLight3D for the lamps of each mast, the way their lenses face.
 ##
@@ -48,6 +49,7 @@ const LightPoints := preload("night/light_points.gd")
 const LightPools := preload("night/light_pools.gd")
 const TownMap := preload("night/town_map.gd")
 const TownGlow := preload("night/town_glow.gd")
+const TunnelLights := preload("night/tunnel_lights.gd")
 const FarTowns := preload("night/far_towns.gd")
 const PoolShaders := preload("night/pool_shaders.gd")
 const SurfaceShader := preload("res://addons/cesium_godot/atmosphere/surface_shader.gd")
@@ -105,6 +107,14 @@ const SurfaceShader := preload("res://addons/cesium_godot/atmosphere/surface_sha
 @export var lantern_pool_max_display := 0.5
 ## Lanterns farther than this from the camera light nothing (m); they fade out over the last third.
 @export var lantern_distance := 120.0
+
+@export_group("Road tunnels")
+## Luminous intensity of a lamp of a tunnel (cd): they burn day and night.
+@export var tunnel_intensity := 2500.0
+## Darkest and brightest a white road 5 m below it is drawn (display units, 1 = white). By day the picture is exposed for the sun.
+@export_range(0.0, 1.0) var tunnel_min_display := 0.16
+@export_range(0.0, 1.0) var tunnel_max_display := 0.6
+@export var tunnel_color := Color(1.0, 0.93, 0.8)
 
 @export_group("Floodlights")
 ## Last part of the light groups that light the ground around them.
@@ -183,6 +193,7 @@ var night := 0.0
 
 var lamps := StreetLamps.new(self)
 var lanterns := Lanterns.new(self)
+var tunnels := TunnelLights.new(self)
 var windows := FacadeWindows.new(self)
 var glow := GlowingMaterials.new(self)
 var areas := LightAreas.new()
@@ -240,6 +251,7 @@ func _add(node: GeometryInstance3D) -> void:
 		lanterns.add(node)
 		lanterns.add_floods(node)
 		points.add(node)
+		tunnels.add(node)
 		windows.add(node)
 
 
@@ -316,7 +328,7 @@ func light_groups() -> PackedStringArray:
 	if tileset != null and tileset.has_method(&"get_light_groups"):
 		for group in tileset.get_light_groups():
 			found[group] = true
-	for group in lamps.groups() + points.groups() + lanterns.groups() + glow.groups():
+	for group in lamps.groups() + points.groups() + lanterns.groups() + tunnels.groups() + glow.groups():
 		found[group] = true
 	if not windows.is_empty():
 		found[WINDOWS] = true
@@ -392,6 +404,7 @@ func _process(_delta: float) -> void:
 	points.update(exposure, extinction)
 	pools.update(pool_light(exposure))
 	lanterns.update(exposure)
+	tunnels.update(exposure, get_viewport().get_camera_3d())
 	windows.update(exposure, extinction)
 	_update_towns(exposure, extinction)
 	atmosphere.ground_glow_luminance = minf(maxf(_glow, _town_glow_here), ground_glow_max_display / exposure)

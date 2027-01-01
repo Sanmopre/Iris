@@ -5,9 +5,10 @@ extends Node
 ##
 ##   ig_interface.CelestialSphere  the date and time (CelestialClock); between two updates Iris' clock runs on by itself
 ##   netn.Weather                  wind (rain, sea, clouds, trees and crops), precipitation, haze and visibility at the ground
-##   netn.LandSurface              the same, and the depth of the snow and the moisture of the ground (GroundWeather)
+##   netn.LandSurface              the same, and the depth of the snow, the moisture and the ice of the ground (GroundWeather)
 ##   netn.WaterSurface             seaState: the wind that raised the sea (Ocean); tide: its height over the mean; swell: waves from far away
 ##   netn.TroposphereLayer         a layer with `cloud` is a cloud layer; one with a haze of the fog kind is the fog layer
+##   iris.WeatherDetails           the snow line, ice, lens clouds over mountains, fog over the sea
 ##
 ## Haze of the kinds dust and sand is desert dust in the air (Atmosphere.dust_visibility): the sky turns yellow to orange.
 ## A layer of cumulonimbus is made of storms, with lightning (Lightning).
@@ -35,6 +36,7 @@ signal applied
 
 const TIME_CLASS := "ig_interface.CelestialSphere"
 const WEATHER_CLASS := "netn.Weather"
+const DETAILS_CLASS := "iris.WeatherDetails"
 ## Precipitation (mm/h) that Iris shows at full intensity: heavy rain (IrScene uses the same scale).
 const HEAVY_MM_H := 8.0
 ## Ocean.sea_wind (m/s) for each degree of the Douglas scale (netn.SeaStateEnum16).
@@ -54,6 +56,8 @@ const HAZE_COLOURS := {SenNetnMetoc.HazeTypeEnum32.dust: Vector3(0.95, 0.80, 0.5
 	SenNetnMetoc.HazeTypeEnum32.smoke: Vector3(0.62, 0.60, 0.58), SenNetnMetoc.HazeTypeEnum32.volcanicAsh: Vector3(0.55, 0.53, 0.51)}
 ## GroundWeather's film of water and puddles for each netn.SurfaceMoistureEnum16: dry, wet, flooded, heavily flooded.
 const MOISTURE: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0.25), Vector2(1, 0.7), Vector2(1, 1)]
+## GroundWeather's ice for each netn.RoadIceConditionEnum16: none, patches, black ice, slush, sheet ice, extreme sheet ice.
+const ICE: Array[float] = [0.0, 0.35, 0.5, 0.25, 0.8, 1.0]
 ## The thinnest layer of clouds (m).
 const THINNEST_LAYER := 100.0
 ## Radius (m) of the weather at a point (a geoReference without a size).
@@ -63,6 +67,7 @@ const RAIN_TOP := 3000.0
 
 var _times: Array[SenObject] = []
 var _conditions: Array[SenObject] = []
+var _details: Array[SenObject] = []
 var _own := {} # Iris' own values, [node, property] -> value, while a host sets the weather
 var _areas := {} # geoReference as text -> WeatherArea
 var _dirty := false
@@ -97,6 +102,13 @@ func add_object(obj: SenObject) -> bool:
 			push_warning("IrisEnvironment: '%s' goes with an object or a feature (geoReference), not with a place: not shown" % obj.get_name())
 		_dirty = true
 		return true
+	if obj.is_a(DETAILS_CLASS):
+		_details.append(obj)
+		obj.property_changed.connect(_on_weather_changed)
+		if _details.size() > 1:
+			push_warning("IrisEnvironment: %d objects tell details of the weather; '%s' counts" % [_details.size(), _details[0].get_name()])
+		_dirty = true
+		return true
 	return false
 
 
@@ -107,6 +119,11 @@ func remove_object(obj: SenObject) -> bool:
 		if _times.is_empty() and clock != null and active:
 			clock.paused = false # the clock runs on from the host's time
 		_apply_time()
+		return true
+	if obj in _details:
+		_details.erase(obj)
+		obj.property_changed.disconnect(_on_weather_changed)
+		_dirty = true
 		return true
 	if obj in _conditions:
 		_conditions.erase(obj)
@@ -122,7 +139,7 @@ func has_time() -> bool:
 
 
 func has_weather() -> bool:
-	return not _conditions.is_empty()
+	return not _conditions.is_empty() or not _details.is_empty()
 
 
 func _process(_delta: float) -> void:
@@ -171,6 +188,7 @@ func _apply_weather() -> void:
 		_apply_fog(ground, layers)
 		_apply_clouds(ground, layers)
 		_apply_sea(conditions)
+	_apply_details()
 	_apply_areas()
 	applied.emit()
 
@@ -212,6 +230,39 @@ func _apply_surface(conditions: Array[SenObject]) -> void:
 	var surface := _surface_of(conditions)
 	for property in surface:
 		_set_value(ground_weather, property, surface[property])
+
+
+## What only Iris' own class tells.
+func _apply_details() -> void:
+	if _details.is_empty():
+		return
+	var told := _details[0]
+	var line = told.get_property(&"snowLine")
+	if line != null and atmosphere != null:
+		_set_value(atmosphere, &"snow_line", clampf(float(line), 0.0, 9000.0))
+	var ice = told.get_property(&"ice")
+	if ice != null and ground_weather != null:
+		_set_value(ground_weather, &"fixed_ice", clampf(float(ice), 0.0, 1.0))
+	if clouds == null:
+		return
+	var more: Array[CloudLayer] = clouds.extra_layers.duplicate()
+	var fog = told.get_property(&"seaFog")
+	if fog != null and float(fog.amount) > 0.0:
+		more.push_front(_layer(CloudLayer.Type.SEA_FOG, float(fog.amount), 0.0, float(fog.thickness)))
+	var lenses = told.get_property(&"lensClouds")
+	if lenses != null and float(lenses.amount) > 0.0:
+		more.push_front(_layer(CloudLayer.Type.LENTICULAR, float(lenses.amount), float(lenses.base), float(lenses.thickness)))
+	if more.size() > clouds.extra_layers.size():
+		_set_value(clouds, &"extra_layers", more)
+
+
+static func _layer(type: int, amount: float, base: float, thickness: float) -> CloudLayer:
+	var layer := CloudLayer.new()
+	layer.type = type
+	layer.coverage = cloud_coverage(clampf(amount, 0.0, 1.0) * 100.0)
+	layer.base = base
+	layer.top = base + maxf(thickness, THINNEST_LAYER)
+	return layer
 
 
 ## The densest fog, from a layer (its base and top) or from the ground (Iris' own base and top).
@@ -296,7 +347,7 @@ func _fill_area(area: WeatherArea, conditions: Array[SenObject]) -> void:
 	area.own_clouds = _tells_clouds(layers)
 	var own: Array[CloudLayer] = []
 	if area.own_clouds:
-		own = _clouds_of(layers).filter(func(l): return l.type != CloudLayer.Type.CIRRUS)
+		own = _clouds_of(layers).filter(func(l): return not CloudLayer.is_sheet(l.type))
 	area.clouds = own
 	# It rains out of the lowest clouds there
 	area.rain_top = RAIN_TOP
@@ -313,6 +364,7 @@ func _fill_area(area: WeatherArea, conditions: Array[SenObject]) -> void:
 	area.fixed_wetness = -1.0
 	area.fixed_puddles = -1.0
 	area.fixed_snow_depth = -1.0
+	area.fixed_ice = -1.0
 	var surface := _surface_of(ground)
 	for property in surface:
 		area.set(property, surface[property])
@@ -453,6 +505,9 @@ static func _surface_of(ground: Array[SenObject]) -> Dictionary:
 		var wettest: int = clampi(moisture.max(), 0, MOISTURE.size() - 1)
 		out[&"fixed_wetness"] = MOISTURE[wettest].x
 		out[&"fixed_puddles"] = MOISTURE[wettest].y
+	var iced := _values(land, &"iceCondition").map(func(i): return ICE[clampi(int(i), 0, ICE.size() - 1)])
+	if not iced.is_empty():
+		out[&"fixed_ice"] = iced.max()
 	return out
 
 
@@ -488,7 +543,7 @@ static func _has_clouds(o: SenObject) -> bool:
 ## one sheet of cirrus: the lowest ones.
 static func _clouds_of(layers: Array[SenObject]) -> Array[CloudLayer]:
 	var drawn := layers.filter(_has_clouds)
-	var is_sheet := func(o: SenObject): return cloud_type(int(o.get_property(&"cloud").type)) == CloudLayer.Type.CIRRUS
+	var is_sheet := func(o: SenObject): return CloudLayer.is_sheet(cloud_type(int(o.get_property(&"cloud").type)))
 	var base := func(o: SenObject): return float(o.get_property(&"layer").base) + (1e6 if is_sheet.call(o) else 0.0)
 	drawn.sort_custom(func(a, b): return base.call(a) < base.call(b))
 	var shown: Array[CloudLayer] = []
@@ -496,7 +551,7 @@ static func _clouds_of(layers: Array[SenObject]) -> Array[CloudLayer]:
 		var limit: int = 1 if is_sheet.call(o) else VolumetricClouds.MAX_LAYERS
 		var cloud = o.get_property(&"cloud")
 		var layer = o.get_property(&"layer")
-		if shown.filter(func(l): return (l.type == CloudLayer.Type.CIRRUS) == is_sheet.call(o)).size() >= limit:
+		if shown.filter(func(l): return CloudLayer.is_sheet(l.type) == is_sheet.call(o)).size() >= limit:
 			push_warning("IrisEnvironment: '%s' is one cloud layer too many: not shown" % o.get_name())
 			continue
 		var one := CloudLayer.new()
@@ -567,13 +622,19 @@ static func cloud_type(netn_type: int) -> int:
 	match netn_type:
 		SenNetnMetoc.CloudTypeEnum32.noCloud, SenNetnMetoc.CloudTypeEnum32.invalidCloudClassification:
 			return -1
-		SenNetnMetoc.CloudTypeEnum32.cirrus, SenNetnMetoc.CloudTypeEnum32.cirrocumulus, \
-		SenNetnMetoc.CloudTypeEnum32.cirrostratus:
+		SenNetnMetoc.CloudTypeEnum32.cirrus:
 			return CloudLayer.Type.CIRRUS
-		SenNetnMetoc.CloudTypeEnum32.altocumulus, SenNetnMetoc.CloudTypeEnum32.stratocumulus:
+		SenNetnMetoc.CloudTypeEnum32.cirrocumulus:
+			return CloudLayer.Type.CIRROCUMULUS
+		SenNetnMetoc.CloudTypeEnum32.cirrostratus:
+			return CloudLayer.Type.CIRROSTRATUS
+		SenNetnMetoc.CloudTypeEnum32.altocumulus:
+			return CloudLayer.Type.ALTOCUMULUS
+		SenNetnMetoc.CloudTypeEnum32.altostratus:
+			return CloudLayer.Type.ALTOSTRATUS
+		SenNetnMetoc.CloudTypeEnum32.stratocumulus:
 			return CloudLayer.Type.STRATOCUMULUS
-		SenNetnMetoc.CloudTypeEnum32.altostratus, SenNetnMetoc.CloudTypeEnum32.nimbostratus, \
-		SenNetnMetoc.CloudTypeEnum32.stratus:
+		SenNetnMetoc.CloudTypeEnum32.nimbostratus, SenNetnMetoc.CloudTypeEnum32.stratus:
 			return CloudLayer.Type.STRATUS
 		SenNetnMetoc.CloudTypeEnum32.cumulonimbus:
 			return CloudLayer.Type.CUMULONIMBUS

@@ -119,14 +119,14 @@ the terrain, drifting with the wind. Their shadows darken the sunlit ground, and
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `cloud_type` | cumulus | The main layer: cumulus, stratocumulus, stratus or cumulonimbus |
+| `cloud_type` | cumulus | The main layer: one of the [kinds of cloud](#kinds-of-cloud) |
 | `cloud_floor`, `cloud_ceiling` | 1500, 6000 | Cloud base and top, metres above the ellipsoid |
 | `coverage` | 0.82 | About 0.7 scattered, 0.85 broken, 1 overcast |
 | `density`, `extinction`, `sharpness` | 1, 0.04, 1 | Cloud density and edge softness |
 | `wind` | (8, 2) | m/s towards east (x) and north (y) |
 | `resolution_divider` | 2 | Cloud buffer resolution: 1 full, 2 half, 4 quarter |
 | `max_distance` | 150000 | Clouds farther than this (m) are not drawn |
-| `extra_layers` | none | More layers: type (cumulus, stratocumulus, stratus, cirrus, cumulonimbus), amount (FEW, SCT, BKN, OVC), base, top |
+| `extra_layers` | none | More layers: type, amount (FEW, SCT, BKN, OVC), base, top |
 | `shadow_strength` | 0.9 | Cloud shadows on the ground; 0 = off |
 | `reflection_size` | 384 | Width of the picture of the clouds for reflections; 0 = reflections show a clear sky |
 | `halo` | 1 | Ring of 22° around the sun or the moon in cirrus, with the two bright spots beside a low sun |
@@ -136,6 +136,22 @@ the terrain, drifting with the wind. Their shadows darken the sunlit ground, and
 draws the clouds all around the camera into a small picture for that, some rows in each frame.
 
 On the debug panel, the **Weather** page has the main settings and the **Clouds** page adds and removes layers.
+
+### Kinds of cloud
+
+| Type | Looks like | Usual height (m) |
+|---|---|---|
+| `CUMULUS`, `STRATOCUMULUS`, `STRATUS`, `CUMULONIMBUS` | Heaps, rolls, a grey lid, [storms](#thunderstorms) | 500 to 12000 |
+| `ALTOCUMULUS` | Mackerel sky: rows of small white puffs | 3000 to 5000 |
+| `ALTOSTRATUS` | An even grey veil, with the sun as a blurred patch in it | 3000 to 6000 |
+| `LENTICULAR` | Smooth lenses, one or several on top of each other, that stand still in the lee of mountains while the wind blows through them | 4000 to 7000 |
+| `SEA_FOG` | Banks of fog on the sea that reach a little over the coast and into bays | 0 to 200 |
+| `CIRRUS` | Streaks of ice | 8000 to 10000 |
+| `CIRROCUMULUS` | Fine ripples and grains, high up | 7000 to 9000 |
+| `CIRROSTRATUS` | A thin white veil with a halo around the sun | 8000 to 10000 |
+
+The last three are thin sheets: one of them is drawn at a time. Lens clouds look for the mountains around the camera, and sea fog for the
+coast, in a map of the world's heights that comes with Iris; where there are no mountains there are no lenses.
 
 ## Thunderstorms
 
@@ -323,6 +339,14 @@ The node `GroundWeather` does it, on the debug panel's **Weather** page:
 If it already rains or snows when Iris starts, the ground starts as after an hour of it. Puddles and patches are fixed to the
 Earth, so they are in the same place on every computer.
 
+### Snow line and ice
+
+- `snow_line` of the Atmosphere is the height above the sea where snow begins (m; below 0: none). Above it rain falls as snow and the
+  snow lies, below it it rains. The border is about 180 m wide and uneven: patches first, then a closed cover.
+- On slopes to the north the snow reaches down 180 m farther (`north_slopes`), and on sunny ones it ends higher.
+- `ice` of `GroundWeather` (0 to 1) lays ice in patches on roads, runways and other hard ground: dark and smooth where water froze,
+  grey where it is rough. With `automatic` on, water on the ground freezes by itself when the air is below zero.
+
 ### Thickness, tracks and vehicles
 
 Snow is not only a colour: it raises what it lies on by its depth. Roofs, kerbs, walls, benches and parked cars get a white edge
@@ -332,14 +356,16 @@ that grows with it, boughs carry a line of it, and level ground rises. Glass, le
   step. The newest 6,000 marks stay, in a square of 64 m around the camera they are drawn; 5 cm of new snow fill them, and
   they go with the snow.
 - **Road vehicles** (`rpr.GroundVehicle`) get white on their roofs, bonnets and boots, less the
-  farther and faster they drive. In the rain they look as in dry weather.
+  farther and faster they drive. They also get [wet, dusty and muddy](vehicles.md#rain-dust-mud-and-snow).
+- **Aircraft, ships and external vehicles** carry snow, water and dust too, in a thin layer over their own materials. An aircraft
+  that takes off loses its snow.
 
 | Setting of `GroundWeather` | Default | Meaning |
 |---|---|---|
 | `thick_snow` | on | Off: snow is only a colour |
 | `tracks` | on | Wheels and feet leave tracks |
 
-Limits: vehicles do not know that they stand under a roof; aircraft and ships stay as they are; heights and lines of sight know the
+Limits: heights and lines of sight know the
 ground without its snow; a track is a shade and a hollow in the look of the snow, not in its shape.
 
 ## Rain on the lens or windscreen
@@ -510,7 +536,8 @@ A host switches or dims lights through the [`control` object](../sen/published.m
 
 - `setLightGroup(group, level)`: a **group**, by its path. `airport/SVQ/09-27/papi` is one PAPI, `airport/SVQ/09-27` a
   runway, `airport/SVQ` an airport, `obstruction` all the warning lights, `district/<name>` a detailed district,
-  `city/street_lamps` and `city/windows` the rest of the city. `lightGroups` lists those in the loaded tiles.
+  `city/street_lamps` and `city/windows` the rest of the city, `tunnel/lamps` the lamps of road tunnels, `heliport/<code>/perimeter` the
+  lights of a helicopter pad, `heliport/<code>/windsock` the lamp at its windsock. `lightGroups` lists those in the loaded tiles.
   `resetLightGroups()` turns everything on again.
 - `setLightArea(area)`: the street lamps, lanterns, windows and rooms in a **circle on the ground**, such as a
   neighbourhood without power. Up to 16 areas; `removeLightArea(name)` gives the light back. Runway and warning lights follow
@@ -574,5 +601,31 @@ An object with a `geoReference` counts only there: a storm over one town, fog in
 - Up to 4 places wet or whiten the ground, and up to 10 layers of clouds, rain, haze and fog are drawn. The nearest ones go first.
 - The sea, sheets of cirrus and the drift of the clouds are the same everywhere.
 
-Not used yet: pressure, ice on
-the ground, tides, currents and waves. Heights above mean sea level are taken as heights above the ellipsoid.
+### Snow line, ice, lens clouds and sea fog
+
+NETN has no words for these. A host publishes an object of the class `iris.WeatherDetails` on `ig.env`, for the whole scene; each property
+may be left out:
+
+| Property | In Iris |
+|---|---|
+| `snowLine` | Height above the sea (m) where snow begins. See [Snow line and ice](#snow-line-and-ice) |
+| `ice` | Ice on roads and runways, 0 to 1 |
+| `lensClouds` | `base`, `thickness` and `amount` of lens clouds over the mountains |
+| `seaFog` | `thickness` and `amount` of the fog on the sea |
+
+`iceCondition` of `netn.LandSurface` puts ice on the ground as well, also for one place.
+
+### The weather of a real day
+
+Iris can take the weather of a chosen day and hour from the American forecast model GFS: wind, clouds, rain, snow, the snow on the ground, the snow
+line, visibility and temperature at the camera. It is free, needs no account, and goes from 2021 to two weeks from now.
+
+- `iris.exe -- --weather=2021-01-09T12:00` starts with that day (UTC); on the debug panel, the **Weather** page has a field for it.
+- A host process of its own sends it to any Iris over Sen, without a window:
+  `godot --headless --path project -s res://scripts/weather/send_weather.gd -- --weather=2021-01-09T12:00 --place=40.42,-3.70`
+
+The date of the scene changes with it, and the weather follows the clock from hour to hour. The files come from the archive
+[NOAA GFS](https://registry.opendata.aws/noaa-gfs-bdp-pds) over the internet, about 6 MB for three hours of weather, and are kept on the disk. The model
+has one value for every 50 km: it knows the front that passes, not the shower over one village. On several computers only the main one asks.
+
+Not used yet: pressure, tides, currents and waves. Heights above mean sea level are taken as heights above the ellipsoid.

@@ -28,6 +28,8 @@ var step := 0.6
 var found := false
 ## Its normal, engine axes of the last answer (unit).
 var normal := Vector3.UP
+## What the ground is made of there (surface_material of the tiles), or empty.
+var material := ""
 
 var _asked := false
 var _answered := false
@@ -123,6 +125,7 @@ func _query(georeference: CesiumGeoreference, to_ecef: Basis, service: HatHotSer
 	if not found:
 		return
 	_ground = hit.position
+	material = str(hit.get("surface_material", ""))
 	normal = (hit.normal as Vector3).normalized()
 	if normal.dot(_up) < 0.0:
 		normal = -normal

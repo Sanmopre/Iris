@@ -13,6 +13,14 @@ matching section below.
 - **Waves and wakes on lakes and rivers**: the wind raises waves, ships rock on them and leave a wake. [Rivers, lakes and dams](features/world.md#rivers-lakes-and-dams)
 - **Floods**: rivers leave their banks as high as Spain's official maps say for 10, 100 and 500 years. The setting is `flood` of
   `FloodWater`. [Floods](features/world.md#floods)
+- **More kinds of cloud**: mackerel skies, high ripples, grey and white veils, lens clouds over mountains and banks of sea fog. The middle and
+  high clouds of a host have their own look now. [Kinds of cloud](features/world.md#kinds-of-cloud)
+- **The weather of a real day**: `--weather=2021-01-09T12:00` takes wind, clouds, rain and snow of that hour from the free American forecast, for
+  days since 2021 and up to two weeks ahead. [The weather of a real day](features/world.md#the-weather-of-a-real-day)
+- **Snow line and ice**: snow begins at a height and reaches farther down on north slopes, and ice lies in patches on roads and runways.
+  [Snow line and ice](features/world.md#snow-line-and-ice)
+- **Wet, dusty, muddy and snowy vehicles**, and aircraft and ships with water, dust and snow on them.
+  [Rain, dust, mud and snow](features/vehicles.md#rain-dust-mud-and-snow)
 - **Wildfires**: fronts of flame that run with the wind and up the slopes over what grows there, their smoke columns, and burnt land with embers and black
   trees, by day, at night and in infrared. A host lights and puts them out; burnt areas of earlier fires can be shown too. [Wildfires](features/wildfires.md)
 - **The infrared camera sees what the eye sees**: smoke, steam, dust under rotors, condensation trails, spray, explosions, gas flares and lightning show as they do in

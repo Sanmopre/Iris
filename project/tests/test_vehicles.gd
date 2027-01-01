@@ -33,9 +33,57 @@ func until(condition: Callable, timeout := TIMEOUT) -> bool:
 
 func run() -> void:
 	_check_models()
+	_check_weather()
 	await _check_sen()
 	print("== %s" % ("PASS" if _failures == 0 else "%d FAILURES" % _failures))
 	quit(1 if _failures > 0 else 0)
+
+
+## Water, dust, mud and snow on a vehicle (EntityWeather).
+func _check_weather() -> void:
+	print("== weather on a vehicle")
+	var air := Atmosphere.new()
+	var ground := GroundWeather.new()
+	ground.atmosphere = air
+	var here := PackedFloat64Array([ORIGIN.x, ORIGIN.y, ORIGIN.z])
+	var nowhere := Vector3(NAN, 0.0, 0.0)
+	var drive := func(on: EntityWeather, seconds: float, speed: float, soil: String, flying := false) -> void:
+		for i in int(seconds):
+			on.advance(1.0, ground, air, here, speed, soil, nowhere, Vector3.UP, flying)
+	var car := EntityWeather.new("car", 0.8, 1.5)
+	var twin := EntityWeather.new("car", 0.8, 1.5)
+	check(car.dust == twin.dust and car.dust < 0.8, "the same dirt on every computer")
+	drive.call(car, 5.0, 0.0, "asphalt")
+	check(car.wet == 0.0 and car.snow == 0.0, "dry in dry weather")
+	var before := car.dust
+	drive.call(car, 120.0, 12.0, "soil")
+	check(car.dust > before + 0.3, "a track makes it dusty (%.2f, %.2f)" % [before, car.dust])
+	air.precipitation = Precipitation.Type.RAIN
+	air.precipitation_intensity = 0.8
+	drive.call(car, 60.0, 0.0, "asphalt")
+	check(car.wet > 0.9 and car.rain > 0.5, "rain wets it")
+	drive.call(car, 1800.0, 0.0, "asphalt")
+	check(car.dust < 0.1, "and washes off the dust")
+	air.precipitation = Precipitation.Type.NONE
+	ground.wetness = 1.0
+	before = car.mud
+	drive.call(car, 60.0, 12.0, "soil")
+	check(car.mud > before + 0.5, "a wet track makes it muddy (%.2f)" % car.mud)
+	ground.wetness = 0.0
+	drive.call(car, 1800.0, 0.0, "asphalt")
+	check(car.wet < 0.1, "it dries")
+	ground.snow_depth = 0.1
+	drive.call(car, 2.0, 0.0, "asphalt")
+	check(car.snow > 0.05, "snow lies on it")
+	drive.call(car, 200.0, 25.0, "asphalt")
+	check(car.snow < 0.01, "and is blown off on the way")
+	var jet := EntityWeather.new("jet", 0.2, 10.0)
+	drive.call(jet, 2.0, 0.0, "asphalt")
+	check(jet.snow > 0.05, "snow on a parked aircraft")
+	drive.call(jet, 20.0, 90.0, "", true)
+	check(jet.snow < 0.01 and jet.mud < 0.25, "none on one in the air")
+	ground.free()
+	air.free()
 
 
 func _check_models() -> void:
