@@ -301,7 +301,7 @@ static func twin(cull: String, alpha_scissor: bool, move := "", plant := 0, moti
 		motion = ""
 	var key := "%s|%s|%s|%d|%s|%s|%s|%s" % [cull, alpha_scissor, move, plant, motion, leaves, burns, lying]
 	if not _cache.has(key):
-		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
+		var code := TWIN.replace("CULL", cull).replace("#include_common", COMMON).replace("\tIR_BAND", "\t" + BAND)
 		code = code.replace("SCISSOR_LINE", "ALPHA = a;\n\tALPHA_SCISSOR_THRESHOLD = scissor;" if alpha_scissor else "")
 		code = code.replace("#include_lying", '#include "%s"' % lying if not lying.is_empty() else "")
 		code = code.replace("#include_move", '#include "%s"' % move if not move.is_empty() else "")
@@ -368,7 +368,7 @@ static func register_globals() -> void:
 static func emitter() -> Shader:
 	if not _cache.has("emitter"):
 		var s := Shader.new()
-		s.code = EMITTER.replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
+		s.code = EMITTER.replace("#include_common", COMMON).replace("\tIR_BAND", "\t" + BAND)
 		_cache["emitter"] = s
 	return _cache["emitter"]
 
@@ -376,6 +376,6 @@ static func emitter() -> Shader:
 static func plume() -> Shader:
 	if not _cache.has("plume"):
 		var s := Shader.new()
-		s.code = PLUME.replace("#include_common", COMMON).replace("IR_BAND\n", BAND)
+		s.code = PLUME.replace("#include_common", COMMON).replace("\tIR_BAND", "\t" + BAND)
 		_cache["plume"] = s
 	return _cache["plume"]

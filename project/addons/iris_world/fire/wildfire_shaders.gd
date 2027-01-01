@@ -126,6 +126,8 @@ static func key_of(m: BaseMaterial3D) -> String:
 
 
 static func places(key: String) -> SurfaceShader.Lines:
+	if key == "views":
+		key = "far"
 	if key == "" or key == "ground":
 		return null
 	return SurfaceShader.Lines.new(PLANT_HEAD, PLANT_VERTEX.replace("FIELD", "" if key == "far" else FIELD), "")
@@ -135,12 +137,14 @@ static func looks(key: String, lit: bool) -> SurfaceShader.Lines:
 	match key:
 		"ground": return SurfaceShader.Lines.new(INCLUDE, "", GROUND) if lit else null
 		"wood": return SurfaceShader.Lines.new(PLANT_HEAD, "", WOOD)
-		"leaves", "far": return SurfaceShader.Lines.new(PLANT_HEAD, "", _leaves(key, "ALPHA = 0.0;"))
+		"leaves", "far", "views": return SurfaceShader.Lines.new(PLANT_HEAD, "", _leaves(key, "ALPHA = 0.0;"))
 	return null
 
 
 static func _leaves(key: String, gone: String) -> String:
-	return LEAVES.replace("REST", "0.7" if key == "far" else "1.0").replace("GONE", gone)
+	var lines := LEAVES.replace("REST", "0.7" if key != "leaves" else "1.0").replace("GONE", gone)
+	# (the card of TreeViews is not where the tree is: it says which place of the tree a pixel shows)
+	return lines.replace("fire_leaf", "views_at") if key == "views" else lines
 
 
 ## For a thermal twin: {head, vertex, leaves}; `a` is the pixel's alpha there.
