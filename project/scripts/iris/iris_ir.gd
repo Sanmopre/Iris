@@ -28,6 +28,8 @@ const RESIDUE_SECONDS := 60.0
 @export var signatures: Dictionary[String, Dictionary] = {
 	"rpr.Aircraft": {"material": "vehicle_paint", "warm": 4.0, "recovery": 0.85,
 			"hot": [[Vector3(0.0, 0.0, 0.45), 0.08, 650.0]], "plume": [700.0, 1.2, 0.7]},
+	"helicopter": {"material": "vehicle_paint", "warm": 4.0, "recovery": 0.85,
+			"hot": [[Vector3(0.0, 0.15, 0.12), 0.025, 520.0]]}, # (its engines blow into the rotor's wind: no plume behind it)
 	"rpr.GroundVehicle": {"material": "vehicle_paint", "warm": 6.0, "recovery": 0.0,
 			"hot": [[Vector3(0.0, 0.25, 0.3), 0.18, 360.0], [Vector3(0.35, -0.2, 0.48), 0.05, 430.0]]},
 	"rpr.SurfaceVessel": {"material": "vehicle_paint", "warm": 3.0, "recovery": 0.0,
@@ -155,6 +157,9 @@ func _process(delta: float) -> void:
 # --- Entities ---------------------------------------------------------------------------------------------
 
 func _signature(entity: SenEntity) -> Dictionary:
+	if entity.behaviour is RotorDriver and signatures.has("helicopter") \
+			and (entity.behaviour as RotorDriver).get_rotors().any(func(r: Dictionary) -> bool: return r.kind == "main_rotor"):
+		return signatures.helicopter
 	for qualified_class in entity.lineage:
 		if signatures.has(qualified_class):
 			return signatures[qualified_class]

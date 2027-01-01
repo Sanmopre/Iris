@@ -72,8 +72,9 @@ void fragment() {
 	vec3 light = vec3(0.0);
 	float stride = max(5.0, s * 0.011);
 	s += stride * rough;
+	float enough = IR_CAMERA ? 0.0005 : 0.01; // (what is left shows through in the infrared)
 	for (int i = 0; i < 150; i++) {
-		if (s >= to || clear < 0.01) {
+		if (s >= to || clear < enough) {
 			break;
 		}
 		vec3 p = e + d * s;
@@ -125,7 +126,7 @@ void fragment() {
 	AO = clamp(sky / weight, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;
 	EMISSION = light / weight * glow;
-	ALPHA = weight;
+	ALPHA = min(weight, 1.0);
 	LIGHT_VERTEX = at;
 	vec4 clip = PROJECTION_MATRIX * vec4(at, 1.0);
 	DEPTH = clip.z / clip.w;

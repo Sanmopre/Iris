@@ -159,7 +159,7 @@ void fragment() {
 			warmth += w * mixed * mixed;
 			weight += w;
 			clear *= 1.0 - met;
-			if (clear < 0.01) { break; }
+			if (clear < (IR_CAMERA ? 0.0005 : 0.01)) { break; }
 		}
 		s += step_long;
 	}

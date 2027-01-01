@@ -177,7 +177,7 @@ static func _mask_shader(shader: Shader) -> Shader:
 		tail = """
 	// Cloud mask (IrisFx.cloud_mask): depth where the effect shows, its glow as coverage (the smoke's own alpha
 	// is already in the colour's alpha)
-	float iris_glow = clamp(max(EMISSION.r, max(EMISSION.g, EMISSION.b)), 0.0, 1.0) * (1.0 - ALPHA);
+	float iris_glow = clamp(max(EMISSION.r, max(EMISSION.g, EMISSION.b)), 0.0, 1.0) * (1.0 - clamp(ALPHA, 0.0, 1.0));
 	if (ALPHA < 0.004 && iris_glow < 0.004) {
 		discard;
 	}
