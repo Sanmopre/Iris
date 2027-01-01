@@ -43,6 +43,10 @@ static func _or(value: float, otherwise: float) -> float:
 	return otherwise if is_nan(value) else value
 
 
+## Visibility of the air between drops and flakes, at least (m).
+const THROUGH_RAIN := 3000.0
+
+
 ## Dictionary with wind and wind_aloft (Vector2, m/s to the east and north), temperature (Celsius), humidity (%), visibility (m), rain (mm/h),
 ## snows (bool), snow (m, lying), snow_line (m above the sea; -1: none), fog (m, its visibility; 0: none), sea_fog (bool), lens_clouds (0..1),
 ## clouds: Array of {type: CloudTypeEnum32, cover (%), base, top (m above the sea)}, the lowest first.
@@ -63,6 +67,9 @@ static func make(c: Dictionary) -> Dictionary:
 	if out.visibility < 1000.0 and out.rain < 0.5:
 		out.fog = clampf(out.visibility, 50.0, 1000.0)
 		out.sea_fog = _or(c.land, 1.0) < 0.5
+	if out.rain >= 0.5:
+		# The model's value counts what falls, and Iris draws that by itself
+		out.visibility = maxf(out.visibility, THROUGH_RAIN)
 	# GFS does not see farther than 24 km: that is clear
 	if out.visibility > 23000.0 or out.fog > 0.0:
 		out.visibility = 0.0

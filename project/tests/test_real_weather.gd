@@ -81,6 +81,8 @@ func run() -> void:
 	r = WeatherReport.make(column({"visibility": 200.0}))
 	check(near(r.fog, 200.0) and not r.sea_fog and r.visibility == 0.0, "fog")
 	check(WeatherReport.make(column({"visibility": 200.0, "land": 0.0})).sea_fog, "fog over the sea")
+	r = WeatherReport.make(column({"visibility": 120.0, "rain": 1.3 / 3600.0}))
+	check(r.fog == 0.0 and near(r.visibility, 3000.0), "what falls hides the view by itself, it is no fog")
 	r = WeatherReport.make(WeatherReport.blend(column(), column({"wind_east": 9.0, "snow": NAN}, {850: 100.0}), 0.5))
 	check(near(r.wind.x, 6.0) and near(r.clouds[0].cover, 50.0), "half way between two steps")
 	for what in [NAN, 0.0]:
