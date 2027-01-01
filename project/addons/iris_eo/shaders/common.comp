@@ -44,7 +44,7 @@ layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
 	vec4 up_view;    // xyz local vertical (view space), w camera height above the ground (m)
 	vec4 haze;       // extinction (1/m), scale height (m, 0 uniform), brightness, forward scattering g
 	vec4 haze_tint;  // rgb, w ambient weight
-	vec4 turb;       // strength, aperture (m), wavelength (m), wind across (m/s): air.glsl
+	vec4 turb;       // strength, aperture (m), wavelength (m), wind across (m/s): air.comp
 	vec4 lens;       // psf sigma (sensor px), k1, k2, fill scale
 	vec4 lens2;      // vignetting, unused, chromatic aberration (sensor px at the corner), blades
 	vec4 dof;        // aperture diameter (m), focal length (m), pixel pitch (m), focus distance (m, <= 0 auto)

@@ -59,7 +59,7 @@ layout(set = 0, binding = 0, std430) restrict readonly buffer Params {
 	vec4 manual;   // manual (1) or auto (0), gain, level (0..1), black hot (1)
 	vec4 view;     // temperature view: lo, hi (K); clouds: wind offset (m) x, y
 	vec4 reticle;  // size (px), thickness, corrections done, -
-	vec4 turb;     // strength, aperture (m), wavelength (m), wind across (m/s): air.glsl
+	vec4 turb;     // strength, aperture (m), wavelength (m), wind across (m/s): air.comp
 	vec4 moving;   // share of a frame that the detector integrates, -, -, -
 	vec4 around;   // how much of a change of the radiation from above ends up in the temperature, temperature of the sky as a black body (K),
 	               // reach (m), strength

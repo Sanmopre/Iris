@@ -7,7 +7,7 @@ extends CompositorEffect
 ##
 ## A chain says which passes it has (_passes), makes its own images and dispatches the passes in _render_callback. The
 ## GLSL is in `shaders/*.comp` next to the chain's script: common.comp goes before every pass, and a line "#shared air" stands for
-## shaders/air.glsl of this folder. What leaves the chain goes through SensorVideo. GPU resources are made on the first frame it renders
+## shaders/air.comp of this folder. What leaves the chain goes through SensorVideo. GPU resources are made on the first frame it renders
 ## and kept; `enabled = false` skips everything. What the main thread gives it goes through
 ## `_mutex`, what it answers through get_status().
 
@@ -124,14 +124,14 @@ const SHARED := "res://addons/iris_sensor/shaders"
 var _group_of := {}
 
 
-static func _read_glsl(dir: String, file: String, extension := ".comp") -> String:
-	var path := (file if file.begins_with("res://") else dir.path_join(file)) + extension
+static func _read_glsl(dir: String, file: String) -> String:
+	var path := (file if file.begins_with("res://") else dir.path_join(file)) + ".comp"
 	var text := FileAccess.get_file_as_string(path).replace("\r\n", "\n") # git on Windows writes CRLF
 	if text.is_empty():
 		push_error("SensorEffect: cannot read %s" % path)
 	for shared: String in ["air", "moved"]:
 		if text.contains("#shared " + shared):
-			text = text.replace("#shared " + shared, _read_glsl(SHARED, shared, ".glsl"))
+			text = text.replace("#shared " + shared, _read_glsl(SHARED, shared))
 	return text
 
 

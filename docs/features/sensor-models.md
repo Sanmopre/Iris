@@ -16,8 +16,8 @@ Code: `project/addons/iris_ir` (infrared), `project/addons/iris_eo` (electro-opt
 | 1. The scene | Temperature and emissivity of every surface, by a heat model | Iris' picture in linear light, in electrons | `ir_twin_shader.gd`, `eo optics.comp` |
 | 2. Surroundings | Walls, trees and vehicles shelter a surface from the cold sky | In the lighting already | `radiance.comp` |
 | 3. The air | Transmission and own radiation in the band | Haze | `radiance.comp`, `optics.comp` |
-| 4. Turbulence | The same model in both: shimmer and blur | | `air.glsl` |
-| 5. Movement | The same model in both: smear during the integration | | `moved.glsl` |
+| 4. Turbulence | The same model in both: shimmer and blur | | `air.comp` |
+| 5. Movement | The same model in both: smear during the integration | | `moved.comp` |
 | 6. Lens | Diffraction and aberrations | The same, with glare, ghosts, distortion, vignetting | `blur.comp`, `optics.comp` |
 | 7. Detector | Lag, noise, fixed pattern, drift, its own reflection, ADC | Shot and read noise, fixed pattern, Bayer mosaic, smear, ADC | `detector.comp`, `sensor.comp` |
 | 8. Greys | Histogram, local contrast, detail enhancement, polarity | AGC, knee, gamma, sharpening | `display.comp`, `video.comp` |
@@ -75,7 +75,7 @@ Distant things therefore do not become dark: they go towards the temperature of 
 ## Turbulence
 
 Warm air bends light. Over kilometres through a narrow field of view this is what limits a turret: the picture swims, and details melt. Iris computes it from the geometry of the
-view (`iris_sensor/shaders/air.glsl`), the same for both cameras:
+view (`iris_sensor/shaders/air.comp`), the same for both cameras:
 
 1. **Strength of the air by height** `h` over the ground (Hufnagel-Valley above, the heated surface layer below):
    `Cn² = s² × (1.0e-13 × (h / 2)^(−4/3) + 2.7e-16 × exp(−h / 1500))`, in m^(−2/3), where `s` is the setting `turbulence` (0 none, 1 a hot day over land, 3 strong).
@@ -92,7 +92,7 @@ Settings: `turbulence`, `wind` (from the scene), `aperture_mm` of the profile.
 ## Movement
 
 The detector collects light for a while: `integration_ms` in infrared, the exposure time in the EO camera. Iris knows the place of every pixel in the frame before (from the depth picture and the two camera poses,
-`moved.glsl`) and averages along the way that it moved in that time, with up to 24 samples. It comes from the camera's own turning and moving. Things that move by themselves in the scene do not smear.
+`moved.comp`) and averages along the way that it moved in that time, with up to 24 samples. It comes from the camera's own turning and moving. Things that move by themselves in the scene do not smear.
 
 Uncooled detectors do not integrate; they have a time constant (`time_constant_ms`, 8 to 12 ms) and drag a trail behind hot things.
 
