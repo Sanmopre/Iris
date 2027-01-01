@@ -12857,6 +12857,32 @@
     }
   ]
 },
+"iris.MaybePlaceInfo":
+{
+  "$id": "iris.MaybePlaceInfo",
+  "description": "Optional for PlaceInfo",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "iris.PlaceInfo"
+    }
+  ]
+},
+"iris.MaybePlaceKind":
+{
+  "$id": "iris.MaybePlaceKind",
+  "description": "Optional for PlaceKind",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "iris.PlaceKind"
+    }
+  ]
+},
 "iris.MaybeViewGlass":
 {
   "$id": "iris.MaybeViewGlass",
@@ -13071,6 +13097,154 @@
   "x-element-type": {
     "type": "integer"
   }
+},
+"iris.PlaceInfo":
+{
+  "$id": "iris.PlaceInfo",
+  "description": "What a point of the map is called. A text is empty where the tileset knows none",
+  "properties": {
+    "country": {
+      "description": "Country",
+      "type": "string"
+    },
+    "description": {
+      "description": "All of it in one line, e.g. \"Calle de Toledo 82, 28005 Madrid (Imperial, Arganzuela)\"",
+      "type": "string"
+    },
+    "district": {
+      "description": "District of the town",
+      "type": "string"
+    },
+    "houseNumber": {
+      "description": "Number of the nearest house in that street, at most 60 m away",
+      "type": "string"
+    },
+    "neighbourhood": {
+      "description": "Neighbourhood, the smallest part of a town",
+      "type": "string"
+    },
+    "place": {
+      "description": "Name of the square, park or building that covers the point",
+      "type": "string"
+    },
+    "placeKind": {
+      "$ref": "iris.MaybePlaceKind",
+      "description": "What that place is; not set without a place"
+    },
+    "postcode": {
+      "description": "Postcode of that house, or of the nearest one",
+      "type": "string"
+    },
+    "region": {
+      "description": "Region",
+      "type": "string"
+    },
+    "street": {
+      "description": "Nearest street, at most 100 m away",
+      "type": "string"
+    },
+    "streetDistance": {
+      "$ref": "iris.DistanceM",
+      "description": "Distance from the point to the middle of that street (metres)"
+    },
+    "town": {
+      "description": "Town or village",
+      "type": "string"
+    }
+  },
+  "type": "object"
+},
+"iris.PlaceKind":
+{
+  "$id": "iris.PlaceKind",
+  "description": "Kind of a place that has a name",
+  "enum": [
+    "landmark",
+    "building",
+    "church",
+    "square",
+    "park",
+    "water",
+    "cemetery",
+    "sports",
+    "hospital",
+    "school"
+  ],
+  "x-enum": {
+    "building": 1,
+    "cemetery": 6,
+    "church": 2,
+    "hospital": 8,
+    "landmark": 0,
+    "park": 4,
+    "school": 9,
+    "sports": 7,
+    "square": 3,
+    "water": 5
+  }
+},
+"iris.PlaceNames":
+{
+  "$id": "iris.PlaceNames",
+  "description": "The names of the tileset: what the place at a point is called, and the names drawn over the picture. Published by Iris on its publish bus as \"places\"",
+  "properties": {
+    "attribution": {
+      "description": "Who made them; to be shown where the names are",
+      "type": "string",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "available": {
+      "description": "The tileset brings names (false until they have been read)",
+      "type": "boolean",
+      "x-category": "dynamicRO",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::confirmed"
+    },
+    "showLabels": {
+      "description": "Draws the names of streets and places over the free view and the host's views",
+      "type": "boolean",
+      "x-category": "dynamicRW",
+      "x-checked-set": false,
+      "x-tags": [],
+      "x-transport-mode": "::sen::TransportMode::multicast"
+    }
+  },
+  "required": [],
+  "type": "object",
+  "x-constructor": {
+    "args": [],
+    "name": "constructorPlaceNames"
+  },
+  "x-events": [],
+  "x-is-interface": false,
+  "x-methods": [
+    {
+      "args": [
+        {
+          "name": "position",
+          "type": {
+            "$ref": "iris.GeodeticPosition"
+          }
+        }
+      ],
+      "constant": false,
+      "deferred": false,
+      "description": "What the place at a point of the map is called; not set where the tileset has no names. The height of the point does not matter",
+      "localOnly": false,
+      "name": "getPlaceAt",
+      "propertyRelation": {
+        "kind": "none"
+      },
+      "returnType": {
+        "$ref": "iris.MaybePlaceInfo"
+      },
+      "transportMode": "::sen::TransportMode::confirmed"
+    }
+  ]
 },
 "iris.RequestInfo":
 {
