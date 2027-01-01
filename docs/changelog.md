@@ -6,6 +6,9 @@ matching section below.
 
 ## Unreleased
 
+- **Trees at middle distance** are pictures from all sides instead of crossed cards: round from everywhere, lit by the sun of the moment, each
+  with a green of its own. New tilesets have them, and with them towns and woods in the first 25 km around their area. Near trees are no longer
+  black. [TreeViews](development/world-rendering.md)
 - **An aircraft carrier** of the Nimitz class (`cvn-68`) with elevators, blast deflectors, catapults and wires that move, and an F/A-18E
   (`fa-18e`) for its deck. [The aircraft carrier](features/ships.md#the-aircraft-carrier)
 - **Aircraft stand exactly on a deck** whose height the host asked for: Iris lifted them with the waves a second time, by some centimetres.
