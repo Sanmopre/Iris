@@ -52,8 +52,9 @@ func duplicate_env() -> IREnvironment:
 
 
 ## A digest of everything but the time: when it changes, the model's history no longer holds (spin up again).
+## The place counts by 10 km: within that the climate is the same, and a fast aircraft would start the model anew all the time.
 func climate_key() -> String:
-	return "%.3f|%.3f|%.0f|%s|%s|%.1f|%s|%.1f|%.2f|%.0f|%.1f|%.1f|%.2f|%s|%s|%.1f" % [latitude, longitude, ground_height_m,
+	return "%.1f|%.1f|%.0f|%s|%s|%.1f|%s|%.1f|%.2f|%.0f|%.1f|%.1f|%.2f|%s|%s|%.1f" % [latitude, longitude, ground_height_m,
 			air_min_c, air_max_c, air_shift_c, dew_point_c, wind_ms, cloud_cover, cloud_base_m, visibility_km, rain_mm_h, wetness, water_c,
 			deep_ground_c, indoor_c]
 

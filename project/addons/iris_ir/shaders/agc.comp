@@ -86,7 +86,7 @@ void main() {
 		lo = h_lo + lo / float(BINS) * (h_hi - h_lo);
 		hi = h_lo + hi / float(BINS) * (h_hi - h_lo);
 		hi = max(hi, lo + full * 0.0015); // the narrowest span: about 0.3 K
-		float k = S.st[2] < 1.0 ? 1.0 : P.agc.z;
+		float k = S.st[2] < 6.0 ? 1.0 : P.agc.z; // (the first frames narrow the range of the histogram step by step)
 		S.st[0] = mix(S.st[0], lo, k);
 		S.st[1] = mix(S.st[1], hi, k);
 		S.st[2] += 1.0;

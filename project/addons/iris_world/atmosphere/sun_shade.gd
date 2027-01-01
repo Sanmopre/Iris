@@ -196,7 +196,7 @@ func _from_above() -> Camera3D:
 
 ## For GeoViews: the tiles that the map needs.
 func tile_views() -> Dictionary:
-	if not enabled or tileset == null or not is_instance_valid(tileset) or _tile_eye == null or _through_a_long_lens():
+	if not enabled or tileset == null or not is_instance_valid(tileset) or _tile_eye == null or through_a_long_lens(get_tree()):
 		return {}
 	var at := _in_engine(_place) if not _place.is_empty() else Transform3D.IDENTITY
 	_tile_eye.global_transform = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), at.origin + Vector3.UP * _above())
@@ -205,8 +205,8 @@ func tile_views() -> Dictionary:
 
 ## The tiles that one view sees are refined as far as any other view would need them where they are. With a lens of 1 degree among the views
 ## that would be all the land around in its finest detail, many thousands of tiles: then the map stays as it is until the lens is wide again.
-func _through_a_long_lens() -> bool:
-	for node in get_tree().get_nodes_in_group(&"geo_cameras"):
+static func through_a_long_lens(tree: SceneTree) -> bool:
+	for node in tree.get_nodes_in_group(&"geo_cameras"):
 		if node is Camera3D and node.current and node.get_camera_projection().y.y > LONG_LENS:
 			return true
 	return false
@@ -228,7 +228,7 @@ func _update_map(delta: float) -> void:
 			map_updates += 1
 			RenderingServer.call_on_render_thread(_run_valleys)
 		return
-	if not enabled or georeference == null or not RenderingServer.render_loop_enabled or _through_a_long_lens():
+	if not enabled or georeference == null or not RenderingServer.render_loop_enabled or through_a_long_lens(get_tree()):
 		return
 	# Where tiles are still coming in, not every one is worth a new map
 	var tiles := int(tileset.get_frame_stats().get("tiles_rendered", 0)) if tileset != null and tileset.has_method(&"get_frame_stats") else 1

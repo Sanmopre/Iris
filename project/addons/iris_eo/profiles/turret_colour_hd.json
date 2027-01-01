@@ -36,8 +36,8 @@
     "lens_transmission": 0.7,
     "aperture_blades": 0,
     "blade_rotation_deg": 0,
-    "psf_sigma_wide_px": 0.7,
-    "psf_sigma_tele_px": 1.1,
+    "psf_sigma_wide_px": 1.0,
+    "psf_sigma_tele_px": 1.5,
     "distortion_k1_wide": -0.03,
     "distortion_k1_tele": 0.0,
     "distortion_k2": 0.0,
@@ -120,7 +120,7 @@
     "auto_iris_max_f_number": 16,
     "manual_shutter_s": 0.002,
     "manual_gain_db": 0,
-    "agc_target": 0.5,
+    "agc_target": 0.37,
     "agc_response_s": 0.7
   },
   "video": {
@@ -130,10 +130,10 @@
     "black_level": 0.05,
     "saturation": 0.95,
     "contrast": 0.0,
-    "sharpening": 1.2,
+    "sharpening": 0.9,
     "sharpening_radius_px": 1.5,
     "chroma_noise": 0.012,
-    "bitrate_mbps": 6.0,
+    "bitrate_mbps": 4.0,
     "gop": 15,
     "deblocking": 0.0,
     "compression": 0.0,
@@ -146,9 +146,9 @@
     "haze_brightness": 1.0,
     "haze_scale_height_m": 1800,
     "haze_tint": [
-      0.82,
-      0.9,
-      1.0
+      1.0,
+      1.0,
+      0.95
     ],
     "turbulence": 1.5
   }

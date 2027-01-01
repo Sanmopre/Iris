@@ -42,6 +42,9 @@ took more sun, or it is damp or overgrown.
 
 **Ground types peter out.** The land-cover map has squares, and nature has no steps: the edge between two kinds of ground is frayed by up to one square.
 
+**Gardens and paving.** Land that the map calls built up is asphalt here and lawn there. Iris looks at the colour of the photo: grey is paved and keeps the warmth of the day, green and brown is grown
+over and cools. That is why streets stand out at night.
+
 **Leaves are as warm as the air.** Wind blows through a crown, so the two sides of a leaf differ little (`IRMaterials.LEAVES`), and trees look soft instead of glittering. The low growth of a land-cover map counts as ground,
 not as leaves.
 
@@ -66,6 +69,9 @@ says so with `powerPlantOn`). Warm, over what the weather makes of it: hood +2 K
 
 **Seen through a long lens.** Iris draws and moves what is far away in less detail. For a turret that would be wrong: with a field of view of 1° a car at 2 km is as large as one at 25 m. Vehicles and people
 therefore count as far away as they look (`EntityBehaviour.apparent_distance`), and show their full model, turning wheels and engine heat there too.
+
+**The climate moves in steps.** An aircraft flies over hills and valleys, but the land it looks at does not change its temperature for that: the model takes a new height of the ground only after 75 m, and a new place
+after 10 km.
 
 ## The air in between
 

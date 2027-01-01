@@ -55,6 +55,7 @@ uniform bool lamp_by_day = false;          // it burns day and night (road tunne
 uniform int water_row = 0;
 uniform int snow_row = -1;                 // the row of snow: rain and snow reach this surface (GroundWeather); -1: not
 uniform float ice_kind = 0.0;              // how easily puddles and ice stay on this surface (GroundWeather)
+uniform ivec2 garden_rows = ivec2(-2, 0);  // what built-up land is made of, and what its gardens are
 uniform ivec3 lying_rows = ivec3(0);       // water, soil, snow: what lies on an entity
 #include_weather
 #include_move
@@ -129,12 +130,20 @@ void fragment() {
 		float cls = textureLod(class_map, UV + fray / cells, 0.0).r * 255.0;
 		r = int(texelFetch(ir_classes, ivec2(int(cls + 0.5), 0), 0).r + 0.5);
 	}
+	// Land that the map calls built up is paved here and a garden there: the colour of the photo tells them apart (grey or green and brown)
+	float garden = 0.0;
+	if (row < 0 && r == garden_rows.x && has_albedo) {
+		vec3 seen = (textureLod(albedo_tex, UV, max(textureQueryLod(albedo_tex, UV).y, 1.0)) * albedo_color).rgb;
+		float most = max(seen.r, max(seen.g, seen.b));
+		garden = smoothstep(0.12, 0.3, (most - min(seen.r, min(seen.g, seen.b))) / max(most, 0.02));
+	}
 	float detail = ir_air.w;
 	vec4 props = texelFetch(ir_table, ivec2(IR_BINS, r), 0);     // eps LWIR, eps MWIR, roughness, solar albedo
 	vec4 flags = texelFetch(ir_table, ivec2(IR_BINS + 1, r), 0); // water, metal, how uneven (K)
 	flags.w *= row < 0 ? 0.0 : 1.0; // (a meadow on the land-cover map is ground, not a crown)
 	IR_BAND
 	vec2 t = ir_state(r, n) + temperature_offset + lamp_warmth * (lamp_by_day ? 1.0 : 1.0 - smoothstep(-0.1, 0.03, dot(ir_sun.xyz, ir_up.xyz)));
+	t = mix(t, ir_state(garden_rows.y, n), garden);
 	// A leaf is as warm as the air that blows through the crown, much the same above and below
 	if (flags.w > 0.0) {
 		t = mix(t, 0.35 * ir_state(r, ir_up.xyz) + 0.65 * ir_state(r, -ir_up.xyz), flags.w);

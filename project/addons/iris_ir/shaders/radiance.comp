@@ -100,7 +100,7 @@ vec2 from_around(ivec2 id, vec2 uv, vec3 p, float t_surface) {
 		warmer += best * gain;
 		hidden += best;
 	}
-	return vec2(warmer * P.around.x, hidden) / 8.0 * P.around.w * mix(0.25, 1.0, plane);
+	return vec2(warmer * P.around.x, hidden) / 8.0 * P.around.w * plane;
 }
 
 void main() {
