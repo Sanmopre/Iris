@@ -12,7 +12,7 @@ clouds, ocean, weather and effects, and answers the host's terrain queries. The 
 simulated sensors (night vision, infrared, a full electro-optical camera model) or out over the network as live
 video.
 
-![Iris over southern Spain: 3D Tiles terrain, volumetric clouds, physically based sky](images/eo_off.jpg)
+![Iris over Madrid in the evening: 3D Tiles terrain, volumetric clouds, physically based sky](images/eo_off.jpg)
 
 It runs on **Windows x64** and **Linux x86_64**, as a self-contained folder: the executable, its configuration
 folder and the libraries it needs. You don't need a Godot editor to run it.

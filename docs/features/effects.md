@@ -29,7 +29,7 @@ exhaust at the tail, smoke and fire at the centre and dust at the bottom, from t
 smoke each (`SmokeTube`), lit by the sun and torn by turbulence, from the side as well as from right behind. A damaged aircraft leaves
 such a trail while it flies, and a column of smoke where it stands or lies. Slow smoke and dust are made of puffs.
 
-![The contrail of an airliner, and the smoke of a burning fighter over a town](../images/trails.jpg)
+![The contrail of an airliner, and the smoke of a burning fighter over Madrid](../images/trails.jpg)
 
 **Trails outlive their entity.** Contrails, smoke and dust trails are anchored in ECEF (they stay put while the
 floating origin moves) and fade out after the entity is gone, instead of vanishing with it.
