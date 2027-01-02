@@ -209,7 +209,9 @@ func _take(main: Node, folder: String) -> void:
 		await process_frame
 		var st: Dictionary = tiles.get_frame_stats()
 		quiet = quiet + 1 if int(st.get("load_queue", 0)) == 0 and int(st.get("tiles_created", 0)) == 0 else 0
-	main.get_node("LoadingScreen").visible = false
+	var loading := main.get_node_or_null("LoadingScreen") # (gone once everything is loaded)
+	if loading != null:
+		loading.visible = false
 	for shot: Array in _shots():
 		if _cars.has(CAR):
 			_cars[CAR].spatial = _spatial(shot[1], 0.0)

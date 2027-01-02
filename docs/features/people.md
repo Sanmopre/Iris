@@ -3,7 +3,7 @@
 Every `rpr.Lifeform` (and `rpr.Human`) object of the host is shown as a person who moves. The host publishes where the person is and how
 it holds itself; Iris does the rest: the steps, the change from one posture to the next, the feet on the ground, what the hands hold.
 
-![People driven over Sen in a street of La Latina](../images/people.jpg)
+![People driven over Sen in a square of La Latina, Madrid](../images/people.jpg)
 
 Without a host: debug panel (F3), page **Effects**, section **People**: it publishes one or two of everything below in front of the
 camera.

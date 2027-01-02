@@ -82,6 +82,11 @@ func _check_wings() -> void:
 		check(absf(s.left.x + 5.0) < 0.05 and absf(s.right.x - 5.0) < 0.05, "tips")
 	scene.free()
 	check(WingShape.measure(Node3D.new(), Transform3D.IDENTITY).is_empty(), "nothing: no wings")
+	# Iris' own aircraft: also one without rotors, whose imported scene is taken as it is
+	var registry := IrisModelRegistry.shared()
+	for model: String in ["fa-18e", "airliner"]:
+		var packed = IrisModelRegistry._load_scene(registry.get_definition(model))
+		check(packed is PackedScene and not (packed.get_meta(WingShape.META, {}) as Dictionary).is_empty(), "the wings of %s are measured" % model)
 	check(AircraftVapour.has_wings("1:2:225:1:3:0:0") and not AircraftVapour.has_wings("1:2:225:21:1:0:0"), "a fighter has wings, a helicopter none")
 
 

@@ -300,6 +300,10 @@ static func _load_scene(definition: IrisModelDefinition) -> Variant:
 		if imported == null:
 			return "cannot load the scene %s" % file
 		if definition.rotors.is_empty():
+			if definition.effects.any(func(e): return e.kind in ["vortex", "contrail"]): # an aircraft: its wings are wanted
+				var aircraft := imported.instantiate()
+				imported.set_meta(WingShape.META, WingShape.measure(aircraft, definition.placement()))
+				aircraft.free()
 			return imported
 		scene = imported.instantiate() as Node3D
 	else:

@@ -3,7 +3,7 @@
 Rotors and propellers of the [models you give Iris](models.md) turn as the host says, and raise what lies under them: dust from sand and
 earth, powder snow, spray from water, cuttings from grass. Close to loose ground a hovering helicopter disappears in its own dust.
 
-![A helicopter hovers low over a beach, half hidden in the sand it blows up](../images/rotor-sand.jpg)
+![A helicopter hovers low over the beach of Barceloneta, half hidden in the sand it blows up](../images/rotor-sand.jpg)
 
 ## Which parts turn
 
@@ -73,7 +73,7 @@ where it was raised, and settles within 12 seconds after the aircraft has gone. 
 `rotor_wash` makes it thicker or thinner (0 to 3, 1 as in reality, 0 none). Both settings are in the group Rotors of `BaseEntityManager` and on
 the **Effects** page of the [debug panel](debug-panel.md).
 
-![Powder snow blown over a garden between houses](../images/rotor-snow.jpg)
+![A helicopter raises powder snow in front of the castle of Manzanares el Real](../images/rotor-snow.jpg)
 
 Wheels raise spray too: see [Effects](effects.md#entity-effects).
 
